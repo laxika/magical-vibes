@@ -39,11 +39,11 @@ class MaskedGorgonTest extends BaseCardTest {
         Permanent greenEnchantment = harness.addToBattlefieldAndReturn(player1, new EpicStruggle());
         Permanent gorgon = harness.addToBattlefieldAndReturn(player2, new XathridGorgon());
 
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, greenCreature, gorgon)).isTrue();
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, whiteCreature, gorgon)).isTrue();
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, greenWhiteCreature, gorgon)).isTrue();
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, blueCreature, gorgon)).isFalse();
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, greenEnchantment, gorgon)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, greenCreature, gorgon)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, whiteCreature, gorgon)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, greenWhiteCreature, gorgon)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, blueCreature, gorgon)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, greenEnchantment, gorgon)).isFalse();
     }
 
     @Test
@@ -51,25 +51,25 @@ class MaskedGorgonTest extends BaseCardTest {
     void thresholdGrantsProtectionFromGreenAndWhite() {
         Permanent maskedGorgon = addMaskedGorgon(player1);
 
-        assertThat(gqs.hasProtectionFrom(gd, maskedGorgon, CardColor.GREEN)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, maskedGorgon, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, maskedGorgon, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, maskedGorgon, CardColor.WHITE)).isFalse();
 
         fillGraveyard(player1, 6);
 
-        assertThat(gqs.hasProtectionFrom(gd, maskedGorgon, CardColor.GREEN)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, maskedGorgon, CardColor.WHITE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, maskedGorgon, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, maskedGorgon, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, maskedGorgon, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, maskedGorgon, CardColor.BLUE)).isFalse();
 
         fillGraveyard(player1, 7);
 
-        assertThat(gqs.hasProtectionFrom(gd, maskedGorgon, CardColor.GREEN)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, maskedGorgon, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, maskedGorgon, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, maskedGorgon, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, maskedGorgon, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, maskedGorgon, CardColor.BLUE)).isFalse();
 
         fillGraveyard(player1, 6);
 
-        assertThat(gqs.hasProtectionFrom(gd, maskedGorgon, CardColor.GREEN)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, maskedGorgon, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, maskedGorgon, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, maskedGorgon, CardColor.WHITE)).isFalse();
     }
 
     @Test
@@ -78,8 +78,8 @@ class MaskedGorgonTest extends BaseCardTest {
         Permanent maskedGorgon = addMaskedGorgon(player1);
         fillGraveyard(player2, 7);
 
-        assertThat(gqs.hasProtectionFrom(gd, maskedGorgon, CardColor.GREEN)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, maskedGorgon, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, maskedGorgon, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, maskedGorgon, CardColor.WHITE)).isFalse();
     }
 
     @Test
@@ -93,7 +93,7 @@ class MaskedGorgonTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, maskedGorgon.getId());
 
         assertThat(gqs.getEffectiveColors(gd, maskedGorgon)).containsExactly(CardColor.GREEN);
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, maskedGorgon, gorgon)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, maskedGorgon, gorgon)).isTrue();
     }
 
     private Permanent addMaskedGorgon(Player player) {
@@ -118,7 +118,7 @@ class MaskedGorgonTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, maskedGorgon.getId());
 
         assertThat(gqs.getEffectiveColors(gd, maskedGorgon)).containsExactly(CardColor.GREEN);
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, maskedGorgon, maskedGorgon)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, maskedGorgon, maskedGorgon)).isTrue();
     }
 
     @Test

@@ -30,8 +30,8 @@ class EonFrolickerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
-        assertThat(gqs.playerHasProtectionFromOpponents(gd, player1.getId(), player2.getId())).isTrue();
-        assertThat(gqs.hasProtectionFromOpponents(gd, jace, player2.getId())).isTrue();
+        assertThat(gqs.protectionRules().playerHasProtectionFromOpponents(gd, player1.getId(), player2.getId())).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromOpponents(gd, jace, player2.getId())).isTrue();
 
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -60,7 +60,7 @@ class EonFrolickerTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntilWithNoAttackers(player1, TurnStep.UPKEEP);
 
-        assertThat(gqs.playerHasProtectionFromOpponents(gd, player1.getId(), player2.getId())).isFalse();
+        assertThat(gqs.protectionRules().playerHasProtectionFromOpponents(gd, player1.getId(), player2.getId())).isFalse();
     }
 
     @Test
@@ -70,7 +70,7 @@ class EonFrolickerTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.extraTurns).isEmpty();
-        assertThat(gqs.playerHasProtectionFromOpponents(gd, player1.getId(), player2.getId())).isFalse();
+        assertThat(gqs.protectionRules().playerHasProtectionFromOpponents(gd, player1.getId(), player2.getId())).isFalse();
     }
 
     @Test

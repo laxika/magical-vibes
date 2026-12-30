@@ -101,9 +101,9 @@ class EscapedShapeshifterTest extends BaseCardTest {
 
         Permanent shapeshifter = shapeshifter();
 
-        assertThat(gqs.hasProtectionFrom(gd, shapeshifter, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, shapeshifter, CardColor.WHITE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, shapeshifter, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, shapeshifter, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, shapeshifter, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, shapeshifter, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -115,9 +115,9 @@ class EscapedShapeshifterTest extends BaseCardTest {
 
         Permanent shapeshifter = shapeshifter();
 
-        assertThat(gqs.hasProtectionFrom(gd, shapeshifter, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, shapeshifter, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, shapeshifter, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, shapeshifter, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, shapeshifter, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, shapeshifter, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -127,13 +127,13 @@ class EscapedShapeshifterTest extends BaseCardTest {
         Permanent monk = harness.addToBattlefieldAndReturn(player2, new SoltariMonk());
         harness.addToBattlefield(player2, new SoltariPriest());
 
-        assertThat(gqs.hasProtectionFrom(gd, shapeshifter(), CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, shapeshifter(), CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, shapeshifter(), CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, shapeshifter(), CardColor.RED)).isTrue();
 
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, monk));
 
-        assertThat(gqs.hasProtectionFrom(gd, shapeshifter(), CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, shapeshifter(), CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, shapeshifter(), CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, shapeshifter(), CardColor.RED)).isTrue();
     }
 
     @Test
@@ -143,8 +143,8 @@ class EscapedShapeshifterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SoltariMonk());
         harness.addToBattlefield(player1, new SoltariPriest());
 
-        assertThat(gqs.hasProtectionFrom(gd, shapeshifter(), CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, shapeshifter(), CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, shapeshifter(), CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, shapeshifter(), CardColor.RED)).isFalse();
         assertThat(gqs.hasKeyword(gd, shapeshifter(), Keyword.SHADOW)).isFalse();
     }
 
@@ -155,8 +155,8 @@ class EscapedShapeshifterTest extends BaseCardTest {
         Permanent opponentCopy = harness.addToBattlefieldAndReturn(player2, new EscapedShapeshifter());
         harness.addToBattlefield(player2, new SoltariMonk());
 
-        assertThat(gqs.hasProtectionFrom(gd, shapeshifter(), CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opponentCopy, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, shapeshifter(), CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opponentCopy, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -185,7 +185,7 @@ class EscapedShapeshifterTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, shapeshifter, Keyword.FLYING)).isFalse();
         assertThat(gqs.hasKeyword(gd, shapeshifter, Keyword.FIRST_STRIKE)).isFalse();
         assertThat(gqs.hasKeyword(gd, shapeshifter, Keyword.TRAMPLE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, shapeshifter, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, shapeshifter, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -211,10 +211,10 @@ class EscapedShapeshifterTest extends BaseCardTest {
         harness.addToBattlefield(player2, new SoltariMonk()); // Protection from black
 
         assertThat(gqs.hasKeyword(gd, shapeshifter(), Keyword.FLYING)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, shapeshifter(), CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, shapeshifter(), CardColor.BLACK)).isTrue();
         for (Permanent other : List.of(armodon, augur)) {
             assertThat(gqs.hasKeyword(gd, other, Keyword.FLYING)).isFalse();
-            assertThat(gqs.hasProtectionFrom(gd, other, CardColor.BLACK)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, other, CardColor.BLACK)).isFalse();
         }
     }
 }

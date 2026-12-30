@@ -33,8 +33,8 @@ class KnightOfDawnTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
         harness.handleListChoice(player1, "RED");
 
-        assertThat(gqs.hasProtectionFrom(gd, knight, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, knight, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, knight, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, knight, CardColor.BLUE)).isFalse();
         assertThat(knight.isTapped()).isFalse();
     }
 
@@ -47,7 +47,7 @@ class KnightOfDawnTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(gqs.hasProtectionFrom(gd, knight, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, knight, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -76,13 +76,13 @@ class KnightOfDawnTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "BLUE");
-        assertThat(gqs.hasProtectionFrom(gd, knight, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, knight, CardColor.BLUE)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, knight, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, knight, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -114,9 +114,9 @@ class KnightOfDawnTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "WHITE");
 
-        assertThat(gqs.hasProtectionFrom(gd, knight, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, knight, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, knight, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, knight, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, knight, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, knight, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -131,7 +131,7 @@ class KnightOfDawnTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "BLACK");
 
-        assertThat(gqs.hasProtectionFrom(gd, knight, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, knight, CardColor.BLACK)).isTrue();
         assertThat(knight.isTapped()).isTrue();
     }
 
@@ -145,7 +145,7 @@ class KnightOfDawnTest extends BaseCardTest {
 
         harness.castInstant(player2, 0, knight.getId());
         harness.activateAbility(player1, 0, null, null);
-        assertThat(gqs.hasProtectionFrom(gd, knight, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, knight, CardColor.RED)).isFalse();
         harness.passBothPriorities();
         harness.handleListChoice(player1, "RED");
         harness.passBothPriorities();

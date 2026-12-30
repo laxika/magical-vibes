@@ -102,7 +102,7 @@ class UrborgScavengersTest extends BaseCardTest {
         Permanent scavengers = findPermanent(player1, "Urborg Scavengers");
         assertThat(scavengers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gqs.computeStaticBonus(gd, scavengers).keywords()).contains(Keyword.FIRST_STRIKE);
-        assertThat(gqs.hasProtectionFrom(gd, scavengers, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, scavengers, CardColor.BLACK)).isFalse();
     }
 
     @Test

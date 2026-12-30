@@ -31,9 +31,9 @@ class SwordOfForgeAndFrontierTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.GREEN)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLUE)).isFalse();
     }
 
     @Test

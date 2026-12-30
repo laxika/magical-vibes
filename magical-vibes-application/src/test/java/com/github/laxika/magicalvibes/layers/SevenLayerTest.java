@@ -361,7 +361,7 @@ class SevenLayerTest extends BaseCardTest {
             Permanent clone = resolveClone(player1, paladin.getId());
 
             // The clone has the original printed text: protection from black (and red).
-            assertThat(gqs.hasProtectionFromSource(gd, clone, nightmare)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, clone, nightmare)).isTrue();
         }
 
         @Test
@@ -588,8 +588,8 @@ class SevenLayerTest extends BaseCardTest {
 
             castMindBend(player1, paladin.getId(), "BLACK", "BLUE");
 
-            assertThat(gqs.hasProtectionFromSource(gd, paladin, elemental)).isTrue();
-            assertThat(gqs.hasProtectionFromSource(gd, paladin, nightmare)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, paladin, elemental)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, paladin, nightmare)).isFalse();
         }
 
         @Test
@@ -658,7 +658,7 @@ class SevenLayerTest extends BaseCardTest {
 
             Permanent clone = resolveClone(player1, paladin.getId());
 
-            assertThat(gqs.hasProtectionFromSource(gd, clone, nightmare)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, clone, nightmare)).isTrue();
         }
 
         @Test
@@ -875,11 +875,11 @@ class SevenLayerTest extends BaseCardTest {
         void becomesRedOverridesNaturalColor() {
             Permanent paladin = addReady(player2, new PaladinEnVec()); // pro black, pro red
             Permanent bears = addReady(player1, new GrizzlyBears());
-            assertThat(gqs.hasProtectionFromSource(gd, paladin, bears)).isFalse(); // green source
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, paladin, bears)).isFalse(); // green source
 
             castIncite(player1, bears);
 
-            assertThat(gqs.hasProtectionFromSource(gd, paladin, bears)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, paladin, bears)).isTrue();
         }
 
         @Test
@@ -892,7 +892,7 @@ class SevenLayerTest extends BaseCardTest {
 
             castIncite(player1, bears); // red, later timestamp
 
-            assertThat(gqs.hasProtectionFromSource(gd, paladin, bears)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, paladin, bears)).isTrue();
         }
 
         @Test
@@ -907,7 +907,7 @@ class SevenLayerTest extends BaseCardTest {
             endTurn();
 
             // Incite's "becomes red" ended; Deep Freeze's blue applies again.
-            assertThat(gqs.hasProtectionFromSource(gd, paladin, bears)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, paladin, bears)).isFalse();
             assertThat(bonus(bears).grantedColors()).contains(CardColor.BLUE);
         }
 
@@ -920,7 +920,7 @@ class SevenLayerTest extends BaseCardTest {
             attach(player1, new DeepFreeze(), bears); // blue
             attach(player1, new NimDeathmantle(), bears); // black, later
 
-            assertThat(gqs.hasProtectionFromSource(gd, paladin, bears)).isTrue(); // black
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, paladin, bears)).isTrue(); // black
             assertThat(bonus(bears).grantedColors()).containsExactly(CardColor.BLACK);
         }
 
@@ -945,11 +945,11 @@ class SevenLayerTest extends BaseCardTest {
             Permanent paladin = addReady(player2, new PaladinEnVec());
             Permanent bears = addReady(player2, new GrizzlyBears());
             castIncite(player1, bears);
-            assertThat(gqs.hasProtectionFromSource(gd, paladin, bears)).isTrue(); // sanity
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, paladin, bears)).isTrue(); // sanity
 
             Permanent clone = resolveClone(player1, bears.getId());
 
-            assertThat(gqs.hasProtectionFromSource(gd, paladin, clone)).isFalse(); // green copy
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, paladin, clone)).isFalse(); // green copy
         }
 
         @Test
@@ -977,7 +977,7 @@ class SevenLayerTest extends BaseCardTest {
 
             castIncite(player1, token);
 
-            assertThat(gqs.hasProtectionFromSource(gd, paladin, token)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, paladin, token)).isTrue();
         }
 
         @Test
@@ -990,7 +990,7 @@ class SevenLayerTest extends BaseCardTest {
 
             endTurn();
 
-            assertThat(gqs.hasProtectionFromSource(gd, paladin, bears)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, paladin, bears)).isFalse();
             assertThat(bears.getEffectiveColor()).isEqualTo(CardColor.GREEN);
         }
 
@@ -1008,7 +1008,7 @@ class SevenLayerTest extends BaseCardTest {
             // layer 5 color change, which happens "before" them in layer order.
             assertThat(power(elves)).isEqualTo(2);
             assertThat(hasKeyword(elves, Keyword.FORESTWALK)).isTrue();
-            assertThat(gqs.hasProtectionFromSource(gd, paladin, elves)).isTrue(); // and it is red
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, paladin, elves)).isTrue(); // and it is red
         }
     }
 

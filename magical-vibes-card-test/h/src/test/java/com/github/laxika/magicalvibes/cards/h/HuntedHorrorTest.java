@@ -42,8 +42,8 @@ class HuntedHorrorTest extends BaseCardTest {
             assertThat(centaur.getCard().getColor()).isEqualTo(CardColor.GREEN);
             assertThat(centaur.getCard().getType()).isEqualTo(CardType.CREATURE);
             assertThat(centaur.getCard().getSubtypes()).containsExactly(CardSubtype.CENTAUR);
-            assertThat(gqs.hasProtectionFrom(gd, centaur, CardColor.BLACK)).isTrue();
-            assertThat(gqs.hasProtectionFrom(gd, centaur, CardColor.GREEN)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, centaur, CardColor.BLACK)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, centaur, CardColor.GREEN)).isFalse();
         }
     }
 

@@ -28,7 +28,7 @@ class CourageousResolveTest extends BaseCardTest {
         castCourageousResolve(bear.getId());
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
-        assertThat(gqs.hasProtectionFromOpponents(gd, bear, player2.getId())).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromOpponents(gd, bear, player2.getId())).isTrue();
 
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);

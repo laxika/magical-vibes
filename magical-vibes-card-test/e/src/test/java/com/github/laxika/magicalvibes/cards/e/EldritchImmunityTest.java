@@ -137,7 +137,7 @@ class EldritchImmunityTest extends BaseCardTest {
 
     private void assertProtectedFromEachColor(Permanent permanent, boolean expected) {
         for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasProtectionFrom(gd, permanent, color)).isEqualTo(expected);
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, permanent, color)).isEqualTo(expected);
         }
     }
 }

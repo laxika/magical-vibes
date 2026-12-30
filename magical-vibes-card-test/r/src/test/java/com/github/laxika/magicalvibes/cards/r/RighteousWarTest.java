@@ -140,8 +140,8 @@ class RighteousWarTest extends BaseCardTest {
         Permanent war = harness.addToBattlefieldAndReturn(player1, new RighteousWar());
 
         assertThat(gqs.isCreature(gd, war)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, war, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, war, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, war, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, war, CardColor.WHITE)).isTrue();
     }
 
     @Test
@@ -149,8 +149,8 @@ class RighteousWarTest extends BaseCardTest {
     void noncreatureRighteousWarHasNoProtection() {
         Permanent war = harness.addToBattlefieldAndReturn(player1, new RighteousWar());
 
-        assertThat(gqs.hasProtectionFrom(gd, war, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, war, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, war, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, war, CardColor.WHITE)).isFalse();
     }
 
     @Test

@@ -29,7 +29,7 @@ class StormscapeMasterTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, CardColor.BLUE.name());
 
-        assertThat(gqs.hasProtectionFrom(gd, source, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, source, CardColor.BLUE)).isTrue();
         assertThat(source.isTapped()).isTrue();
     }
 
@@ -67,7 +67,7 @@ class StormscapeMasterTest extends BaseCardTest {
 
         harness.assertInHand(player2, "Raging Kavu");
         assertThat(gd.stack).isEmpty();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -103,15 +103,15 @@ class StormscapeMasterTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, CardColor.RED.name());
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLUE)).isFalse();
         assertThat(source.isTapped()).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isFalse();
     }
 
     @Test

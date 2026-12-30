@@ -214,6 +214,7 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryMaxManaValuePredica
 import com.github.laxika.magicalvibes.model.filter.StackEntryManaSpentLessThanManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntrySupertypeInPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTypeInPredicate;
+import com.github.laxika.magicalvibes.service.battlefield.ProtectionRules;
 import com.github.laxika.magicalvibes.service.battlefield.CounterReplacements;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.StaticEffectHandlerRegistry;
@@ -274,6 +275,8 @@ class PredicateEvaluationServiceTest {
         ReflectionTestUtils.setField(gqs, "layerSystemService", layerSystemService);
         StaticAbilitiesInForceWiring.wire(gqs, layerSystemService, null);
         ReflectionTestUtils.setField(gqs, "counterReplacements", new CounterReplacements(gqs, evaluator));
+        ReflectionTestUtils.setField(gqs, "protectionRules",
+                new ProtectionRules(gqs, layerSystemService, evaluator));
         SubjectResolutionService subjectResolutionService = new SubjectResolutionService(gqs, evaluator, null);
         ReflectionTestUtils.setField(layerSystemService, "subjectResolutionService", subjectResolutionService);
         ReflectionTestUtils.setField(gqs, "subjectResolutionService", subjectResolutionService);

@@ -51,7 +51,7 @@ class SpectraWardTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(4);
         for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasProtectionFrom(gd, bears, color)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, bears, color)).isTrue();
         }
     }
 
@@ -77,7 +77,7 @@ class SpectraWardTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(2);
         for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasProtectionFrom(gd, bears, color)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, bears, color)).isFalse();
         }
     }
 

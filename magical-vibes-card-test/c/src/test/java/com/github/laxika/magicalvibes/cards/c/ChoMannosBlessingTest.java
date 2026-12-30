@@ -25,8 +25,8 @@ class ChoMannosBlessingTest extends BaseCardTest {
         blessing.setChosenColor(CardColor.BLACK);
         gd.playerBattlefields.get(player1.getId()).add(blessing);
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -37,7 +37,7 @@ class ChoMannosBlessingTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).add(blessing);
 
         for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasProtectionFrom(gd, creature, color)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, color)).isFalse();
         }
     }
 
@@ -49,11 +49,11 @@ class ChoMannosBlessingTest extends BaseCardTest {
         blessing.setChosenColor(CardColor.RED);
         gd.playerBattlefields.get(player1.getId()).add(blessing);
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
 
         gd.playerBattlefields.get(player1.getId()).remove(blessing);
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -80,7 +80,7 @@ class ChoMannosBlessingTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "BLUE");
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLUE)).isTrue();
     }
 
     @Test
@@ -95,7 +95,7 @@ class ChoMannosBlessingTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "GREEN");
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.GREEN)).isTrue();
     }
 
     @Test
@@ -110,7 +110,7 @@ class ChoMannosBlessingTest extends BaseCardTest {
 
         Permanent blessing = findPermanent(player1, "Cho-Manno's Blessing");
         assertThat(blessing.getAttachedTo()).isEqualTo(creature.getId());
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.WHITE)).isTrue();
         assertThat(harness.getPermanentRemovalService().enforceAttachmentLegality(gd)).isFalse();
         harness.assertOnBattlefield(player1, "Cho-Manno's Blessing");
     }
@@ -133,8 +133,8 @@ class ChoMannosBlessingTest extends BaseCardTest {
                 .noneMatch(permanent -> permanent.getId().equals(first.getId()));
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(first.getCard());
         harness.assertOnBattlefield(player1, "Cho-Manno's Blessing");
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLACK)).isFalse();
     }
 
     @Test

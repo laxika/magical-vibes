@@ -78,7 +78,7 @@ class EaterOfVirtueTest extends BaseCardTest {
         gd.addToExile(player1.getId(), new KorFirewalker(), eater.getId());
         eater.setAttachedTo(creature.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
     }
 
     @Test

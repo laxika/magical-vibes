@@ -31,7 +31,7 @@ class GiverOfRunesTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, CardColor.RED.name());
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
         assertThat(giver.isTapped()).isTrue();
     }
 
@@ -46,7 +46,7 @@ class GiverOfRunesTest extends BaseCardTest {
         harness.handleListChoice(player1, "COLORLESS");
 
         assertThat(PermanentGrants.hasProtectionFromColorless(gd, target)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, target, null)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, null)).isTrue();
     }
 
     @Test
@@ -61,7 +61,7 @@ class GiverOfRunesTest extends BaseCardTest {
 
         harness.passUntil(TurnStep.UPKEEP);
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -184,7 +184,7 @@ class Mh1GiverOfRunesTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "GREEN");
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.GREEN)).isTrue();
     }
 
     @Test
@@ -226,11 +226,11 @@ class Mh1GiverOfRunesTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player1, "COLORLESS");
-        assertThat(gqs.hasProtectionFrom(gd, target, null)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, null)).isTrue();
 
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
 
-        assertThat(gqs.hasProtectionFrom(gd, target, null)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, null)).isFalse();
     }
 
     @Test
@@ -278,7 +278,7 @@ class Mh1GiverOfRunesTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, target.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player1, "WHITE");
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
 
         harness.passBothPriorities();
 

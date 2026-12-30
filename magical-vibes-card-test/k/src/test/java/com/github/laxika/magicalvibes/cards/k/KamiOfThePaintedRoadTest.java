@@ -118,13 +118,13 @@ class KamiOfThePaintedRoadTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLUE");
         resolveAllTriggers();
 
-        assertThat(gqs.hasProtectionFrom(gd, kami, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kami, CardColor.BLUE)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, kami, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kami, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -144,15 +144,15 @@ class KamiOfThePaintedRoadTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLUE");
         resolveAllTriggers();
 
-        assertThat(gqs.hasProtectionFrom(gd, kami, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, kami, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kami, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kami, CardColor.BLUE)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, kami, CardColor.RED)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, kami, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kami, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kami, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -168,7 +168,7 @@ class KamiOfThePaintedRoadTest extends BaseCardTest {
         harness.handleListChoice(player1, "WHITE");
         resolveAllTriggers();
 
-        assertThat(gqs.hasProtectionFrom(gd, kami, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, otherCreature, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kami, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, otherCreature, CardColor.WHITE)).isFalse();
     }
 }

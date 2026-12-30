@@ -130,15 +130,15 @@ class CrystalSprayTest extends BaseCardTest {
         harness.handleListChoice(player1, "RED");
         harness.handleListChoice(player1, "GREEN");
 
-        assertThat(gqs.hasProtectionFrom(gd, source, CardColor.GREEN)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, source, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, source, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, source, CardColor.RED)).isFalse();
 
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.activateAbility(player1, 0, null, recipient.getId());
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.protectionColorsOf(gd, recipient)).containsExactly(CardColor.GREEN);
-        assertThat(gqs.hasProtectionFrom(gd, recipient, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, recipient, CardColor.GREEN)).isTrue();
     }
 
     @Test
@@ -173,8 +173,8 @@ class CrystalSprayTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLACK");
         harness.handleListChoice(player1, "GREEN");
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.GREEN)).isFalse();
         harness.assertInHand(player1, "Plains");
     }
 }

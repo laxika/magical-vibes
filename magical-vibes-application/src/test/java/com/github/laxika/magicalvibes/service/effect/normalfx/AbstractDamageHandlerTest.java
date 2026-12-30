@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.service.battlefield.ProtectionRules;
 import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageModifiers;
 import com.github.laxika.magicalvibes.service.DamagePreventionService;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -91,7 +92,8 @@ abstract class AbstractDamageHandlerTest {
         lenient().when(replacementOrderService.run(eq(gd), any()))
                 .thenAnswer(inv -> new ReplacementOrderService.Outcome.Completed<>(inv.getArgument(1)));
         lenient().when(gameQueryService.opponentLifeLossMultiplier(eq(gd), any(UUID.class))).thenReturn(1);
-        lenient().when(gameQueryService.hasProtectionFromDamageSource(
+        lenient().when(gameQueryService.protectionRules()).thenReturn(mock(ProtectionRules.class));
+        lenient().when(gameQueryService.protectionRules().hasProtectionFromDamageSource(
                 eq(gd), any(Permanent.class), any(Card.class), any())).thenReturn(false);
         lenient().when(gameQueryService.damageModifiers()).thenReturn(mock(DamageModifiers.class));
         lenient().when(gameQueryService.damageModifiers().applyDamageReplacementEffects(eq(gd), anyInt()))

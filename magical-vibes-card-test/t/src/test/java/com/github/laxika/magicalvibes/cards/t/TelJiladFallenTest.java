@@ -99,7 +99,7 @@ class TelJiladFallenTest extends BaseCardTest {
 
         // Static protection should still work (it's on the card, not on the permanent's mutable set)
         Permanent artifactSource = new Permanent(new IronMyr());
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, fallen, artifactSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, fallen, artifactSource)).isTrue();
     }
 
     @Test
@@ -108,7 +108,7 @@ class TelJiladFallenTest extends BaseCardTest {
         Permanent fallen = harness.addToBattlefieldAndReturn(player1, new TelJiladFallen());
 
         Permanent nonArtifactSource = new Permanent(new CarapaceForger());
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, fallen, nonArtifactSource)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, fallen, nonArtifactSource)).isFalse();
     }
 
     @Test

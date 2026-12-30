@@ -32,11 +32,11 @@ class HellBentRaiderTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discarded);
         assertThat(gd.stack).hasSize(1);
-        assertThat(gqs.hasProtectionFrom(gd, raider, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, raider, CardColor.WHITE)).isFalse();
 
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, raider, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, raider, CardColor.WHITE)).isTrue();
     }
 
     @Test
@@ -52,9 +52,9 @@ class HellBentRaiderTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(raider.isTapped()).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, raider, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, other, CardColor.WHITE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, opposing, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, raider, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, other, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opposing, CardColor.WHITE)).isFalse();
     }
 
     @Test
@@ -97,8 +97,8 @@ class HellBentRaiderTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, raider, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, raider, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, raider, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, raider, CardColor.RED)).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .extracting(card -> card.getName())
@@ -116,7 +116,7 @@ class HellBentRaiderTest extends BaseCardTest {
                 .hasMessageContaining("discard");
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gqs.hasProtectionFrom(gd, raider, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, raider, CardColor.WHITE)).isFalse();
     }
 
     @Test
@@ -154,6 +154,6 @@ class HellBentRaiderTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, raider, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, raider, CardColor.WHITE)).isFalse();
     }
 }

@@ -36,8 +36,8 @@ class AzoriusFirstWingTest extends BaseCardTest {
         Permanent enchantment = new Permanent(new Dovescape());
         Permanent creature = new Permanent(new AzoriusHerald());
 
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, firstWing, enchantment)).isTrue();
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, firstWing, creature)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, firstWing, enchantment)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, firstWing, creature)).isFalse();
     }
 
     @ParameterizedTest

@@ -28,6 +28,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.layer.CharacteristicState;
 import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.battlefield.ProtectionRules;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import lombok.RequiredArgsConstructor;
@@ -199,8 +200,8 @@ public class TargetabilityService {
         if (gameQueryService.playerHasShroud(gameData, playerId)) {
             return " has shroud and can't be targeted";
         }
-        String protection = gameQueryService.playerProtectionFrom(gameData, playerId,
-                new GameQueryService.ProtectionSource(source.card(), source.permanent(), source.controllerId(),
+        String protection = gameQueryService.protectionRules().playerProtectionFrom(gameData, playerId,
+                new ProtectionRules.ProtectionSource(source.card(), source.permanent(), source.controllerId(),
                         source.colors()));
         if (protection != null) {
             return " has protection from " + protection + " and can't be targeted";
@@ -220,23 +221,24 @@ public class TargetabilityService {
 
     /** Protection from the source or from the spell or ability's controller (CR 702.16b, 702.16k). */
     private String protectionReason(GameData gameData, Permanent target, TargetSource source) {
-        if (gameQueryService.hasProtectionFromOpponents(gameData, target, source.controllerId())) {
+        if (gameQueryService.protectionRules().hasProtectionFromOpponents(gameData, target, source.controllerId())) {
             return " has protection from the source's controller";
         }
         if (source.isSpell() && !source.colors().isEmpty()
-                && gameQueryService.hasProtectionFromColoredSpells(gameData, target)) {
+                && gameQueryService.protectionRules().hasProtectionFromColoredSpells(gameData, target)) {
             return " has protection from colored spells";
         }
         if (source.card() == null || !hasProtectionFrom(gameData, target, source)) {
             return null;
         }
         for (CardColor color : source.colors()) {
-            if (gameQueryService.hasProtectionFrom(gameData, target, color)) {
+            if (gameQueryService.protectionRules().hasProtectionFrom(gameData, target, color)) {
                 return " has protection from " + nameOf(color);
             }
         }
         if (source.permanent() == null
-                && gameQueryService.hasProtectionFromSourceCardTypes(gameData, target, source.card())) {
+                && gameQueryService.protectionRules()
+                        .hasProtectionFromSourceCardTypes(gameData, target, source.card())) {
             return " has protection from " + pluralOf(source.card().getType());
         }
         return " has protection from this source";
@@ -244,8 +246,10 @@ public class TargetabilityService {
 
     private boolean hasProtectionFrom(GameData gameData, Permanent target, TargetSource source) {
         return source.permanent() == null
-                ? gameQueryService.hasProtectionFromSource(gameData, target, source.card(), source.controllerId())
-                : gameQueryService.hasProtectionFromSource(gameData, target, source.permanent(), source.colors(),
+                ? gameQueryService.protectionRules()
+                        .hasProtectionFromSource(gameData, target, source.card(), source.controllerId())
+                : gameQueryService.protectionRules()
+                        .hasProtectionFromSource(gameData, target, source.permanent(), source.colors(),
                 source.controllerId());
     }
 

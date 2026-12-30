@@ -218,8 +218,8 @@ class WhiteKnightTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         knight.setAttachedTo(bears.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, knight, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, bears, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, knight, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bears, CardColor.BLACK)).isFalse();
     }
     // ===== Protection - aura enchantment =====
 

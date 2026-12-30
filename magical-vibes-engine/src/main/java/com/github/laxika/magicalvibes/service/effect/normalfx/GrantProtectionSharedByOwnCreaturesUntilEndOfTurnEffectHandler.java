@@ -91,7 +91,8 @@ public class GrantProtectionSharedByOwnCreaturesUntilEndOfTurnEffectHandler impl
         GameQueryService.StaticBonus bonus = gameQueryService.computeStaticBonus(gameData, creature);
         protectionColors.addAll(bonus.protectionColors());
 
-        if (!bonus.losesAllAbilities() && !gameQueryService.hasLostPrintedProtection(gameData, creature)) {
+        if (!bonus.losesAllAbilities() && !gameQueryService.protectionRules()
+                .hasLostPrintedProtection(gameData, creature)) {
             for (CardEffect staticEffect : creature.getCard().getStaticEffects()) {
                 if (staticEffect instanceof ProtectionFromChosenPlayerEffect
                         && !creature.getChosenPlayerIds().isEmpty()) {
@@ -148,7 +149,7 @@ public class GrantProtectionSharedByOwnCreaturesUntilEndOfTurnEffectHandler impl
         if (protection == null) {
             return;
         }
-        protectionColors.addAll(gameQueryService.protectionColors(gameData, protection, creature));
+        protectionColors.addAll(gameQueryService.protectionRules().protectionColors(gameData, protection, creature));
         if (!protection.protectionFromCardTypes().isEmpty()
                 || !protection.protectionFromSubtypes().isEmpty()
                 || protection.protectionFromManaValueAtLeast().isPresent()

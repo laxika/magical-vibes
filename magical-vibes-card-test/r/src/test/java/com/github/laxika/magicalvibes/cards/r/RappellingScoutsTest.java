@@ -30,7 +30,7 @@ class RappellingScoutsTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
         harness.handleListChoice(player1, "RED");
 
-        assertThat(gqs.hasProtectionFrom(gd, scouts, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, scouts, CardColor.RED)).isTrue();
     }
 
     @Test
@@ -61,12 +61,12 @@ class RappellingScoutsTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "BLUE");
-        assertThat(gqs.hasProtectionFrom(gd, scouts, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, scouts, CardColor.BLUE)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, scouts, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, scouts, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -79,7 +79,7 @@ class RappellingScoutsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.activateAbility(player1, 0, null, null);
-        assertThat(gqs.hasProtectionFrom(gd, scouts, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, scouts, CardColor.WHITE)).isFalse();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
         harness.passBothPriorities();
         harness.handleListChoice(player1, "WHITE");
@@ -88,13 +88,13 @@ class RappellingScoutsTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "BLACK");
 
-        assertThat(gqs.hasProtectionFrom(gd, scouts, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, scouts, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, scouts, CardColor.RED)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, otherScouts, CardColor.WHITE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, otherScouts, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, opposingScouts, CardColor.WHITE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, opposingScouts, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, scouts, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, scouts, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, scouts, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, otherScouts, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, otherScouts, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opposingScouts, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opposingScouts, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -131,7 +131,7 @@ class RappellingScoutsTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "GREEN");
 
-        assertThat(gqs.hasProtectionFrom(gd, scouts, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, scouts, CardColor.GREEN)).isTrue();
         assertThat(scouts.isTapped()).isTrue();
     }
 }

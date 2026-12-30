@@ -395,7 +395,7 @@ public class BlockLegalityService {
         if (gameData.cantBlockSourceIds(blocker.getId()).contains(attacker.getId())) {
             return BlockDenial.CANT_BLOCK_THAT_ATTACKER;
         }
-        if (gameQueryService.hasProtectionFromSource(gameData, attacker, blocker, blk.colors())) {
+        if (gameQueryService.protectionRules().hasProtectionFromSource(gameData, attacker, blocker, blk.colors())) {
             return BlockDenial.PROTECTION;
         }
         return null;

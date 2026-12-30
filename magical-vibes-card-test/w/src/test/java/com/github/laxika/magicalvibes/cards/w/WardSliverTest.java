@@ -35,11 +35,11 @@ class WardSliverTest extends BaseCardTest {
         harness.handleListChoice(player1, "RED");
 
         Permanent wardSliver = findPermanent(player1, "Ward Sliver");
-        assertThat(gqs.hasProtectionFrom(gd, wardSliver, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, ownSliver, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opposingSliver, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, nonSliver, CardColor.RED)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, ownSliver, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, wardSliver, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownSliver, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opposingSliver, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, nonSliver, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownSliver, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -50,12 +50,12 @@ class WardSliverTest extends BaseCardTest {
         harness.handleListChoice(player1, "RED");
 
         Permanent laterSliver = harness.enterBattlefieldAndReturn(player2, new PlatedSliver());
-        assertThat(gqs.hasProtectionFrom(gd, laterSliver, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, laterSliver, CardColor.RED)).isTrue();
 
         Permanent wardSliver = findPermanent(player1, "Ward Sliver");
         gd.playerBattlefields.get(player1.getId()).remove(wardSliver);
 
-        assertThat(gqs.hasProtectionFrom(gd, laterSliver, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, laterSliver, CardColor.RED)).isFalse();
     }
 
     @ParameterizedTest
@@ -68,8 +68,8 @@ class WardSliverTest extends BaseCardTest {
         Permanent wardSliver = findPermanent(player1, "Ward Sliver");
 
         for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasProtectionFrom(gd, wardSliver, color)).isEqualTo(color == chosenColor);
-            assertThat(gqs.hasProtectionFrom(gd, opposingSliver, color)).isEqualTo(color == chosenColor);
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, wardSliver, color)).isEqualTo(color == chosenColor);
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, opposingSliver, color)).isEqualTo(color == chosenColor);
         }
         assertThat(gd.stack).isEmpty();
     }
@@ -97,16 +97,16 @@ class WardSliverTest extends BaseCardTest {
         Permanent blueWard = findPermanent(player2, "Ward Sliver");
 
         for (Permanent permanent : java.util.List.of(sliver, redWard, blueWard)) {
-            assertThat(gqs.hasProtectionFrom(gd, permanent, CardColor.RED)).isTrue();
-            assertThat(gqs.hasProtectionFrom(gd, permanent, CardColor.BLUE)).isTrue();
-            assertThat(gqs.hasProtectionFrom(gd, permanent, CardColor.BLACK)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, permanent, CardColor.RED)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, permanent, CardColor.BLUE)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, permanent, CardColor.BLACK)).isFalse();
         }
 
         gd.playerBattlefields.get(player1.getId()).remove(redWard);
 
         for (Permanent permanent : java.util.List.of(sliver, blueWard)) {
-            assertThat(gqs.hasProtectionFrom(gd, permanent, CardColor.RED)).isFalse();
-            assertThat(gqs.hasProtectionFrom(gd, permanent, CardColor.BLUE)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, permanent, CardColor.RED)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, permanent, CardColor.BLUE)).isTrue();
         }
     }
 }

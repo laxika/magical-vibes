@@ -32,8 +32,8 @@ class SwordOfWealthAndPowerTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, creature, new LightningBolt())).isTrue();
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, creature, new Deathmark())).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, creature, new LightningBolt())).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, creature, new Deathmark())).isTrue();
     }
 
     @Test
@@ -121,8 +121,8 @@ class SwordOfWealthAndPowerTest extends BaseCardTest {
         assertThat(sword.getAttachedTo()).isEqualTo(second.getId());
         assertThat(gqs.getEffectivePower(gd, first)).isEqualTo(2);
         assertThat(gqs.getEffectivePower(gd, second)).isEqualTo(4);
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, first, new LightningBolt())).isFalse();
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, second, new LightningBolt())).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, first, new LightningBolt())).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, second, new LightningBolt())).isTrue();
     }
 
     @Test

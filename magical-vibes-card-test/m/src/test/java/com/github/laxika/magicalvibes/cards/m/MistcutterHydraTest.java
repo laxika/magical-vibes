@@ -64,7 +64,7 @@ class MistcutterHydraTest extends BaseCardTest {
     void hasProtectionFromBlue() {
         Permanent hydra = harness.addToBattlefieldAndReturn(player1, new MistcutterHydra());
 
-        assertThat(gqs.hasProtectionFrom(gd, hydra, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, hydra, CardColor.BLUE)).isTrue();
     }
 
     @Test

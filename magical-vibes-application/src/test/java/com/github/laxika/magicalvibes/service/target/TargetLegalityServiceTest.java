@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.target;
 
 import com.github.laxika.magicalvibes.model.effect.AllowCastTargetCardFromGraveyardThisTurnEffect;
+import com.github.laxika.magicalvibes.service.battlefield.ProtectionRules;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.cast.ActiveStaticEffectStubs;
 import com.github.laxika.magicalvibes.model.effect.ExtraTurnEffect;
@@ -162,8 +163,8 @@ class TargetLegalityServiceTest {
         Card source = new Card();
         when(gameQueryService.getEffectiveCardColors(gd, source))
                 .thenReturn(Set.of(CardColor.BLUE, CardColor.BLACK));
-        when(gameQueryService.playerProtectionFrom(eq(gd), eq(player2Id), any(GameQueryService.ProtectionSource.class)))
-                .thenAnswer(invocation -> invocation.<GameQueryService.ProtectionSource>getArgument(2).colors()
+        when(gameQueryService.protectionRules().playerProtectionFrom(eq(gd), eq(player2Id), any(ProtectionRules.ProtectionSource.class)))
+                .thenAnswer(invocation -> invocation.<ProtectionRules.ProtectionSource>getArgument(2).colors()
                         .contains(CardColor.BLACK) ? "black" : null);
         var filter = new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Target must be an opponent");
@@ -195,10 +196,10 @@ class TargetLegalityServiceTest {
 
     /** {@code target} has protection from {@code color}, whatever kind of source asks. */
     private void protectFrom(Permanent target, CardColor color) {
-        when(gameQueryService.hasProtectionFrom(gd, target, color)).thenReturn(true);
-        lenient().when(gameQueryService.hasProtectionFromSource(eq(gd), eq(target), any(Card.class), any()))
+        when(gameQueryService.protectionRules().hasProtectionFrom(gd, target, color)).thenReturn(true);
+        lenient().when(gameQueryService.protectionRules().hasProtectionFromSource(eq(gd), eq(target), any(Card.class), any()))
                 .thenReturn(true);
-        lenient().when(gameQueryService.hasProtectionFromSource(eq(gd), eq(target), any(Permanent.class), any(), any()))
+        lenient().when(gameQueryService.protectionRules().hasProtectionFromSource(eq(gd), eq(target), any(Permanent.class), any(), any()))
                 .thenReturn(true);
     }
 
@@ -924,8 +925,8 @@ class TargetLegalityServiceTest {
         void throwsWhenTargetHasProtectionFromSourceCardType() {
             Permanent target = addPermanent(player2Id, createCreature("Protected", CardColor.WHITE));
             Card spell = createTargetingSpell("Burn", CardColor.RED);
-            when(gameQueryService.hasProtectionFromSource(gd, target, spell, player1Id)).thenReturn(true);
-            when(gameQueryService.hasProtectionFromSourceCardTypes(gd, target, spell)).thenReturn(true);
+            when(gameQueryService.protectionRules().hasProtectionFromSource(gd, target, spell, player1Id)).thenReturn(true);
+            when(gameQueryService.protectionRules().hasProtectionFromSourceCardTypes(gd, target, spell)).thenReturn(true);
 
             assertThat(sut.checkSpellTargeting(gd, spell, target.getId(), null, player1Id).map(GameText::renderPublic))
                     .hasValueSatisfying(reason -> assertThat(reason).contains("has protection from"));

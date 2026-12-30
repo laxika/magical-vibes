@@ -57,10 +57,10 @@ class NacatlSavageTest extends BaseCardTest {
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
 
         Permanent artifactSource = new Permanent(new CourtHomunculus());
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, savage, artifactSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, savage, artifactSource)).isTrue();
 
         Permanent nonArtifactSource = new Permanent(new NacatlSavage());
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, savage, nonArtifactSource)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, savage, nonArtifactSource)).isFalse();
     }
 
     @Test

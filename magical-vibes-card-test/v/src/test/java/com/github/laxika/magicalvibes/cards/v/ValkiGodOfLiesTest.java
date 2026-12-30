@@ -252,7 +252,7 @@ class ValkiGodOfLiesTest extends BaseCardTest {
 
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
 
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, valki, bears)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, valki, bears)).isFalse();
     }
 
     @Test

@@ -27,11 +27,11 @@ class SabertoothNishobaTest extends BaseCardTest {
     void hasProtectionFromBlueAndRedButNotGreen() {
         Permanent nishoba = harness.addToBattlefieldAndReturn(player1, new SabertoothNishoba());
 
-        assertThat(gqs.hasProtectionFrom(gd, nishoba, CardColor.BLUE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, nishoba, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, nishoba, CardColor.GREEN)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, nishoba, CardColor.WHITE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, nishoba, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, nishoba, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, nishoba, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, nishoba, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, nishoba, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, nishoba, CardColor.BLACK)).isFalse();
     }
 
     @Test

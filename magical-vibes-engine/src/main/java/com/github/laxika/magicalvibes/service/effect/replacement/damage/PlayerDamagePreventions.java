@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.battlefield.ProtectionRules;
 import com.github.laxika.magicalvibes.service.DamagePreventionService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -92,8 +93,8 @@ class PlayerDamagePreventions extends PlayerDamageCandidateSource {
      * source's colors for damage purposes (after Ghostly Flame), its controller, card type and name.
      */
     private String protection(PlayerDamageContext ctx) {
-        return gameQueryService.playerProtectionFrom(ctx.gameData(), ctx.playerId(),
-                new GameQueryService.ProtectionSource(ctx.source(), ctx.sourcePermanent(), ctx.sourceControllerId(),
+        return gameQueryService.protectionRules().playerProtectionFrom(ctx.gameData(), ctx.playerId(),
+                new ProtectionRules.ProtectionSource(ctx.source(), ctx.sourcePermanent(), ctx.sourceControllerId(),
                         ctx.damageSourceColors()));
     }
 

@@ -54,22 +54,22 @@ class AlterRealityTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.GREEN)).isFalse();
 
         harness.castAndResolveInstant(player1, 0, target.getId());
         harness.handleListChoice(player1, "RED");
         harness.handleListChoice(player1, "GREEN");
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.GREEN)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.GREEN)).isTrue();
     }
 
     @Test
@@ -241,7 +241,7 @@ class AlterRealityTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, paladin.getId());
 
         Permanent returned = findPermanent(player1, "Paladin en-Vec");
-        assertThat(gqs.hasProtectionFrom(gd, returned, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, returned, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, returned, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, returned, CardColor.GREEN)).isFalse();
     }
 }

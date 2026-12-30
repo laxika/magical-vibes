@@ -32,14 +32,14 @@ class BenevolentBodyguardTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Benevolent Bodyguard");
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, target, color)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, color)).isFalse();
 
         harness.passBothPriorities();
         harness.handleListChoice(player1, color.name());
 
         for (CardColor candidate : new CardColor[]{CardColor.WHITE, CardColor.BLUE,
                 CardColor.BLACK, CardColor.RED, CardColor.GREEN}) {
-            assertThat(gqs.hasProtectionFrom(gd, target, candidate)).isEqualTo(candidate == color);
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, candidate)).isEqualTo(candidate == color);
         }
     }
 
@@ -53,7 +53,7 @@ class BenevolentBodyguardTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, CardColor.RED.name());
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
         harness.assertInGraveyard(player1, "Benevolent Bodyguard");
     }
 
@@ -71,7 +71,7 @@ class BenevolentBodyguardTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -121,7 +121,7 @@ class BenevolentBodyguardTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, bodyguard, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bodyguard, CardColor.RED)).isFalse();
         harness.assertInGraveyard(player1, "Benevolent Bodyguard");
     }
 }

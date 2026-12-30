@@ -10,7 +10,7 @@ import java.util.Objects;
  *
  * <p>The player can't be targeted by spells or abilities from sources with the quality, can't be enchanted by Auras
  * with it, and damage from sources with it is prevented (CR 702.16b, 702.16c, 702.16e); the equipment, fortification
- * and blocking parts of protection don't apply to players. {@code GameQueryService.playerProtectionFrom} is the one
+ * and blocking parts of protection don't apply to players. {@code ProtectionRules.playerProtectionFrom} is the one
  * reader, beside the other player protections.
  *
  * @param from the quality the player has protection from
@@ -22,7 +22,7 @@ public record PlayerHasProtectionEffect(Quality from) implements CardEffect {
         /**
          * Everything (CR 702.16j; "you gain protection from everything until your next turn", Teferi's Protection). No
          * permanent prints it,
-         * and only a floated copy is read ({@code GameQueryService.playerHasProtectionFromEverything}).
+         * and only a floated copy is read ({@code ProtectionRules.playerHasProtectionFromEverything}).
          */
         EVERYTHING,
         /**

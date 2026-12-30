@@ -32,8 +32,8 @@ class ArchonOfAbsolutionTest extends BaseCardTest {
     void hasProtectionFromWhite() {
         Permanent archon = harness.addToBattlefieldAndReturn(player1, new ArchonOfAbsolution());
 
-        assertThat(gqs.hasProtectionFrom(gd, archon, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, archon, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, archon, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, archon, CardColor.BLUE)).isFalse();
     }
 
     @Test

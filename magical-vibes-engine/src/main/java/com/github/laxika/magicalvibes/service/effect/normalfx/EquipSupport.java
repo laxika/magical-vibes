@@ -73,7 +73,7 @@ public class EquipSupport {
                 && !gameQueryService.hasReconfigure(gameData, equipment))
                 || (!permitsNonCreatureTarget && !gameQueryService.isCreature(gameData, host))
                 || gameQueryService.cantBeEquipped(gameData, host)
-                || gameQueryService.hasProtectionFromSource(gameData, host, equipment)) {
+                || gameQueryService.protectionRules().hasProtectionFromSource(gameData, host, equipment)) {
             return false;
         }
 
@@ -134,7 +134,7 @@ public class EquipSupport {
         if (gameQueryService.hasEffectiveSubtype(gameData, attachment, CardSubtype.FORTIFICATION)) {
             return gameQueryService.isLand(gameData, host)
                     && (!gameQueryService.isCreature(gameData, attachment) || gameQueryService.isLand(gameData, attachment))
-                    && !gameQueryService.hasProtectionFromSource(gameData, host, attachment);
+                    && !gameQueryService.protectionRules().hasProtectionFromSource(gameData, host, attachment);
         }
         return false;
     }

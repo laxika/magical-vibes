@@ -44,7 +44,7 @@ class TowerOfTheMagistrateTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, artifactCreature)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, artifactCreature)).isTrue();
     }
 
     @Test
@@ -58,7 +58,7 @@ class TowerOfTheMagistrateTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, artifactCreature)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, artifactCreature)).isTrue();
     }
 
     @Test
@@ -82,13 +82,13 @@ class TowerOfTheMagistrateTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, target.getId());
         harness.passBothPriorities();
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, artifactCreature)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, artifactCreature)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, artifactCreature)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, artifactCreature)).isFalse();
     }
 
     @Test
@@ -103,11 +103,11 @@ class TowerOfTheMagistrateTest extends BaseCardTest {
         assertThat(tower.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
         assertThat(gd.stack).hasSize(1);
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, artifact)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, artifact)).isFalse();
 
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, artifact)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, artifact)).isTrue();
     }
 
     @Test

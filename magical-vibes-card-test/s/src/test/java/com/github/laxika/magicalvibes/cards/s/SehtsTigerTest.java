@@ -32,10 +32,10 @@ class SehtsTigerTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
         harness.handleListChoice(player1, "RED");
 
-        assertThat(gqs.playerHasProtectionFromColor(gd, player1.getId(), CardColor.RED)).isTrue();
-        assertThat(gqs.playerHasProtectionFromColor(gd, player1.getId(), CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().playerHasProtectionFromColor(gd, player1.getId(), CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().playerHasProtectionFromColor(gd, player1.getId(), CardColor.BLUE)).isFalse();
         assertThat(gd.playerBattlefields.get(player1.getId()))
-                .allSatisfy(permanent -> assertThat(gqs.hasProtectionFrom(gd, permanent, CardColor.RED))
+                .allSatisfy(permanent -> assertThat(gqs.protectionRules().hasProtectionFrom(gd, permanent, CardColor.RED))
                         .isFalse());
     }
 
@@ -92,13 +92,13 @@ class SehtsTigerTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleListChoice(player1, "BLUE");
 
-        assertThat(gqs.playerHasProtectionFromColor(gd, player1.getId(), CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().playerHasProtectionFromColor(gd, player1.getId(), CardColor.BLUE)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.playerHasProtectionFromColor(gd, player1.getId(), CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().playerHasProtectionFromColor(gd, player1.getId(), CardColor.BLUE)).isFalse();
     }
 
     @ParameterizedTest
@@ -159,9 +159,9 @@ class SehtsTigerTest extends BaseCardTest {
         resolveAllTriggers();
         harness.handleListChoice(player1, "BLUE");
 
-        assertThat(gqs.playerHasProtectionFromColor(gd, player1.getId(), CardColor.RED)).isTrue();
-        assertThat(gqs.playerHasProtectionFromColor(gd, player1.getId(), CardColor.BLUE)).isTrue();
-        assertThat(gqs.playerHasProtectionFromColor(gd, player2.getId(), CardColor.RED)).isFalse();
-        assertThat(gqs.playerHasProtectionFromColor(gd, player2.getId(), CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().playerHasProtectionFromColor(gd, player1.getId(), CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().playerHasProtectionFromColor(gd, player1.getId(), CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().playerHasProtectionFromColor(gd, player2.getId(), CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().playerHasProtectionFromColor(gd, player2.getId(), CardColor.BLUE)).isFalse();
     }
 }

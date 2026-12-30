@@ -31,8 +31,8 @@ class HorizonDrakeTest extends BaseCardTest {
         Permanent land = new Permanent(new Forest());
         Permanent creature = new Permanent(new GrizzlyBears());
 
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, drake, land)).isTrue();
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, drake, creature)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, drake, land)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, drake, creature)).isFalse();
     }
 
     @Test

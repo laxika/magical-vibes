@@ -39,7 +39,7 @@ class OpalGuardianTest extends BaseCardTest {
     @DisplayName("An opponent's creature spell makes Opal Guardian a 3/4 Gargoyle with flying and protection from red")
     void becomesGargoyleWithFlyingAndProtectionFromRed() {
         Permanent opal = addOpalGuardian();
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.RED)).isFalse();
         prepareOpponentCast();
 
         castOpponentCreature();
@@ -51,8 +51,8 @@ class OpalGuardianTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, opal)).isEqualTo(4);
         assertThat(gqs.effectiveCreatureSubtypes(gd, opal)).containsExactly(CardSubtype.GARGOYLE);
         assertThat(gqs.hasKeyword(gd, opal, Keyword.FLYING)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -153,7 +153,7 @@ class OpalGuardianTest extends BaseCardTest {
             assertThat(gqs.getEffectivePower(gd, opal)).isEqualTo(3);
             assertThat(gqs.getEffectiveToughness(gd, opal)).isEqualTo(4);
             assertThat(gqs.hasKeyword(gd, opal, Keyword.FLYING)).isTrue();
-            assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.RED)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.RED)).isTrue();
         }
     }
 
@@ -172,6 +172,6 @@ class OpalGuardianTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, opal)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, opal)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, opal, Keyword.FLYING)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opal, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.RED)).isTrue();
     }
 }

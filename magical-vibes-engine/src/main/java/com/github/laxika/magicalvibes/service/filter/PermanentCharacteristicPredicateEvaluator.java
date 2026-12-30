@@ -177,7 +177,8 @@ final class PermanentCharacteristicPredicateEvaluator {
                 if (gameData == null) {
                     yield hasRecursionSafeProtectionFrom(permanent, hasProtectionPredicate.color());
                 }
-                yield gameQueryService.hasProtectionFrom(gameData, permanent, hasProtectionPredicate.color());
+                yield gameQueryService.protectionRules()
+                        .hasProtectionFrom(gameData, permanent, hasProtectionPredicate.color());
             }
             case PermanentHasAnySubtypePredicate hasAnySubtypePredicate -> {
                 CharacteristicState layered = LayerSystemService.activeStateFor(permanent.getId());
@@ -462,7 +463,8 @@ final class PermanentCharacteristicPredicateEvaluator {
         for (CardEffect effect : permanent.getCard().getStaticEffects()) {
             if (effect instanceof ProtectionGrantingEffect protection
                     && protection.protectionSubject() == null
-                    && gameQueryService.protectionColorsForStaticEvaluation(null, protection, permanent, null)
+                    && gameQueryService.protectionRules()
+                            .protectionColorsForStaticEvaluation(null, protection, permanent, null)
                             .contains(color)) {
                 return true;
             }

@@ -208,7 +208,7 @@ public class StaticEffectSupport implements SubjectResolutionService.StaticReads
                 accumulator.addGrantedEffect(grant);
             }
         } else if (wrapped instanceof ProtectionFromColorsEffect protection) {
-            accumulator.addProtectionColors(gameQueryService.protectionColorsForStaticEvaluation(
+            accumulator.addProtectionColors(gameQueryService.protectionRules().protectionColorsForStaticEvaluation(
                     context.gameData(), protection, context.source(), context.sourceControllerId()));
         } else if (wrapped instanceof RemoveKeywordEffect remove
                 && names(context, remove.subject(), remove.filter())) {

@@ -86,7 +86,7 @@ class ShayCormacTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, ownHexproof, Keyword.HEXPROOF)).isTrue();
         assertThat(gqs.hasKeyword(gd, opponentHexproof, Keyword.HEXPROOF)).isFalse();
         assertThat(gqs.hasKeyword(gd, opponentIndestructible, Keyword.INDESTRUCTIBLE)).isFalse();
-        assertThat(gqs.hasProtectionFromSource(gd, opponentProtection, shay)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, opponentProtection, shay)).isFalse();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
@@ -94,7 +94,7 @@ class ShayCormacTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, opponentHexproof, Keyword.HEXPROOF)).isTrue();
         assertThat(gqs.hasKeyword(gd, opponentIndestructible, Keyword.INDESTRUCTIBLE)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, opponentProtection, shay)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, opponentProtection, shay)).isTrue();
     }
 
     @Test
@@ -282,12 +282,12 @@ class ShayCormacTest extends BaseCardTest {
         void laterGrantSurvivesButPrintedProtectionDoesNotReturn() {
             setUp();
             activateShay();
-            assertThat(gqs.hasProtectionFromSource(gd, chosen, memnite)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, chosen, memnite)).isFalse();
 
             grantProtectionFromRed();
 
-            assertThat(gqs.hasProtectionFrom(gd, chosen, CardColor.RED)).isTrue();
-            assertThat(gqs.hasProtectionFromSource(gd, chosen, memnite)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, chosen, CardColor.RED)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, chosen, memnite)).isFalse();
         }
 
         @Test
@@ -295,13 +295,13 @@ class ShayCormacTest extends BaseCardTest {
         void earlierGrantIsLostWithPrintedProtection() {
             setUp();
             grantProtectionFromRed();
-            assertThat(gqs.hasProtectionFrom(gd, chosen, CardColor.RED)).isTrue();
-            assertThat(gqs.hasProtectionFromSource(gd, chosen, memnite)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, chosen, CardColor.RED)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, chosen, memnite)).isTrue();
 
             activateShay();
 
-            assertThat(gqs.hasProtectionFrom(gd, chosen, CardColor.RED)).isFalse();
-            assertThat(gqs.hasProtectionFromSource(gd, chosen, memnite)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, chosen, CardColor.RED)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, chosen, memnite)).isFalse();
         }
     }
 }

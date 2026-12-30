@@ -1411,7 +1411,7 @@ public class CombatDamageService {
         boolean unpreventable = gameQueryService.damageCantBePreventedFromSource(gameData, source, true)
                 || target != null && gameData.damageCantBePreventedOrRedirected(target.getId());
         if (target != null && !unpreventable && gameQueryService.isDamagePreventable(gameData, true)
-                && gameQueryService.hasProtectionFromDamageSource(gameData, target, source)) {
+                && gameQueryService.protectionRules().hasProtectionFromDamageSource(gameData, target, source)) {
             // CR 702.16e: protection prevents the redirected damage, but the redirection still happened.
             gameLogService.append(gameData, GameLog.cardThen(source.getCard(), "'s damage is prevented."));
             return null;
@@ -1457,7 +1457,7 @@ public class CombatDamageService {
             if (gameQueryService.isDamagePreventable(gameData, true)
                     && !gameQueryService.damageCantBePreventedFromSource(gameData, atk, true)
                     && !gameData.damageCantBePreventedOrRedirected(pw.getId())
-                    && gameQueryService.hasProtectionFromDamageSource(gameData, pw, atk)) {
+                    && gameQueryService.protectionRules().hasProtectionFromDamageSource(gameData, pw, atk)) {
                 return;
             }
             if (pw.getCard().hasType(CardType.PLANESWALKER)

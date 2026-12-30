@@ -33,11 +33,11 @@ class SamiteElderTest extends BaseCardTest {
 
         Permanent lateKavu = addCreatureReady(player1, new AlphaKavu());
 
-        assertThat(gqs.hasProtectionFrom(gd, elder, CardColor.GREEN)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, kavu, CardColor.GREEN)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, kavu, CardColor.RED)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, opponentKavu, CardColor.GREEN)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, lateKavu, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, elder, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kavu, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kavu, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opponentKavu, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, lateKavu, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -51,13 +51,13 @@ class SamiteElderTest extends BaseCardTest {
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(elder), null, harpy.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, elder, CardColor.BLUE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, elder, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, elder, CardColor.WHITE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, kavu, CardColor.BLUE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, kavu, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, harpy, CardColor.BLUE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opponentKavu, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, elder, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, elder, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, elder, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kavu, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kavu, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, harpy, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opponentKavu, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -70,9 +70,9 @@ class SamiteElderTest extends BaseCardTest {
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(elder), null, barrier.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, elder, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, kavu, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, barrier, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, elder, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kavu, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, barrier, CardColor.WHITE)).isFalse();
     }
 
     @Test
@@ -85,9 +85,9 @@ class SamiteElderTest extends BaseCardTest {
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(elder), null, cylix.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, elder, CardColor.WHITE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, elder, CardColor.BLUE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, kavu, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, elder, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, elder, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kavu, CardColor.WHITE)).isFalse();
     }
 
     @Test
@@ -113,14 +113,14 @@ class SamiteElderTest extends BaseCardTest {
 
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(elder), null, kavu.getId());
         harness.passBothPriorities();
-        assertThat(gqs.hasProtectionFrom(gd, elder, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, elder, CardColor.GREEN)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, elder, CardColor.GREEN)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, kavu, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, elder, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kavu, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -131,11 +131,11 @@ class SamiteElderTest extends BaseCardTest {
 
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(elder), null, elder.getId());
         assertThat(elder.isTapped()).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, kavu, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kavu, CardColor.WHITE)).isFalse();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, elder, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, kavu, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, elder, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kavu, CardColor.WHITE)).isTrue();
     }
 
     @Test
@@ -148,7 +148,7 @@ class SamiteElderTest extends BaseCardTest {
         Permanent kavu = harness.enterBattlefieldAndReturn(player1, new AlphaKavu());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, kavu, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kavu, CardColor.WHITE)).isTrue();
     }
 
     @Test
@@ -164,10 +164,10 @@ class SamiteElderTest extends BaseCardTest {
         harness.assertInHand(player1, "Cavern Harpy");
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, elder, CardColor.BLUE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, elder, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, kavu, CardColor.BLUE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, kavu, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, elder, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, elder, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kavu, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kavu, CardColor.BLACK)).isFalse();
         assertThat(gd.stack).isEmpty();
     }
 
@@ -184,7 +184,7 @@ class SamiteElderTest extends BaseCardTest {
                 Duration.UNTIL_END_OF_TURN);
 
         assertThat(gqs.getEffectiveColors(gd, kavu)).containsExactly(CardColor.BLUE);
-        assertThat(gqs.hasProtectionFrom(gd, kavu, CardColor.GREEN)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, kavu, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kavu, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, kavu, CardColor.BLUE)).isFalse();
     }
 }

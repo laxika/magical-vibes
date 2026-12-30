@@ -35,13 +35,13 @@ class PristineSkywiseTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLUE");
         resolveAllTriggers();
 
-        assertThat(gqs.hasProtectionFrom(gd, skywise, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, skywise, CardColor.BLUE)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, skywise, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, skywise, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -88,7 +88,7 @@ class PristineSkywiseTest extends BaseCardTest {
         harness.handleListChoice(player1, "RED");
         resolveAllTriggers();
 
-        assertThat(gqs.hasProtectionFrom(gd, skywise, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, skywise, CardColor.RED)).isTrue();
         assertThat(skywise.getMarkedDamage()).isZero();
         assertThat(gd.stack).isEmpty();
     }
@@ -114,10 +114,10 @@ class PristineSkywiseTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(skywise.isTapped()).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, skywise, CardColor.BLUE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, skywise, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, skywise, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, skywise, CardColor.WHITE)).isTrue();
         assertThat(other.isTapped()).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, other, CardColor.BLUE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, other, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, other, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, other, CardColor.WHITE)).isFalse();
     }
 }

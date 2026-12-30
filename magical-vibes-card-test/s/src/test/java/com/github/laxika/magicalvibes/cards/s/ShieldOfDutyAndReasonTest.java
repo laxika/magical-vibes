@@ -30,10 +30,10 @@ class ShieldOfDutyAndReasonTest extends BaseCardTest {
         Permanent blueSource = addCreatureReady(player2, new CetaDisciple());
         Permanent otherCreature = addCreatureReady(player1, new PhyrexianRager());
 
-        assertThat(gqs.hasProtectionFromSource(gd, host, greenSource)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, host, blueSource)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, host, CardColor.RED)).isFalse();
-        assertThat(gqs.hasProtectionFromSource(gd, otherCreature, greenSource)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, host, greenSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, host, blueSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, host, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, otherCreature, greenSource)).isFalse();
     }
 
     @Test
@@ -77,11 +77,11 @@ class ShieldOfDutyAndReasonTest extends BaseCardTest {
         Permanent aura = castShield(host);
         Permanent greenSource = addCreatureReady(player2, new AnaDisciple());
 
-        assertThat(gqs.hasProtectionFromSource(gd, host, greenSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, host, greenSource)).isTrue();
 
         gd.playerBattlefields.get(player1.getId()).remove(aura);
 
-        assertThat(gqs.hasProtectionFromSource(gd, host, greenSource)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, host, greenSource)).isFalse();
     }
 
     @ParameterizedTest
@@ -128,10 +128,10 @@ class ShieldOfDutyAndReasonTest extends BaseCardTest {
         Permanent greenSource = addCreatureReady(player1, new AnaDisciple());
         Permanent blueSource = addCreatureReady(player1, new CetaDisciple());
 
-        assertThat(gqs.hasProtectionFromSource(gd, host, greenSource)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, host, blueSource)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, aura, greenSource)).isFalse();
-        assertThat(gqs.hasProtectionFromSource(gd, aura, blueSource)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, host, greenSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, host, blueSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, aura, greenSource)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, aura, blueSource)).isFalse();
     }
 
     private Permanent castShield(Permanent host) {

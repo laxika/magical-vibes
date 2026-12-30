@@ -55,12 +55,12 @@ class JeweledSpiritTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, CardColor.BLUE.name());
 
-        assertThat(gqs.hasProtectionFrom(gd, spirit, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, spirit, CardColor.BLUE)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(TurnStep.UPKEEP);
 
-        assertThat(gqs.hasProtectionFrom(gd, spirit, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, spirit, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -116,7 +116,7 @@ class JeweledSpiritTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, CardColor.GREEN.name());
 
-        assertThat(gqs.hasProtectionFrom(gd, spirit, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, spirit, CardColor.GREEN)).isTrue();
         assertThat(spirit.isTapped()).isTrue();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
     }
@@ -136,7 +136,7 @@ class JeweledSpiritTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "ARTIFACT");
 
-        assertThat(gqs.hasProtectionFrom(gd, spirit, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, spirit, CardColor.RED)).isTrue();
         assertThat(PermanentGrants.protectionCardTypesOf(gd, spirit)).contains(CardType.ARTIFACT);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
     }

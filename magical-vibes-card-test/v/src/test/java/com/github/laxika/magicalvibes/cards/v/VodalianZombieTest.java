@@ -26,8 +26,8 @@ class VodalianZombieTest extends BaseCardTest {
     void hasProtectionFromGreen() {
         Permanent zombie = harness.addToBattlefieldAndReturn(player1, new VodalianZombie());
 
-        assertThat(gqs.hasProtectionFrom(gd, zombie, CardColor.GREEN)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, zombie, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, zombie, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, zombie, CardColor.RED)).isFalse();
     }
 
     @Test

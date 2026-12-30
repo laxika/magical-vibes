@@ -43,9 +43,9 @@ class MindBendTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLACK");
         harness.handleListChoice(player1, "GREEN");
 
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.GREEN)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.RED)).isTrue();
 
         harness.setHand(player1, List.of(new MindBend()));
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -53,9 +53,9 @@ class MindBendTest extends BaseCardTest {
         harness.handleListChoice(player1, "GREEN");
         harness.handleListChoice(player1, "BLUE");
 
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.GREEN)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.BLUE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, paladin, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, paladin, CardColor.RED)).isTrue();
     }
 
     @Test

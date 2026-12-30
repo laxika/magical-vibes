@@ -94,7 +94,7 @@ class TheOneRingTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(player1, TurnStep.UPKEEP);
 
-        assertThat(gqs.playerHasProtectionFromEverything(gd, player1.getId())).isFalse();
+        assertThat(gqs.protectionRules().playerHasProtectionFromEverything(gd, player1.getId())).isFalse();
     }
 
     @Test

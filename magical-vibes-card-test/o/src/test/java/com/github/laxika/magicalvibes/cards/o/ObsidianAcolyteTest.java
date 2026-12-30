@@ -42,7 +42,7 @@ class ObsidianAcolyteTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, griffin.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, griffin, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, griffin, CardColor.BLACK)).isTrue();
     }
 
     @Test
@@ -55,7 +55,7 @@ class ObsidianAcolyteTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, griffin.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, griffin, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, griffin, CardColor.BLACK)).isTrue();
     }
 
     @Test
@@ -78,12 +78,12 @@ class ObsidianAcolyteTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, griffin.getId());
         harness.passBothPriorities();
-        assertThat(gqs.hasProtectionFrom(gd, griffin, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, griffin, CardColor.BLACK)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.UPKEEP);
 
-        assertThat(gqs.hasProtectionFrom(gd, griffin, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, griffin, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -138,8 +138,8 @@ class ObsidianAcolyteTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, opposingGriffin.getId());
         harness.passBothPriorities();
 
-        assertThat(gqs.hasProtectionFrom(gd, ownGriffin, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, opposingGriffin, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownGriffin, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opposingGriffin, CardColor.BLACK)).isTrue();
     }
 
     @Test
@@ -151,7 +151,7 @@ class ObsidianAcolyteTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, griffin.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gqs.hasProtectionFrom(gd, griffin, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, griffin, CardColor.BLACK)).isFalse();
         assertThat(gd.stack).isEmpty();
     }
 }

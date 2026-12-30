@@ -132,7 +132,7 @@ class CairnWandererTest extends BaseCardTest {
         Permanent wanderer = addCreatureReady(player1, new CairnWanderer());
         harness.setGraveyard(player1, List.of(new BurrentonForgeTender()));
 
-        assertThat(gqs.hasProtectionFrom(gd, wanderer, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, wanderer, CardColor.RED)).isTrue();
     }
 
     @Test
@@ -225,11 +225,11 @@ class CairnWandererTest extends BaseCardTest {
         Permanent wanderer = addCreatureReady(player1, new CairnWanderer());
         harness.setGraveyard(player2, List.of(new BurrentonForgeTender()));
 
-        assertThat(gqs.hasProtectionFrom(gd, wanderer, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, wanderer, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, wanderer, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, wanderer, CardColor.BLUE)).isFalse();
 
         harness.setGraveyard(player2, List.of());
-        assertThat(gqs.hasProtectionFrom(gd, wanderer, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, wanderer, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -239,11 +239,11 @@ class CairnWandererTest extends BaseCardTest {
         Permanent wanderer = addCreatureReady(player1, new CairnWanderer());
         Permanent rod = harness.addToBattlefieldAndReturn(player2, new RodOfRuin());
 
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, wanderer, rod)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, wanderer, rod)).isFalse();
 
         harness.setGraveyard(player2, List.of(new TelJiladChosen()));
 
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, wanderer, rod)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, wanderer, rod)).isTrue();
     }
 
     @Test

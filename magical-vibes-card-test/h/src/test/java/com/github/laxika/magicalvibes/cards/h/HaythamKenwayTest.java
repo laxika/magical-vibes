@@ -30,7 +30,7 @@ class HaythamKenwayTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, knight)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, knight)).isEqualTo(4);
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, knight, assassin)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, knight, assassin)).isTrue();
     }
 
     @Test
@@ -41,7 +41,7 @@ class HaythamKenwayTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, haytham)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, haytham)).isEqualTo(3);
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, haytham, assassin)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, haytham, assassin)).isTrue();
     }
 
     @Test
@@ -131,10 +131,10 @@ class HaythamKenwayTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(2);
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, bear, assassin)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, bear, assassin)).isFalse();
         assertThat(gqs.getEffectivePower(gd, opposingKnight)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, opposingKnight)).isEqualTo(2);
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, opposingKnight, assassin)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, opposingKnight, assassin)).isFalse();
     }
 
     @Test
@@ -149,7 +149,7 @@ class HaythamKenwayTest extends BaseCardTest {
         harness.assertInHand(player1, "Haytham Kenway");
         assertThat(gqs.getEffectivePower(gd, knight)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, knight)).isEqualTo(2);
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, knight, assassin)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, knight, assassin)).isFalse();
     }
 
     @Test

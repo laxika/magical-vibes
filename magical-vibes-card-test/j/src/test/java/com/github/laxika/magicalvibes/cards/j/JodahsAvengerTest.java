@@ -19,14 +19,14 @@ class JodahsAvengerTest extends BaseCardTest {
 
         activate(doubleStrikeAvenger, "Double strike");
         assertThat(gqs.hasKeyword(gd, doubleStrikeAvenger, Keyword.DOUBLE_STRIKE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, doubleStrikeAvenger, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, doubleStrikeAvenger, CardColor.RED)).isFalse();
         assertThat(gqs.hasKeyword(gd, doubleStrikeAvenger, Keyword.VIGILANCE)).isFalse();
         assertThat(gqs.hasKeyword(gd, doubleStrikeAvenger, Keyword.SHADOW)).isFalse();
 
         Permanent protectionAvenger = addCreatureReady(player1, new JodahsAvenger());
 
         activate(protectionAvenger, "Protection from red");
-        assertThat(gqs.hasProtectionFrom(gd, protectionAvenger, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, protectionAvenger, CardColor.RED)).isTrue();
         assertThat(gqs.hasKeyword(gd, protectionAvenger, Keyword.DOUBLE_STRIKE)).isFalse();
         assertThat(gqs.hasKeyword(gd, protectionAvenger, Keyword.VIGILANCE)).isFalse();
         assertThat(gqs.hasKeyword(gd, protectionAvenger, Keyword.SHADOW)).isFalse();
@@ -36,7 +36,7 @@ class JodahsAvengerTest extends BaseCardTest {
         activate(vigilanceAvenger, "Vigilance");
         assertThat(gqs.hasKeyword(gd, vigilanceAvenger, Keyword.VIGILANCE)).isTrue();
         assertThat(gqs.hasKeyword(gd, vigilanceAvenger, Keyword.DOUBLE_STRIKE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, vigilanceAvenger, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, vigilanceAvenger, CardColor.RED)).isFalse();
         assertThat(gqs.hasKeyword(gd, vigilanceAvenger, Keyword.SHADOW)).isFalse();
 
         Permanent shadowAvenger = addCreatureReady(player1, new JodahsAvenger());
@@ -44,7 +44,7 @@ class JodahsAvengerTest extends BaseCardTest {
         activate(shadowAvenger, "Shadow");
         assertThat(gqs.hasKeyword(gd, shadowAvenger, Keyword.SHADOW)).isTrue();
         assertThat(gqs.hasKeyword(gd, shadowAvenger, Keyword.DOUBLE_STRIKE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, shadowAvenger, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, shadowAvenger, CardColor.RED)).isFalse();
         assertThat(gqs.hasKeyword(gd, shadowAvenger, Keyword.VIGILANCE)).isFalse();
     }
 
@@ -78,7 +78,7 @@ class JodahsAvengerTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, avenger)).isEqualTo(power - 1);
         assertThat(gqs.getEffectiveToughness(gd, avenger)).isEqualTo(toughness - 1);
-        assertThat(gqs.hasProtectionFrom(gd, avenger, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, avenger, CardColor.RED)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
@@ -86,7 +86,7 @@ class JodahsAvengerTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, avenger)).isEqualTo(power);
         assertThat(gqs.getEffectiveToughness(gd, avenger)).isEqualTo(toughness);
-        assertThat(gqs.hasProtectionFrom(gd, avenger, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, avenger, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -132,7 +132,7 @@ class JodahsAvengerTest extends BaseCardTest {
             activate(avenger, "Protection from red");
             assertThat(gqs.getEffectivePower(gd, avenger)).isEqualTo(power - i);
             assertThat(gqs.getEffectiveToughness(gd, avenger)).isEqualTo(toughness - i);
-            assertThat(gqs.hasProtectionFrom(gd, avenger, CardColor.RED)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, avenger, CardColor.RED)).isTrue();
             assertThat(gd.playerBattlefields.get(player1.getId())).contains(avenger);
         }
 

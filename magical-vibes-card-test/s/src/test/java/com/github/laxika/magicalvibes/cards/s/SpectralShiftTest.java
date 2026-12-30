@@ -99,7 +99,7 @@ class SpectralShiftTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent target = findPermanent(player1, "Auriok Champion");
-        assertThat(gqs.hasProtectionFromSource(gd, target, greenSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, greenSource)).isTrue();
     }
 
     @Test
@@ -176,7 +176,7 @@ class SpectralShiftTest extends BaseCardTest {
 
         assertThat(gd.textReplacements(shackles.getId())).containsExactly(new TextReplacement("Island", "Swamp"));
         assertThat(gd.textReplacements(champion.getId())).containsExactly(new TextReplacement("red", "green"));
-        assertThat(gqs.hasProtectionFromSource(gd, champion, greenSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, champion, greenSource)).isTrue();
     }
 
     @Test

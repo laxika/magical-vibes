@@ -243,6 +243,7 @@ import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastGrants;
+import com.github.laxika.magicalvibes.service.battlefield.ProtectionRules;
 import com.github.laxika.magicalvibes.service.battlefield.CounterReplacements;
 import com.github.laxika.magicalvibes.service.effect.replacement.damage.DamageModifiers;
 import com.github.laxika.magicalvibes.service.combat.CombatTaxes;
@@ -2554,6 +2555,7 @@ class MediumAiDecisionEngineTest {
         @BeforeEach
         void setUpMocks() {
             Mockito.lenient().when(mockGameQueryService.castGrants()).thenReturn(Mockito.mock(CastGrants.class));
+            Mockito.lenient().when(mockGameQueryService.protectionRules()).thenReturn(Mockito.mock(ProtectionRules.class));
             Mockito.lenient().when(mockGameQueryService.counterReplacements()).thenReturn(Mockito.mock(CounterReplacements.class));
             Mockito.lenient().when(mockGameQueryService.damageModifiers()).thenReturn(Mockito.mock(DamageModifiers.class));
             Mockito.lenient().when(mockGameQueryService.combatTaxes()).thenReturn(Mockito.mock(CombatTaxes.class));

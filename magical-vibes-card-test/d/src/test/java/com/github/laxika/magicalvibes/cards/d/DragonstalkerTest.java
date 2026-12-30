@@ -24,8 +24,8 @@ class DragonstalkerTest extends BaseCardTest {
         Permanent dragon = addCreatureReady(player2, new EternalDragon());
         Permanent nonDragon = addCreatureReady(player2, new DaruWarchief());
 
-        assertThat(gqs.hasProtectionFromSource(gd, dragonstalker, dragon)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, dragonstalker, nonDragon)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, dragonstalker, dragon)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, dragonstalker, nonDragon)).isFalse();
     }
 
     @Test

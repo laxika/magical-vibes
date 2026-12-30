@@ -147,11 +147,12 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
         Permanent source = ctx.damageSource();
         if (source != null
                 && !gameQueryService.damageCantBePreventedFromSource(ctx.gameData(), source, ctx.combat())
-                && gameQueryService.hasProtectionFromDamageSource(ctx.gameData(), ctx.target(), source)) {
+                && gameQueryService.protectionRules()
+                        .hasProtectionFromDamageSource(ctx.gameData(), ctx.target(), source)) {
             return true;
         }
         return !ctx.combat() && ctx.dealtByStackEntry()
-                && gameQueryService.hasProtectionFromDamageSource(ctx.gameData(), ctx.target(),
+                && gameQueryService.protectionRules().hasProtectionFromDamageSource(ctx.gameData(), ctx.target(),
                 ctx.entry().getEffectiveDamageSourceCard(), ctx.entry().getControllerId());
     }
 }

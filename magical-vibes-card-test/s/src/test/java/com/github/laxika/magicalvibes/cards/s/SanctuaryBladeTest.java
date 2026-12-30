@@ -38,8 +38,8 @@ class SanctuaryBladeTest extends BaseCardTest {
 
         assertThat(blade.getAttachedTo()).isEqualTo(creature.getId());
         assertThat(blade.getChosenColor()).isEqualTo(CardColor.RED);
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -49,11 +49,11 @@ class SanctuaryBladeTest extends BaseCardTest {
         blade.setAttachedTo(creature.getId());
         blade.setChosenColor(CardColor.BLACK);
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
 
         blade.setAttachedTo(null);
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -70,7 +70,7 @@ class SanctuaryBladeTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
         assertThat(blade.getChosenColor()).isEqualTo(CardColor.RED);
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
     }
 
     @Test
@@ -91,10 +91,10 @@ class SanctuaryBladeTest extends BaseCardTest {
         assertThat(blade.getAttachedTo()).isEqualTo(newCreature.getId());
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.getEffectivePower(gd, oldCreature)).isEqualTo(2);
-        assertThat(gqs.hasProtectionFrom(gd, oldCreature, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, oldCreature, CardColor.RED)).isFalse();
         assertThat(gqs.getEffectivePower(gd, newCreature)).isEqualTo(4);
-        assertThat(gqs.hasProtectionFrom(gd, newCreature, CardColor.BLUE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, newCreature, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, newCreature, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, newCreature, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -105,7 +105,7 @@ class SanctuaryBladeTest extends BaseCardTest {
 
         for (CardColor color : java.util.List.of(
                 CardColor.WHITE, CardColor.BLUE, CardColor.BLACK, CardColor.RED, CardColor.GREEN)) {
-            assertThat(gqs.hasProtectionFrom(gd, creature, color)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, color)).isFalse();
         }
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
     }

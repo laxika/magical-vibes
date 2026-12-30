@@ -518,8 +518,8 @@ from black" takes black out of the protections granted so far and leaves their o
 grant of it counts again. A "loses all abilities" or "loses all protection" removes only the grants older
 than it; `CharacteristicState.removeAllProtection` drops the protection abilities granted so far and marks the
 permanent's own printed protection removed (`isPrintedProtectionRemoved`; the printed abilities precede every effect,
-so no later grant brings them back), and `GameQueryService.hasLostPrintedProtection` gates only the printed reads. Readers ask the
-layered queries (`GameQueryService.hasKeyword`, `hasProtectionFrom…`, `computeStaticBonus(...).grantedEffects()`);
+so no later grant brings them back), and `ProtectionRules.hasLostPrintedProtection` gates only the printed reads. Readers ask the
+layered queries (`GameQueryService.hasKeyword`, `ProtectionRules.hasProtectionFrom…`, `computeStaticBonus(...).grantedEffects()`);
 `Permanent.hasKeyword` is intrinsic only. The player chosen as a permanent enters (True-Name Nemesis, Guardian Archon)
 is `Permanent.chosenPlayerIds`, read by `ProtectionFromChosenPlayerEffect`.
 

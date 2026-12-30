@@ -73,8 +73,8 @@ class ChoArrimLegateTest extends BaseCardTest {
     void hasProtectionFromBlack() {
         Permanent legate = harness.addToBattlefieldAndReturn(player1, new ChoArrimLegate());
 
-        assertThat(gqs.hasProtectionFrom(gd, legate, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, legate, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, legate, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, legate, CardColor.RED)).isFalse();
     }
 
     @Test

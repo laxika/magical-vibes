@@ -30,8 +30,8 @@ class HungryLynxTest extends BaseCardTest {
         Permanent ownCat = harness.addToBattlefieldAndReturn(player1, new Cat());
         Permanent opposingRat = harness.addToBattlefieldAndReturn(player2, new RancidRats());
 
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, lynx, opposingRat)).isTrue();
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, ownCat, opposingRat)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, lynx, opposingRat)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, ownCat, opposingRat)).isTrue();
     }
 
     @Test

@@ -137,8 +137,8 @@ class AltarOfTheWretchedTest extends BaseCardTest {
             Permanent bonemass = findBonemass();
             assertThat(gqs.getEffectivePower(gd, bonemass)).isEqualTo(2);
             assertThat(gqs.hasKeyword(gd, bonemass, Keyword.FIRST_STRIKE)).isTrue();
-            assertThat(gqs.hasProtectionFrom(gd, bonemass, CardColor.BLACK)).isTrue();
-            assertThat(gqs.hasProtectionFrom(gd, bonemass, CardColor.RED)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, bonemass, CardColor.BLACK)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, bonemass, CardColor.RED)).isFalse();
         });
     }
 

@@ -69,7 +69,7 @@ class SwordOfFeastAndFamineTest extends BaseCardTest {
         Permanent sword = addSwordReady(player1);
         sword.setAttachedTo(creature.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
     }
 
     @Test
@@ -79,7 +79,7 @@ class SwordOfFeastAndFamineTest extends BaseCardTest {
         Permanent sword = addSwordReady(player1);
         sword.setAttachedTo(creature.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.GREEN)).isTrue();
     }
 
     @Test
@@ -89,7 +89,7 @@ class SwordOfFeastAndFamineTest extends BaseCardTest {
         Permanent sword = addSwordReady(player1);
         sword.setAttachedTo(creature.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -99,13 +99,13 @@ class SwordOfFeastAndFamineTest extends BaseCardTest {
         Permanent sword = addSwordReady(player1);
         sword.setAttachedTo(creature.getId());
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.GREEN)).isTrue();
 
         gd.playerBattlefields.get(player1.getId()).remove(sword);
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -302,7 +302,7 @@ class SwordOfFeastAndFamineTest extends BaseCardTest {
 
         sword.setAttachedTo(creature1.getId());
         assertThat(gqs.getEffectivePower(gd, creature1)).isEqualTo(4);
-        assertThat(gqs.hasProtectionFrom(gd, creature1, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature1, CardColor.BLACK)).isTrue();
 
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.activateAbility(player1, 0, null, creature2.getId());
@@ -311,12 +311,12 @@ class SwordOfFeastAndFamineTest extends BaseCardTest {
         assertThat(sword.getAttachedTo()).isEqualTo(creature2.getId());
         // creature1 loses all bonuses
         assertThat(gqs.getEffectivePower(gd, creature1)).isEqualTo(2);
-        assertThat(gqs.hasProtectionFrom(gd, creature1, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, creature1, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature1, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature1, CardColor.GREEN)).isFalse();
         // creature2 gains all bonuses
         assertThat(gqs.getEffectivePower(gd, creature2)).isEqualTo(4);
-        assertThat(gqs.hasProtectionFrom(gd, creature2, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creature2, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature2, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature2, CardColor.GREEN)).isTrue();
     }
 
     @Test

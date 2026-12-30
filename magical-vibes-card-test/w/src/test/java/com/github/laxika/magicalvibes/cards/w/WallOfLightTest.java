@@ -24,8 +24,8 @@ class WallOfLightTest extends BaseCardTest {
     void hasProtectionFromBlack() {
         Permanent wall = harness.addToBattlefieldAndReturn(player1, new WallOfLight());
 
-        assertThat(gqs.hasProtectionFrom(gd, wall, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, wall, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, wall, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, wall, CardColor.RED)).isFalse();
     }
 
     @Test

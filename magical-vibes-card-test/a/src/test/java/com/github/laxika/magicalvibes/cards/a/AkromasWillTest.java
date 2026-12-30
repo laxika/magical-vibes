@@ -46,8 +46,8 @@ class AkromasWillTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, ownCreature, Keyword.LIFELINK)).isTrue();
         assertThat(gqs.hasKeyword(gd, ownCreature, Keyword.INDESTRUCTIBLE)).isTrue();
         for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasProtectionFrom(gd, ownCreature, color)).isTrue();
-            assertThat(gqs.hasProtectionFrom(gd, opposingCreature, color)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, color)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, opposingCreature, color)).isFalse();
         }
     }
 
@@ -68,8 +68,8 @@ class AkromasWillTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         castMode(new int[]{1});
 
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creature, null)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, null)).isFalse();
     }
 
     @Test
@@ -109,7 +109,7 @@ class AkromasWillTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, ownCreature, Keyword.DOUBLE_STRIKE)).isTrue();
         assertThat(gqs.hasKeyword(gd, ownCreature, Keyword.INDESTRUCTIBLE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, ownCreature, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownCreature, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -167,7 +167,7 @@ class AkromasWillTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, controlledCommander, Keyword.DOUBLE_STRIKE)).isTrue();
         assertThat(gqs.hasKeyword(gd, controlledCommander, Keyword.INDESTRUCTIBLE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, controlledCommander, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, controlledCommander, CardColor.BLUE)).isTrue();
     }
 
     @Test
@@ -194,8 +194,8 @@ class AkromasWillTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, laterCreature, Keyword.LIFELINK)).isFalse();
         assertThat(gqs.hasKeyword(gd, laterCreature, Keyword.INDESTRUCTIBLE)).isFalse();
         for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasProtectionFrom(gd, original, color)).isTrue();
-            assertThat(gqs.hasProtectionFrom(gd, laterCreature, color)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, original, color)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, laterCreature, color)).isFalse();
         }
     }
 
@@ -224,7 +224,7 @@ class AkromasWillTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, creature, Keyword.LIFELINK)).isFalse();
         assertThat(gqs.hasKeyword(gd, creature, Keyword.INDESTRUCTIBLE)).isFalse();
         for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasProtectionFrom(gd, creature, color)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, color)).isFalse();
         }
     }
 
@@ -250,7 +250,7 @@ class AkromasWillTest extends BaseCardTest {
             assertThat(gqs.hasKeyword(gd, creature, keyword)).isTrue();
         }
         for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasProtectionFrom(gd, creature, color)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, color)).isTrue();
         }
     }
 

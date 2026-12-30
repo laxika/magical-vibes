@@ -62,11 +62,11 @@ class UnquestionedAuthorityTest extends BaseCardTest {
         Permanent aura = enchant(creature);
         Permanent attacker = addCreatureReady(player2, new TrainedPronghorn());
 
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, creature, attacker)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, creature, attacker)).isTrue();
 
         gd.playerBattlefields.get(player1.getId()).remove(aura);
 
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, creature, attacker)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, creature, attacker)).isFalse();
     }
 
     @Test
@@ -77,8 +77,8 @@ class UnquestionedAuthorityTest extends BaseCardTest {
         Permanent creatureSource = addCreatureReady(player2, new TrainedPronghorn());
         Permanent noncreatureSource = harness.addToBattlefieldAndReturn(player2, new KrosanVerge());
 
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, creature, creatureSource)).isTrue();
-        assertThat(gqs.hasProtectionFromSourceCardTypes(gd, creature, noncreatureSource)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, creature, creatureSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, creature, noncreatureSource)).isFalse();
     }
 
     @Test

@@ -37,8 +37,8 @@ class LavabrinkVenturerTest extends BaseCardTest {
     void protectsFromEvenManaValues() {
         Permanent venturer = castAndChoose("EVEN");
 
-        assertThat(gqs.hasProtectionFromSource(gd, venturer, new Permanent(new GrizzlyBears()))).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, venturer, new Permanent(new LlanowarElves()))).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, venturer, new Permanent(new GrizzlyBears()))).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, venturer, new Permanent(new LlanowarElves()))).isFalse();
     }
 
     @Test
@@ -46,8 +46,8 @@ class LavabrinkVenturerTest extends BaseCardTest {
     void protectsFromOddManaValues() {
         Permanent venturer = castAndChoose("ODD");
 
-        assertThat(gqs.hasProtectionFromSource(gd, venturer, new Permanent(new GrayOgre()))).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, venturer, new Permanent(new GrizzlyBears()))).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, venturer, new Permanent(new GrayOgre()))).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, venturer, new Permanent(new GrizzlyBears()))).isFalse();
     }
 
     @Test
@@ -56,22 +56,22 @@ class LavabrinkVenturerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LavabrinkVenturer());
         Permanent venturer = findPermanent(player1, "Lavabrink Venturer");
 
-        assertThat(gqs.hasProtectionFromSource(gd, venturer, new Permanent(new GrizzlyBears()))).isFalse();
-        assertThat(gqs.hasProtectionFromSource(gd, venturer, new Permanent(new LlanowarElves()))).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, venturer, new Permanent(new GrizzlyBears()))).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, venturer, new Permanent(new LlanowarElves()))).isFalse();
     }
 
     @Test
     void zeroManaValueIsEven() {
         Permanent venturer = castAndChoose("EVEN");
 
-        assertThat(gqs.hasProtectionFromSource(gd, venturer, new Permanent(new Mountain()))).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, venturer, new Permanent(new Mountain()))).isTrue();
     }
 
     @Test
     void oddProtectionDoesNotProtectFromZeroManaValue() {
         Permanent venturer = castAndChoose("ODD");
 
-        assertThat(gqs.hasProtectionFromSource(gd, venturer, new Permanent(new Mountain()))).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, venturer, new Permanent(new Mountain()))).isFalse();
     }
 
     @Test
@@ -124,7 +124,7 @@ class LavabrinkVenturerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Mystic Subdual");
-        assertThat(gqs.hasProtectionFromSource(gd, venturer, new Permanent(new GrayOgre()))).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, venturer, new Permanent(new GrayOgre()))).isFalse();
     }
 
     @Test

@@ -113,9 +113,9 @@ public class ReturnSourceAuraToRandomCreatureOnDeathEffectHandler implements Nor
         }
 
         if (gameQueryService.getEffectiveCardColors(gameData, auraCard).stream()
-                .anyMatch(color -> gameQueryService.hasProtectionFrom(gameData, permanent, color))) {
+                .anyMatch(color -> gameQueryService.protectionRules().hasProtectionFrom(gameData, permanent, color))) {
             return false;
         }
-        return !gameQueryService.hasProtectionFromSourceCardTypes(gameData, permanent, auraCard);
+        return !gameQueryService.protectionRules().hasProtectionFromSourceCardTypes(gameData, permanent, auraCard);
     }
 }

@@ -57,15 +57,15 @@ class SyggWanderwineWisdomTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(sygg.isTransformed()).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLUE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.GREEN)).isTrue();
 
         gd.rulesEvents.occur(new TurnEvent.Began(player1.getId()));
 
-        assertThat(gqs.hasProtectionFrom(gd, target, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, CardColor.WHITE)).isFalse();
     }
 
     @Test
@@ -220,7 +220,7 @@ class SyggWanderwineWisdomTest extends BaseCardTest {
         gd.rulesEvents.occur(new TurnEvent.Began(player2.getId()));
 
         for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasProtectionFrom(gd, target, color)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, target, color)).isTrue();
         }
     }
 
@@ -238,8 +238,8 @@ class SyggWanderwineWisdomTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         harness.handlePermanentChosen(player1, ownTarget.getId());
         resolveAllTriggers();
-        assertThat(gqs.hasProtectionFrom(gd, opposingTarget, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, ownTarget, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, opposingTarget, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, ownTarget, CardColor.BLACK)).isTrue();
     }
 
     private void transformToBack(Permanent target) {

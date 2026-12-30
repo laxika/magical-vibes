@@ -32,8 +32,8 @@ class SoldierOfThePantheonTest extends BaseCardTest {
         Permanent multicoloredSource = addCreatureReady(player2, new FleecemaneLion());
         Permanent monocoloredSource = addCreatureReady(player2, new TravelingPhilosopher());
 
-        assertThat(gqs.hasProtectionFromSource(gd, soldier, multicoloredSource)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, soldier, monocoloredSource)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, soldier, multicoloredSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, soldier, monocoloredSource)).isFalse();
     }
 
     @Test

@@ -26,8 +26,8 @@ class StromgaldCrusaderTest extends BaseCardTest {
     void hasProtectionFromWhite() {
         Permanent crusader = addCreatureReady(player1, new StromgaldCrusader());
 
-        assertThat(gqs.hasProtectionFrom(gd, crusader, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, crusader, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, crusader, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, crusader, CardColor.BLACK)).isFalse();
     }
 
     @Test

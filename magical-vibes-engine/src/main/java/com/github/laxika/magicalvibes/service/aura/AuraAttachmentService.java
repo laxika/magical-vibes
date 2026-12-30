@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.aura;
 
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.battlefield.ProtectionRules;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
@@ -482,7 +483,8 @@ public class AuraAttachmentService {
             return false;
         }
         if (!auraCard.isAura()
-                || gameQueryService.hasProtectionFromSource(gameData, host, auraCard, auraControllerId)) {
+                || gameQueryService.protectionRules()
+                        .hasProtectionFromSource(gameData, host, auraCard, auraControllerId)) {
             return false;
         }
         if (gameQueryService.cantBeEnchantedByAura(gameData, host, auraCard.getId())) {
@@ -574,7 +576,8 @@ public class AuraAttachmentService {
             return false;
         }
         // CR 702.16c: a player with protection can't be enchanted by an Aura with the quality.
-        return gameQueryService.playerProtectionFrom(gameData, playerId, new GameQueryService.ProtectionSource(
+        return gameQueryService.protectionRules()
+                .playerProtectionFrom(gameData, playerId, new ProtectionRules.ProtectionSource(
                 auraCard, null, auraControllerId, gameQueryService.getEffectiveCardColors(gameData, auraCard))) == null;
     }
 
@@ -602,8 +605,8 @@ public class AuraAttachmentService {
             }
             // CR 702.16c: an Aura enchanting a player with protection from one of its qualities is illegal.
             if (isAura) {
-                String protection = gameQueryService.playerProtectionFrom(gameData, attachedTo,
-                        new GameQueryService.ProtectionSource(attachment.getCard(), attachment, controllerId,
+                String protection = gameQueryService.protectionRules().playerProtectionFrom(gameData, attachedTo,
+                        new ProtectionRules.ProtectionSource(attachment.getCard(), attachment, controllerId,
                                 gameQueryService.getEffectiveColors(gameData, attachment)));
                 if (protection != null) {
                     return GameText.plain("enchanted player has protection from " + protection);
@@ -632,7 +635,7 @@ public class AuraAttachmentService {
             return null;
         }
 
-        if (gameQueryService.hasProtectionFromSource(gameData, host, attachment)
+        if (gameQueryService.protectionRules().hasProtectionFromSource(gameData, host, attachment)
                 && !(isAura && onlyExemptProtection(gameData, host, attachment))) {
             String relation = isAura ? "enchanted" : isFortification ? "fortified" : "equipped";
             return GameText.plain(relation + " permanent has protection from it");
@@ -713,7 +716,8 @@ public class AuraAttachmentService {
                 .filter(active -> active.effect().auraRemoval() == ProtectionFromColorsEffect.AuraRemoval.KEEPS_AURAS)
                 .forEach(active -> exemptGrantorIds.add(active.sourceId()));
         return !exemptGrantorIds.isEmpty()
-                && !gameQueryService.hasProtectionFromAuraIgnoringGrantsOf(gameData, host, aura, exemptGrantorIds);
+                && !gameQueryService.protectionRules()
+                        .hasProtectionFromAuraIgnoringGrantsOf(gameData, host, aura, exemptGrantorIds);
     }
 
     /**

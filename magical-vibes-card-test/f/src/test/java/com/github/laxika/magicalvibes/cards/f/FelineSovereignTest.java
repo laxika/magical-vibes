@@ -36,8 +36,8 @@ class FelineSovereignTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, cat)).isEqualTo(catToughness + 1);
         assertThat(gqs.getEffectivePower(gd, nonCat)).isEqualTo(nonCatPower);
         assertThat(gqs.getEffectiveToughness(gd, nonCat)).isEqualTo(nonCatToughness);
-        assertThat(gqs.hasProtectionFromSource(gd, cat, dog)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, nonCat, dog)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, cat, dog)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, nonCat, dog)).isFalse();
     }
 
     @Test
@@ -127,8 +127,8 @@ class FelineSovereignTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, sovereign)).isEqualTo(3);
         assertThat(gqs.getEffectivePower(gd, opposingCat)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, opposingCat)).isEqualTo(3);
-        assertThat(gqs.hasProtectionFromSource(gd, sovereign, dog)).isFalse();
-        assertThat(gqs.hasProtectionFromSource(gd, opposingCat, dog)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, sovereign, dog)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, opposingCat, dog)).isFalse();
     }
 
     @Test

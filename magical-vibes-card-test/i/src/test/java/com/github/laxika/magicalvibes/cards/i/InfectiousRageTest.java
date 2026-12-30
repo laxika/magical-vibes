@@ -185,7 +185,7 @@ class InfectiousRageTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "RED");
 
-        assertThat(gqs.hasProtectionFrom(gd, protectedCreature, CardColor.RED))
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, protectedCreature, CardColor.RED))
                 .isTrue();
 
         attachRageTo(player1, dyingCreature);

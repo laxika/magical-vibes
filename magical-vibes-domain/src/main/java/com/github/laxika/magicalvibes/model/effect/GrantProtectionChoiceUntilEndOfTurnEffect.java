@@ -33,7 +33,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * Subject {@link Subjects#permanentsYouControl()} with players {@link Subjects#you()} is "you and each permanent you
  * control gain protection from the color of your choice" (Faith's Shield's fateful hour, {@link #toYouAndPermanentsYouControl()});
  * no subject with players {@code you()} is "you gain protection from the color of your choice" (Seht's Tiger,
- * {@link #toYou()}). A player's protection from a color is read by {@code GameQueryService.playerProtectionFrom}: it
+ * {@link #toYou()}). A player's protection from a color is read by {@code ProtectionRules.playerProtectionFrom}: it
  * can't be dealt damage, enchanted or targeted by anything of that color. A player is offered only the five colors.
  */
 public record GrantProtectionChoiceUntilEndOfTurnEffect(boolean includeArtifacts,

@@ -31,8 +31,8 @@ class MaceOfDisruptionTest extends BaseCardTest {
         assertThat(mace.getAttachedTo()).isEqualTo(creature.getId());
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, creature, demon)).isTrue();
-        assertThat(gqs.hasProtectionFromSourceSubtypes(gd, creature, devil)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, creature, demon)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSourceSubtypes(gd, creature, devil)).isTrue();
     }
 
     @Test

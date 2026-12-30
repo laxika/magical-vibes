@@ -3096,7 +3096,7 @@ public class LayerSystemService {
                     ProtectionFromColorsEffect rewritten = (ProtectionFromColorsEffect)
                             TextChangeTransformer.transform(protection, gameData.textReplacements(permanent.getId()),
                                     globalWordChange);
-                    state.addProtectionColors(gameQueryService.protectionColorsForStaticEvaluation(
+                    state.addProtectionColors(gameQueryService.protectionRules().protectionColorsForStaticEvaluation(
                             gameData, rewritten, permanent, null));
                 }
             }

@@ -32,11 +32,11 @@ class EtchedChampionTest extends BaseCardTest {
 
         Permanent champion = findPermanent(player1, "Etched Champion");
 
-        assertThat(gqs.hasProtectionFrom(gd, champion, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, champion, CardColor.BLUE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, champion, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, champion, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, champion, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, champion, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, champion, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, champion, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, champion, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, champion, CardColor.GREEN)).isTrue();
     }
 
 
@@ -48,8 +48,8 @@ class EtchedChampionTest extends BaseCardTest {
 
         Permanent champion = findPermanent(player1, "Etched Champion");
 
-        assertThat(gqs.hasProtectionFrom(gd, champion, CardColor.WHITE)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, champion, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, champion, CardColor.WHITE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, champion, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -61,7 +61,7 @@ class EtchedChampionTest extends BaseCardTest {
 
         Permanent champion = findPermanent(player1, "Etched Champion");
 
-        assertThat(gqs.hasProtectionFrom(gd, champion, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, champion, CardColor.BLACK)).isFalse();
     }
 
 
@@ -114,14 +114,14 @@ class EtchedChampionTest extends BaseCardTest {
         Permanent champion = findPermanent(player1, "Etched Champion");
 
         // With 3 artifacts, has protection
-        assertThat(gqs.hasProtectionFrom(gd, champion, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, champion, CardColor.RED)).isTrue();
 
         // Remove one artifact
         gd.playerBattlefields.get(player1.getId())
                 .removeIf(p -> p.getCard().getName().equals("Leonin Scimitar"));
 
         // Now only 1 artifact, no protection
-        assertThat(gqs.hasProtectionFrom(gd, champion, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, champion, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -132,7 +132,7 @@ class EtchedChampionTest extends BaseCardTest {
         harness.addToBattlefield(player2, new EtchedChampion());
 
         for (CardColor color : CardColor.values()) {
-            assertThat(gqs.hasProtectionFrom(gd, champion, color)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, champion, color)).isFalse();
         }
     }
 
@@ -141,13 +141,13 @@ class EtchedChampionTest extends BaseCardTest {
     void protectionUpdatesAtThreshold() {
         Permanent champion = harness.addToBattlefieldAndReturn(player1, new EtchedChampion());
         harness.addToBattlefield(player1, new EtchedChampion());
-        assertThat(gqs.hasProtectionFrom(gd, champion, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, champion, CardColor.RED)).isFalse();
 
         Permanent third = harness.addToBattlefieldAndReturn(player1, new EtchedChampion());
-        assertThat(gqs.hasProtectionFrom(gd, champion, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, champion, CardColor.RED)).isTrue();
 
         gd.playerBattlefields.get(player1.getId()).remove(third);
-        assertThat(gqs.hasProtectionFrom(gd, champion, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, champion, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -268,6 +268,6 @@ class EtchedChampionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(champion.getId());
-        assertThat(gqs.hasProtectionFrom(gd, champion, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, champion, CardColor.RED)).isTrue();
     }
 }

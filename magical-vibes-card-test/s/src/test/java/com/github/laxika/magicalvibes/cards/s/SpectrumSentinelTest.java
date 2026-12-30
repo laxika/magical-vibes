@@ -30,7 +30,7 @@ class SpectrumSentinelTest extends BaseCardTest {
         Permanent sentinel = addCreatureReady(player1, new SpectrumSentinel());
         Permanent multicoloredSource = addCreatureReady(player2, new NivixGuildmage());
 
-        assertThat(gqs.hasProtectionFromSource(gd, sentinel, multicoloredSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, sentinel, multicoloredSource)).isTrue();
     }
 
     @Test
@@ -39,7 +39,7 @@ class SpectrumSentinelTest extends BaseCardTest {
         Permanent sentinel = addCreatureReady(player1, new SpectrumSentinel());
         Permanent monocoloredSource = addCreatureReady(player2, new GrizzlyBears());
 
-        assertThat(gqs.hasProtectionFromSource(gd, sentinel, monocoloredSource)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, sentinel, monocoloredSource)).isFalse();
     }
 
     @Test

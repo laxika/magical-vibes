@@ -38,8 +38,8 @@ class AkromasMemorialTest extends BaseCardTest {
         Permanent memorial = harness.addToBattlefieldAndReturn(player1, new AkromasMemorial());
 
         assertThat(gqs.isCreature(gd, memorial)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, memorial, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, memorial, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, memorial, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, memorial, CardColor.RED)).isFalse();
         for (Keyword keyword : GRANTED) {
             assertThat(gqs.hasKeyword(gd, memorial, keyword)).as(keyword.name()).isFalse();
         }
@@ -54,8 +54,8 @@ class AkromasMemorialTest extends BaseCardTest {
         for (Keyword keyword : GRANTED) {
             assertThat(gqs.hasKeyword(gd, creature, keyword)).as(keyword.name()).isTrue();
         }
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
     }
 
     @Test
@@ -77,9 +77,9 @@ class AkromasMemorialTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Imperiosaur());
 
         Permanent creature = findPermanent(player1, "Imperiosaur");
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.GREEN)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.GREEN)).isFalse();
     }
 
     @Test
@@ -90,7 +90,7 @@ class AkromasMemorialTest extends BaseCardTest {
 
         Permanent creature = findPermanent(player2, "Imperiosaur");
         assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -102,7 +102,7 @@ class AkromasMemorialTest extends BaseCardTest {
         Permanent memorial = findPermanent(player1, "Akroma's Memorial");
         assertThat(gqs.isCreature(gd, memorial)).isTrue();
         assertThat(gqs.hasKeyword(gd, memorial, Keyword.FLYING)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, memorial, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, memorial, CardColor.RED)).isTrue();
     }
 
     @Test
@@ -117,7 +117,7 @@ class AkromasMemorialTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, memorial));
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLACK)).isFalse();
     }
 
     @Test
@@ -223,8 +223,8 @@ class AkromasMemorialTest extends BaseCardTest {
         for (Keyword keyword : GRANTED) {
             assertThat(gqs.hasKeyword(gd, creature, keyword)).as(keyword.name()).isFalse();
         }
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLACK)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -237,8 +237,8 @@ class AkromasMemorialTest extends BaseCardTest {
         for (Keyword keyword : GRANTED) {
             assertThat(gqs.hasKeyword(gd, creature, keyword)).as(keyword.name()).isTrue();
         }
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLACK)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
     }
 
     private void castTurnToFrog(Permanent target) {

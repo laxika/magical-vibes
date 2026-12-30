@@ -90,8 +90,8 @@ class RonomHulkTest extends BaseCardTest {
         Permanent snowSource = harness.addToBattlefieldAndReturn(player2, new SnowCoveredMountain());
         Permanent nonSnowSource = harness.addToBattlefieldAndReturn(player2, new RonomHulk());
 
-        assertThat(gqs.hasProtectionFromSource(gd, hulk, snowSource)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, hulk, nonSnowSource)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, hulk, snowSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, hulk, nonSnowSource)).isFalse();
     }
 
     @Test

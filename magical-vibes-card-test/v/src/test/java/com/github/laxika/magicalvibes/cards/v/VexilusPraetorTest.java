@@ -35,8 +35,8 @@ class VexilusPraetorTest extends BaseCardTest {
         Permanent creatureSource = harness.addToBattlefieldAndReturn(player2, new SicarianInfiltrator());
         Permanent landSource = harness.addToBattlefieldAndReturn(player2, new CommandTower());
 
-        assertThat(gqs.hasProtectionFromSource(gd, commander, creatureSource)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, commander, landSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, commander, creatureSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, commander, landSource)).isTrue();
     }
 
     @Test
@@ -50,9 +50,9 @@ class VexilusPraetorTest extends BaseCardTest {
         gd.makeCommander(player2.getId(), opponentCommander.getCard());
         Permanent source = harness.addToBattlefieldAndReturn(player2, new SicarianInfiltrator());
 
-        assertThat(gqs.hasProtectionFromSource(gd, ownCommander, source)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, ownNonCommander, source)).isFalse();
-        assertThat(gqs.hasProtectionFromSource(gd, opponentCommander, source)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, ownCommander, source)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, ownNonCommander, source)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, opponentCommander, source)).isFalse();
     }
 
     @Test
@@ -64,11 +64,11 @@ class VexilusPraetorTest extends BaseCardTest {
 
         gd.playerBattlefields.get(player2.getId()).remove(commander);
         gd.playerBattlefields.get(player1.getId()).add(commander);
-        assertThat(gqs.hasProtectionFromSource(gd, commander, source)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, commander, source)).isTrue();
 
         gd.playerBattlefields.get(player1.getId()).remove(commander);
         gd.playerBattlefields.get(player2.getId()).add(commander);
-        assertThat(gqs.hasProtectionFromSource(gd, commander, source)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, commander, source)).isFalse();
     }
 
     @Test
@@ -94,7 +94,7 @@ class VexilusPraetorTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, praetor.getId());
 
         harness.assertNotOnBattlefield(player1, "Vexilus Praetor");
-        assertThat(gqs.hasProtectionFromSource(gd, commander, new SwordsToPlowshares(), null)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, commander, new SwordsToPlowshares(), null)).isFalse();
         harness.setHand(player1, List.of(new SwordsToPlowshares()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.castInstant(player1, 0, commander.getId());
@@ -113,7 +113,7 @@ class VexilusPraetorTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Vexilus Praetor");
         harness.assertOnBattlefield(player1, "Inquisitor Greyfax");
         assertThat(commander.getMarkedDamage()).isZero();
-        assertThat(gqs.hasProtectionFromSource(gd, commander, new BlasphemousAct(), null)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, commander, new BlasphemousAct(), null)).isFalse();
     }
 
     @Test
@@ -172,7 +172,7 @@ class VexilusPraetorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new VexilusPraetor());
         Permanent commander = harness.addToBattlefieldAndReturn(player1, new InquisitorGreyfax());
         gd.makeCommander(player1.getId(), commander.getCard());
-        assertThat(gqs.hasProtectionFromSource(gd, commander, new Exterminatus(), null)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, commander, new Exterminatus(), null)).isTrue();
 
         harness.castFromHand(player1, new Exterminatus(), "{5}{W}{B}");
         harness.passBothPriorities();

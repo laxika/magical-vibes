@@ -79,8 +79,8 @@ class ConcertedEffortTest extends BaseCardTest {
 
         resolveUpkeepTrigger(player1);
 
-        assertThat(gqs.hasProtectionFrom(gd, bears, CardColor.RED)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, faeries, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, bears, CardColor.RED)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, faeries, CardColor.RED)).isTrue();
     }
 
     @Test
@@ -148,7 +148,7 @@ class ConcertedEffortTest extends BaseCardTest {
 
         resolveUpkeepTrigger(player1);
 
-        assertThat(gqs.hasProtectionFromSource(gd, recruit, guardian)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, guardian)).isTrue();
     }
 
     @Test
@@ -187,7 +187,7 @@ class ConcertedEffortTest extends BaseCardTest {
         Permanent recruit = harness.addToBattlefieldAndReturn(player1, new BorosRecruit());
 
         assertThat(gqs.hasKeyword(gd, recruit, Keyword.FLYING)).isFalse();
-        assertThat(gqs.hasProtectionFrom(gd, recruit, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, recruit, CardColor.RED)).isFalse();
     }
 
     @Test
@@ -211,9 +211,9 @@ class ConcertedEffortTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gqs.isCreature(gd, titan)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, titan, hawk)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, recruit, hawk)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, recruit, opposingWurm)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, titan, hawk)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, hawk)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, opposingWurm)).isFalse();
     }
 
     @Test
@@ -232,8 +232,8 @@ class ConcertedEffortTest extends BaseCardTest {
         harness.handleListChoice(player1, "COLORLESS");
         resolveAllTriggers();
 
-        assertThat(gqs.hasProtectionFromSource(gd, bears, memnite)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, recruit, memnite)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, bears, memnite)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, memnite)).isTrue();
     }
 
     @Test
@@ -256,8 +256,8 @@ class ConcertedEffortTest extends BaseCardTest {
 
         resolveUpkeepTrigger(player1);
 
-        assertThat(gqs.hasProtectionFromSource(gd, recruit, opponentBears)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, recruit, ownBears)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, opponentBears)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, ownBears)).isFalse();
     }
 
     @Test
@@ -271,8 +271,8 @@ class ConcertedEffortTest extends BaseCardTest {
 
         resolveUpkeepTrigger(player1);
 
-        assertThat(gqs.hasProtectionFromSource(gd, recruit, isamaru)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, recruit, bears)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, isamaru)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, bears)).isFalse();
     }
 
     @Test
@@ -286,8 +286,8 @@ class ConcertedEffortTest extends BaseCardTest {
 
         resolveUpkeepTrigger(player1);
 
-        assertThat(gqs.hasProtectionFromSource(gd, recruit, bears)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, recruit, kami)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, bears)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, kami)).isFalse();
     }
 
     @Test
@@ -303,8 +303,8 @@ class ConcertedEffortTest extends BaseCardTest {
 
         resolveUpkeepTrigger(player1);
 
-        assertThat(gqs.hasProtectionFromSource(gd, recruit, elves)).isTrue();
-        assertThat(gqs.hasProtectionFromSource(gd, recruit, bears)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, elves)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, bears)).isFalse();
     }
 
     @Test
@@ -320,8 +320,8 @@ class ConcertedEffortTest extends BaseCardTest {
 
         resolveUpkeepTrigger(player1);
 
-        assertThat(gqs.hasProtectionFromSource(gd, recruit, bears)).isFalse();
-        assertThat(gqs.hasProtectionFromSource(gd, recruit, ogre)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, bears)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, ogre)).isTrue();
     }
 
     @Test
@@ -334,9 +334,9 @@ class ConcertedEffortTest extends BaseCardTest {
 
         resolveUpkeepTrigger(player1);
 
-        assertThat(gqs.hasProtectionFrom(gd, memnite, CardColor.GREEN)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, memnite, CardColor.WHITE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, memnite, CardColor.BLUE)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, memnite, CardColor.GREEN)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, memnite, CardColor.WHITE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, memnite, CardColor.BLUE)).isFalse();
     }
 
     @Test
@@ -349,7 +349,7 @@ class ConcertedEffortTest extends BaseCardTest {
 
         resolveUpkeepTrigger(player1);
 
-        assertThat(gqs.hasProtectionFrom(gd, memnite, CardColor.BLUE)).isTrue();
-        assertThat(gqs.hasProtectionFrom(gd, memnite, CardColor.RED)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, memnite, CardColor.BLUE)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFrom(gd, memnite, CardColor.RED)).isFalse();
     }
 }

@@ -132,6 +132,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageDoesNotCauseLifeLossEffect;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
 import com.github.laxika.magicalvibes.service.cast.CastGrants;
+import com.github.laxika.magicalvibes.service.battlefield.ProtectionRules;
 import com.github.laxika.magicalvibes.service.battlefield.CounterReplacements;
 import com.github.laxika.magicalvibes.service.combat.CombatTaxes;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -293,6 +294,8 @@ class GameQueryServiceTest {
         AmountEvaluationService amountEvaluationService = new AmountEvaluationService(evaluator, gqs);
         ReflectionTestUtils.setField(gqs, "amountEvaluationService", amountEvaluationService);
         ReflectionTestUtils.setField(gqs, "castGrants", new CastGrants(gqs, evaluator, amountEvaluationService));
+        ReflectionTestUtils.setField(gqs, "protectionRules",
+                new ProtectionRules(gqs, layerSystemService, evaluator));
         ReflectionTestUtils.setField(gqs, "counterReplacements",
                 new CounterReplacements(gqs, evaluator));
         ReflectionTestUtils.setField(gqs, "damageModifiers",
@@ -2267,7 +2270,7 @@ class GameQueryServiceTest {
         void returnsFalseForNullColor() {
             Permanent perm = addPermanent(player1Id, createMirranCrusader());
 
-            assertThat(gqs.hasProtectionFrom(gd, perm, null)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, null)).isFalse();
         }
 
         @Test
@@ -2275,7 +2278,7 @@ class GameQueryServiceTest {
         void returnsFalseWhenNoProtection() {
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
 
-            assertThat(gqs.hasProtectionFrom(gd, perm, CardColor.BLACK)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, CardColor.BLACK)).isFalse();
         }
 
         @Test
@@ -2283,8 +2286,8 @@ class GameQueryServiceTest {
         void returnsTrueWithProtectionEffect() {
             Permanent perm = addPermanent(player1Id, createMirranCrusader());
 
-            assertThat(gqs.hasProtectionFrom(gd, perm, CardColor.BLACK)).isTrue();
-            assertThat(gqs.hasProtectionFrom(gd, perm, CardColor.GREEN)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, CardColor.BLACK)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, CardColor.GREEN)).isTrue();
         }
 
         @Test
@@ -2292,9 +2295,9 @@ class GameQueryServiceTest {
         void returnsFalseForNonProtectedColor() {
             Permanent perm = addPermanent(player1Id, createMirranCrusader());
 
-            assertThat(gqs.hasProtectionFrom(gd, perm, CardColor.RED)).isFalse();
-            assertThat(gqs.hasProtectionFrom(gd, perm, CardColor.WHITE)).isFalse();
-            assertThat(gqs.hasProtectionFrom(gd, perm, CardColor.BLUE)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, CardColor.RED)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, CardColor.WHITE)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, CardColor.BLUE)).isFalse();
         }
 
         @Test
@@ -2303,7 +2306,7 @@ class GameQueryServiceTest {
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
             perm.setChosenColor(CardColor.RED);
 
-            assertThat(gqs.hasProtectionFrom(gd, perm, CardColor.RED)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, CardColor.RED)).isFalse();
         }
 
         @Test
@@ -2312,7 +2315,7 @@ class GameQueryServiceTest {
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
             perm.setChosenColor(CardColor.RED);
 
-            assertThat(gqs.hasProtectionFrom(gd, perm, CardColor.BLUE)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, CardColor.BLUE)).isFalse();
         }
 
         @Test
@@ -2322,8 +2325,8 @@ class GameQueryServiceTest {
                     (ctx, eff, acc) -> acc.addProtectionColors(EnumSet.of(CardColor.RED)));
             Permanent perm = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
 
-            assertThat(gqs.hasProtectionFrom(gd, perm, CardColor.RED)).isTrue();
-            assertThat(gqs.hasProtectionFrom(gd, perm, CardColor.BLUE)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, CardColor.RED)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, perm, CardColor.BLUE)).isFalse();
         }
 
         @Test
@@ -2333,8 +2336,8 @@ class GameQueryServiceTest {
             swordCard.addStaticEffect(new ProtectionFromColorsEffect(EnumSet.of(CardColor.RED, CardColor.WHITE), Subjects.attachedCreature()));
             Permanent sword = addPermanent(player1Id, swordCard);
 
-            assertThat(gqs.hasProtectionFrom(gd, sword, CardColor.RED)).isFalse();
-            assertThat(gqs.hasProtectionFrom(gd, sword, CardColor.WHITE)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, sword, CardColor.RED)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, sword, CardColor.WHITE)).isFalse();
         }
 
         @Test
@@ -2358,9 +2361,9 @@ class GameQueryServiceTest {
                     createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
             sword.setAttachedTo(creature.getId());
 
-            assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
-            assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.WHITE)).isTrue();
-            assertThat(gqs.hasProtectionFrom(gd, creature, CardColor.BLUE)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.RED)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.WHITE)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFrom(gd, creature, CardColor.BLUE)).isFalse();
         }
     }
 
@@ -2376,7 +2379,7 @@ class GameQueryServiceTest {
             Permanent target = addPermanent(player1Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
             Permanent source = addPermanent(player2Id, createCreatureWithSubtypes("Grizzly Bears", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR)));
 
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, source)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, source)).isFalse();
         }
 
         @Test
@@ -2386,7 +2389,7 @@ class GameQueryServiceTest {
             PermanentGrants.protectionFromCardTypeUntilEndOfTurn(gd, target, CardType.ARTIFACT);
             Permanent source = addPermanent(player2Id, createArtifact("Angel's Feather"));
 
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, source)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, source)).isTrue();
         }
 
         @Test
@@ -2396,7 +2399,7 @@ class GameQueryServiceTest {
             PermanentGrants.protectionFromCardTypeUntilEndOfTurn(gd, target, CardType.ENCHANTMENT);
             Permanent source = addPermanent(player2Id, createArtifact("Angel's Feather"));
 
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, source)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, source)).isFalse();
         }
 
         @Test
@@ -2407,7 +2410,7 @@ class GameQueryServiceTest {
             Permanent target = addPermanent(player1Id, targetCard);
             Permanent source = addPermanent(player2Id, createCreature("Red Goblin", 1, 1, CardColor.RED));
 
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, source)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, source)).isTrue();
         }
     }
 
@@ -2424,7 +2427,7 @@ class GameQueryServiceTest {
             Permanent source = addPermanent(player2Id,
                     createCreature("Red Goblin", 1, 1, CardColor.RED));
 
-            assertThat(gqs.hasProtectionFromSource(gd, target, source)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, source)).isFalse();
         }
 
         @Test
@@ -2434,7 +2437,7 @@ class GameQueryServiceTest {
             Permanent source = addPermanent(player2Id,
                     createCreature("Black Knight", 2, 2, CardColor.BLACK));
 
-            assertThat(gqs.hasProtectionFromSource(gd, target, source)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, source)).isTrue();
         }
 
         @Test
@@ -2444,7 +2447,7 @@ class GameQueryServiceTest {
             PermanentGrants.protectionFromCardTypeUntilEndOfTurn(gd, target, CardType.ARTIFACT);
             Permanent source = addPermanent(player2Id, createArtifact("Angel's Feather"));
 
-            assertThat(gqs.hasProtectionFromSource(gd, target, source)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, source)).isTrue();
         }
 
         @Test
@@ -2456,16 +2459,16 @@ class GameQueryServiceTest {
             Card spell = createCreature("X Spell", 1, 1, CardColor.GREEN);
             spell.setManaCost("{X}{G}");
 
-            assertThat(gqs.hasProtectionFromSource(gd, target, spell, player2Id)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, spell, player2Id)).isFalse();
             GameQueryService.withSpellCastX(spell.getId(), 2, () -> {
-                assertThat(gqs.hasProtectionFromSource(gd, target, spell, player2Id)).isTrue();
+                assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, spell, player2Id)).isTrue();
                 boolean nested = GameQueryService.withSpellCastX(spell.getId(), 1,
-                        () -> gqs.hasProtectionFromSource(gd, target, spell, player2Id));
+                        () -> gqs.protectionRules().hasProtectionFromSource(gd, target, spell, player2Id));
                 assertThat(nested).isFalse();
-                assertThat(gqs.hasProtectionFromSource(gd, target, spell, player2Id)).isTrue();
+                assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, spell, player2Id)).isTrue();
                 return null;
             });
-            assertThat(gqs.hasProtectionFromSource(gd, target, spell, player2Id)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, spell, player2Id)).isFalse();
         }
 
         @Test
@@ -2481,8 +2484,8 @@ class GameQueryServiceTest {
             Card oddSourceCard = createCreature("Odd Source", 3, 3, CardColor.GREEN);
             oddSourceCard.setManaCost("{2}{G}");
 
-            assertThat(gqs.hasProtectionFromSource(gd, target, addPermanent(player2Id, evenSourceCard))).isTrue();
-            assertThat(gqs.hasProtectionFromSource(gd, target, addPermanent(player2Id, oddSourceCard))).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, addPermanent(player2Id, evenSourceCard))).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, addPermanent(player2Id, oddSourceCard))).isFalse();
         }
     }
 
@@ -2504,13 +2507,13 @@ class GameQueryServiceTest {
         void judgesPermanentSourcesByTheirTypes() {
             Permanent target = protectedFrom(nonSpiritCreatures);
 
-            assertThat(gqs.hasProtectionFromSource(gd, target, addPermanent(player2Id,
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, addPermanent(player2Id,
                     createCreatureWithSubtypes("Ogre", 2, 2, CardColor.RED, List.of(CardSubtype.OGRE))))).isTrue();
-            assertThat(gqs.hasProtectionFromSource(gd, target, addPermanent(player2Id,
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, addPermanent(player2Id,
                     createCreatureWithSubtypes("Kami", 1, 1, CardColor.GREEN, List.of(CardSubtype.SPIRIT))))).isFalse();
-            assertThat(gqs.hasProtectionFromSource(gd, target,
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target,
                     addPermanent(player2Id, createChangelingCreature("Changeling")))).isFalse();
-            assertThat(gqs.hasProtectionFromSource(gd, target, addPermanent(player2Id, createArtifact("Relic"))))
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, addPermanent(player2Id, createArtifact("Relic"))))
                     .isFalse();
         }
 
@@ -2523,13 +2526,13 @@ class GameQueryServiceTest {
             Card changeling = createChangelingCreature("Changeling");
             Card relic = createArtifact("Relic");
 
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, ogre)).isTrue();
-            assertThat(gqs.hasProtectionFromSource(gd, target, ogre, null)).isTrue();
-            assertThat(gqs.hasProtectionFromDamageSource(gd, target, ogre, null)).isTrue();
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, kami)).isFalse();
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, changeling)).isFalse();
-            assertThat(gqs.hasProtectionFromDamageSource(gd, target, changeling, null)).isFalse();
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, relic)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, ogre)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSource(gd, target, ogre, null)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromDamageSource(gd, target, ogre, null)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, kami)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, changeling)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromDamageSource(gd, target, changeling, null)).isFalse();
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, relic)).isFalse();
         }
 
         @Test
@@ -2540,8 +2543,8 @@ class GameQueryServiceTest {
             Card legend = createCreature("Legend", 2, 2, CardColor.BLACK);
             legend.setSupertypes(Set.of(CardSupertype.LEGENDARY));
 
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, legend)).isTrue();
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, createCreature("Grunt", 2, 2, CardColor.BLACK)))
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, legend)).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, createCreature("Grunt", 2, 2, CardColor.BLACK)))
                     .isFalse();
         }
 
@@ -2553,8 +2556,8 @@ class GameQueryServiceTest {
             Permanent tapped = addPermanent(player2Id, createCreature("Tapped", 2, 2, CardColor.RED));
             tapped.tap();
 
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, tapped.getCard())).isTrue();
-            assertThat(gqs.hasProtectionFromSourceCardTypes(gd, target, createCreature("Spell", 2, 2, CardColor.RED)))
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, tapped.getCard())).isTrue();
+            assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, target, createCreature("Spell", 2, 2, CardColor.RED)))
                     .isFalse();
         }
     }
@@ -4497,15 +4500,15 @@ class GameQueryServiceTest {
                 new ProtectionFromColorsEffect(Set.of(CardColor.RED)), player1Id,
                 Duration.UNTIL_END_OF_TURN));
 
-            assertThat(gqs.playerHasProtectionFromColor(gd, player1Id, CardColor.RED)).isTrue();
-            assertThat(gqs.playerHasProtectionFromColor(gd, player1Id, CardColor.BLUE)).isFalse();
+            assertThat(gqs.protectionRules().playerHasProtectionFromColor(gd, player1Id, CardColor.RED)).isTrue();
+            assertThat(gqs.protectionRules().playerHasProtectionFromColor(gd, player1Id, CardColor.BLUE)).isFalse();
         }
 
         @Test
         @DisplayName("Returns false for a player with no protection and for a null color")
         void returnsFalseWhenNoProtection() {
-            assertThat(gqs.playerHasProtectionFromColor(gd, player2Id, CardColor.RED)).isFalse();
-            assertThat(gqs.playerHasProtectionFromColor(gd, player1Id, null)).isFalse();
+            assertThat(gqs.protectionRules().playerHasProtectionFromColor(gd, player2Id, CardColor.RED)).isFalse();
+            assertThat(gqs.protectionRules().playerHasProtectionFromColor(gd, player1Id, null)).isFalse();
         }
     }
 
@@ -4519,8 +4522,8 @@ class GameQueryServiceTest {
             return card;
         }
 
-        private GameQueryService.ProtectionSource uncontrolled(Card card) {
-            return new GameQueryService.ProtectionSource(card, null, null, Set.of(CardColor.GREEN));
+        private ProtectionRules.ProtectionSource uncontrolled(Card card) {
+            return new ProtectionRules.ProtectionSource(card, null, null, Set.of(CardColor.GREEN));
         }
 
         @Test
@@ -4529,9 +4532,9 @@ class GameQueryServiceTest {
             gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1Id,
                     new ProtectionFromPlayersEffect(Set.of(player2Id), false), player1Id, Duration.UNTIL_END_OF_TURN));
 
-            assertThat(gqs.playerProtectionFrom(gd, player1Id, uncontrolled(ownedBy(player2Id))))
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player1Id, uncontrolled(ownedBy(player2Id))))
                     .isEqualTo("the source's owner");
-            assertThat(gqs.playerProtectionFrom(gd, player1Id, uncontrolled(ownedBy(player1Id)))).isNull();
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player1Id, uncontrolled(ownedBy(player1Id)))).isNull();
         }
 
         @Test
@@ -4540,7 +4543,7 @@ class GameQueryServiceTest {
             gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, player1Id,
                     new ProtectionFromPlayersEffect(Set.of(player2Id), false), player1Id, Duration.UNTIL_END_OF_TURN));
 
-            assertThat(gqs.playerProtectionFrom(gd, player1Id, new GameQueryService.ProtectionSource(
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player1Id, new ProtectionRules.ProtectionSource(
                     ownedBy(player2Id), null, player1Id, Set.of()))).isNull();
         }
 
@@ -4550,9 +4553,9 @@ class GameQueryServiceTest {
             addPermanent(player1Id, createEnchantmentWithStaticEffect("Virtue",
                     new PlayerHasProtectionEffect(PlayerHasProtectionEffect.Quality.EACH_OPPONENT)));
 
-            assertThat(gqs.playerProtectionFrom(gd, player1Id, uncontrolled(ownedBy(player2Id)))).isNotNull();
-            assertThat(gqs.playerProtectionFrom(gd, player1Id, uncontrolled(ownedBy(player1Id)))).isNull();
-            assertThat(gqs.playerProtectionFrom(gd, player2Id, uncontrolled(ownedBy(player1Id)))).isNull();
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player1Id, uncontrolled(ownedBy(player2Id)))).isNotNull();
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player1Id, uncontrolled(ownedBy(player1Id)))).isNull();
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player2Id, uncontrolled(ownedBy(player1Id)))).isNull();
         }
 
         @Test
@@ -4562,9 +4565,9 @@ class GameQueryServiceTest {
                     new PlayerHasProtectionEffect(PlayerHasProtectionEffect.Quality.EACH_OPPONENT), player1Id,
                     Duration.UNTIL_END_OF_TURN));
 
-            assertThat(gqs.playerProtectionFrom(gd, player1Id, new GameQueryService.ProtectionSource(
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player1Id, new ProtectionRules.ProtectionSource(
                     ownedBy(player2Id), null, player2Id, Set.of()))).isEqualTo("the source's controller");
-            assertThat(gqs.playerProtectionFrom(gd, player2Id, new GameQueryService.ProtectionSource(
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player2Id, new ProtectionRules.ProtectionSource(
                     ownedBy(player1Id), null, player1Id, Set.of()))).isNull();
         }
 
@@ -4575,7 +4578,7 @@ class GameQueryServiceTest {
                     new PlayerHasProtectionEffect(PlayerHasProtectionEffect.Quality.EACH_OPPONENT)));
             virtue.setFaceDown(2, 2, Set.of(CardType.CREATURE));
 
-            assertThat(gqs.playerProtectionFrom(gd, player1Id, new GameQueryService.ProtectionSource(
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player1Id, new ProtectionRules.ProtectionSource(
                     ownedBy(player2Id), null, player2Id, Set.of()))).isNull();
         }
 
@@ -4586,7 +4589,7 @@ class GameQueryServiceTest {
                     new ProtectionFromColorsEffect(Set.of(CardColor.RED)), player1Id,
                     Duration.UNTIL_END_OF_TURN));
 
-            assertThat(gqs.playerProtectionFrom(gd, player1Id, new GameQueryService.ProtectionSource(
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player1Id, new ProtectionRules.ProtectionSource(
                     ownedBy(player2Id), null, player2Id, Set.of(CardColor.GREEN, CardColor.RED)))).isEqualTo("red");
         }
     }
@@ -5203,10 +5206,10 @@ class GameQueryServiceTest {
         void protectionFromEverything() {
             floatOn(player1Id, new PlayerHasProtectionEffect(PlayerHasProtectionEffect.Quality.EVERYTHING));
             Permanent own = addPermanent(player1Id, createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
-            var source = new GameQueryService.ProtectionSource(own.getCard(), own, player1Id, Set.of());
+            var source = new ProtectionRules.ProtectionSource(own.getCard(), own, player1Id, Set.of());
 
-            assertThat(gqs.playerProtectionFrom(gd, player1Id, source)).isEqualTo("everything");
-            assertThat(gqs.playerProtectionFrom(gd, player2Id, source)).isNull();
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player1Id, source)).isEqualTo("everything");
+            assertThat(gqs.protectionRules().playerProtectionFrom(gd, player2Id, source)).isNull();
         }
 
         @Test

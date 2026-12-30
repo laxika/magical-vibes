@@ -28,7 +28,7 @@ class GuildscornWardTest extends BaseCardTest {
         castWard(bears);
         Permanent multicoloredSource = addCreatureReady(player2, new NivixGuildmage());
 
-        assertThat(gqs.hasProtectionFromSource(gd, bears, multicoloredSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, bears, multicoloredSource)).isTrue();
     }
 
     @Test
@@ -38,7 +38,7 @@ class GuildscornWardTest extends BaseCardTest {
         castWard(bears);
         Permanent monocoloredSource = addCreatureReady(player2, new GrizzlyBears());
 
-        assertThat(gqs.hasProtectionFromSource(gd, bears, monocoloredSource)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, bears, monocoloredSource)).isFalse();
     }
 
     @Test
@@ -65,11 +65,11 @@ class GuildscornWardTest extends BaseCardTest {
         Permanent aura = attachWard(bears);
         Permanent multicoloredSource = addCreatureReady(player2, new NivixGuildmage());
 
-        assertThat(gqs.hasProtectionFromSource(gd, bears, multicoloredSource)).isTrue();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, bears, multicoloredSource)).isTrue();
 
         gd.playerBattlefields.get(player1.getId()).remove(aura);
 
-        assertThat(gqs.hasProtectionFromSource(gd, bears, multicoloredSource)).isFalse();
+        assertThat(gqs.protectionRules().hasProtectionFromSource(gd, bears, multicoloredSource)).isFalse();
     }
 
     @Test

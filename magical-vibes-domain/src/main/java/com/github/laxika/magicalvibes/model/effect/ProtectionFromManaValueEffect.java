@@ -7,7 +7,7 @@ import java.util.Set;
 
 /**
  * Grants protection from the sources whose mana value has a quality (CR 702.16a; the "each" forms, CR 702.16i), checked by
- * {@code GameQueryService.hasProtectionFromSourceManaValue()}: {@link Quality#AT_LEAST} "protection from mana value N
+ * {@code ProtectionRules.hasProtectionFromSourceManaValue()}: {@link Quality#AT_LEAST} "protection from mana value N
  * or greater" (the {@code (int)} constructor; Mistmeadow Skulk), {@link Quality#AT_MOST} "mana value N or less"
  * ({@link #atMost(int)}; Reaver Titan), {@link Quality#PARITY} "each mana value of the chosen quality"
  * ({@link #chosenParity()}; Lavabrink Venturer), {@link Quality#OTHER_THAN} "each mana value other than the chosen
