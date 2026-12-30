@@ -161,31 +161,25 @@ public final class AiCastPayment {
 
     /**
      * How many Phyrexian mana symbols {@code playerId} pays with 2 life each at the Phyrexian step {@code choice} asks
-     * (CR 107.4f, 601.2b): as few as leave a cost their mana sources can pay, cost changes and X included, and within
-     * what the step allows never their last life, that its other costs and the mana abilities take included.
+     * (CR 107.4f, 601.2b): as few as leave a total cost their mana sources can pay, the colored and generic mana of its
+     * cost changes, its additional costs and its X included, and within what the step allows never their last life, that
+     * its other costs and the mana abilities take included.
      */
     public int phyrexianLifeSymbols(GameData gameData, UUID playerId, PendingInteraction.XValueChoice choice) {
         Card face = choice.castStep().face();
-        ManaCost cost = face == null ? null : gameData.manaCostOf(face);
-        if (cost == null) {
+        GameData.SpellCastReplay cast = choice.castStep().cast();
+        CastCostQuestions.LeastPayment owed = face == null ? null : castingCostService.leastPayment(gameData, playerId,
+                face, castZone(cast), cast.request(), paidAlternativeCost(gameQueryService, gameData, playerId, cast, face));
+        if (owed == null) {
             return choice.minValue();
         }
-        GameData.SpellCastReplay cast = choice.castStep().cast();
-        CastCostQuestions.LeastPayment owed = castingCostService.leastPayment(gameData, playerId, face, castZone(cast),
-                cast.request(), paidAlternativeCost(gameQueryService, gameData, playerId, cast, face));
-        int life = owed == null ? 0 : owed.life();
         int spare = Math.max(choice.minValue(),
-                Math.min(choice.maxValue(), (gameData.getLife(playerId) - 1 - life) / 2));
-        if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
-            cost = cost.withBlackManaAsPhyrexian();
-        }
-        int x = Math.max(0, cast.request().xValue());
-        int modifier = castingCostService.getCastCostModifier(gameData, playerId, face, x, castZone(cast));
+                Math.min(choice.maxValue(), (gameData.getLife(playerId) - 1 - owed.life()) / 2));
         for (int symbols = choice.minValue(); symbols < spare; symbols++) {
-            ManaCost paidWithMana = cost.withoutPhyrexianSymbols(symbols).withPhyrexianSymbolsSettled(0).getFirst();
+            ManaCost paidWithMana = owed.mana().withoutPhyrexianSymbols(symbols).withPhyrexianSymbolsSettled(0).getFirst();
             if (manaManager.canPay(gameData, playerId,
-                    manaManager.dueFor(gameData, playerId, face, paidWithMana, x, modifier)
-                            .besidesLife(life + 2 * symbols), Set.of())) {
+                    manaManager.dueFor(gameData, playerId, owed.spell(), paidWithMana, owed.x(), owed.additionalGeneric())
+                            .besidesLife(owed.life() + 2 * symbols), Set.of())) {
                 return symbols;
             }
         }

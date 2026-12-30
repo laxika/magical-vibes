@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.k.KrrikSonOfYawgmoth;
 import com.github.laxika.magicalvibes.cards.s.SilvergillMentor;
 import com.github.laxika.magicalvibes.cards.w.WebOfLifeAndDestiny;
 import com.github.laxika.magicalvibes.cards.w.WallOfRoots;
@@ -5003,6 +5004,38 @@ class RandomAiDecisionEngineTest {
         harness.setLife(aiPlayer, 3);
         assertThat(engine.isSpellCastable(gameData, blessing,
                 engine.manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()))).isTrue();
+    }
+
+    @Test
+    @CardUsed({KrrikSonOfYawgmoth.class, Derelor.class, Swamp.class, Island.class})
+    @DisplayName("Completes a Phyrexian mana cast whose cost Derelor increases by black mana")
+    void castsPhyrexianManaSpellBesideColoredCostIncrease() {
+        GameTestHarness harness = new GameTestHarness();
+        Player aiPlayer = harness.getPlayer1();
+        GameData gameData = harness.getGameData();
+        harness.skipMulligan();
+        RandomAiDecisionEngine engine = new RandomAiDecisionEngine(gameData.id, aiPlayer, harness.getGameRegistry(),
+                harness.getGameService(), harness.getGameQueryService(), harness.getBlockLegalityService(),
+                harness.getCombatAttackService(), harness.getGameActionAvailabilityService(),
+                harness.getCastingCostService(), harness.getCastingPermissionService(),
+                harness.getTargetValidationService(), harness.getTargetLegalityService(), new Random(1), new FuzzTelemetry());
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(aiPlayer, new Swamp());
+            harness.addToBattlefield(aiPlayer, new Island());
+        }
+        harness.addToBattlefield(aiPlayer, new Derelor());
+        KrrikSonOfYawgmoth krrik = new KrrikSonOfYawgmoth();
+        harness.setHand(aiPlayer, List.of(krrik));
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThat(engine.beginPlannedCast(gameData, engine.buildSpellCastingPlan(gameData, 0, null, false))).isTrue();
+
+        assertThat(gameData.interaction.activeInteraction()).isNull();
+        assertThat(gameData.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(krrik.getId()));
+        harness.assertLife(aiPlayer, 16);
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.d.Derelor;
+import com.github.laxika.magicalvibes.cards.k.KrrikSonOfYawgmoth;
 import com.github.laxika.magicalvibes.cards.t.Trinisphere;
 import com.github.laxika.magicalvibes.cards.s.SilvergillMentor;
 import com.github.laxika.magicalvibes.cards.i.InspiringStatuary;
@@ -361,6 +363,25 @@ class AiHandCastStepsTest {
 
         cast(dismember);
         harness.assertLife(player1, 16);
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    @CardUsed({KrrikSonOfYawgmoth.class, Derelor.class, Swamp.class, Island.class})
+    @DisplayName("Pays life for the Phyrexian mana a colored cost increase leaves no mana for")
+    void paysPhyrexianManaWithLifeBesideColoredCostIncrease(Difficulty difficulty) {
+        lands(3, Swamp::new);
+        lands(3, Island::new);
+        put(player1, new Derelor());
+        KrrikSonOfYawgmoth krrik = new KrrikSonOfYawgmoth();
+        hand(krrik);
+
+        castPlanned(difficulty);
+
+        // {4}{B/P}{B/P}{B/P} and Derelor's {B} from six lands: two symbols are paid with life.
+        cast(krrik);
+        harness.assertLife(player1, 16);
+        assertThat(tappedLands()).isEqualTo(6);
     }
 
     @ParameterizedTest

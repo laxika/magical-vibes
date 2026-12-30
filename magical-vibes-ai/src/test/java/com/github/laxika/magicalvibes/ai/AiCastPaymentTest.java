@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.d.Derelor;
+import com.github.laxika.magicalvibes.cards.k.KrrikSonOfYawgmoth;
 import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
 import com.github.laxika.magicalvibes.cards.h.HowlingMine;
 import com.github.laxika.magicalvibes.cards.a.AxebaneGuardian;
@@ -186,6 +188,27 @@ class AiCastPaymentTest {
 
         // {1}{B/P}{B/P} with a Swamp and a Mountain: one {B/P} paid with the Swamp, the other with 2 life.
         assertThat(castPayment.phyrexianLifeSymbols(gd, player.getId(), phyrexian)).isOne();
+    }
+
+    @Test
+    @DisplayName("Colored mana a cost increase adds counts toward the Phyrexian symbols paid with life")
+    void countsColoredCostIncreaseWhenPayingPhyrexianSymbolsWithLife() {
+        mainPhaseWith(3, Swamp::new);
+        for (int i = 0; i < 3; i++) {
+            harness.addToBattlefield(player, new Island());
+        }
+        harness.addToBattlefield(player, new Derelor());
+        Card krrik = new KrrikSonOfYawgmoth();
+        harness.setHand(player, List.of(krrik));
+        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(CastSessionService.class)
+                .castFromHand(gd, player, player.getId(), krrik.getId(),
+                        new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST),
+                        false));
+        gd.status = GameStatus.RUNNING;
+        PendingInteraction.XValueChoice phyrexian = gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
+        assertThat(phyrexian.castStep().step()).isEqualTo(CastStep.PHYREXIAN);
+
+        assertThat(castPayment.phyrexianLifeSymbols(gd, player.getId(), phyrexian)).isEqualTo(2);
     }
 
     @Test
