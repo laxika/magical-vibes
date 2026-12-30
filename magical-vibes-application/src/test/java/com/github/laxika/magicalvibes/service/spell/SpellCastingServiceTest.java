@@ -197,6 +197,7 @@ class SpellCastingServiceTest {
     @Mock
     private PlayerInputService playerInputService;
 
+    private SpellManaPayment spellManaPayment;
     private SpellCastingService svc;
     private LandPlayService landPlayService;
     @Mock
@@ -497,8 +498,10 @@ class SpellCastingServiceTest {
                 new CommandCastRules(gameQueryService, resolutionCastRules), resolutionCastRules, libraryTopCastRules,
                 exileCastRules, new OutsideGameCastRules(gameQueryService, playPermissionUse), graveyardCastRules,
                 new BattlefieldCastRules(gameQueryService, permanentRemovalService));
+        spellManaPayment = new SpellManaPayment(castSources, gameQueryService, manaSpendRules, gameLogService,
+                castingCostService, castingPermissionService, lifeSupport);
         svc = new SpellCastingService(landPlayService, castSources, libraryTopCastRules,
-                exileCastRules, graveyardCastRules,
+                exileCastRules, graveyardCastRules, spellManaPayment,
                 new PrePaymentQuestions(lifeSupport, departureService), null,
                 new com.github.laxika.magicalvibes.service.target.GraveyardTargetGroups(gameQueryService,
                         predicateEvaluationService, amountEvaluationService),
@@ -2005,7 +2008,8 @@ class SpellCastingServiceTest {
             Card card = createLand("Test Land");
             addMana(player1Id, ManaColor.GREEN, 2);
 
-            assertThatThrownBy(() -> svc.paySpellManaCost(gd, player1Id, SpellManaCharge.manaCostOf(card, 0, List.of())))
+            assertThatThrownBy(() -> spellManaPayment.paySpellManaCost(gd, player1Id, SpellManaCharge.manaCostOf(card,
+                    0, List.of())))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Not enough mana to pay spell");
 
@@ -2018,7 +2022,7 @@ class SpellCastingServiceTest {
             Card card = createCreature("Test Creature", "{1}{G}");
             addMana(player1Id, ManaColor.GREEN, 2);
 
-            svc.paySpellManaCost(gd, player1Id, SpellManaCharge.manaCostOf(card, 0, List.of()));
+            spellManaPayment.paySpellManaCost(gd, player1Id, SpellManaCharge.manaCostOf(card, 0, List.of()));
 
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(0);
         }
@@ -2029,7 +2033,7 @@ class SpellCastingServiceTest {
             Card card = createInstant("Test X Spell", "{X}{R}");
             addMana(player1Id, ManaColor.RED, 4);
 
-            svc.paySpellManaCost(gd, player1Id, SpellManaCharge.manaCostOf(card, 3, List.of()));
+            spellManaPayment.paySpellManaCost(gd, player1Id, SpellManaCharge.manaCostOf(card, 3, List.of()));
 
             // Paid {R} (base) + 3 (X) = 4 total
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(0);
@@ -2041,7 +2045,7 @@ class SpellCastingServiceTest {
             Card card = createInstant("Test Fixed Cost Spell", "{3}{U}");
             addMana(player1Id, ManaColor.BLUE, 4);
 
-            svc.paySpellManaCost(gd, player1Id, SpellManaCharge.manaCostOf(card, 3, List.of()));
+            spellManaPayment.paySpellManaCost(gd, player1Id, SpellManaCharge.manaCostOf(card, 3, List.of()));
 
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
         }

@@ -56,7 +56,8 @@ class PerpetualCharacteristicReadArchTest {
             "NonbasicLandsBecomeTypeEffectHandler#apply", // printed supertypes plus the physical card's perpetual ones
             "StackEntryPredicateEvaluator#ownSupertypes", // a face-down spell's own values
             "UnlessPaysEffectHandler#manaCostString", // keeps the printed cost string when no perpetual change applies
-            "SpellCastingService#printedManaCostOf", // the printed cost restored after a mode cost was set on the runtime copy
+            "SpellManaPayment#printedManaCostOf",
+                    // the printed cost restored after a mode cost was set on the runtime copy
             "LibraryChoiceHandlerService#castableFaces", // an Adventure or back face, which has none of the physical card's perpetual changes
             "LibraryChoiceHandlerService#canCastSearchedFace", // an Adventure face
             "AmountEvaluationService#lastKnownColorCount", // a removed permanent's last-known card, whose colours are the layered ones it left with
