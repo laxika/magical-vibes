@@ -204,4 +204,21 @@ class ResurrectionOrbTest extends BaseCardTest {
         harness.castAndResolveSorcery(player2, 0, creature.getId());
         resolveAllTriggers();
     }
+
+    @Test
+    @DisplayName("A card that left its graveyard and came back before the end step isn't returned (CR 400.7)")
+    void doesNotReturnACardThatLeftTheGraveyardAndCameBack() {
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        Permanent orb = harness.addToBattlefieldAndReturn(player1, new ResurrectionOrb());
+        orb.setAttachedTo(creature.getId());
+        destroyWithDeathmark(creature);
+        gd.markGraveyardExit(creature.getCard().getId());
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        gs.advanceStep(gd);
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+    }
 }

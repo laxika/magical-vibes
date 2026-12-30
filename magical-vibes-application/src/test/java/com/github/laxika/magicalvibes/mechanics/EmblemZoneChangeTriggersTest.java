@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GivePoisonCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.RegisterDelayedReturnDyingCreatureUnderControlEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -92,8 +92,7 @@ class EmblemZoneChangeTriggersTest extends BaseCardTest {
     @DisplayName("An emblem's \"put into your graveyard from the battlefield\" ability records the card and its "
             + "last-known permanent, and ignores a permanent an opponent owns")
     void emblemPutIntoYourGraveyardFromBattlefieldAbilityRecordsTheCard() {
-        RegisterDelayedReturnDyingCreatureUnderControlEffect returnIt =
-                new RegisterDelayedReturnDyingCreatureUnderControlEffect(false, null, 0, null, null, false, true);
+        PutCardsOntoBattlefieldEffect returnIt = new PutCardsOntoBattlefieldEffect(Subjects.triggeringCards());
         Card source = emblemOf(player1.getId(), new TriggeredAbility(
                 Triggers.putIntoGraveyardFrom(Zone.BATTLEFIELD, Triggers.ARTIFACT, ObjectRelation.YOU_OWN),
                 returnIt));

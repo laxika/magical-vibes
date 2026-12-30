@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.effect.DivisionMode;
 import com.github.laxika.magicalvibes.model.effect.EquipEffect;
 import com.github.laxika.magicalvibes.model.effect.HandCardCost;
 import com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetCardGroupEffect;
 import com.github.laxika.magicalvibes.model.effect.UnattachEquipmentFromSourceCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
@@ -280,16 +279,13 @@ public class ActivationTargets {
         Card card = permanent.getCard();
         boolean targetsGraveyard = targetZone == Zone.GRAVEYARD
                 && AbilityStackEntryFactory.targetsGraveyardCards(ability);
-        boolean usesTargetCardGroups = activationEffects.stream()
-                .anyMatch(effect -> effect instanceof TargetCardGroupEffect groupedEffect
-                        && !groupedEffect.targetGroups().isEmpty());
         // What a cost will set as it is paid isn't known yet (CR 602.2b); validateTargetWithCostX judges by it.
         Integer knownX = EffectResolution.costSetsX(ability.getEffects()) ? null : (Integer) xValue;
         boolean namesTargetIds = targetIds != null && !targetIds.isEmpty();
         if (targetsGraveyard && ability.isExactXTargets() && (targetIds == null ? 0 : targetIds.size()) != xValue) {
             return Optional.of(GameText.plain("Ability requires exactly X graveyard targets"));
         }
-        if (targetsGraveyard && !usesTargetCardGroups && (ability.isMultiTarget() || namesTargetIds)) {
+        if (targetsGraveyard && (ability.isMultiTarget() || namesTargetIds)) {
             return targetLegalityService.checkMultiTargetGraveyardAbility(gameData, playerId, activationEffects,
                     targetIds != null ? targetIds : List.of(), card.getId(), knownX,
                     ability.getMultiTargetConstraint(), ability.getGainLink());

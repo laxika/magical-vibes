@@ -8,7 +8,8 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordsToCastSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnSourceTransformedFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryCastFromZonePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -29,7 +30,8 @@ public class OjerPakpatiq extends Card {
                         .withStackEntryFilter(new StackEntryCastFromZonePredicate(Zone.HAND)),
                 new GrantKeywordsToCastSpellEffect(Set.of(Keyword.REBOUND)));
         addTrigger(Triggers.dies(ObjectRelation.THIS),
-                new ReturnSourceTransformedFromGraveyardEffect(true, CounterType.TIME, 3, true));
+                new PutCardsOntoBattlefieldEffect(Subjects.sourceObjectCard()).enteringTapped().enteringTransformed()
+                        .withCounters(CounterType.TIME, 3));
     }
 
     @java.lang.Override

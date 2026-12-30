@@ -4,8 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
+import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnSourceFromGraveyardAttachedToEnteringCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -42,7 +44,9 @@ public class SwordOfTheMeek extends Card {
                                 ObjectRelation.YOU_CONTROL),
                         AbilityZones.GRAVEYARD),
                 TriggerOptions.DEFAULT,
-                new MayEffect(new ReturnSourceFromGraveyardAttachedToEnteringCreatureEffect(),
+                new MayEffect(SequenceEffect.of(
+                        new PutCardsOntoBattlefieldEffect(Subjects.sourceCard()).underControlOf(Subjects.you()),
+                        new AttachSourceEquipmentToTargetCreatureEffect(Subjects.returnedThisResolution(), Subjects.triggering())),
                         "Return this card from your graveyard to the battlefield, then attach it to that creature?"));
     }
 }

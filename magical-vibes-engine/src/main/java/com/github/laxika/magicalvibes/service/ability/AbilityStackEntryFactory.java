@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.GrantLandwalkOfSacrificedLandToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.HandCardCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
-import com.github.laxika.magicalvibes.model.effect.TargetCardGroupEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
@@ -31,7 +30,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -353,7 +351,6 @@ public class AbilityStackEntryFactory {
         }
         entry.setMultiTargetConstraint(ability.getMultiTargetConstraint());
         entry.setSharedTargetsAllowed(ability.isAllowSharedTargets());
-        entry.setTargetCardIdsByEffect(targetCardIdsByEffect(ability, activation.effects(), targetIds, targetZone));
         entry.setSourcePermanentSnapshot(sourceAsItLastExisted(gameData, permanent, targetId));
         entry.setSourcePermanentControllerId(activation.sourceControllerId());
         if (permanent.getAttachedTo() != null) {
@@ -532,39 +529,5 @@ public class AbilityStackEntryFactory {
             snapshot.setAttachedTo(capturedHostId);
         }
         return snapshot;
-    }
-
-    /**
-     * The graveyard cards each grouped effect of {@code ability} targets, by the target group each graveyard slot
-     * fills, for an ability whose targets were announced in graveyards.
-     */
-    private static Map<CardEffect, List<UUID>> targetCardIdsByEffect(ActivatedAbility ability, List<CardEffect> effects,
-                                                                      List<UUID> targetIds, Zone targetZone) {
-        if (targetZone != Zone.GRAVEYARD || targetIds == null || targetIds.isEmpty()
-                || ability.getMultiTargetFilters().isEmpty()) {
-            return Map.of();
-        }
-        Map<Integer, UUID> targetByGroup = new HashMap<>();
-        for (int i = 0; i < targetIds.size() && i < ability.getMultiTargetFilters().size(); i++) {
-            if (ability.getMultiTargetFilters().get(i) instanceof GraveyardCardPredicateTargetFilter) {
-                targetByGroup.put(i, targetIds.get(i));
-            }
-        }
-        if (targetByGroup.isEmpty()) {
-            return Map.of();
-        }
-        Map<CardEffect, List<UUID>> result = new IdentityHashMap<>();
-        for (CardEffect effect : effects) {
-            if (effect instanceof TargetCardGroupEffect grouped) {
-                List<UUID> effectTargetIds = grouped.targetGroups().stream()
-                        .map(targetByGroup::get)
-                        .filter(Objects::nonNull)
-                        .toList();
-                if (!effectTargetIds.isEmpty()) {
-                    result.put(effect, effectTargetIds);
-                }
-            }
-        }
-        return result;
     }
 }

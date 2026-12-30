@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicate;
+import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 
 import java.util.EnumSet;
 import java.util.List;
@@ -48,6 +49,11 @@ public sealed interface PlayerSubject permits PlayerSubject.You, PlayerSubject.T
         return false;
     }
 
+    /** Which players a declared target may be, by its relation to the controller: "target opponent". */
+    default PlayerRelation targetRelation() {
+        return PlayerRelation.ANY;
+    }
+
     /** Which players {@link Each} names. */
     enum Relation {
         /** Every player, the controller included. */
@@ -65,9 +71,11 @@ public sealed interface PlayerSubject permits PlayerSubject.You, PlayerSubject.T
      * {@code null} for the targets the stack entry assigns to the effect. {@code declared} is whether this effect
      * declares the target; when it doesn't, another effect of the same spell or ability, or the card's target filter,
      * declares it and this one only reads it ("target player draws two cards and loses 2 life"). {@code chosenAtRandom}
-     * is whether a declared target is chosen at random instead of by a player.
+     * is whether a declared target is chosen at random instead of by a player, {@code targetRelation} which players it
+     * may be ("target opponent").
      */
-    record TargetPlayer(Integer group, boolean declared, boolean chosenAtRandom) implements PlayerSubject {
+    record TargetPlayer(Integer group, boolean declared, boolean chosenAtRandom, PlayerRelation targetRelation)
+            implements PlayerSubject {
 
         public TargetPlayer {
             if (group != null && group < 0) {
@@ -80,6 +88,10 @@ public sealed interface PlayerSubject permits PlayerSubject.You, PlayerSubject.T
 
         public TargetPlayer(Integer group, boolean declared) {
             this(group, declared, false);
+        }
+
+        public TargetPlayer(Integer group, boolean declared, boolean chosenAtRandom) {
+            this(group, declared, chosenAtRandom, PlayerRelation.ANY);
         }
 
         @Override

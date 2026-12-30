@@ -741,7 +741,7 @@ battlefield ability with `SourceCardInCommandZone` instead.
 ```java
 addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
     false, "{3}{W}",
-    List.of(new ReturnSourceFromGraveyardAttachedToTargetEffect()),
+    List.of(new PutCardsOntoBattlefieldEffect(Subjects.sourceCard()).underControlOf(Subjects.you()).attachedTo(Subjects.target())),
     "{3}{W}: Return this card … attached to target creature. Activate only as a sorcery.",
     TargetFilters.creature(),
     null, null, ActivationTimingRestriction.SORCERY_SPEED));

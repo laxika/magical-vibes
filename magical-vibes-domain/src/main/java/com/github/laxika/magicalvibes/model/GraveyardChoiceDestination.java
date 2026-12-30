@@ -4,8 +4,6 @@ public enum GraveyardChoiceDestination {
 
     BATTLEFIELD,
     HAND,
-    TOP_OF_OWNERS_LIBRARY,
-    BOTTOM_OF_OWNERS_LIBRARY,
     EXILE,
     DREDGE,
     MAY_ABILITY_TARGET,

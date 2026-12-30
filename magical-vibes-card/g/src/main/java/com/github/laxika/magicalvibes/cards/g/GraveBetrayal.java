@@ -5,7 +5,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.effect.RegisterDelayedReturnDyingCreatureUnderControlEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -18,7 +23,11 @@ public class GraveBetrayal extends Card {
         // That creature is a black Zombie in addition to its other colors and types."
         // No control-loss sacrifice link — that rider is Seraph's only.
         addTrigger(Triggers.creatureDies(ObjectRelation.OPPONENT_CONTROLS),
-                new RegisterDelayedReturnDyingCreatureUnderControlEffect(
-                        false, CounterType.PLUS_ONE_PLUS_ONE, 1, CardColor.BLACK, CardSubtype.ZOMBIE));
+                RegisterDelayedStepTriggerEffect.aboutCardAtNext(
+                        Triggers.endStep(ActivePlayer.ANY), Subjects.triggeringCards(),
+                        new PutCardsOntoBattlefieldEffect(Subjects.triggeringCards()).underControlOf(Subjects.you())
+                                .withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
+                                .enteringWith(new GrantColorEffect(CardColor.BLACK, Subjects.target()),
+                                        new GrantSubtypeEffect(CardSubtype.ZOMBIE, Subjects.target()))));
     }
 }

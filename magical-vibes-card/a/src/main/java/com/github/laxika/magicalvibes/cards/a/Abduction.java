@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ControlEnchantedCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnEnchantedCreatureToBattlefieldOnDeathEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -25,6 +25,6 @@ public class Abduction extends Card {
 
         // When enchanted creature dies, return that card to the battlefield under its owner's control.
         addTrigger(Triggers.dies(ObjectRelation.ENCHANTED),
-                new ReturnEnchantedCreatureToBattlefieldOnDeathEffect());
+                new PutCardsOntoBattlefieldEffect(Subjects.triggeringCards()));
     }
 }

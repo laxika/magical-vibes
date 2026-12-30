@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantAbilitiesEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnSourceFromGraveyardAttachedToTargetEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -35,7 +35,8 @@ public class CravingOfYeenoghu extends Card {
                 false,
                 "{R}",
                 List.of(
-                        new ReturnSourceFromGraveyardAttachedToTargetEffect(),
+                        new PutCardsOntoBattlefieldEffect(Subjects.sourceCard()).underControlOf(Subjects.you())
+                        .attachedTo(Subjects.target()),
                         new PerpetuallyGrantAbilitiesEffect(Subjects.sourceObjectCard(),
                                 List.of(StaticAbility.of(new StaticBoostEffect(-1, -1, Subjects.attachedCreature()))))),
                 "{R}: Return this card from your graveyard to the battlefield attached to target creature "

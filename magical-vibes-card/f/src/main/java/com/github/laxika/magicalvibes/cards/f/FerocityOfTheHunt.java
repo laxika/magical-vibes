@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.ReturnEnchantedCreatureToBattlefieldOnDeathEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -24,6 +24,6 @@ public class FerocityOfTheHunt extends Card {
 
         // When enchanted creature dies, return that card to the battlefield tapped under its owner's control.
         addTrigger(Triggers.dies(ObjectRelation.ENCHANTED),
-                new ReturnEnchantedCreatureToBattlefieldOnDeathEffect(false, true));
+                new PutCardsOntoBattlefieldEffect(Subjects.triggeringCards()).enteringTapped());
     }
 }

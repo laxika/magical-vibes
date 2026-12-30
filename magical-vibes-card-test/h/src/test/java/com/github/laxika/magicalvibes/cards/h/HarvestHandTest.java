@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.e.EliteVanguard;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({HarvestHand.class, ScroungedScythe.class, LightningBolt.class, EliteVanguard.class, GrizzlyBears.class})
+@CardUsed({HarvestHand.class, ScroungedScythe.class, LightningBolt.class, EliteVanguard.class, GrizzlyBears.class, Clone.class})
 class HarvestHandTest extends BaseCardTest {
 
     @Test
@@ -181,5 +182,26 @@ class HarvestHandTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, human.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("sorcery speed");
+    }
+
+    @Test
+    @DisplayName("A Clone of Harvest Hand has no back face to return with, so it stays in the graveyard (CR 712.11a)")
+    void aCloneStaysInTheGraveyard() {
+        Permanent hand = harness.addToBattlefieldAndReturn(player1, new HarvestHand());
+        harness.setHand(player1, List.of(new Clone()));
+        harness.addMana(player1, ManaColor.BLUE, 4);
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, hand.getId());
+        Permanent clone = findPermanents(player1, "Harvest Hand").stream()
+                .filter(permanent -> permanent != hand).findFirst().orElseThrow();
+
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, clone));
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Clone");
+        harness.assertNotOnBattlefield(player1, "Clone");
+        harness.assertNotOnBattlefield(player1, "Scrounged Scythe");
     }
 }

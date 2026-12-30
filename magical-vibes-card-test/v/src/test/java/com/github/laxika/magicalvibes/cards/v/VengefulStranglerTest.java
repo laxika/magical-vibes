@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -153,5 +154,23 @@ class VengefulStranglerTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(enchanted).doesNotContain(sacrifice);
         assertThat(gd.getLife(player2.getId())).isEqualTo(19);
+    }
+
+    @Test
+    @DisplayName("Stays in the graveyard when its target came under its controller's control before the trigger resolves")
+    void staysInGraveyardWhenTheTargetIsNoLongerAnOpponents() {
+        Permanent strangler = harness.addToBattlefieldAndReturn(player1, new VengefulStrangler());
+        Permanent target = addCreatureReady(player2, new FalkenrathPerforator());
+        harness.setHand(player2, List.of(new PlayWithFire()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player2, 0, strangler.getId());
+        harness.handlePermanentChosen(player1, target.getId());
+        gd.playerBattlefields.get(player2.getId()).remove(target);
+        gd.playerBattlefields.get(player1.getId()).add(target);
+
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Vengeful Strangler");
+        harness.assertNotOnBattlefield(player1, "Strangling Grasp");
     }
 }

@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.condition.AllConditions;
+import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.CardsStillInZone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
@@ -68,19 +70,13 @@ public class RegisterDelayedStepTriggerEffectHandler implements NormalEffectHand
             DelayedReferents referents = DelayedReferents.permanents(List.copyOf(about));
             register(gameData, entry, TemporaryGlobalTriggeredAbility.atNextStep(
                     entry.getControllerId(), entry.getCard(),
-                    new TriggeredAbility(register.step(), TriggerOptions.DEFAULT,
-                            register.effects().toArray(CardEffect[]::new)),
+                    delayedAbility(register, null),
                     entry.getSourcePermanentId(), permanentId, playerId,
                     register.afterThisTurn() ? referents.afterTurn(gameData.turnNumber) : referents));
             return;
         }
         if (register.orStep() != null || register.thisTurn()) {
-            List<TriggerCondition> steps = new ArrayList<>(List.of(new TriggerCondition(register.step())));
-            if (register.orStep() != null) {
-                steps.add(new TriggerCondition(register.orStep()));
-            }
-            TriggeredAbility ability = new TriggeredAbility(steps, TriggerOptions.DEFAULT,
-                    register.effects().stream().map(EffectRegistration::new).toList());
+            TriggeredAbility ability = delayedAbility(register, null);
             register(gameData, entry, register.thisTurn()
                     ? TemporaryGlobalTriggeredAbility.nextThisTurn(entry.getControllerId(), entry.getCard(), ability,
                     entry.getSourcePermanentId())
@@ -91,8 +87,7 @@ public class RegisterDelayedStepTriggerEffectHandler implements NormalEffectHand
         if (register.about() == null) {
             register(gameData, entry, TemporaryGlobalTriggeredAbility.atNextStep(
                     entry.getControllerId(), entry.getCard(),
-                    new TriggeredAbility(register.step(), TriggerOptions.DEFAULT,
-                            register.effects().toArray(CardEffect[]::new)),
+                    delayedAbility(register, null),
                     entry.getSourcePermanentId(), null, playerId,
                     register.afterThisTurn() ? DelayedReferents.NONE.afterTurn(gameData.turnNumber)
                             : DelayedReferents.NONE));
@@ -110,19 +105,12 @@ public class RegisterDelayedStepTriggerEffectHandler implements NormalEffectHand
         if (bound.objectIds().isEmpty() && !register.alsoIfNothingHappened()) {
             return;
         }
-        List<CardEffect> effects = register.effects();
-        TriggerOptions options = TriggerOptions.DEFAULT;
+        Condition stillThere = null;
         if (register.ifAnyStillExiled()) {
             Zone stayedIn = register.about() == StepKind.SEEK ? Zone.HAND : Zone.EXILE;
-            Map<UUID, Long> stays = bound.movedCards().stream()
-                    .filter(moved -> moved.zone() == stayedIn)
-                    .collect(Collectors.toMap(MovedCard::cardId, MovedCard::entryVersion, (first, second) -> first));
-            options = options.withInterveningIf(new CardsStillInZone(stayedIn, stays));
-            if (effects.size() > 1) {
-                // The "if" is checked once as the ability resolves (CR 603.4), not again after each of its steps.
-                effects = List.of(new SequenceEffect(effects));
-            }
+            stillThere = new CardsStillInZone(stayedIn, stays(bound, stayedIn));
         }
+        TriggeredAbility ability = delayedAbility(register, stillThere);
         ResolutionResults results = ResolutionResults.EMPTY.withOutcome(register.about(), bound);
         if (register.about() == StepKind.RETURN) {
             results = withSourceInItsExile(gameData, entry, register, results);
@@ -140,19 +128,46 @@ public class RegisterDelayedStepTriggerEffectHandler implements NormalEffectHand
         }
         if (register.whileAnyStillExiled()) {
             // "For as long as any of those cards remain exiled": every such step, until none is in that exile.
-            Map<UUID, Long> stays = bound.movedCards().stream()
-                    .filter(moved -> moved.zone() == Zone.EXILE)
-                    .collect(Collectors.toMap(MovedCard::cardId, MovedCard::entryVersion, (first, second) -> first));
             register(gameData, entry, TemporaryGlobalTriggeredAbility.atEveryStep(
                     entry.getControllerId(), entry.getCard(),
-                    new TriggeredAbility(register.step(), options, effects.toArray(CardEffect[]::new)),
-                    entry.getSourcePermanentId(), null, referents, new CardsStillInZone(Zone.EXILE, stays)));
+                    ability, entry.getSourcePermanentId(), null, referents,
+                    new CardsStillInZone(Zone.EXILE, stays(bound, Zone.EXILE))));
             return;
         }
         register(gameData, entry, TemporaryGlobalTriggeredAbility.atNextStep(
                 entry.getControllerId(), entry.getCard(),
-                new TriggeredAbility(register.step(), options, effects.toArray(CardEffect[]::new)),
-                entry.getSourcePermanentId(), permanentId, playerId, referents));
+                ability, entry.getSourcePermanentId(), permanentId, playerId, referents));
+    }
+
+    /**
+     * The ability {@code register} makes: its steps, its effects, and its intervening "if" (CR 603.4), which is what it
+     * says itself and {@code stillThere} ("if any of those cards remain exiled"), {@code null} for none, both.
+     */
+    private static TriggeredAbility delayedAbility(RegisterDelayedStepTriggerEffect register, Condition stillThere) {
+        List<TriggerCondition> steps = new ArrayList<>(List.of(new TriggerCondition(register.step())));
+        if (register.orStep() != null) {
+            steps.add(new TriggerCondition(register.orStep()));
+        }
+        Condition said = register.interveningIf();
+        Condition interveningIf = said == null ? stillThere
+                : stillThere == null ? said : new AllConditions(List.of(stillThere, said));
+        List<CardEffect> effects = register.effects();
+        TriggerOptions options = TriggerOptions.DEFAULT;
+        if (interveningIf != null) {
+            options = options.withInterveningIf(interveningIf);
+            if (effects.size() > 1) {
+                // The "if" is checked once as the ability resolves (CR 603.4), not again after each of its steps.
+                effects = List.of(new SequenceEffect(effects));
+            }
+        }
+        return new TriggeredAbility(steps, options, effects.stream().map(EffectRegistration::new).toList());
+    }
+
+    /** The stay in {@code zone} of each card {@code bound} moved there. */
+    private static Map<UUID, Long> stays(StepOutcome bound, Zone zone) {
+        return bound.movedCards().stream()
+                .filter(moved -> moved.zone() == zone)
+                .collect(Collectors.toMap(MovedCard::cardId, MovedCard::entryVersion, (first, second) -> first));
     }
 
     /**
@@ -208,8 +223,7 @@ public class RegisterDelayedStepTriggerEffectHandler implements NormalEffectHand
         }
         register(gameData, entry, TemporaryGlobalTriggeredAbility.atNextStep(
                 entry.getControllerId(), entry.getCard(),
-                new TriggeredAbility(register.step(), TriggerOptions.DEFAULT,
-                        register.effects().toArray(CardEffect[]::new)),
+                delayedAbility(register, null),
                 entry.getSourcePermanentId(), null, playerId, referents));
     }
 

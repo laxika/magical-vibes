@@ -52,7 +52,6 @@ import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetCardGroupEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.ExiledCardPredicateTargetFilter;
@@ -387,8 +386,7 @@ public class TargetLegalityService {
             return Optional.empty();
         }
         // Each of them has one target card of its own (CR 601.2c via 602.2b).
-        if (targetCardIds.size() > declarativeEffects.size()
-                && declarativeEffects.stream().noneMatch(TargetCardGroupEffect.class::isInstance)) {
+        if (targetCardIds.size() > declarativeEffects.size()) {
             return Optional.of(GameText.plain("Cannot target more than " + declarativeEffects.size()
                     + (declarativeEffects.size() == 1 ? " card" : " cards")));
         }

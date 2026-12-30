@@ -99,7 +99,16 @@ public class PutCardsOntoBattlefieldEffectHandler implements NormalEffectHandler
             }
             UUID named = byTheirOwners ? located.ownerId() : !byTheirChoosers ? one : subjectResolutionService.playersFor(
                     gameData, entry, put, put.controller(), located.card().getId()).stream().findFirst().orElse(null);
+            boolean transformed = enteringAs != null && enteringAs.transformed();
+            if (transformed && located.card().getTransformedFace() == null) {
+                // A card without a back face to have up stays in its zone (CR 712.11a).
+                continue;
+            }
             Permanent permanent = new Permanent(located.card(), located.zone());
+            if (transformed) {
+                permanent.setCard(located.card().getTransformedFace());
+                permanent.setTransformed(true);
+            }
             var faceDown = enteringAs == null ? null : enteringAs.faceDown();
             if (faceDown != null && faceDown.cloaked()) {
                 permanent.setFaceDownAsCloaked();
@@ -121,6 +130,9 @@ public class PutCardsOntoBattlefieldEffectHandler implements NormalEffectHandler
             }
             if (hosts != null) {
                 entryCard = entryCard.withHosts(hosts);
+            }
+            if (transformed) {
+                entryCard = entryCard.withPreparedPermanent(permanent, List.of());
             }
             if (faceDown != null) {
                 // Face down it has no copy or other entry ability to ask about (CR 708.3).

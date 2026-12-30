@@ -5,11 +5,11 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCreatureAndAurasOrEquipmentEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 
 import java.util.List;
 
@@ -19,17 +19,12 @@ import java.util.List;
 public class UnfinishedBusiness extends Card {
 
     public UnfinishedBusiness() {
-        ReturnTargetCreatureAndAurasOrEquipmentEffect effect =
-                new ReturnTargetCreatureAndAurasOrEquipmentEffect();
-
-        target(new GraveyardCardPredicateTargetFilter(
-                new CardTypePredicate(CardType.CREATURE), GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
-                .addSpellEffect(effect);
-        target(new GraveyardCardPredicateTargetFilter(
+        addSpellEffect(PutCardsOntoBattlefieldEffect.targetFromYourGraveyard(new CardTypePredicate(CardType.CREATURE)));
+        addSpellEffect(new PutCardsOntoBattlefieldEffect(Subjects.targetGraveyardCards(
                 new CardAnyOfPredicate(List.of(
                         new CardSubtypePredicate(CardSubtype.AURA),
                         new CardSubtypePredicate(CardSubtype.EQUIPMENT))),
-                GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 0, 2)
-                .addSpellEffect(effect);
+                GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2)).underControlOf(Subjects.you())
+                .attachedTo(Subjects.returnedThisResolution()));
     }
 }

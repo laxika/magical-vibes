@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -59,11 +58,7 @@ public class PutTargetCardFromGraveyardOnTopOrBottomOfLibraryEffectHandler
         }
 
         permanentRemovalService.removeCardFromGraveyardById(gameData, targetCardId);
-        GraveyardChoiceDestination destination = e.destination()
-                == PutTargetCardFromGraveyardOnTopOrBottomOfLibraryEffect.Destination.TOP
-                ? GraveyardChoiceDestination.TOP_OF_OWNERS_LIBRARY
-                : GraveyardChoiceDestination.BOTTOM_OF_OWNERS_LIBRARY;
-        graveyardReturnSupport.moveCardToDestination(gameData, ownerId, targetCard, destination,
-                false);
+        graveyardReturnSupport.putCardIntoOwnersLibrary(gameData, ownerId, targetCard,
+                e.destination() == PutTargetCardFromGraveyardOnTopOrBottomOfLibraryEffect.Destination.TOP);
     }
 }

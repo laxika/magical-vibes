@@ -3,8 +3,8 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.cards.s.BiolumeSerpent;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnSourceTransformedFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -29,7 +29,7 @@ public class BiolumeEgg extends Card {
         // owner's control at the beginning of the next end step.
         addTrigger(Triggers.sacrificed(ObjectRelation.THIS), RegisterDelayedStepTriggerEffect.aboutCardAtNext(
                 Triggers.endStep(ActivePlayer.ANY), Subjects.sourceCard(),
-                new ReturnSourceTransformedFromGraveyardEffect(false, true)));
+                new PutCardsOntoBattlefieldEffect(Subjects.triggeringCards()).enteringTransformed()));
     }
 
     @Override

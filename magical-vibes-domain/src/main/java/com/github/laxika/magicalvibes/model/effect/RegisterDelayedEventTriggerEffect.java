@@ -185,6 +185,16 @@ public record RegisterDelayedEventTriggerEffect(Event event, List<CardEffect> ef
     }
 
     /**
+     * "When that creature dies this turn, [effects]" (Golden Guardian: {@code Subjects.source()}), about the permanent
+     * {@code permanent} names as this resolves; the card it became is {@code Subjects.triggeringCards()}.
+     */
+    public static RegisterDelayedEventTriggerEffect whenDiesThisTurn(PermanentSubject permanent,
+                                                                     CardEffect... effects) {
+        return new RegisterDelayedEventTriggerEffect(Event.PERMANENT_DIES, List.of(effects),
+                Objects.requireNonNull(permanent, "permanent"), true);
+    }
+
+    /**
      * "When this creature leaves the battlefield or becomes untapped, [effects] that creature" (Merieke Ri Berit,
      * Giant Oyster), about the permanent {@code permanent} names, with no stated duration.
      */

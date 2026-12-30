@@ -172,4 +172,23 @@ class LimDLTheNecromancerTest extends BaseCardTest {
         assertThat(returned.getAttachedTo()).isEqualTo(bears.getId());
         harness.assertNotInGraveyard(player2, "Pacifism");
     }
+
+    @Test
+    @DisplayName("A returned card that isn't a creature is no Zombie, and becomes none by its return")
+    void returnedNoncreatureIsNoZombie() {
+        harness.addToBattlefield(player1, new LimDLTheNecromancer());
+        Permanent march = harness.addToBattlefieldAndReturn(player1, new MarchOfTheMachines());
+        Permanent coating = harness.addToBattlefieldAndReturn(player2, new LiquimetalCoating());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, coating));
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, march));
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        Permanent returned = findPermanent(player1, "Liquimetal Coating");
+        assertThat(gqs.isCreature(gd, returned)).isFalse();
+        assertThat(gqs.hasEffectiveSubtype(gd, returned, CardSubtype.ZOMBIE)).isFalse();
+    }
 }

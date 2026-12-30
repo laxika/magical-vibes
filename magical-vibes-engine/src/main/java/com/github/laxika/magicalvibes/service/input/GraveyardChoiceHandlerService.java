@@ -248,15 +248,6 @@ public class GraveyardChoiceHandlerService {
                         legendRuleService.checkLegendRule(gameData, battlefieldControllerId);
                     }
                 }
-                case BOTTOM_OF_OWNERS_LIBRARY -> {
-                    UUID libraryOwnerId = cardGraveyardOwnerId != null ? cardGraveyardOwnerId : playerId;
-                    gameData.playerDecks.get(libraryOwnerId).addLast(card);
-
-                    
-                    gameLogService.append(gameData, GameLog.builder().text(player.getUsername() + " puts ").card(card).text(" on the bottom of their library from their graveyard.").build());
-                    log.info("Game {} - {} puts {} on bottom of library from graveyard", gameData.id,
-                            player.getUsername(), card.getName());
-                }
                 case EXILE -> {
                     if (trackWithSourcePermanentId != null) {
                         exileService.exileCard(gameData, playerId, card, trackWithSourcePermanentId);

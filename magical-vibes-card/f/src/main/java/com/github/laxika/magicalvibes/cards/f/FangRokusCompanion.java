@@ -7,7 +7,9 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnDyingCreatureToOwnerBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -20,7 +22,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "TLE", collectorNumber = "115")
 @CardRegistration(set = "TLE", collectorNumber = "193")
@@ -41,6 +42,7 @@ public class FangRokusCompanion extends Card {
         addTrigger(Triggers.dies(
                         new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.SPIRIT)),
                         ObjectRelation.THIS),
-                new ReturnDyingCreatureToOwnerBattlefieldEffect(null, 0, CardSubtype.SPIRIT, Set.of(), false, true));
+                new PutCardsOntoBattlefieldEffect(Subjects.triggeringCards()).underControlOf(Subjects.you())
+                        .enteringWith(new GrantSubtypeEffect(CardSubtype.SPIRIT, Subjects.target())));
     }
 }

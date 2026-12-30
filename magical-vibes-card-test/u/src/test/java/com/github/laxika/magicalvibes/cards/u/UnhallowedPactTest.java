@@ -176,4 +176,21 @@ class UnhallowedPactTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve Death Wind; the creature dies and the trigger goes on the stack
         harness.passBothPriorities(); // resolve the return trigger
     }
+
+    @Test
+    @DisplayName("A card that left its graveyard and came back before the trigger resolves isn't returned (CR 400.7)")
+    void doesNotReturnACardThatLeftTheGraveyardAndCameBack() {
+        Permanent creature = addCreatureReady(player2, new MoorlandInquisitor());
+        castUnhallowedPact(player1, creature);
+        harness.setHand(player1, List.of(new DeathWind()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+        harness.castInstant(player1, 0, 2, creature.getId());
+        harness.passBothPriorities();
+        gd.markGraveyardExit(creature.getCard().getId());
+
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Moorland Inquisitor");
+        harness.assertInGraveyard(player2, "Moorland Inquisitor");
+    }
 }

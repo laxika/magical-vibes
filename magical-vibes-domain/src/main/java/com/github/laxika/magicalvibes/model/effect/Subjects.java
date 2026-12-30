@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.model.effect;
 
-import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesNameWithCardsPredicate;
@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerIdPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicate;
+import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 
 import java.util.List;
 import java.util.Objects;
@@ -68,6 +69,8 @@ public final class Subjects {
 
     private static final PlayerSubject YOU = new PlayerSubject.You();
     private static final PlayerSubject TARGET_PLAYER = new PlayerSubject.TargetPlayer(null, true);
+    private static final PlayerSubject TARGET_OPPONENT =
+            new PlayerSubject.TargetPlayer(null, true, false, PlayerRelation.OPPONENT);
     private static final PlayerSubject TARGET_PLAYER_DECLARED_ELSEWHERE = new PlayerSubject.TargetPlayer(null, false);
     private static final PlayerSubject TARGET_PLAYER_CHOSEN_AT_RANDOM = new PlayerSubject.TargetPlayer(null, true, true);
     private static final PlayerSubject EACH_PLAYER = new PlayerSubject.Each(PlayerSubject.Relation.ALL);
@@ -1156,6 +1159,14 @@ public final class Subjects {
     /** "Target player": the player targets the stack entry assigns to the effect. */
     public static PlayerSubject targetPlayer() {
         return TARGET_PLAYER;
+    }
+
+    /**
+     * "Target opponent" of an effect that passes on which players it may target
+     * ({@code CardEffect.targetPlayerRelation()}); elsewhere a target filter says so.
+     */
+    public static PlayerSubject targetOpponent() {
+        return TARGET_OPPONENT;
     }
 
     /** The player targets chosen for target group {@code group}. */

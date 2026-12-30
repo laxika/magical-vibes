@@ -5,13 +5,13 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnDyingCreatureToOwnerBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.Set;
 
 @CardRegistration(set = "IKO", collectorNumber = "21")
 @CardRegistration(set = "FIC", collectorNumber = "246")
@@ -20,8 +20,7 @@ import java.util.Set;
 public class LuminousBroodmoth extends Card {
 
     public LuminousBroodmoth() {
-        CardEffect returnWithoutFlying = new ReturnDyingCreatureToOwnerBattlefieldEffect(
-                        CounterType.FLYING, 1, null, Set.of());
+        CardEffect returnWithoutFlying = new PutCardsOntoBattlefieldEffect(Subjects.triggeringCards()).withCounters(CounterType.FLYING, 1);
         addTrigger(Triggers.creatureDies(
                         new PermanentNotPredicate(new PermanentHasKeywordPredicate(Keyword.FLYING)),
                         ObjectRelation.YOU_CONTROL),

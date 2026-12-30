@@ -128,4 +128,21 @@ class ValkyriesCallTest extends BaseCardTest {
         UUID targetId = harness.getPermanentId(targetController, targetName);
         harness.castAndResolveInstant(caster, 0, targetId);
     }
+
+    @Test
+    @DisplayName("A creature you control but don't own returns under its owner's control as a flying Angel")
+    void returnsACreatureAnotherPlayerOwnsToItsOwner() {
+        harness.addToBattlefield(player1, new ValkyriesCall());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        setOwnerAndController(bears, player2, player1);
+
+        destroyWithMurder(player2, player1, "Grizzly Bears");
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        Permanent returned = findPermanent(player2, "Grizzly Bears");
+        assertThat(returned.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gqs.hasKeyword(gd, returned, Keyword.FLYING)).isTrue();
+        assertThat(PermanentGrants.subtypesOf(gd, returned)).contains(CardSubtype.ANGEL);
+    }
 }
