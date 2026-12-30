@@ -55,7 +55,7 @@ class DoomskarTest extends BaseCardTest {
         assertThat(entry).isNotNull();
         assertThat(entry.faceDown()).isTrue();
         assertThat(entry.exiledTurnNumber()).isEqualTo(gd.turnNumber);
-        assertThat(gd.foretoldCardIds).contains(doomskar.getId());
+        assertThat(gd.foretoldCards).containsKey(doomskar.getId());
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
 
@@ -73,7 +73,7 @@ class DoomskarTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Fearless Pup");
         harness.assertInGraveyard(player2, "Fearless Pup");
         harness.assertOnBattlefield(player1, "In Search of Greatness");
-        assertThat(gd.foretoldCardIds).doesNotContain(doomskar.getId());
+        assertThat(gd.foretoldCards).doesNotContainKeys(doomskar.getId());
     }
 
     @Test

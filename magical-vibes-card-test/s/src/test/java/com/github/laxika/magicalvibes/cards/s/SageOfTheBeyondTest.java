@@ -54,7 +54,7 @@ class SageOfTheBeyondTest extends BaseCardTest {
         ExiledCardEntry entry = gd.findExiledCard(sage.getId());
         assertThat(entry).isNotNull();
         assertThat(entry.faceDown()).isTrue();
-        assertThat(gd.foretoldCardIds).contains(sage.getId());
+        assertThat(gd.foretoldCards).containsKey(sage.getId());
 
         gd.turnNumber++;
         harness.addMana(player1, ManaColor.COLORLESS, 4);

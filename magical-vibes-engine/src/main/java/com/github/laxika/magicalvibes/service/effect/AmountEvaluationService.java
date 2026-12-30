@@ -3480,7 +3480,7 @@ public class AmountEvaluationService {
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
             for (Card card : gameData.getPlayerExiledCards(playerId)) {
-                if (!card.isToken() && gameData.foretoldCardIds.contains(card.getId())) {
+                if (!card.isToken() && gameData.isForetold(card.getId())) {
                     matches++;
                 }
             }

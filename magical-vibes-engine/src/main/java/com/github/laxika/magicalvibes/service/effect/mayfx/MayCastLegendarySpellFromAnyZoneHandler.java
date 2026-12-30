@@ -63,7 +63,7 @@ public class MayCastLegendarySpellFromAnyZoneHandler implements MayEffectHandler
 
         ExiledCardEntry exiled = gameData.findExiledCard(card.getId());
         if (exiled != null && player.getId().equals(exiled.ownerId())
-                && (!exiled.faceDown() || gameData.foretoldCardIds.contains(card.getId())
+                && (!exiled.faceDown() || gameData.isForetold(card.getId())
                 || FaceDownVisibility.mayLookAtExiledCard(gameData, card.getId(), player.getId()))) {
             if (accepted) {
                 CastOfferRounds.propose(gameData, card.getId(), null, null,

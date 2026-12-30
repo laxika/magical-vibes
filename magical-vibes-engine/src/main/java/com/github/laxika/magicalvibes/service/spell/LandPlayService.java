@@ -128,7 +128,7 @@ public class LandPlayService {
                               int modeEncoding) {
         UUID playerId = player.getId();
         UUID cardId = physicalCard.getId();
-        Card backLand = modeEncoding == 1 && !gameData.foretoldCardIds.contains(cardId)
+        Card backLand = modeEncoding == 1 && !gameData.isForetold(cardId)
                 ? CastingPermissionService.modalBackLandCharacteristics(physicalCard) : null;
         Card playedFace = backLand != null ? backLand : physicalCard;
         landPlayLegality.requirePlayable(gameData, new CastCandidate(playerId, playedFace,

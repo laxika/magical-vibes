@@ -81,7 +81,7 @@ class TheForetoldSoldierTest extends BaseCardTest {
         ExiledCardEntry exiled = gd.findExiledCard(soldier.getCard().getId());
         assertThat(exiled).isNotNull();
         assertThat(exiled.faceDown()).isTrue();
-        assertThat(gd.foretoldCardIds).contains(soldier.getCard().getId());
+        assertThat(gd.foretoldCards).containsKey(soldier.getCard().getId());
 
         gd.turnNumber++;
         harness.forceActivePlayer(player1);
@@ -93,7 +93,7 @@ class TheForetoldSoldierTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "The Foretold Soldier");
-        assertThat(gd.foretoldCardIds).doesNotContain(soldier.getCard().getId());
+        assertThat(gd.foretoldCards).doesNotContainKeys(soldier.getCard().getId());
     }
 
     @Test
@@ -109,7 +109,7 @@ class TheForetoldSoldierTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.findExiledCard(card.getId()).faceDown()).isTrue();
-        assertThat(gd.foretoldCardIds).contains(card.getId());
+        assertThat(gd.foretoldCards).containsKey(card.getId());
         assertThat(gd.stack).isEmpty();
         harness.addMana(player1, ManaColor.GREEN, 1);
         gd.turnNumber++;
@@ -155,7 +155,7 @@ class TheForetoldSoldierTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player2, "The Foretold Soldier");
         assertThat(gd.findExiledCard(soldier.getCard().getId()).faceDown()).isTrue();
-        assertThat(gd.foretoldCardIds).contains(soldier.getCard().getId());
+        assertThat(gd.foretoldCards).containsKey(soldier.getCard().getId());
     }
 
     @Test
@@ -174,7 +174,7 @@ class TheForetoldSoldierTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "The Foretold Soldier");
         assertThat(gd.findExiledCard(attacker.getCard().getId())).isNull();
         assertThat(gd.findExiledCard(blocker.getCard().getId())).isNull();
-        assertThat(gd.foretoldCardIds).doesNotContain(attacker.getCard().getId(), blocker.getCard().getId());
+        assertThat(gd.foretoldCards).doesNotContainKeys(attacker.getCard().getId(), blocker.getCard().getId());
     }
 
     @Test

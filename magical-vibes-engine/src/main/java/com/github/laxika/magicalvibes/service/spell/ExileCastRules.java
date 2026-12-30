@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.ExileCast;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.FlashforwardCast;
 import com.github.laxika.magicalvibes.model.ForetellCost;
+import com.github.laxika.magicalvibes.model.ForetoldCard;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
@@ -245,10 +246,11 @@ class ExileCastRules implements CastSourceRules<CastSource.Exile, ExileCastRules
         applyManaSpending(gameData, playerId, cardId, face);
         boolean preparedSpellCopy = gameData.playerBattlefields.values().stream().flatMap(List::stream)
                 .anyMatch(permanent -> cardId.equals(permanent.getPreparedSpellCardId()));
+        ForetoldCard foretoldCard = gameData.foretoldCards.get(cardId);
         return new Use(cardId, entry, face, source.zone(), directPermission && !plotUsed,
                 sourceFreeCast && !waterbend && !plotUsed, collectionCounterPermission && !plotUsed, plotUsed,
                 copy, preparedSpellCopy, freePlay, costs, foretell,
-                gameData.foretoldCardTurnsTaken.getOrDefault(cardId, Map.of()), flashforward, waterbend, waterbendIds,
+                foretoldCard == null ? Map.of() : foretoldCard.turnsTaken(), flashforward, waterbend, waterbendIds,
                 castingPermissionService.findEntryCounterTypeFromExiledWithSource(gameData, playerId, cardId, face)
                         .orElse(null),
                 gameData.exilesInsteadOfGraveyard(cardId),
@@ -466,7 +468,7 @@ class ExileCastRules implements CastSourceRules<CastSource.Exile, ExileCastRules
         List<HandAlternativeCost> costs = new ArrayList<>();
         if (foretellCastable(gameData, playerId, entry) && face.getCastingOption(AdventureCast.class).isEmpty()
                 && !isAdventureFace(card, face)) {
-            ForetellCost cardForetellCost = gameData.foretoldCardCosts.get(cardId);
+            ForetellCost cardForetellCost = gameData.foretellCostOf(cardId);
             ManaCost foretellCost = cardForetellCost == null ? null
                     : cardForetellCost.forFace(gameData, splitHalfOrFace(face, xValue));
             if (foretellCost != null) {
@@ -487,7 +489,7 @@ class ExileCastRules implements CastSourceRules<CastSource.Exile, ExileCastRules
 
     /** Whether {@code playerId} may cast the foretold card of {@code entry} for its foretell cost now (CR 702.143a). */
     private static boolean foretellCastable(GameData gameData, UUID playerId, ExiledCardEntry entry) {
-        return gameData.foretoldCardIds.contains(entry.card().getId()) && playerId.equals(entry.ownerId())
+        return gameData.isForetold(entry.card().getId()) && playerId.equals(entry.ownerId())
                 && gameData.turnNumber > entry.exiledTurnNumber();
     }
 

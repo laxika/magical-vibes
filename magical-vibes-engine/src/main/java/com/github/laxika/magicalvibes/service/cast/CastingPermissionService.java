@@ -3752,7 +3752,7 @@ public class CastingPermissionService {
     private GameData.ForetoldCardCastPermission findForetoldCardCastPermission(
             GameData gameData, UUID playerId, ExiledCardEntry entry) {
         if (entry == null || !playerId.equals(entry.ownerId())
-                || !gameData.foretoldCardIds.contains(entry.card().getId())
+                || !gameData.isForetold(entry.card().getId())
                 || !isCastableSpellCard(entry.card())) {
             return null;
         }

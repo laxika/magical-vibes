@@ -36,7 +36,7 @@ class EtherealValkyrieTest extends BaseCardTest {
         ExiledCardEntry exiled = gd.findExiledCard(bears.getId());
         assertThat(exiled).isNotNull();
         assertThat(exiled.faceDown()).isTrue();
-        assertThat(gd.foretoldCardIds).contains(bears.getId());
+        assertThat(gd.foretoldCards).containsKey(bears.getId());
 
         gd.turnNumber++;
         harness.forceActivePlayer(player1);
@@ -60,7 +60,7 @@ class EtherealValkyrieTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
-        assertThat(gd.foretoldCardIds).contains(bears.getId());
+        assertThat(gd.foretoldCards).containsKey(bears.getId());
         assertThat(gameLogContains("Grizzly Bears")).isFalse();
     }
 
@@ -81,7 +81,7 @@ class EtherealValkyrieTest extends BaseCardTest {
 
         harness.handleCardChosen(player1, 0);
 
-        assertThat(gd.foretoldCardIds).contains(bears.getId());
+        assertThat(gd.foretoldCards).containsKey(bears.getId());
         assertThat(gd.findExiledCard(bears.getId()).faceDown()).isTrue();
     }
 }

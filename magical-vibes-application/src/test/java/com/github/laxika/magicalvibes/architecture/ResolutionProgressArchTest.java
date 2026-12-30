@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.CloneOperationState;
 import com.github.laxika.magicalvibes.model.CoinFlipReplay;
 import com.github.laxika.magicalvibes.model.CombatDamageState;
 import com.github.laxika.magicalvibes.model.CombatRecords;
+import com.github.laxika.magicalvibes.model.DiscardInProgress;
 import com.github.laxika.magicalvibes.model.DungeonProgress;
 import com.github.laxika.magicalvibes.model.EntryProgress;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -63,6 +64,7 @@ class ResolutionProgressArchTest {
                     + "of entries have no resolving entry to keep it"),
             entry(CombatDamageState.class, "the combat damage step, a turn-based action (CR 510)"),
             entry(CoinFlipReplay.class, "a coin flip a replacement's question stopped, like the event other questions stop"),
+            entry(DiscardInProgress.class, "an event under way: the cards a player discards together, also for a cost"),
             entry(RingState.class, "game state: a player's Ring and its bearer"),
             entry(PlanechaseState.class, "game state: the planar deck and the face-up plane"),
             entry(DungeonProgress.class, "game state: where a player's venture marker is"),
@@ -117,8 +119,7 @@ class ResolutionProgressArchTest {
                     "pendingReplacementEvents",
                     "pendingDeathReplacementChoiceReplay", "pendingLossReplacement",
                     "pendingTokenCreationReplacement", "pendingTokenCounters", "pendingCardDraws",
-                    "pendingDiscards", "pendingDiscardToLibraryChoice", "pendingDiscardToLibraryCardIndex",
-                    "pendingDiscardToLibraryDecision")),
+                    "pendingDiscards", "pendingDiscardToLibraryChoice")),
             entry("before or between games", List.of(
                     "pendingAncestorTransfers", "pendingGemstoneCavernsChoice")));
 

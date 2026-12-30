@@ -181,8 +181,7 @@ final class ZoneCastValuation {
                 spell)) {
             return lifeOnly(manaValue);
         }
-        ForetellCost foretold = gameData.foretoldCardIds.contains(cardId) ? gameData.foretoldCardCosts.get(cardId)
-                : null;
+        ForetellCost foretold = gameData.foretellCostOf(cardId);
         ManaCost foretellCost = foretold == null ? null : foretold.forFace(gameData, spell);
         if (foretellCost != null) {
             return manaOnly(foretellCost.getManaValue());

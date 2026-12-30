@@ -39,7 +39,7 @@ public class MayCastLegendarySpellFromAnyZoneEffectHandler implements NormalEffe
         addMatching(gameData, eligible, gameData.playerGraveyards.get(controllerId), castEffect);
         for (ExiledCardEntry exiled : List.copyOf(gameData.exiledCards)) {
             if (controllerId.equals(exiled.ownerId())
-                    && (!exiled.faceDown() || gameData.foretoldCardIds.contains(exiled.card().getId())
+                    && (!exiled.faceDown() || gameData.isForetold(exiled.card().getId())
                     || FaceDownVisibility.mayLookAtExiledCard(gameData, exiled.card().getId(), controllerId))
                     && matches(gameData, exiled.card(), castEffect)) {
                 eligible.add(exiled.card());

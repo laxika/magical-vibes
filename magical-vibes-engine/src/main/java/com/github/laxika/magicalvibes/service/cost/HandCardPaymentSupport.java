@@ -95,7 +95,7 @@ public class HandCardPaymentSupport {
             return List.of();
         }
         GameData gameData = context.gameData();
-        boolean opensEvent = gameData.discardEventPlayerId == null;
+        boolean opensEvent = gameData.discardInProgress == null;
         if (opensEvent) {
             gameData.beginDiscardEvent(context.payerId());
         }
@@ -130,7 +130,7 @@ public class HandCardPaymentSupport {
         if (cards.isEmpty()) {
             return List.of();
         }
-        boolean opensEvent = gameData.discardEventPlayerId == null;
+        boolean opensEvent = gameData.discardInProgress == null;
         if (opensEvent) {
             gameData.beginDiscardEvent(context.payerId());
         }

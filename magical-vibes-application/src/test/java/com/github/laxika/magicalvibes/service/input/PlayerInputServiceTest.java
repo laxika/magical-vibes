@@ -72,7 +72,7 @@ class PlayerInputServiceTest {
 
         svc.beginDiscardChoice(gd, PLAYER1_ID, 1, DiscardFollowUp.naming(List.of()));
 
-        assertThat(gd.discardEventPlayerId).isNull();
+        assertThat(gd.discardInProgress).isNull();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class).playerId())
                 .isEqualTo(PLAYER1_ID);
     }
@@ -85,7 +85,7 @@ class PlayerInputServiceTest {
         svc.beginDiscardChoice(gd, PLAYER1_ID, 1, DiscardFollowUp.castCostChoice(
                 org.mockito.Mockito.mock(GameData.SpellCastReplay.class), null));
 
-        assertThat(gd.discardEventPlayerId).isNull();
+        assertThat(gd.discardInProgress).isNull();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class).playerId())
                 .isEqualTo(PLAYER1_ID);
     }

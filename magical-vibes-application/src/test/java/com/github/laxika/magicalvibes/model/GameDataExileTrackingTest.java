@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -178,14 +179,14 @@ class GameDataExileTrackingTest {
         gd.addToExile(ownerId, first);
         gd.addToExile(ownerId, cast);
         gd.addToExile(ownerId, last);
-        gd.foretoldCardIds.add(cast.getId());
+        gd.foretoldCards.put(cast.getId(), new ForetoldCard(null, Map.of()));
         ExiledCardEntry entry = gd.findExiledCard(cast.getId());
 
         gd.takeOutCardBeingCast(entry);
 
         assertThat(gd.getPlayerExiledCards(ownerId)).containsExactly(first, last);
         assertThat(gd.findExiledCard(cast.getId())).isSameAs(entry);
-        assertThat(gd.foretoldCardIds).contains(cast.getId());
+        assertThat(gd.foretoldCards).containsKey(cast.getId());
     }
 
     @Test
@@ -215,13 +216,13 @@ class GameDataExileTrackingTest {
     void removingTheCastCardForgetsItsExileState() {
         Card cast = card("Cast");
         gd.addToExile(ownerId, cast);
-        gd.foretoldCardIds.add(cast.getId());
+        gd.foretoldCards.put(cast.getId(), new ForetoldCard(null, Map.of()));
         gd.takeOutCardBeingCast(gd.findExiledCard(cast.getId()));
 
         assertThat(gd.removeFromExile(cast.getId())).isTrue();
 
         assertThat(gd.findExiledCard(cast.getId())).isNull();
-        assertThat(gd.foretoldCardIds).doesNotContain(cast.getId());
+        assertThat(gd.foretoldCards).doesNotContainKeys(cast.getId());
         gd.putBackCardBeingCast();
         assertThat(gd.getPlayerExiledCards(ownerId)).isEmpty();
     }

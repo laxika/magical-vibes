@@ -664,12 +664,8 @@ public class GameData {
     public UUID cardEnteringGraveyardByCycling;
     /** Permanents each exploit source sacrificed as its exploit ability resolved, keyed by the source permanent id. */
     public final Map<UUID, Set<UUID>> exploitedPermanentIdsBySource = new ConcurrentHashMap<>();
-    /** Seraph: source Seraph permanent id → permanent ids of the creatures it returned under a player's control. */
-    public final Map<UUID, Set<UUID>> seraphReturnedCreatures = new ConcurrentHashMap<>();
-    /** Seraph: source Seraph permanent id → the player who last controlled it, watched for control-loss sacrifices. */
-    public final Map<UUID, UUID> seraphControlWatch = new ConcurrentHashMap<>();
-    /** Seraph: source Seraph permanent id → the player ("you") who controlled the return ability; only that player's loss of control sacrifices. */
-    public final Map<UUID, UUID> seraphLinkedController = new ConcurrentHashMap<>();
+    /** The creatures to sacrifice once a player loses control of what returned them (Seraph), by the source's id. */
+    public final Map<UUID, ControlLossSacrifice> controlLossSacrifices = new ConcurrentHashMap<>();
     /**
      * Gustha's Scepter: source permanent id → the player who last controlled it. When the
      * controller changes or the permanent leaves the battlefield, every card exiled with it is put
@@ -704,12 +700,8 @@ public class GameData {
     public final Map<UUID, UUID> hauntingCardToPermanentId = new ConcurrentHashMap<>();
     /** Exiled Cosima card UUID → controller of the ability that exiled it. */
     public final Map<UUID, UUID> exiledVoyageControllerIds = new ConcurrentHashMap<>();
-    /** Cards exiled by the foretell special action and therefore castable for their foretell cost. */
-    public final Set<UUID> foretoldCardIds = ConcurrentHashMap.newKeySet();
-    /** The foretell cost each foretold card was foretold with; none for one without a cost to cast it for. */
-    public final Map<UUID, ForetellCost> foretoldCardCosts = new ConcurrentHashMap<>();
-    /** Every player's turns-begun count when a card was foretold, so a later controller can count turns since. */
-    public final Map<UUID, Map<UUID, Integer>> foretoldCardTurnsTaken = new ConcurrentHashMap<>();
+    /** The foretold cards in exile (CR 702.143), by card id. */
+    public final Map<UUID, ForetoldCard> foretoldCards = new ConcurrentHashMap<>();
     /** Card IDs currently represented as cards in the ante zone. Ante is modelled through exile. */
     public final Set<UUID> antedCardIds = ConcurrentHashMap.newKeySet();
     /**
@@ -767,9 +759,8 @@ public class GameData {
      * and whole instructions that began while the choice was open.
      */
     public final Deque<PendingCardDraw> pendingCardDraws = new ArrayDeque<>();
-    public PendingInteraction.DiscardChoice pendingDiscardToLibraryChoice;
-    public int pendingDiscardToLibraryCardIndex = -1;
-    public Boolean pendingDiscardToLibraryDecision;
+    /** The pick of a card to discard that Library of Leng's question stopped, or {@code null}. */
+    public DiscardToLibraryChoice pendingDiscardToLibraryChoice;
     public final CloneOperationState cloneOperation = new CloneOperationState();
     /** Batch whose native as-entry choices must finish before any of its cards change zones. */
     public PermanentChoiceContext.AuraEntryBatchChoice pendingBattlefieldEntryBatch;
@@ -2137,11 +2128,8 @@ public class GameData {
      */
     public List<ChoiceContext.PlannedCounters> costCounters;
 
-    /** Player and count for a discard event whose cards are being processed one at a time. */
-    public UUID discardEventPlayerId;
-    public int discardEventCardCount;
-    /** The cards in the active discard event, retained for event-level type conditions. */
-    public final List<Card> discardEventCards = new ArrayList<>();
+    /** The discard event whose cards are being discarded one at a time, or {@code null}. */
+    public DiscardInProgress discardInProgress;
 
     /** The cards whose last discard a replacement put into the library without revealing them (Library of Leng). */
     public final Set<UUID> cardsDiscardedUnrevealed = new HashSet<>();
@@ -5452,11 +5440,9 @@ public class GameData {
      * occurrence of "one or more cards" discarded at once ({@link LibraryEvent.DiscardedCards}).
      */
     public void beginDiscardEvent(UUID playerId) {
-        if (discardEventPlayerId == null) {
-            discardEventPlayerId = playerId;
-            discardEventCardCount = 0;
-            discardEventCards.clear();
-        } else if (!discardEventPlayerId.equals(playerId)) {
+        if (discardInProgress == null) {
+            discardInProgress = new DiscardInProgress(playerId, new ArrayList<>());
+        } else if (!discardInProgress.playerId().equals(playerId)) {
             throw new IllegalStateException("A discard event is already in progress for another player");
         }
     }
@@ -5466,14 +5452,10 @@ public class GameData {
      * ({@link LibraryEvent.DiscardedCards}) when a card was discarded in it.
      */
     public void finishDiscardEvent() {
-        UUID playerId = discardEventPlayerId;
-        int count = discardEventCardCount;
-        List<Card> cards = List.copyOf(discardEventCards);
-        discardEventPlayerId = null;
-        discardEventCardCount = 0;
-        discardEventCards.clear();
-        if (playerId != null && count > 0) {
-            rulesEvents.occur(new LibraryEvent.DiscardedCards(playerId, cards));
+        DiscardInProgress discard = discardInProgress;
+        discardInProgress = null;
+        if (discard != null && !discard.cards().isEmpty()) {
+            rulesEvents.occur(new LibraryEvent.DiscardedCards(discard.playerId(), List.copyOf(discard.cards())));
         }
     }
 
@@ -5516,12 +5498,11 @@ public class GameData {
             lastDiscardedCardManaValue = unrevealed ? 0 : manaValueOf(card);
             greatestDiscardedCardManaValue = Math.max(greatestDiscardedCardManaValue, lastDiscardedCardManaValue);
         }
-        if (card != null && discardEventPlayerId != null) {
-            discardEventCardCount++;
-            discardEventCards.add(card);
+        if (card != null && discardInProgress != null) {
+            discardInProgress.cards().add(card);
         }
         rulesEvents.occur(new LibraryEvent.Discarded(playerId, card, cycled, discardCausedByOpponent,
-                discardEventPlayerId == null, unrevealed));
+                discardInProgress == null, unrevealed));
     }
 
     /**
@@ -7580,11 +7561,7 @@ public class GameData {
         exiledCards.add(new ExiledCardEntry(card, playerId, null, true, playerId, turnNumber,
                 turnsTakenByPlayer.getOrDefault(playerId, 0)));
         grantExileLookPermission(card.getId(), playerId);
-        foretoldCardIds.add(card.getId());
-        foretoldCardTurnsTaken.put(card.getId(), Map.copyOf(turnsTakenByPlayer));
-        if (foretellCost != null) {
-            foretoldCardCosts.put(card.getId(), foretellCost);
-        }
+        foretoldCards.put(card.getId(), new ForetoldCard(foretellCost, turnsTakenByPlayer));
         notifyCardsExiled(card, true);
     }
 
@@ -7607,15 +7584,22 @@ public class GameData {
                 if (foretellingPlayerId != null) {
                     grantExileLookPermission(cardId, foretellingPlayerId);
                 }
-                foretoldCardIds.add(cardId);
-                foretoldCardTurnsTaken.put(cardId, Map.copyOf(turnsTakenByPlayer));
-                if (foretellCost != null) {
-                    foretoldCardCosts.put(cardId, foretellCost);
-                }
+                foretoldCards.put(cardId, new ForetoldCard(foretellCost, turnsTakenByPlayer));
                 return true;
             }
         }
         return false;
+    }
+
+    /** Whether the card {@code cardId} is a foretold card in exile. */
+    public boolean isForetold(UUID cardId) {
+        return foretoldCards.containsKey(cardId);
+    }
+
+    /** The foretell cost the card {@code cardId} in exile was foretold with, or {@code null} when it has none. */
+    public ForetellCost foretellCostOf(UUID cardId) {
+        ForetoldCard foretold = foretoldCards.get(cardId);
+        return foretold == null ? null : foretold.cost();
     }
 
     private boolean putOnBottomOfLibraryInsteadOfExile(UUID ownerId, Card card) {
@@ -7843,9 +7827,7 @@ public class GameData {
             exiledCardCounters.remove(cardId);
             exiledVoyageControllerIds.remove(cardId);
             hauntingCardToPermanentId.remove(cardId);
-            foretoldCardIds.remove(cardId);
-            foretoldCardCosts.remove(cardId);
-            foretoldCardTurnsTaken.remove(cardId);
+            foretoldCards.remove(cardId);
             antedCardIds.remove(cardId);
             plottedCardIds.remove(cardId);
             endExileInsteadOfGraveyard(cardId);

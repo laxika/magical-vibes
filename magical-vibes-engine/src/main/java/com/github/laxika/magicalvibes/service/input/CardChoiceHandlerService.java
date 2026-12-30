@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.model.DiscardToLibraryChoice;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -335,7 +336,8 @@ public class CardChoiceHandlerService {
      */
     private boolean asksDiscardToLibrary(GameData gameData, PendingInteraction.DiscardChoice discardChoice,
                                          int cardIndex, Card card) {
-        if (gameData.pendingDiscardToLibraryDecision != null || card.isToken()) {
+        if (gameData.pendingDiscardToLibraryChoice != null
+                && gameData.pendingDiscardToLibraryChoice.onLibrary() != null || card.isToken()) {
             return false;
         }
         UUID playerId = discardChoice.playerId();
@@ -343,8 +345,7 @@ public class CardChoiceHandlerService {
         if (replacementSource == null) {
             return false;
         }
-        gameData.pendingDiscardToLibraryChoice = discardChoice;
-        gameData.pendingDiscardToLibraryCardIndex = cardIndex;
+        gameData.pendingDiscardToLibraryChoice = new DiscardToLibraryChoice(discardChoice, cardIndex, null);
         gameData.interaction.clearAwaitingInput();
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 replacementSource,
@@ -361,22 +362,19 @@ public class CardChoiceHandlerService {
 
     /** Takes the answer {@link #asksDiscardToLibrary} asked for the pick being made; {@code false} if none was asked. */
     private static boolean takeDiscardToLibraryAnswer(GameData gameData) {
-        boolean onLibrary = Boolean.TRUE.equals(gameData.pendingDiscardToLibraryDecision);
-        gameData.pendingDiscardToLibraryDecision = null;
-        return onLibrary;
+        DiscardToLibraryChoice pick = gameData.pendingDiscardToLibraryChoice;
+        gameData.pendingDiscardToLibraryChoice = null;
+        return pick != null && Boolean.TRUE.equals(pick.onLibrary());
     }
 
     public void resumeDiscardToLibraryChoice(GameData gameData, Player player, boolean accepted) {
-        PendingInteraction.DiscardChoice discardChoice = gameData.pendingDiscardToLibraryChoice;
-        int cardIndex = gameData.pendingDiscardToLibraryCardIndex;
-        if (discardChoice == null || cardIndex < 0 || !discardChoice.playerId().equals(player.getId())) {
+        DiscardToLibraryChoice pick = gameData.pendingDiscardToLibraryChoice;
+        if (pick == null || pick.onLibrary() != null || !pick.choice().playerId().equals(player.getId())) {
             throw new IllegalStateException("No discard replacement choice is pending");
         }
-        gameData.pendingDiscardToLibraryChoice = null;
-        gameData.pendingDiscardToLibraryCardIndex = -1;
-        gameData.pendingDiscardToLibraryDecision = accepted;
-        interactionHandlerRegistry.begin(gameData, discardChoice);
-        handleDiscardCardChosen(gameData, player, cardIndex);
+        gameData.pendingDiscardToLibraryChoice = new DiscardToLibraryChoice(pick.choice(), pick.cardIndex(), accepted);
+        interactionHandlerRegistry.begin(gameData, pick.choice());
+        handleDiscardCardChosen(gameData, player, pick.cardIndex());
     }
 
     /**

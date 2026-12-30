@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.model.ForetoldCard;
 import com.github.laxika.magicalvibes.testutil.PrintedCharacteristics;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.effect.CardCantBePlayedFromHandEffect;
@@ -82,6 +83,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -1947,7 +1949,7 @@ class CastingPermissionServiceTest {
             Card land = new Card();
             land.setType(CardType.LAND);
             gd.addToExile(player1Id, land);
-            gd.foretoldCardIds.add(land.getId());
+            gd.foretoldCards.put(land.getId(), new ForetoldCard(null, Map.of()));
             gd.turnNumber++;
 
             assertThat(svc.exileLandPlayPermitted(gd, player1Id, land)).isFalse();

@@ -1,4 +1,5 @@
 package com.github.laxika.magicalvibes.service.state;
+import com.github.laxika.magicalvibes.model.ControlLossSacrifice;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
@@ -46,6 +47,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -337,7 +339,7 @@ public class StateBasedActionService {
             gameData.exiledCardCounters.remove(cardId);
             gameData.endFloatingEffectsOnCard(cardId);
             gameData.endExileInsteadOfGraveyard(cardId);
-            gameData.foretoldCardIds.remove(cardId);
+            gameData.foretoldCards.remove(cardId);
             gameData.endFloatingEffectsOnCard(cardId);
             // An exiled token that ceased to exist no longer keeps "for as long as those cards remain exiled" going.
             gameData.endDelayedAbilitiesLastingWhileExiled(cardId);
@@ -775,20 +777,21 @@ public class StateBasedActionService {
      * SBA-timed check because the engine has no control-change triggered-ability slot.
      */
     private boolean sacrificeCreaturesOnSeraphControlLoss(GameData gameData) {
-        if (gameData.seraphReturnedCreatures.isEmpty()) return false;
+        if (gameData.controlLossSacrifices.isEmpty()) return false;
 
         boolean queued = false;
-        for (UUID seraphId : new ArrayList<>(gameData.seraphReturnedCreatures.keySet())) {
+        for (UUID seraphId : List.copyOf(gameData.controlLossSacrifices.keySet())) {
             Permanent seraph = gameQueryService.findPermanentById(gameData, seraphId);
-            java.util.Set<UUID> linked = gameData.seraphReturnedCreatures.get(seraphId);
-            linked.removeIf(id -> gameQueryService.findPermanentById(gameData, id) == null);
+            ControlLossSacrifice link = gameData.controlLossSacrifices.get(seraphId);
+            Set<UUID> linked = link.creatureIds().stream()
+                    .filter(id -> gameQueryService.findPermanentById(gameData, id) != null)
+                    .collect(Collectors.toSet());
 
             UUID currentController = seraph == null ? null : gameData.findControllerOf(seraph);
-            UUID prevController = gameData.seraphControlWatch.get(seraphId);
-            UUID linkedController = gameData.seraphLinkedController.getOrDefault(seraphId, prevController);
-            if (prevController != null && !prevController.equals(currentController)
-                    && prevController.equals(linkedController)) {
-                for (UUID creatureId : new ArrayList<>(linked)) {
+            UUID prevController = link.sourceController();
+            boolean lostControl = !prevController.equals(currentController) && prevController.equals(link.playerId());
+            if (lostControl) {
+                for (UUID creatureId : linked) {
                     Permanent creature = gameQueryService.findPermanentById(gameData, creatureId);
                     if (creature != null && prevController.equals(gameData.findControllerOf(creature))) {
                         // "Sacrifice the creature when you lose control of [this]": a delayed triggered ability the
@@ -805,21 +808,14 @@ public class StateBasedActionService {
                         queued = true;
                     }
                 }
-                // The control-loss event happens once: after the returning player loses control of the
-                // source, later control changes of the source no longer concern the linked creatures.
-                linked.clear();
             }
-            if (seraph == null) {
-                gameData.seraphReturnedCreatures.remove(seraphId);
-                gameData.seraphControlWatch.remove(seraphId);
-                gameData.seraphLinkedController.remove(seraphId);
-                continue;
-            }
-            gameData.seraphControlWatch.put(seraphId, currentController);
-            if (linked.isEmpty()) {
-                gameData.seraphReturnedCreatures.remove(seraphId);
-                gameData.seraphControlWatch.remove(seraphId);
-                gameData.seraphLinkedController.remove(seraphId);
+            // The control-loss event happens once: after the returning player loses control of the source, later
+            // control changes of the source no longer concern the linked creatures.
+            if (seraph == null || lostControl || linked.isEmpty()) {
+                gameData.controlLossSacrifices.remove(seraphId);
+            } else {
+                gameData.controlLossSacrifices.put(seraphId,
+                        new ControlLossSacrifice(link.playerId(), currentController, linked));
             }
         }
         return queued;

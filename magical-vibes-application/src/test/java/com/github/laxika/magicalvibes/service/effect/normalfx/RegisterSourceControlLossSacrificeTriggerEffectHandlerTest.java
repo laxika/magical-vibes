@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ControlLossSacrifice;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -19,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -68,9 +70,8 @@ class RegisterSourceControlLossSacrificeTriggerEffectHandlerTest {
 
         handler.resolve(gd, entry, EFFECT);
 
-        assertThat(gd.seraphReturnedCreatures.get(source.getId())).containsExactly(returned.getId());
-        assertThat(gd.seraphControlWatch.get(source.getId())).isEqualTo(player1Id);
-        assertThat(gd.seraphLinkedController.get(source.getId())).isEqualTo(player1Id);
+        assertThat(gd.controlLossSacrifices.get(source.getId()))
+                .isEqualTo(new ControlLossSacrifice(player1Id, player1Id, Set.of(returned.getId())));
     }
 
     @Test
@@ -82,8 +83,8 @@ class RegisterSourceControlLossSacrificeTriggerEffectHandlerTest {
 
         handler.resolve(gd, entry, EFFECT);
 
-        assertThat(gd.seraphControlWatch.get(source.getId())).isEqualTo(player2Id);
-        assertThat(gd.seraphLinkedController.get(source.getId())).isEqualTo(player1Id);
+        assertThat(gd.controlLossSacrifices.get(source.getId()))
+                .isEqualTo(new ControlLossSacrifice(player1Id, player2Id, Set.of(returned.getId())));
     }
 
     @Test
@@ -91,8 +92,7 @@ class RegisterSourceControlLossSacrificeTriggerEffectHandlerTest {
     void nothingLinkedWhenTheSourceIsGone() {
         handler.resolve(gd, entry, EFFECT);
 
-        assertThat(gd.seraphReturnedCreatures).isEmpty();
-        assertThat(gd.seraphControlWatch).isEmpty();
+        assertThat(gd.controlLossSacrifices).isEmpty();
     }
 
     @Test
@@ -103,7 +103,6 @@ class RegisterSourceControlLossSacrificeTriggerEffectHandlerTest {
 
         handler.resolve(gd, entry, EFFECT);
 
-        assertThat(gd.seraphReturnedCreatures).isEmpty();
-        assertThat(gd.seraphControlWatch).isEmpty();
+        assertThat(gd.controlLossSacrifices).isEmpty();
     }
 }

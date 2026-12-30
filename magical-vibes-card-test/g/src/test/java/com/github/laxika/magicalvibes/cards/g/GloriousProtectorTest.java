@@ -85,7 +85,7 @@ class GloriousProtectorTest extends BaseCardTest {
         ExiledCardEntry entry = gd.findExiledCard(protector.getId());
         assertThat(entry).isNotNull();
         assertThat(entry.faceDown()).isTrue();
-        assertThat(gd.foretoldCardIds).contains(protector.getId());
+        assertThat(gd.foretoldCards).containsKey(protector.getId());
     }
 
     @Test

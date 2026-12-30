@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ControlLossSacrifice;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -11,8 +12,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 /**
  * Resolves {@link RegisterSourceControlLossSacrificeTriggerEffect}: links the subject's permanents to the source for
@@ -43,13 +45,9 @@ public class RegisterSourceControlLossSacrificeTriggerEffectHandler implements N
         if (linked.isEmpty()) {
             return;
         }
-        for (Permanent permanent : linked) {
-            gameData.seraphReturnedCreatures
-                    .computeIfAbsent(sourcePermanentId, k -> ConcurrentHashMap.newKeySet())
-                    .add(permanent.getId());
-        }
-        gameData.seraphControlWatch.putIfAbsent(sourcePermanentId,
-                gameQueryService.findPermanentController(gameData, sourcePermanentId));
-        gameData.seraphLinkedController.putIfAbsent(sourcePermanentId, entry.getControllerId());
+        gameData.controlLossSacrifices.putIfAbsent(sourcePermanentId, new ControlLossSacrifice(entry.getControllerId(),
+                gameQueryService.findPermanentController(gameData, sourcePermanentId), Set.of()));
+        gameData.controlLossSacrifices.computeIfPresent(sourcePermanentId, (id, link) ->
+                link.with(linked.stream().map(Permanent::getId).collect(Collectors.toSet())));
     }
 }

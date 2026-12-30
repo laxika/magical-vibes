@@ -1743,7 +1743,7 @@ public class CastLegality {
      * ({@link ForetellCost#forFace}, CR 709.3a).
      */
     private static List<Map.Entry<CastOption.Face, Card>> exileFaces(GameData gameData, Card card) {
-        if (!gameData.foretoldCardIds.contains(card.getId())) {
+        if (!gameData.isForetold(card.getId())) {
             return playableFaces(card);
         }
         if (card.isWholeSplitCard()) {
@@ -1813,13 +1813,13 @@ public class CastLegality {
                 return false;
             }
         } else {
-            ForetellCost cardForetellCost = gameData.foretoldCardCosts.get(cardId);
+            ForetellCost cardForetellCost = gameData.foretellCostOf(cardId);
             foretoldCost = cardForetellCost == null ? null : cardForetellCost.forFace(gameData, face);
             ForetellCast foretellCast = face.getCastingOption(ForetellCast.class).orElse(null);
             if (foretoldCost == null && foretellCast != null && foretellCast.manaCostString() != null) {
                 foretoldCost = new ManaCost(foretellCast.manaCostString());
             }
-            foretold = foretoldCost != null && gameData.foretoldCardIds.contains(cardId) && entry != null
+            foretold = foretoldCost != null && gameData.isForetold(cardId) && entry != null
                     && playerId.equals(entry.exilerId()) && entry.exiledTurnNumber() < gameData.turnNumber;
             flashforward = fromOutsideGame ? null : face.getCastingOption(FlashforwardCast.class).orElse(null);
             boolean ownExileCast = face.getCastingOption(ExileCast.class).isPresent() || flashforward != null;
