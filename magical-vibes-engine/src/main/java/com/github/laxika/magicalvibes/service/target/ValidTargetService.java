@@ -454,15 +454,6 @@ public class ValidTargetService {
                         !java.util.Objects.equals(requiredControllerId,
                                 gameQueryService.findPermanentController(gameData, id)));
             }
-            if (card.getMultiTargetConstraint()
-                    == MultiTargetConstraint.SAME_CREATURE_OR_LAND_TYPE_AS_FIRST_AURA_HOST
-                    && alreadySelectedIds != null && !alreadySelectedIds.isEmpty()) {
-                Permanent aura = gameQueryService.findPermanentById(gameData, alreadySelectedIds.getFirst());
-                validPermanentIds.removeIf(id -> {
-                    Permanent candidate = gameQueryService.findPermanentById(gameData, id);
-                    return !isAnotherPermanentOfAuraHostType(gameData, aura, candidate);
-                });
-            }
             if (card.getMultiTargetConstraint() == MultiTargetConstraint.ATTACHED_TO_FIRST_TARGET
                     && alreadySelectedIds != null && !alreadySelectedIds.isEmpty()
                     && !excludeIds.isEmpty()) {
@@ -1471,18 +1462,6 @@ public class ValidTargetService {
                                             UUID chooserId, UUID sourcePermanentId, UUID triggeringPlayerId) {
         return candidates.stream().filter(playerId -> matchesPlayerFilter(gameData, targetFilter, playerId, chooserId,
                 sourcePermanentId, triggeringPlayerId, null)).toList();
-    }
-
-    private boolean isAnotherPermanentOfAuraHostType(GameData gameData, Permanent aura, Permanent candidate) {
-        if (aura == null || candidate == null || !aura.isAttached()) {
-            return false;
-        }
-        Permanent host = gameQueryService.findPermanentById(gameData, aura.getAttachedTo());
-        if (host == null || host.getId().equals(candidate.getId())) {
-            return false;
-        }
-        return (gameQueryService.isCreature(gameData, host) && gameQueryService.isCreature(gameData, candidate))
-                || (gameQueryService.isLand(gameData, host) && gameQueryService.isLand(gameData, candidate));
     }
 
     /**

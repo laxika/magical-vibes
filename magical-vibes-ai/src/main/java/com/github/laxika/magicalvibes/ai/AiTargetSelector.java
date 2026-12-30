@@ -1602,26 +1602,12 @@ class AiTargetSelector {
                      ONE_PER_CONTROLLER_IF_ABLE, ONE_PER_OPPONENT, ONE_PER_OPPONENT_IF_ABLE, ONE_PER_PLAYER,
                      AT_MOST_ONE_INSTANT_AND_ONE_SORCERY,
                      SINGLE_GRAVEYARD -> true; // handled above
-                case SAME_CREATURE_OR_LAND_TYPE_AS_FIRST_AURA_HOST ->
-                        isAnotherPermanentOfAuraHostType(gameData, other, candidate);
             };
             if (!compatible) {
                 return false;
             }
         }
         return true;
-    }
-
-    private boolean isAnotherPermanentOfAuraHostType(GameData gameData, Permanent aura, Permanent candidate) {
-        if (aura == null || candidate == null || !aura.isAttached()) {
-            return false;
-        }
-        Permanent host = gameQueryService.findPermanentById(gameData, aura.getAttachedTo());
-        if (host == null || host.getId().equals(candidate.getId())) {
-            return false;
-        }
-        return (gameQueryService.isCreature(gameData, host) && gameQueryService.isCreature(gameData, candidate))
-                || (gameQueryService.isLand(gameData, host) && gameQueryService.isLand(gameData, candidate));
     }
 
     /** The permanents {@code card} could be cast targeting, as a test for a sweep over many of them. */

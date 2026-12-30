@@ -95,8 +95,6 @@ public enum MultiTargetConstraint {
     ONE_PER_PLAYER,
     /** At most one chosen graveyard card may be an instant and at most one may be a sorcery. */
     AT_MOST_ONE_INSTANT_AND_ONE_SORCERY,
-    /** The second target must be another creature or land of the Aura's current host type. */
-    SAME_CREATURE_OR_LAND_TYPE_AS_FIRST_AURA_HOST,
     /** Every chosen target must be a different object or player, including across modes. */
     DISTINCT_TARGETS,
     /** Every chosen graveyard card must be in the same graveyard; non-card targets are ignored (Waste Management). */

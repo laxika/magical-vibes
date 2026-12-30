@@ -2038,7 +2038,7 @@ public class TargetLegalityService {
                  ONE_PER_CONTROLLER_IF_ABLE, ONE_PER_OPPONENT, ONE_PER_OPPONENT_IF_ABLE,
                  AT_MOST_ONE_INSTANT_AND_ONE_SORCERY -> ConstraintPairs.EVERY_PAIR;
             case CONTROLLED_BY_FIRST_TARGET, CONTROLLED_BY_PLAYER_DAMAGED_BY_FIRST_TARGET_THIS_COMBAT,
-                 ATTACHED_TO_FIRST_TARGET, BLOCKED_BY_FIRST_TARGET, SAME_CREATURE_OR_LAND_TYPE_AS_FIRST_AURA_HOST,
+                 ATTACHED_TO_FIRST_TARGET, BLOCKED_BY_FIRST_TARGET,
                  MANA_VALUE_AT_MOST_FIRST_TARGET, POWER_AT_MOST_FIRST_TARGET -> ConstraintPairs.WITH_FIRST_TARGET;
             default -> ConstraintPairs.NONE;
         };
@@ -2702,9 +2702,6 @@ public class TargetLegalityService {
             return refuseUnless(fitsAtMostOneInstantAndOneSorcery(gameData, targetIds),
                     "Must target at most one instant card and at most one sorcery card");
         }
-        if (constraint == MultiTargetConstraint.SAME_CREATURE_OR_LAND_TYPE_AS_FIRST_AURA_HOST) {
-            return checkSameCreatureOrLandTypeAsFirstAuraHost(gameData, targetIds);
-        }
         if (constraint == MultiTargetConstraint.SHARE_TOUGHNESS) {
             return checkEqualToughness(gameData, targetIds);
         }
@@ -2765,7 +2762,7 @@ public class TargetLegalityService {
                          AT_MOST_ONE_ARTIFACT_ONE_CREATURE_ONE_ENCHANTMENT_ONE_PLANESWALKER_AND_ONE_LAND,
                          AT_MOST_ONE_PER_CONTROLLER, DIFFERENT_CONTROLLERS, ONE_PER_CONTROLLER_IF_ABLE, ONE_PER_OPPONENT, ONE_PER_OPPONENT_IF_ABLE,
                          ONE_PER_PLAYER, AT_MOST_ONE_INSTANT_AND_ONE_SORCERY,
-                         SAME_CREATURE_OR_LAND_TYPE_AS_FIRST_AURA_HOST, SINGLE_GRAVEYARD -> {
+                         SINGLE_GRAVEYARD -> {
                         // Handled by early returns above.
                     }
                 }
@@ -2872,32 +2869,6 @@ public class TargetLegalityService {
             return false;
         }
         return duals <= (1 - pureInstants) + (1 - pureSorceries);
-    }
-
-    private Optional<GameText> checkSameCreatureOrLandTypeAsFirstAuraHost(GameData gameData, List<UUID> targetIds) {
-        if (targetIds.size() < 2) {
-            return Optional.of(GameText.plain("Two targets are required"));
-        }
-        Permanent aura = gameQueryService.findPermanentById(gameData, targetIds.getFirst());
-        Permanent destination = gameQueryService.findPermanentById(gameData, targetIds.get(1));
-        if (aura == null || destination == null || !aura.isAttached()) {
-            return Optional.of(GameText.plain("The Aura must still be attached to a permanent"));
-        }
-        Permanent host = gameQueryService.findPermanentById(gameData, aura.getAttachedTo());
-        if (host == null) {
-            return Optional.of(GameText.plain("The Aura's attached permanent no longer exists"));
-        }
-        if (destination.getId().equals(host.getId())) {
-            return Optional.of(GameText.plain("The destination must be another permanent"));
-        }
-        boolean sameCreatureType = gameQueryService.isCreature(gameData, host)
-                && gameQueryService.isCreature(gameData, destination);
-        boolean sameLandType = gameQueryService.isLand(gameData, host)
-                && gameQueryService.isLand(gameData, destination);
-        if (!sameCreatureType && !sameLandType) {
-            return Optional.of(GameText.plain("The destination must be another permanent of the Aura's host type"));
-        }
-        return Optional.empty();
     }
 
     private Optional<GameText> checkAtMostOnePerController(GameData gameData, List<UUID> targetIds) {
