@@ -1326,22 +1326,6 @@ public class SpellCastingService {
         return characteristics;
     }
 
-    private static String selectedModalManaCost(Card card, List<CardEffect> effects, int modeEncoding) {
-        for (CardEffect effect : effects) {
-            if (effect instanceof ChooseOneEffect modal && modal.chosenByCaster()) {
-                List<Integer> selectedModes = modal.decodeModeIndices(modeEncoding);
-                if (selectedModes.size() != 1) {
-                    return null;
-                }
-                ChooseOneEffect.ChooseOneOption option = modal.options().get(selectedModes.getFirst());
-                com.github.laxika.magicalvibes.model.OracleData half =
-                        splitHalf(card, selectedModes.getFirst(), option);
-                return half != null ? half.manaCost() : option.manaCost();
-            }
-        }
-        return null;
-    }
-
     private static String spreeManaSuffix(SpreeAdditionalManaCost spreeCost,
                                           List<CardEffect> effects, int modeEncoding) {
         if (spreeCost == null) {
@@ -3092,8 +3076,8 @@ public class SpellCastingService {
      * The modes and additional costs of the spell (CR 601.2b): takes the spell's additional costs out of its effects,
      * checks the casualty creatures, reveals the spliced cards, prices escalate, tiered, spree, multikicker and other
      * repeated costs, and records the objects the additional costs name. Then unwraps the chosen modes, which may
-     * change X, extracts the additional costs again for the chosen alternative, picks the face cast, checks that a
-     * chosen mode with its own cost can be paid, applies overload, works out the final X and checks the announced
+     * change X, extracts the additional costs again for the chosen alternative, picks the face cast,
+     * applies overload, works out the final X and checks the announced
      * division of damage (CR 601.2d) and the restrictions that read X.
      *
      * @param effectiveXValue         the cast's X as announced, before the modes are unwrapped
@@ -3144,7 +3128,6 @@ public class SpellCastingService {
         Card physicalSourceCard = origin.physicalSourceCard();
         AlternativeCostObjects alternativeObjects = alternative.alternativeObjects();
         List<UUID> alternateCostSacrificePermanentIds = alternative.alternateCostSacrificePermanentIds();
-        boolean choosingBattlefieldAlternativeCost = alternative.choosingBattlefieldAlternativeCost();
         CollectEvidenceCost collectEvidenceAlternativeCost = alternative.collectEvidenceAlternativeCost();
         boolean usingCollectEvidenceAlternativeCost = alternative.usingCollectEvidenceAlternativeCost();
         boolean usingAlternateCost = alternative.usingAlternateCost();
@@ -3152,7 +3135,6 @@ public class SpellCastingService {
         boolean castingFaceDown = face.castingFaceDown();
         boolean selectingModalBackFace = face.selectingModalBackFace();
         boolean castingTransformedAlternateCost = face.castingTransformedAlternateCost();
-        boolean sourceFreePlay = face.sourceFreePlay();
         Card preparedCard = prepared.preparedCard();
         boolean playingModalBackLand = prepared.playingModalBackLand();
         final Card card = prepared.card();
@@ -3283,7 +3265,6 @@ public class SpellCastingService {
                  .findFirst()
                  .map(modal -> modal.decodeModeIndices(modeEncoding).size())
                  .orElse(null);
-         String selectedModeManaCost = selectedModalManaCost(card, filteredSpellEffects, modeEncoding);
         // A split half keeps its own cost on the stack (CR 709.3b), so only other cost-bearing modes
         // restore the printed cost.
         boolean preservePrintedModeManaCost = filteredSpellEffects.stream()
@@ -3338,37 +3319,6 @@ public class SpellCastingService {
                 ? card.createRuntimeCopyWithFace(card.getBackFaceCard())
                 : adventure && castSources.needsPermission(castSource) && card != preparedCard
                 ? preparedCard.createRuntimeCopyWithFace(card) : card;
-        // A mode that brought its own total cost (a split card's half, or its fuse mode) was never
-        // the cost the playability pre-check cleared — that check only needs *some* mode to be
-        // affordable — so the mode actually chosen has to be paid for here, unless the cast names a permanent's cost
-        // for the face being cast or a permanent lets it be cast for free (CR 118.9), which is validated below. A cast
-        // from exile had no pre-check; its payment decides, spending mana as its permission lets it.
-        int modeXValue = castFaceXValue(gameData, castFace, castModalBackFace, effectiveXValue);
-        if ((!castSources.needsPermission(castSource) || castSource instanceof CastSource.LibraryTop
-                || castSource instanceof CastSource.Battlefield)
-                && !usingAlternateCost && selectedModeManaCost != null
-                && !choosingBattlefieldAlternativeCost
-                && !sourceFreePlay && (modeXValue != 0 || !castingCostService.hasAlternativeZeroCostFromBattlefield(
-                        gameData, playerId, castFace, castSourceZone))) {
-            ManaPool modePool = gameData.playerManaPools.get(playerId);
-            ManaCost modeCost = gameData.manaCostOf(castFace);
-            int modeAdditionalCost = castingCostService.getCastCostModifier(
-                    gameData, playerId, castFace, modeXValue, null, kicked, collectEvidenceCostPaid);
-            ManaSpendContext modeContext = spellContext(gameData, playerId,
-                    ManaPaidFor.Spell.of(castFace, kicked, modeXValue));
-            List<ManaColor> modePlannedConvoke = planConvokeContributions(gameData, playerId, castFace,
-                    convokeCreatureIds, modeCost, modeAdditionalCost);
-            boolean modeAffordable = modePlannedConvoke.isEmpty()
-                    ? modeCost == null || modeCost.canPay(modePool, modeContext, modeAdditionalCost)
-                    : modeCost == null || modeCost.canPayWithConvoke(modePool, modeContext, modeAdditionalCost,
-                            modePlannedConvoke);
-            if (!modeAffordable) {
-                throw new NotEnoughManaException("Not enough mana to pay " + gameData.baseManaCostOf(castFace)
-                        + " for " + castFace.getName(), ManaDue.of(modeCost, modeXValue, modeAdditionalCost,
-                        modePlannedConvoke, ManaPaidFor.Spell.of(castFace, kicked, modeXValue),
-                        modeContext.permissions()));
-            }
-        }
         // Overload (CR 702.96a) rewrites "target" to "each" as the spell is cast, so the resolved
         // effect list — not the card's printed union targeting — decides whether a target is needed.
         if (overloaded) {
@@ -7916,26 +7866,6 @@ public class SpellCastingService {
                         + card.getName());
             }
         }
-    }
-
-    /**
-     * Casting-assistance contributions previewed before the cast is committed, for affordability
-     * checks of {@code cost} with {@code additionalGeneric} more generic mana. Returns an empty list when
-     * the card has no assistance keyword or no sources were offered.
-     */
-    private List<ManaColor> planConvokeContributions(GameData gameData, UUID playerId, Card card,
-                                                     List<UUID> convokeCreatureIds, ManaCost cost,
-                                                     int additionalGeneric) {
-        if (convokeCreatureIds == null || convokeCreatureIds.isEmpty()) return List.of();
-        boolean hasConvoke = card.getKeywords().contains(Keyword.CONVOKE)
-                || hasSpellCastingAbilityGrantForCard(gameData, playerId, card, Keyword.CONVOKE);
-        boolean hasImprovise = card.getKeywords().contains(Keyword.IMPROVISE)
-                || hasSpellCastingAbilityGrantForCard(gameData, playerId, card, Keyword.IMPROVISE);
-        if (!hasConvoke && !hasImprovise) {
-            return List.of();
-        }
-        return collectConvokeContributions(gameData, playerId, card, convokeCreatureIds, hasConvoke, hasImprovise, cost,
-                additionalGeneric);
     }
 
     private record SpellManaPayment(int manaSpent, int phyrexianManaPaidWithLife) {

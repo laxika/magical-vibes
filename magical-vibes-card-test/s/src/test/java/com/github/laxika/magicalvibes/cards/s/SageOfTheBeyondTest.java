@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
+import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -16,7 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SageOfTheBeyond.class, GrizzlyBears.class, SenTriplets.class})
+@CardUsed({SageOfTheBeyond.class, GrizzlyBears.class, SenTriplets.class,
+        FireIce.class, FutureSight.class})
 class SageOfTheBeyondTest extends BaseCardTest {
 
     @Test
@@ -187,5 +192,21 @@ class SageOfTheBeyondTest extends BaseCardTest {
         assertThat(GameTestEngineContext.get().getBean(GameActionAvailabilityService.class)
                 .legalHandCasts(gd, player1.getId(), player2.getId(), gd.playerManaPools.get(player1.getId())))
                 .anyMatch(option -> bears.getId().equals(option.cardId()));
+    }
+
+    @Test
+    @DisplayName("Half of a split card on top of the library costs {2} less, as it isn't cast from your hand")
+    void reducesHalfOfASplitCardOnTopOfTheLibrary() {
+        harness.addToBattlefield(player1, new SageOfTheBeyond());
+        harness.addToBattlefield(player1, new FutureSight());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(new FireIce(), new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        gs.playCardFromLibraryTop(gd, player1,
+                CastRequest.builder().xValue(1).targetId(bears.getId()).build());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }
 }
