@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -101,7 +100,7 @@ public class SpellEvents {
         // A card in a hand is in its owner's (CR 400.3): one cast from another player's hand (Sen Triplets) wasn't cast
         // from its caster's hand.
         boolean fromAnotherPlayersHand = castZone == Zone.HAND
-                && gameData.castSourceOf(castingPlayerId) instanceof CastSource.AnotherPlayersHand;
+                && gameData.castSourceOf(castingPlayerId).isAnotherPlayersHand(castingPlayerId);
         StackEntry spellEntry = null;
         // The spell that became cast: its card's entry, or a copy cast from where it was created (CR 707.12).
         StackEntry castSpellEntry = null;

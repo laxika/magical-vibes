@@ -6172,7 +6172,8 @@ public class SpellCastingService {
         entry.setChosenSubtype(cast.chosenCreatureType());
         stampChosenObject(entry, cast.chosenObject());
         entry.setSourceZone(cast.castSourceZone());
-        if (cast.castSourceZone() == Zone.HAND && !entry.isReturnToHandAfterResolving()
+        if (cast.castSourceZone() == Zone.HAND && !gameData.castSourceOf(playerId).isAnotherPlayersHand(playerId)
+                && !entry.isReturnToHandAfterResolving()
                 && (card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY))) {
             bindPendingInstantSorceryReturnToHand(gameData, playerId, entry);
         }

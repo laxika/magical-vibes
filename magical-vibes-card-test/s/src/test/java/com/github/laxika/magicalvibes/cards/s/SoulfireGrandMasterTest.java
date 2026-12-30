@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.d.Divination;
+import com.github.laxika.magicalvibes.cards.m.MindclawShaman;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.b.BatheInDragonfire;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HornetSting;
@@ -15,7 +18,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 @CardUsed({SoulfireGrandMaster.class, GrizzlyBears.class, HornetSting.class, Shock.class,
-        WildSlash.class, BatheInDragonfire.class, TurnToFrog.class, Negate.class})
+        WildSlash.class, BatheInDragonfire.class, TurnToFrog.class, Negate.class, SenTriplets.class, MindclawShaman.class, Divination.class})
 class SoulfireGrandMasterTest extends BaseCardTest {
 
     @Test
@@ -273,5 +276,48 @@ class SoulfireGrandMasterTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Shock");
         harness.assertNotInHand(player1, "Shock");
+    }
+
+    @Test
+    @DisplayName("A spell cast from an opponent's hand isn't the next one cast from your hand")
+    void spellFromAnOpponentsHandIsNotFromYourHand() {
+        harness.addToBattlefield(player1, new SenTriplets());
+        Permanent soulfire = harness.addToBattlefieldAndReturn(player1, new SoulfireGrandMaster());
+        harness.setHand(player1, List.of(new WildSlash()));
+        harness.setHand(player2, List.of(new Shock()));
+        advanceToUpkeep(player1);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.RED, 6);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(soulfire), null, null);
+        harness.passBothPriorities();
+
+        gs.playFromHandOf(gd, player1, player2.getId(), () -> harness.castInstant(player1, 0, player2.getId()));
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player2, "Shock");
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.assertInHand(player1, "Wild Slash");
+    }
+
+    @Test
+    @DisplayName("A spell an effect lets you cast from an opponent's hand isn't the next one cast from your hand")
+    void spellCastByAnEffectFromAnOpponentsHandIsNotFromYourHand() {
+        Permanent soulfire = harness.addToBattlefieldAndReturn(player1, new SoulfireGrandMaster());
+        harness.setHand(player1, List.of(new MindclawShaman(), new WildSlash()));
+        harness.setHand(player2, List.of(new Divination()));
+        harness.addMana(player1, ManaColor.RED, 10);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(soulfire), null, null);
+        harness.passBothPriorities();
+
+        harness.castCreature(player1, 0, 0, player2.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player2, "Divination");
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.assertInHand(player1, "Wild Slash");
     }
 }
