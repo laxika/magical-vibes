@@ -35,15 +35,17 @@ class RacketeerBossTest extends BaseCardTest {
         assertThat(choice.validCardIds()).containsExactly(first.getId(), second.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
-        assertThat(gd.perpetualAbilityGrants).containsKeys(first.getId(), second.getId());
+        assertThat(gd.perpetual(first.getId()).abilities()).isNotEmpty();
+        assertThat(gd.perpetual(second.getId()).abilities()).isNotEmpty();
 
         castBears(first);
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
-        assertThat(gd.perpetualAbilityGrants).containsKey(second.getId());
+        assertThat(gd.perpetual(second.getId()).abilities()).isNotEmpty();
 
         castBears(second);
         assertThat(findPermanents(player1, "Treasure")).hasSize(2);
-        assertThat(gd.perpetualAbilityGrants).doesNotContainKeys(first.getId(), second.getId());
+        assertThat(gd.perpetual(first.getId()).abilities()).isEmpty();
+        assertThat(gd.perpetual(second.getId()).abilities()).isEmpty();
     }
 
     @Test
@@ -68,7 +70,7 @@ class RacketeerBossTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
-        assertThat(gd.perpetualAbilityGrants).containsKey(chosen.getId());
+        assertThat(gd.perpetual(chosen.getId()).abilities()).isNotEmpty();
     }
 
     private void castBears(GrizzlyBears bears) {

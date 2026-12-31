@@ -28,8 +28,8 @@ class PieceItTogetherTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(otherCopy, drawn);
-        assertThat(gd.cardIntensities.getOrDefault(spell.getId(), 0)).isEqualTo(2);
-        assertThat(gd.cardIntensities.getOrDefault(otherCopy.getId(), 0)).isEqualTo(2);
+        assertThat(gd.perpetual(spell.getId()).intensity()).isEqualTo(2);
+        assertThat(gd.perpetual(otherCopy.getId()).intensity()).isEqualTo(2);
         assertThat(gd.extraTurns).isEmpty();
     }
 
@@ -47,12 +47,12 @@ class PieceItTogetherTest extends BaseCardTest {
         }
 
         assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
-        assertThat(gd.cardIntensities.getOrDefault(spells.get(4).getId(), 0)).isEqualTo(6);
+        assertThat(gd.perpetual(spells.get(4).getId()).intensity()).isEqualTo(6);
 
         harness.castSorcery(player1, 0);
         harness.passBothPriorities();
 
         assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
-        assertThat(gd.cardIntensities.getOrDefault(spells.get(5).getId(), 0)).isEqualTo(7);
+        assertThat(gd.perpetual(spells.get(5).getId()).intensity()).isEqualTo(7);
     }
 }

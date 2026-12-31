@@ -15,7 +15,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -252,6 +251,6 @@ class AceFlockbringerTest extends BaseCardTest {
     }
 
     private boolean perpetuallyFlies(Card card) {
-        return gd.perpetualCardKeywords.getOrDefault(card.getId(), Set.of()).contains(Keyword.FLYING);
+        return gd.perpetual(card.getId()).keywords().contains(Keyword.FLYING);
     }
 }

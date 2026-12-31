@@ -62,8 +62,8 @@ class GyoxBrutalCarnivoraTest extends BaseCardTest {
         assertThat(duplicates).extracting(Card::getId).doesNotHaveDuplicates();
         assertThat(duplicates).allSatisfy(duplicate -> {
             assertThat(duplicate.isToken()).isFalse();
-            assertThat(gd.perpetualCardPowerToughnessModifiers)
-                    .containsEntry(duplicate.getId(), new CardPowerToughnessModifier(2, 2));
+            assertThat(gd.perpetual(duplicate.getId()).powerToughnessModifier())
+                    .isEqualTo(new CardPowerToughnessModifier(2, 2));
         });
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(dying);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(gyox);
@@ -212,8 +212,8 @@ class GyoxBrutalCarnivoraTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
         Card duplicate = gd.playerDecks.get(player1.getId()).getFirst();
         assertThat(duplicate.getName()).isEqualTo("Gyox, Brutal Carnivora");
-        assertThat(gd.perpetualCardPowerToughnessModifiers)
-                .containsEntry(duplicate.getId(), new CardPowerToughnessModifier(1, 1));
+        assertThat(gd.perpetual(duplicate.getId()).powerToughnessModifier())
+                .isEqualTo(new CardPowerToughnessModifier(1, 1));
     }
 
     @Test

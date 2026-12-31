@@ -243,7 +243,7 @@ public class ActivationSources {
      * identity, so it still holds when the card is in a graveyard.
      */
     private static boolean perpetuallyLostAllAbilities(GameData gameData, Card card) {
-        return gameData.perpetualCardBattlefieldEffectGrants.getOrDefault(card.getId(), List.of()).stream()
+        return gameData.perpetual(card.getId()).battlefieldEffects().stream()
                 .anyMatch(effect -> effect instanceof GrantEffectEffect grant
                         && grant.effect() instanceof LosesAllAbilitiesEffect loss && loss.losesEveryAbility());
     }

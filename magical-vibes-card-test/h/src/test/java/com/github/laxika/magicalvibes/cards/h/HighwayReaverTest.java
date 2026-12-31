@@ -36,8 +36,8 @@ class HighwayReaverTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
-        assertThat(gd.cardsGrantedPerpetualUnearth).contains(bears.getId());
-        assertThat(gd.cardsGrantedPerpetualUnearth).doesNotContain(fatestitcher.getId());
+        assertThat(gd.perpetual(bears.getId()).unearth()).isTrue();
+        assertThat(gd.perpetual(fatestitcher.getId()).unearth()).isFalse();
     }
 
     @Test

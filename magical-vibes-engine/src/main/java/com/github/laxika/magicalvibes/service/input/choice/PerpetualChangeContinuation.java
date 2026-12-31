@@ -18,8 +18,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.PerpetualCardPower
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
@@ -61,11 +59,10 @@ public class PerpetualChangeContinuation implements CardChoiceContinuation<CardC
             case PerpetualCardChange.GainSpellCastingAbility gained ->
                     gainSpellCastingAbility(gameData, card, gained.grant());
             case PerpetualCardChange.GainBlitz ignored -> gainBlitz(gameData, card);
-            case PerpetualCardChange.IncreaseNoncombatDamage increase -> GameData.addDamageBonusGrant(
-                    gameData.perpetualNoncombatDamageBonuses, card.getId(),
-                    new DamageBonusGrant(null, null, increase.amount()));
-            case PerpetualCardChange.IncorporateManaCost incorporated -> gameData.perpetualManaCostIncreases.merge(
-                    card.getId(), new ManaCost(incorporated.manaCost()), ManaCost::increasedBy);
+            case PerpetualCardChange.IncreaseNoncombatDamage increase -> gameData.changePerpetually(card.getId(),
+                    changes -> changes.gainNoncombatDamageBonus(new DamageBonusGrant(null, null, increase.amount())));
+            case PerpetualCardChange.IncorporateManaCost incorporated -> gameData.changePerpetually(
+                    card.getId(), changes -> changes.incorporate(new ManaCost(incorporated.manaCost())));
         }
     }
 
@@ -82,14 +79,7 @@ public class PerpetualChangeContinuation implements CardChoiceContinuation<CardC
 
     private static void gainSpellCastingAbility(GameData gameData, Card card,
                                                 SpellCastingAbilityGrantingEffect grant) {
-        gameData.perpetualCardSpellCastingAbilityGrants.compute(card.getId(), (ignored, existing) -> {
-            List<SpellCastingAbilityGrantingEffect> grants =
-                    existing == null ? new ArrayList<>() : new ArrayList<>(existing);
-            if (!grants.contains(grant)) {
-                grants.add(grant);
-            }
-            return Collections.synchronizedList(grants);
-        });
+        gameData.changePerpetually(card.getId(), changes -> changes.gainSpellCastingAbility(grant));
     }
 
     private static void gainBlitz(GameData gameData, Card card) {

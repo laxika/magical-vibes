@@ -1,8 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.PerpetualChanges;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantCardCharacteristicsEffect;
@@ -12,10 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -73,39 +70,14 @@ public class PerpetuallyGrantCardCharacteristicsEffectHandler implements NormalE
 
     /**
      * Records {@code perpetual}'s card types, supertypes, subtypes (replacing the creature types when it says so) and activated
-     * abilities on the physical card {@code cardId}, in the perpetual stores the layered pass and the card queries read.
+     * abilities on the physical card {@code cardId}, in its {@link PerpetualChanges} the layered pass and the card queries read.
      */
     static void grant(GameData gameData, UUID cardId, PerpetuallyGrantCardCharacteristicsEffect perpetual) {
-        mergeCardTypes(gameData, cardId, perpetual.cardTypes());
-        gameData.grantPerpetualSupertypes(cardId, perpetual.supertypes());
-        if (perpetual.replacesCreatureTypes()) {
-            gameData.perpetualCreatureTypeReplacedCardIds.add(cardId);
-            gameData.perpetualCardSubtypes.computeIfPresent(cardId, (ignored, existing) -> {
-                Set<CardSubtype> kept = EnumSet.noneOf(CardSubtype.class);
-                existing.stream().filter(subtype -> !subtype.isCreatureType())
-                        .forEach(kept::add);
-                return Set.copyOf(kept);
-            });
-        }
-        mergeSubtypes(gameData, cardId, perpetual.subtypes());
+        gameData.changePerpetually(cardId, changes -> {
+            PerpetualChanges typed = changes.gainCardTypes(perpetual.cardTypes()).gainSupertypes(perpetual.supertypes());
+            return (perpetual.replacesCreatureTypes() ? typed.loseCreatureTypes() : typed)
+                    .gainSubtypes(perpetual.subtypes());
+        });
         perpetual.activatedAbilities().forEach(ability -> gameData.grantPerpetualAbilityOnce(cardId, ability));
-    }
-
-    private static void mergeCardTypes(GameData gameData, UUID cardId, Set<CardType> types) {
-        gameData.perpetualCardTypes.merge(cardId, Set.copyOf(types), (existing, added) -> {
-            Set<CardType> merged = EnumSet.noneOf(CardType.class);
-            merged.addAll(existing);
-            merged.addAll(added);
-            return Set.copyOf(merged);
-        });
-    }
-
-    private static void mergeSubtypes(GameData gameData, UUID cardId, Set<CardSubtype> subtypes) {
-        gameData.perpetualCardSubtypes.merge(cardId, Set.copyOf(subtypes), (existing, added) -> {
-            Set<CardSubtype> merged = EnumSet.noneOf(CardSubtype.class);
-            merged.addAll(existing);
-            merged.addAll(added);
-            return Set.copyOf(merged);
-        });
     }
 }

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.PerpetualChanges;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantKeywordsToTriggeringCardEffect;
@@ -14,7 +15,6 @@ import org.springframework.stereotype.Component;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -52,16 +52,13 @@ public class PerpetuallyGrantKeywordsToTriggeringCardEffectHandler
      */
     private static void grant(GameData gameData, Card card, Set<Keyword> keywords) {
         UUID cardId = card.getId();
-        Set<Keyword> removed = gameData.perpetualCardRemovedKeywords.get(cardId);
-        for (Keyword keyword : keywords) {
-            boolean lost = removed != null && removed.remove(keyword);
-            if (!lost && (card.getKeywords().contains(keyword)
-                    || gameData.perpetualCardKeywords.getOrDefault(cardId, Set.of()).contains(keyword))) {
-                gameData.perpetualCardExtraKeywordInstances
-                        .computeIfAbsent(cardId, ignored -> new ConcurrentHashMap<>())
-                        .merge(keyword, 1, Integer::sum);
+        gameData.changePerpetually(cardId, changes -> {
+            PerpetualChanges changed = changes;
+            for (Keyword keyword : keywords) {
+                changed = changed.regainKeyword(keyword,
+                        card.getKeywords().contains(keyword) || changes.keywords().contains(keyword));
             }
-        }
-        gameData.grantPerpetualKeywords(cardId, keywords);
+            return changed.gainKeywords(keywords);
+        });
     }
 }

@@ -760,12 +760,10 @@ final class CardPredicateEvaluator {
                             && restriction.sourceCardTypes().containsAll(predicate.restriction().sourceCardTypes()));
         }
         boolean removed = gameData != null
-                && gameData.perpetualCardRemovedKeywords
-                .getOrDefault(card.getId(), java.util.Set.of())
+                && gameData.perpetual(card.getId()).lostKeywords()
                 .contains(predicate.keyword());
         boolean granted = gameData != null
-                && (gameData.perpetualCardKeywords
-                .getOrDefault(card.getId(), java.util.Set.of())
+                && (gameData.perpetual(card.getId()).keywords()
                 .contains(predicate.keyword()));
         if (predicate.keyword() == Keyword.CONVOKE && gameData != null
                 && gameData.spellWasCastWithConvokeGrant(card.getId())) {

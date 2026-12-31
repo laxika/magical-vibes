@@ -37,7 +37,7 @@ class LegionsChantTest extends BaseCardTest {
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(bears.getId(), elves.getId());
-        assertThat(gd.cardIntensities.getOrDefault(chant.getId(), 0)).isEqualTo(3);
+        assertThat(gd.perpetual(chant.getId()).intensity()).isEqualTo(3);
 
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), elves.getId()));
         harness.passBothPriorities();
@@ -63,8 +63,8 @@ class LegionsChantTest extends BaseCardTest {
                 List.of(gd.playerGraveyards.get(player1.getId()).getFirst().getId()));
         harness.passBothPriorities();
 
-        assertThat(gd.cardIntensities.getOrDefault(chant.getId(), 0)).isEqualTo(4);
-        assertThat(gd.cardIntensities.getOrDefault(otherChant.getId(), 0)).isEqualTo(4);
+        assertThat(gd.perpetual(chant.getId()).intensity()).isEqualTo(4);
+        assertThat(gd.perpetual(otherChant.getId()).intensity()).isEqualTo(4);
     }
 
     @Test

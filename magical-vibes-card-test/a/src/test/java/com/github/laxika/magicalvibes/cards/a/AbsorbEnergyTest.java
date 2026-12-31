@@ -43,8 +43,8 @@ class AbsorbEnergyTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, target.getId());
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(target.getId()));
-        assertThat(gd.perpetualGenericCastCostIncreases.get(matchingCard.getId())).isEqualTo(-1);
-        assertThat(gd.perpetualGenericCastCostIncreases).doesNotContainKey(otherCard.getId());
+        assertThat(gd.perpetual(matchingCard.getId()).genericCostIncrease()).isEqualTo(-1);
+        assertThat(gd.perpetual(otherCard.getId()).genericCostIncrease()).isZero();
     }
 
     @Test
@@ -61,7 +61,7 @@ class AbsorbEnergyTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.castAndResolveInstant(player2, 0, target.getId());
-        assertThat(gd.perpetualGenericCastCostIncreases.get(djinn.getId())).isEqualTo(-1);
+        assertThat(gd.perpetual(djinn.getId()).genericCostIncrease()).isEqualTo(-1);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -96,11 +96,10 @@ class AbsorbEnergyTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, target.getId());
 
         harness.assertInGraveyard(player1, "Ornithopter");
-        assertThat(gd.perpetualGenericCastCostIncreases)
-                .containsEntry(artifactCard.getId(), -1)
-                .containsEntry(creatureCard.getId(), -1)
-                .containsEntry(bothTypesCard.getId(), -1)
-                .doesNotContainKey(otherCard.getId());
+        assertThat(gd.perpetual(artifactCard.getId()).genericCostIncrease()).isEqualTo(-1);
+        assertThat(gd.perpetual(creatureCard.getId()).genericCostIncrease()).isEqualTo(-1);
+        assertThat(gd.perpetual(bothTypesCard.getId()).genericCostIncrease()).isEqualTo(-1);
+        assertThat(gd.perpetual(otherCard.getId()).genericCostIncrease()).isZero();
     }
 
     @Test
@@ -298,7 +297,7 @@ class AbsorbEnergyTest extends BaseCardTest {
         harness.passPriority(player1);
         harness.castAndResolveInstant(player2, 0, faceDown.getTargetableId());
 
-        assertThat(gd.perpetualGenericCastCostIncreases.get(creatureCard.getId())).isEqualTo(-1);
-        assertThat(gd.perpetualGenericCastCostIncreases).doesNotContainKey(landCard.getId());
+        assertThat(gd.perpetual(creatureCard.getId()).genericCostIncrease()).isEqualTo(-1);
+        assertThat(gd.perpetual(landCard.getId()).genericCostIncrease()).isZero();
     }
 }

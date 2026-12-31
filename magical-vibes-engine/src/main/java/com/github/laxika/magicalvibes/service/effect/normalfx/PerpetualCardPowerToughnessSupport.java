@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.GameData;
 
 /** Stores perpetual P/T changes without mutating frozen card objects. */
@@ -18,10 +17,7 @@ public final class PerpetualCardPowerToughnessSupport {
         if (card == null || powerBoost == 0 && toughnessBoost == 0) {
             return;
         }
-        gameData.perpetualCardPowerToughnessModifiers.merge(
-                card.getId(),
-                new CardPowerToughnessModifier(powerBoost, toughnessBoost),
-                (current, added) -> current.add(added.power(), added.toughness()));
+        gameData.changePerpetually(card.getId(), changes -> changes.boosted(powerBoost, toughnessBoost));
     }
 
 }

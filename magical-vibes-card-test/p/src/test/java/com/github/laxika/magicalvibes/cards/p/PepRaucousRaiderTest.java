@@ -159,7 +159,7 @@ class PepRaucousRaiderTest extends BaseCardTest {
 
         Permanent forest = findPermanent(player1, "Forest");
         assertThat(gqs.isArtifact(gd, forest)).isFalse();
-        assertThat(gd.perpetualCardTypes).doesNotContainKey(land.getId());
+        assertThat(gd.perpetual(land.getId()).cardTypes()).isEmpty();
         assertThat(gd.perpetualAbilities(land.getId())).isEmpty();
     }
 
@@ -179,7 +179,7 @@ class PepRaucousRaiderTest extends BaseCardTest {
 
         harness.assertLife(player2, 16);
         harness.assertInGraveyard(player2, "Shock");
-        assertThat(gd.perpetualCardTypes).doesNotContainKey(instant.getId());
+        assertThat(gd.perpetual(instant.getId()).cardTypes()).isEmpty();
         assertThat(gd.perpetualAbilities(instant.getId())).isEmpty();
     }
 
@@ -216,7 +216,7 @@ class PepRaucousRaiderTest extends BaseCardTest {
 
         assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topCard.getId());
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
-        assertThat(gd.perpetualCardTypes.get(topCard.getId()))
+        assertThat(gd.perpetual(topCard.getId()).cardTypes())
                 .contains(CardType.ARTIFACT);
     }
 

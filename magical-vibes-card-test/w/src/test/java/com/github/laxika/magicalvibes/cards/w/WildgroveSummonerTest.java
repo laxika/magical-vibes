@@ -171,7 +171,7 @@ class WildgroveSummonerTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Forest")).hasSize(2);
         for (Permanent forest : findPermanents(player1, "Forest")) {
-            assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(forest.getCard().getId());
+            assertThat(gd.perpetual(forest.getCard().getId()).powerToughnessModifier()).isNull();
             assertThat(gqs.getEffectivePower(gd, forest)).isEqualTo(3);
             assertThat(gqs.getEffectiveToughness(gd, forest)).isEqualTo(4);
         }

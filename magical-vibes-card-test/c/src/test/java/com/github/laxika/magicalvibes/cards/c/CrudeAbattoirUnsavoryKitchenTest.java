@@ -54,7 +54,7 @@ class CrudeAbattoirUnsavoryKitchenTest extends BaseCardTest {
         Card modified = gd.playerHands.get(player1.getId()).getFirst();
         assertThat(modified).isSameAs(bears);
         assertThat(gqs.getEffectiveCardPower(gd, modified)).isEqualTo(4);
-        assertThat(gd.perpetualCardKeywords.get(bears.getId())).contains(Keyword.HASTE);
+        assertThat(gd.perpetual(bears.getId()).keywords()).contains(Keyword.HASTE);
         assertThat(target.getMarkedDamage()).isEqualTo(2);
     }
 
@@ -124,7 +124,7 @@ class CrudeAbattoirUnsavoryKitchenTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         assertThat(gqs.getEffectiveCardPower(gd, bears)).isEqualTo(4);
-        assertThat(gd.perpetualCardKeywords.get(bears.getId())).contains(Keyword.HASTE);
+        assertThat(gd.perpetual(bears.getId()).keywords()).contains(Keyword.HASTE);
         assertThat(target.getMarkedDamage()).isEqualTo(2);
     }
 

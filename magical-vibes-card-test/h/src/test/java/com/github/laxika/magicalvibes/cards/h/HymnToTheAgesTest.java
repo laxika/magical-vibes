@@ -25,9 +25,9 @@ class HymnToTheAgesTest extends BaseCardTest {
                 .hasSize(1)
                 .first()
                 .isSameAs(drawnHymn);
-        assertThat(gd.cardIntensities.getOrDefault(hymn.getId(), 0)).isEqualTo(2);
-        assertThat(gd.cardIntensities.getOrDefault(otherHymn.getId(), 0)).isEqualTo(2);
-        assertThat(gd.cardIntensities.getOrDefault(drawnHymn.getId(), 0)).isEqualTo(2);
+        assertThat(gd.perpetual(hymn.getId()).intensity()).isEqualTo(2);
+        assertThat(gd.perpetual(otherHymn.getId()).intensity()).isEqualTo(2);
+        assertThat(gd.perpetual(drawnHymn.getId()).intensity()).isEqualTo(2);
     }
 
     @Test
@@ -44,8 +44,8 @@ class HymnToTheAgesTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining);
-        assertThat(gd.cardIntensities.getOrDefault(first.getId(), 0)).isEqualTo(3);
-        assertThat(gd.cardIntensities.getOrDefault(second.getId(), 0)).isEqualTo(3);
+        assertThat(gd.perpetual(first.getId()).intensity()).isEqualTo(3);
+        assertThat(gd.perpetual(second.getId()).intensity()).isEqualTo(3);
     }
 
     @Test

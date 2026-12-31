@@ -673,8 +673,8 @@ public class DamageModifiers {
         if (entry == null || entry.getEffectiveDamageSourceCard() == null) {
             return List.of();
         }
-        return grantBonuses("perpetual", gameData.perpetualNoncombatDamageBonuses.get(
-                entry.getEffectiveDamageSourceCard().getId()), null);
+        return grantBonuses("perpetual", gameData
+                .perpetual(entry.getEffectiveDamageSourceCard().getId()).noncombatDamageBonuses(), null);
     }
 
     /**

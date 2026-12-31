@@ -163,7 +163,7 @@ class UndersimplifyTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, gd.stack.getLast().getTargetableId());
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.perpetualCardPowerToughnessModifiers.get(gift.getId()))
+        assertThat(gd.perpetual(gift.getId()).powerToughnessModifier())
                 .isEqualTo(new CardPowerToughnessModifier(-2, 0));
     }
 

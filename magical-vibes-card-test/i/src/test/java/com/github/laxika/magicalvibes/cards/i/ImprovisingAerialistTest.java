@@ -139,6 +139,6 @@ class ImprovisingAerialistTest extends BaseCardTest {
 
     /** Whether the card perpetually gained flying, as the engine reads a card's keywords outside the battlefield. */
     private boolean perpetuallyFlies(Card card) {
-        return gd.perpetualCardKeywords.getOrDefault(card.getId(), java.util.Set.of()).contains(Keyword.FLYING);
+        return gd.perpetual(card.getId()).keywords().contains(Keyword.FLYING);
     }
 }

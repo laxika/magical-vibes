@@ -104,7 +104,7 @@ class AlbiorixGooseTyrantTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Forest");
         assertPowerAndToughness(albiorix, 3);
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(exiled.getId());
+        assertThat(gd.perpetual(exiled.getId()).powerToughnessModifier()).isNull();
     }
 
     @Test
@@ -120,9 +120,9 @@ class AlbiorixGooseTyrantTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertPowerAndToughness(albiorix, 3);
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(exiled.getId());
-        assertThat(gd.perpetualCardPowerToughnessModifiers.get(opponentsCard.getId()).power()).isEqualTo(1);
-        assertThat(gd.perpetualCardPowerToughnessModifiers.get(opponentsCard.getId()).toughness()).isEqualTo(1);
+        assertThat(gd.perpetual(exiled.getId()).powerToughnessModifier()).isNull();
+        assertThat(gd.perpetual(opponentsCard.getId()).powerToughnessModifier().power()).isEqualTo(1);
+        assertThat(gd.perpetual(opponentsCard.getId()).powerToughnessModifier().toughness()).isEqualTo(1);
     }
 
     @Test

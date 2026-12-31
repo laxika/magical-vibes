@@ -51,8 +51,8 @@ class KithkinBrinefarerTest extends BaseCardTest {
         declareAttackers(List.of(0));
         resolveAllTriggers();
 
-        assertThat(gd.perpetualCardPowerToughnessModifiers).containsKey(kithkin.getId());
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(nonKithkin.getId());
+        assertThat(gd.perpetual(kithkin.getId()).powerToughnessModifier()).isNotNull();
+        assertThat(gd.perpetual(nonKithkin.getId()).powerToughnessModifier()).isNull();
     }
 
     @Test
@@ -65,7 +65,7 @@ class KithkinBrinefarerTest extends BaseCardTest {
         declareAttackers(List.of(1));
         resolveAllTriggers();
 
-        assertThat(gd.perpetualCardPowerToughnessModifiers.get(kithkin.getId()))
+        assertThat(gd.perpetual(kithkin.getId()).powerToughnessModifier())
                 .isEqualTo(new CardPowerToughnessModifier(1, 1));
     }
 
@@ -81,9 +81,9 @@ class KithkinBrinefarerTest extends BaseCardTest {
         declareAttackers(List.of(0, 1));
         resolveAllTriggers();
 
-        assertThat(gd.perpetualCardPowerToughnessModifiers.get(kithkin.getId()))
+        assertThat(gd.perpetual(kithkin.getId()).powerToughnessModifier())
                 .isEqualTo(new CardPowerToughnessModifier(1, 1));
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(opposingKithkin.getId());
+        assertThat(gd.perpetual(opposingKithkin.getId()).powerToughnessModifier()).isNull();
     }
 
     @Test

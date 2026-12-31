@@ -849,8 +849,8 @@ public class CastingPermissionService {
 
     private boolean cardHasFlash(GameData gameData, Card card) {
         return (card.getKeywords().contains(Keyword.FLASH)
-                || gameData.perpetualCardKeywords.getOrDefault(card.getId(), Set.of()).contains(Keyword.FLASH))
-                && !gameData.perpetualCardRemovedKeywords.getOrDefault(card.getId(), Set.of()).contains(Keyword.FLASH);
+                || gameData.perpetual(card.getId()).keywords().contains(Keyword.FLASH))
+                && !gameData.perpetual(card.getId()).lostKeywords().contains(Keyword.FLASH);
     }
     public boolean canCastWithTiming(GameData gameData, UUID playerId, Card card,
                                      boolean isActivePlayer, boolean isMainPhase, boolean stackEmpty) {
@@ -1980,7 +1980,7 @@ public class CastingPermissionService {
         for (Card card : graveyard) {
             if (hasOwnGraveyardCast(card)
                     || card.getBackFaceCard() != null && hasOwnGraveyardCast(card.getBackFaceCard())
-                    || gameData.perpetualCardSpellCastingAbilityGrants.containsKey(card.getId())
+                    || !gameData.perpetual(card.getId()).spellCastingAbilities().isEmpty()
                     || !gameData.cardEffects(card.getId(), CardEffect.class).isEmpty()) {
                 cardIds.add(card.getId());
             }

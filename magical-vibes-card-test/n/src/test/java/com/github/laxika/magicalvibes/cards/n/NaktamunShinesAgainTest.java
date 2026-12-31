@@ -29,8 +29,8 @@ class NaktamunShinesAgainTest extends BaseCardTest {
         triggerChapter();
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
-        assertThat(gd.perpetualCardPowerToughnessModifiers)
-                .containsEntry(bears.getCard().getId(), new CardPowerToughnessModifier(1, 0));
+        assertThat(gd.perpetual(bears.getCard().getId()).powerToughnessModifier())
+                .isEqualTo(new CardPowerToughnessModifier(1, 0));
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
@@ -78,7 +78,7 @@ class NaktamunShinesAgainTest extends BaseCardTest {
         triggerChapter();
 
         assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(2);
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(tokenCopy.getId());
+        assertThat(gd.perpetual(tokenCopy.getId()).powerToughnessModifier()).isNull();
     }
 
     @Test
@@ -103,10 +103,11 @@ class NaktamunShinesAgainTest extends BaseCardTest {
         triggerChapter();
 
         for (GrizzlyBears card : List.of(hand, library, graveyard, exile, owned)) {
-            assertThat(gd.perpetualCardPowerToughnessModifiers)
-                    .containsEntry(card.getId(), new CardPowerToughnessModifier(1, 0));
+            assertThat(gd.perpetual(card.getId()).powerToughnessModifier())
+                    .isEqualTo(new CardPowerToughnessModifier(1, 0));
         }
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKeys(giant.getId(), opposing.getId());
+        assertThat(gd.perpetual(giant.getId()).powerToughnessModifier()).isNull();
+        assertThat(gd.perpetual(opposing.getId()).powerToughnessModifier()).isNull();
         assertThat(gqs.getEffectivePower(gd, stolen)).isEqualTo(3);
         assertThat(gqs.getEffectivePower(gd, borrowed)).isEqualTo(2);
     }

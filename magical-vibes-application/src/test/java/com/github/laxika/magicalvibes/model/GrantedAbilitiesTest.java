@@ -148,7 +148,7 @@ class GrantedAbilitiesTest {
         assertThat(PermanentGrants.perpetualTriggerEffects(gameData, cardId, GAINS_CONTROL, Zone.BATTLEFIELD)).containsExactly(DRAW_ONE);
 
         gameData.removePerpetualAbilitiesIf(cardId, GAINS_CONTROL, DrawCardEffect.class::isInstance);
-        assertThat(gameData.perpetualAbilityGrants).doesNotContainKey(cardId);
+        assertThat(gameData.perpetual(cardId).abilities()).isEmpty();
     }
 
     @Test
@@ -163,9 +163,9 @@ class GrantedAbilitiesTest {
         gameData.removePrintedTriggeredAbilitiesIf(card, LOSES_CONTROL, GainLifeEffect.class::isInstance);
         gameData.removePrintedTriggeredAbilitiesIf(card, GAINS_CONTROL, DrawCardEffect.class::isInstance);
 
-        assertThat(gameData.perpetuallyRemovedTriggeredAbilities.get(card.getId()))
+        assertThat(gameData.perpetual(card.getId()).lostTriggeredEffects())
                 .containsExactlyInAnyOrder(DRAW_ONE, GAIN_ONE);
-        assertThat(gameData.perpetualAbilityGrants).doesNotContainKey(card.getId());
+        assertThat(gameData.perpetual(card.getId()).abilities()).isEmpty();
     }
 
     @Test

@@ -29,7 +29,8 @@ public class PerpetuallyGrantExileInsteadOfDyingEffectHandler implements NormalE
                     && !gameQueryService.isPlaneswalker(gameData, permanent))) {
                 return;
             }
-            gameData.perpetualExileInsteadOfDyingCardIds.add(permanent.getOriginalCard().getId());
+            gameData.changePerpetually(permanent.getOriginalCard().getId(),
+                    changes -> changes.withExiledInsteadOfDying(true));
         });
     }
 }

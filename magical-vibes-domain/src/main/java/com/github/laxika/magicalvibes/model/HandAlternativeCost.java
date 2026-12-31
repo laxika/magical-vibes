@@ -56,7 +56,7 @@ public record HandAlternativeCost(String id, Source source, AlternateHandCast ca
         GRANTED_PROWL("granted-prowl"),
         /** Blitz a permanent or face-up plane of its caster grants it. */
         GRANTED_BLITZ("granted-blitz"),
-        /** Perpetually gained ({@code GameData.perpetualAlternateCasts}); its id carries its place in grant order. */
+        /** Perpetually gained ({@code PerpetualChanges.alternateCasts}); its id carries its place in grant order. */
         PERPETUAL("perpetual"),
         /** Evoke a permanent its caster controls grants it. */
         GRANTED_EVOKE("granted-evoke"),

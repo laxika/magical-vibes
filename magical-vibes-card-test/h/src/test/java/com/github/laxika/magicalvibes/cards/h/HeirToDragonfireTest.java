@@ -177,7 +177,7 @@ class HeirToDragonfireTest extends BaseCardTest {
 
         assertThat(gqs.cardHasSubtype(card, CardSubtype.DRAGON, gd, player1.getId())).isFalse();
         assertThat(gqs.cardHasSubtype(card, CardSubtype.HUMAN, gd, player1.getId())).isTrue();
-        assertThat(gd.perpetualCardSubtypes).doesNotContainKey(card.getId());
+        assertThat(gd.perpetual(card.getId()).subtypes()).isEmpty();
     }
 
     @Test

@@ -54,7 +54,7 @@ class UndercityPlunderTest extends BaseCardTest {
         assertThat(conjured.getName()).isEqualTo(libraryCard.getName());
         assertThat(conjured.getId()).isNotEqualTo(libraryCard.getId());
         assertThat(conjured.getOwnerId()).isEqualTo(player1.getId());
-        assertThat(gd.perpetualAnyColorManaForCastCardIds).contains(conjured.getId());
+        assertThat(gd.perpetual(conjured.getId()).castWithManaOfAnyColor()).isTrue();
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(libraryCard);
     }
 

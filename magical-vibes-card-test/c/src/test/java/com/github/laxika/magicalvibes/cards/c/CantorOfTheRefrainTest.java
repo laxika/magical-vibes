@@ -155,6 +155,6 @@ class CantorOfTheRefrainTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Cantor of the Refrain");
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(cantor.getId());
+        assertThat(gd.perpetual(cantor.getId()).powerToughnessModifier()).isNull();
     }
 }

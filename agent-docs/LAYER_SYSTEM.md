@@ -504,15 +504,16 @@ with no resolving entry at hand (a replacement as the permanent enters, a choice
 `GameData.addEffectOnPermanent(sourceCardName, sourcePermanentId, controllerId, effect, permanentId, duration)`. The
 `Permanent` keeps none of them: an earlier "loses all abilities" (Humility) no longer removes a later grant, as it did
 while the grants were seeded before every effect. Perpetual
-changes are not effects: the pass seeds them from `GameData.perpetualCardKeywords`, `perpetualCardTypes`,
-`perpetualCardSubtypes`, `perpetualCardSupertypes`, `perpetualCardColors` (replacing the card's colours), the colours of
-`perpetualManaCostIncreases` and `perpetualCreatureTypeReplacedCardIds` by the permanent's own card, as part of its
-characteristics; `perpetualCardBasePowerToughness` is a 7b entry read from its card, then its physical card. A
-perpetual change belongs in these stores, not in a card's printed fields, so a copy copies the printed values (CR 707.2).
-A perpetually gained static ability (`GameData.perpetualAbilityGrants`) is collected as an instance like a printed one,
+changes are not effects: each card has one immutable `PerpetualChanges` (`GameData.perpetual(cardId)`, changed through
+`GameData.changePerpetually`), which the board fingerprint hashes whole. The pass seeds them from `PerpetualChanges.keywords`, `PerpetualChanges.cardTypes`,
+`PerpetualChanges.subtypes`, `PerpetualChanges.supertypes`, `PerpetualChanges.colors` (replacing the card's colours), the colours of
+`PerpetualChanges.manaCostIncrease` and `PerpetualChanges.creatureTypesReplaced` by the permanent's own card, as part of its
+characteristics; `PerpetualChanges.basePowerToughness` is a 7b entry read from its card, then its physical card. A
+perpetual change belongs there, not in a card's printed fields, so a copy copies the printed values (CR 707.2).
+A perpetually gained static ability (`PerpetualChanges.abilities`) is collected as an instance like a printed one,
 with the permanent's timestamp, but is never characteristic-defining.
 A card's view off the battlefield (hand, graveyard, a reveal) adds them in `GameViewProjectionFactory.withPerpetualCharacteristics`:
-colours, mana cost, supertypes, `perpetualCardBasePowerToughness` with `perpetualCardPowerToughnessModifiers`, and keywords.
+colours, mana cost, supertypes, `PerpetualChanges.basePowerToughness` with `PerpetualChanges.powerToughnessModifier`, and keywords.
 Outside the layered pass a card's own colours, supertypes and mana cost are read through `GameData.colorsOf`, `supertypesOf`,
 `manaCostOf` and `manaValueOf` (a permanent's mana value through `GameQueryService.getPermanentManaValue`), never off the `Card`. Tests give and read these grants through `testutil.PermanentGrants`.
 
@@ -572,7 +573,7 @@ is a `LoseThisActivatedAbilityEffect` naming the ability object, with no end (`G
 departed permanent's last-known copy records whether it had lost its printed abilities
 (`Permanent.lastKnownLostPrintedAbilities`) and the departure the abilities granted it as the layers left them. Cipher's grant
 lasts while the encoded card stays exiled (`WHILE_SOURCE_CARD_EXILED`, CR 702.99c). Perpetual abilities and keywords
-(`GameData.perpetualAbilities`, one store of every ability kind, and `perpetualCardKeywords`) are part of the card: the pass seeds
+(`PerpetualChanges.abilities`, one store of every ability kind, and `PerpetualChanges.keywords`) are part of the card: the pass seeds
 them, so any "loses all abilities" removes them, and seeds none while the permanent is face down (CR 708.2a). A seeded or granted
 `StaticBoostEffect` affects other permanents through the source pass and its own permanent once, through its self pass. Tests give and read these through `testutil.PermanentGrants`
 (`abilityUntilEndOfTurn`, `ability`, `loseAllAbilitiesUntilEndOfTurn`, `grantedTriggerEffects`,

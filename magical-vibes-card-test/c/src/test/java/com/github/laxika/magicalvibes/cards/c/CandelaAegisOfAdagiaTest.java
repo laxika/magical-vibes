@@ -37,7 +37,7 @@ class CandelaAegisOfAdagiaTest extends BaseCardTest {
 
         Card returnedCard = bears.getCard();
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId).contains(returnedCard.getId());
-        assertThat(gd.perpetualCardPowerToughnessModifiers).containsKey(returnedCard.getId());
+        assertThat(gd.perpetual(returnedCard.getId()).powerToughnessModifier()).isNotNull();
 
         harness.setHand(player1, List.of(returnedCard));
         harness.addMana(player1, ManaColor.GREEN, 1);

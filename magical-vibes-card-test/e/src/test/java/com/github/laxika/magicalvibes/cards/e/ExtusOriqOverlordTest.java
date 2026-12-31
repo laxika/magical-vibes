@@ -456,7 +456,7 @@ class ExtusOriqOverlordTest extends BaseCardTest {
             harness.setHand(player1, List.of(extus));
             GrantedAlternateCast redCost = new GrantedAlternateCast(
                     new AlternateHandCast("{R}"), false);
-            gd.perpetualAlternateCasts.put(extus.getId(), List.of(redCost));
+            gd.changePerpetually(extus.getId(), changes -> changes.withAlternateCasts(List.of(redCost)));
             harness.addMana(player1, ManaColor.RED, 1);
             return redCost;
         }

@@ -65,7 +65,7 @@ class BorrowedGraceTest extends BaseCardTest {
         harness.setHand(player1, List.of(grace));
         GrantedAlternateCast redCost = new GrantedAlternateCast(
                 new AlternateHandCast("{R}"), false);
-        gd.perpetualAlternateCasts.put(grace.getId(), List.of(redCost));
+        gd.changePerpetually(grace.getId(), changes -> changes.withAlternateCasts(List.of(redCost)));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);

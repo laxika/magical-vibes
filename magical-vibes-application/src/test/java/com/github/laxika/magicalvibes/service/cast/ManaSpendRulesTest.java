@@ -1037,7 +1037,7 @@ class ManaSpendRulesTest {
         @Test
         @DisplayName("A card's perpetual permission applies to casting it")
         void perpetualPermission() {
-            gd.perpetualAnyColorManaForCastCardIds.add(spell.getId());
+            gd.changePerpetually(spell.getId(), changes -> changes.withCastWithManaOfAnyColor(true));
 
             assertThat(rules.permissionsFor(gd, playerId, new ManaPaidFor.Spell(spell))).isEqualTo(AS_THOUGH_ANY_COLOR);
         }
@@ -1137,7 +1137,7 @@ class ManaSpendRulesTest {
         @Test
         @DisplayName("A spell's payment context carries the spell's own permissions")
         void spellContextCarriesSpellPermissions() {
-            gd.perpetualAnyColorManaForCastCardIds.add(spell.getId());
+            gd.changePerpetually(spell.getId(), changes -> changes.withCastWithManaOfAnyColor(true));
 
             assertThat(rules.contextFor(gd, playerId, new ManaPaidFor.Spell(spell)).permissions())
                     .isEqualTo(AS_THOUGH_ANY_COLOR);

@@ -24,7 +24,7 @@ class ChitteringSkullspeakerTest extends BaseCardTest {
         castSkullspeaker();
 
         Permanent skullspeaker = gd.playerBattlefields.get(player1.getId()).get(0);
-        assertThat(gd.cardIntensities.getOrDefault(skullspeaker.getCard().getId(), 0)).isEqualTo(1);
+        assertThat(gd.perpetual(skullspeaker.getCard().getId()).intensity()).isEqualTo(1);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(19);
@@ -43,8 +43,8 @@ class ChitteringSkullspeakerTest extends BaseCardTest {
         castSkullspeaker();
 
         Permanent second = gd.playerBattlefields.get(player1.getId()).get(1);
-        assertThat(gd.cardIntensities.getOrDefault(first.getCard().getId(), 0)).isEqualTo(2);
-        assertThat(gd.cardIntensities.getOrDefault(second.getCard().getId(), 0)).isEqualTo(1);
+        assertThat(gd.perpetual(first.getCard().getId()).intensity()).isEqualTo(2);
+        assertThat(gd.perpetual(second.getCard().getId()).intensity()).isEqualTo(1);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(18);

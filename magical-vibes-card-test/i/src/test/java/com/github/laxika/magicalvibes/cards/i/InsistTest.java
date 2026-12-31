@@ -198,7 +198,7 @@ class InsistTest extends BaseCardTest {
         resolveInsist();
 
         JabarisBanner banner = new JabarisBanner();
-        gd.perpetualCardTypes.put(banner.getId(), Set.of(CardType.CREATURE));
+        gd.changePerpetually(banner.getId(), changes -> changes.withCardTypes(Set.of(CardType.CREATURE)));
         harness.setHand(player1, List.of(banner));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.setHand(player2, List.of(new Liquify()));

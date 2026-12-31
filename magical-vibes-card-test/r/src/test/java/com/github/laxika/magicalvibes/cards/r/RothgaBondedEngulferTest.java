@@ -102,7 +102,7 @@ class RothgaBondedEngulferTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Giant Spider");
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(spider.getId());
+        assertThat(gd.perpetual(spider.getId()).powerToughnessModifier()).isNull();
     }
 
     @Test

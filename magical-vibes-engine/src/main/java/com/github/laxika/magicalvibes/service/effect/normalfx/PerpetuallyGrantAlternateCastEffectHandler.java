@@ -10,7 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Resolves {@link PerpetuallyGrantAlternateCastEffect} into the card store {@code GameData.perpetualAlternateCasts},
+ * Resolves {@link PerpetuallyGrantAlternateCastEffect} into the card store {@code PerpetualChanges.alternateCasts},
  * listed with the card's other alternative costs ({@code CastGrants.handAlternativeCosts}); logged as
  * {@link PerpetualChangeLog} says.
  */

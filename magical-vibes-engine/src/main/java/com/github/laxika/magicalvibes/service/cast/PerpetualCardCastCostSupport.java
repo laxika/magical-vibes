@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 
 /**
- * The one store of perpetual generic cast-cost changes, {@code GameData.perpetualGenericCastCostIncreases}, kept by
+ * The one store of perpetual generic cast-cost changes, {@code PerpetualChanges.genericCostIncrease}, kept by
  * card identity without mutating frozen card objects: one signed amount per card, more generic mana to cast it when
  * positive, less when negative (digital only). A card whose changes cancel out has no entry.
  */
@@ -32,12 +32,12 @@ public final class PerpetualCardCastCostSupport {
         if (card == null || change == 0) {
             return;
         }
-        gameData.perpetualGenericCastCostIncreases.merge(card.getId(), change,
-                (current, added) -> current + added == 0 ? null : current + added);
+        gameData.changePerpetually(card.getId(),
+                changes -> changes.withGenericCostIncrease(changes.genericCostIncrease() + change));
     }
 
     /** How much more generic mana {@code card} perpetually costs to cast; negative for less. */
     public static int changeFor(GameData gameData, Card card) {
-        return card == null ? 0 : gameData.perpetualGenericCastCostIncreases.getOrDefault(card.getId(), 0);
+        return card == null ? 0 : gameData.perpetual(card.getId()).genericCostIncrease();
     }
 }

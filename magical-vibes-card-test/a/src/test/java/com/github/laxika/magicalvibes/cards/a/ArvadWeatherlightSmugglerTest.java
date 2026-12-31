@@ -190,7 +190,7 @@ class ArvadWeatherlightSmugglerTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Arvad, Weatherlight Smuggler");
         resolveAllTriggers();
 
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(card.getId());
+        assertThat(gd.perpetual(card.getId()).powerToughnessModifier()).isNull();
     }
 
     @Test
@@ -210,7 +210,7 @@ class ArvadWeatherlightSmugglerTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(card);
         resolveAllTriggers();
 
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(card.getId());
+        assertThat(gd.perpetual(card.getId()).powerToughnessModifier()).isNull();
     }
 
     @Test

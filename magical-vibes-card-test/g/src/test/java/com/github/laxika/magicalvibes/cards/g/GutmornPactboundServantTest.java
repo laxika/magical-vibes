@@ -40,7 +40,7 @@ class GutmornPactboundServantTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
         assertThat(duplicate.getOwnerId()).isEqualTo(player2.getId());
-        assertThat(gd.perpetualAnyColorManaForCastCardIds).contains(duplicate.getId());
+        assertThat(gd.perpetual(duplicate.getId()).castWithManaOfAnyColor()).isTrue();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
 
@@ -103,7 +103,7 @@ class GutmornPactboundServantTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).singleElement().satisfies(duplicate -> {
             assertThat(duplicate.getName()).isEqualTo("Grizzly Bears");
             assertThat(duplicate.getId()).isNotEqualTo(original.getId());
-            assertThat(gd.perpetualAnyColorManaForCastCardIds).contains(duplicate.getId());
+            assertThat(gd.perpetual(duplicate.getId()).castWithManaOfAnyColor()).isTrue();
         });
     }
 

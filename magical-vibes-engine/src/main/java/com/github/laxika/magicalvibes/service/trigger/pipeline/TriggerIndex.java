@@ -996,7 +996,7 @@ public class TriggerIndex {
     /** {@code abilities} without the effects the card perpetually lost; an ability left with no effect is gone. */
     private static List<TriggeredAbility> withoutLost(GameData gameData, UUID cardId,
                                                       List<TriggeredAbility> abilities) {
-        Set<CardEffect> removed = gameData.perpetuallyRemovedTriggeredAbilities.get(cardId);
+        Set<CardEffect> removed = gameData.perpetual(cardId).lostTriggeredEffects();
         if (removed == null || removed.isEmpty()) {
             return abilities;
         }

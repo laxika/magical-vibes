@@ -65,7 +65,7 @@ public class PerpetuallySetTargetCreatureCardTypeEffectHandler implements Normal
             graveyard.set(i, modifiedCard);
             if (e.cardType() != CardType.CREATURE) {
                 // CR 205.3d: creature subtypes no longer correspond to a type the card has.
-                gameData.perpetualCreatureTypeReplacedCardIds.add(targetCardId);
+                gameData.changePerpetually(targetCardId, changes -> changes.withCreatureTypesReplaced(true));
             }
             gameLogService.append(gameData, GameLog.cardTextCard(
                     entry.getCard(), " perpetually changes ", targetCard,

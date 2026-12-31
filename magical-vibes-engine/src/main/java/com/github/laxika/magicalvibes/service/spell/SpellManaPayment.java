@@ -396,7 +396,7 @@ public class SpellManaPayment {
                 : exileReplacementManaCost(gameData, playerId, castFace, sourceZone);
         if (ownManaCost != null && additionalCostsMana.isEmpty()
                 && (price != null ? price : ownManaCost).isEmpty()
-                && !gameData.perpetualManaCostIncreases.containsKey(castFace.getId())) {
+                && gameData.perpetual(castFace.getId()).manaCostIncrease() == null) {
             return null;
         }
         // The mana of the price as the cost changes see it, "" for a cost without any.

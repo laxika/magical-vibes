@@ -55,7 +55,6 @@ import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipStepOrPhaseKind;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
@@ -88,12 +87,12 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -162,8 +161,6 @@ public class GameData {
     /** Counters retained by a card-specific zone-change ability while the card is off the battlefield. */
     public final Map<UUID, Map<CounterType, Integer>> countersPreservedAcrossZoneChanges =
             new ConcurrentHashMap<>();
-    /** Persistent intensity for digital cards; keyed by physical card identity and retained across zones. */
-    public final Map<UUID, Integer> cardIntensities = new ConcurrentHashMap<>();
     /**
      * Rules events the trigger pipeline hasn't taken yet, and what describing zone changes needs (see
      * {@link RulesEventLog}). The zone lists below report every card added to them here.
@@ -358,102 +355,11 @@ public class GameData {
      * (e.g. Hoarding Dragon's death trigger, Clone Shell's sacrifice ability).
      */
     public final Map<UUID, Card> imprintedCards = new ConcurrentHashMap<>();
-    /** Perpetual power/toughness modifiers granted to physical cards, keyed by stable card id. */
-    public final Map<UUID, CardPowerToughnessModifier> perpetualCardPowerToughnessModifiers =
-            new ConcurrentHashMap<>();
     /**
-     * A perpetual base-power/base-toughness setter, retaining its effect timestamp across zones. A
-     * {@code null} component is left to the card's own value (a power-only exchange).
+     * What has perpetually changed about each physical card, by its id; a card without an entry has none. Read them with
+     * {@link #perpetual} and change them with {@link #changePerpetually}: every change replaces the card's value.
      */
-    public record PerpetualBasePowerToughness(Integer power, Integer toughness, long timestamp) {
-    }
-
-    /**
-     * Perpetual base-power/base-toughness setters keyed by physical card identity, each with the timestamp of the
-     * effect that set it. They apply as base power and toughness (CR 613.4b) to the card on the battlefield and
-     * in every other zone.
-     */
-    public final Map<UUID, PerpetualBasePowerToughness> perpetualCardBasePowerToughness =
-            new ConcurrentHashMap<>();
-    /** Perpetual static effects granted to physical cards while they are on the battlefield. */
-    public final Map<UUID, List<CardEffect>> perpetualCardBattlefieldEffectGrants = new ConcurrentHashMap<>();
-    /** Perpetual valued spell-casting abilities granted to physical cards, keyed by card id. */
-    public final Map<UUID, List<SpellCastingAbilityGrantingEffect>> perpetualCardSpellCastingAbilityGrants =
-            new ConcurrentHashMap<>();
-    /** Total toxic value perpetually gained by a card (each grant adds 1), keyed by the card's identity. */
-    public final Map<UUID, Integer> perpetualToxicValues = new ConcurrentHashMap<>();
-    /**
-     * The one store of perpetual generic cast-cost changes, keyed by the affected card's identity: how much more generic
-     * mana it costs to cast, negative for less; written through {@code PerpetualCardCastCostSupport}.
-     */
-    public final Map<UUID, Integer> perpetualGenericCastCostIncreases = new ConcurrentHashMap<>();
-    /** Perpetual colored mana-cost additions keyed by the affected card's identity. */
-    public final Map<UUID, ManaCost> perpetualManaCostIncreases = new ConcurrentHashMap<>();
-    /** Perpetual noncombat damage bonuses keyed by the affected card's identity, one per grant. */
-    public final Map<UUID, List<DamageBonusGrant>> perpetualNoncombatDamageBonuses = new ConcurrentHashMap<>();
-    /** Cards that perpetually let their controller spend mana as any color to cast them. */
-    public final Set<UUID> perpetualAnyColorManaForCastCardIds = ConcurrentHashMap.newKeySet();
-    /** Cards that perpetually exile themselves instead of dying, keyed by card identity. */
-    public final Set<UUID> perpetualExileInsteadOfDyingCardIds = ConcurrentHashMap.newKeySet();
-    /**
-     * Perpetually removed printed triggered abilities keyed by the affected card's identity: the effects of each lost
-     * ability, which the trigger index drops from the card's printed ones in every zone. Change it through
-     * {@link #removePrintedTriggeredAbilitiesIf}.
-     */
-    public final Map<UUID, Set<CardEffect>> perpetuallyRemovedTriggeredAbilities = new ConcurrentHashMap<>();
-    /**
-     * Perpetually granted abilities of every kind (triggered, static, activated) keyed by the affected card's identity,
-     * each an immutable list in grant order: part of the card in every zone, seeded by the layered pass while it is a
-     * face-up permanent; an activated ability that functions from a graveyard ({@code ActivatedAbility.functionsIn})
-     * is activated there and never seeded. Change them through {@link #grantPerpetualAbility},
-     * {@link #grantPerpetualAbilityOnce} and {@link #removePerpetualAbilitiesIf}; read them through
-     * {@link #perpetualAbilities}.
-     */
-    public final Map<UUID, List<Ability>> perpetualAbilityGrants = new ConcurrentHashMap<>();
-    /** Perpetual card types keyed by the affected card's identity. */
-    public final Map<UUID, Set<CardType>> perpetualCardTypes = new ConcurrentHashMap<>();
-    /** Perpetual card subtypes keyed by the affected card's identity. */
-    public final Map<UUID, Set<CardSubtype>> perpetualCardSubtypes = new ConcurrentHashMap<>();
-    /**
-     * The colours each card perpetually became, keyed by the affected card's identity; a later change replaces an
-     * earlier one. Change them through {@link #setPerpetualColors}; read a card's colours through {@link #colorsOf}.
-     */
-    public final Map<UUID, Set<CardColor>> perpetualCardColors = new ConcurrentHashMap<>();
-    /**
-     * A mana cost a card perpetually became: {@code manaCost} in place of its own {@code replacedManaCost}. A runtime
-     * copy of the card whose mana cost was set to something else (a prototype, a split card's half, a mode, an
-     * announced X) has that other cost, so the change applies only while the card read still has the replaced one.
-     */
-    public record PerpetualManaCost(String replacedManaCost, String manaCost) {
-    }
-
-    /**
-     * The mana cost each card perpetually became, keyed by the affected card's identity. Change it through
-     * {@link #setPerpetualManaCost}; read a card's mana cost through {@link #manaCostOf} and {@link #manaValueOf}.
-     */
-    public final Map<UUID, PerpetualManaCost> perpetualCardManaCosts = new ConcurrentHashMap<>();
-    /**
-     * Perpetual supertypes keyed by the affected card's identity. Add them through {@link #grantPerpetualSupertypes};
-     * read a card's supertypes through {@link #supertypesOf}.
-     */
-    public final Map<UUID, Set<CardSupertype>> perpetualCardSupertypes = new ConcurrentHashMap<>();
-    /** Cards that perpetually became a creature type, so their printed creature types no longer apply. */
-    public final Set<UUID> perpetualCreatureTypeReplacedCardIds = ConcurrentHashMap.newKeySet();
-    /**
-     * The one store of perpetually gained alternative costs ("perpetually gain Evoke—...", "perpetually gain 'You may pay
-     * {R} rather than pay this spell's mana cost'"), keyed by the affected card's identity, each an immutable list in
-     * grant order; written through {@link #grantPerpetualAlternateCast}.
-     */
-    public final Map<UUID, List<GrantedAlternateCast>> perpetualAlternateCasts = new ConcurrentHashMap<>();
-    /** Perpetually removed keywords attached to individual card identities, keyed by card id. */
-    public final Map<UUID, Set<Keyword>> perpetualCardRemovedKeywords = new ConcurrentHashMap<>();
-    /**
-     * Additional instances of a stackable triggered keyword (battle cry, exalted, …) perpetually granted
-     * to a card that already had it, keyed by card id. The first instance lives in the card's keywords.
-     */
-    public final Map<UUID, Map<Keyword, Integer>> perpetualCardExtraKeywordInstances = new ConcurrentHashMap<>();
-    /** Card identities that have perpetually gained unearth. */
-    public final Set<UUID> cardsGrantedPerpetualUnearth = ConcurrentHashMap.newKeySet();
+    public final Map<UUID, PerpetualChanges> perpetualChanges = new ConcurrentHashMap<>();
     /** Keyword or ability word chosen for a card's Legacy pregame ability, keyed by card id. */
     public final Map<UUID, String> legacyChosenWordsByCardId = new ConcurrentHashMap<>();
     /** The mission index each Secret Mission card's owner secretly chose before the game, keyed by card id. */
@@ -2924,13 +2830,6 @@ public class GameData {
      *  Runed Terror's sequential phases an "until end of turn" effect ends only at the cleanup step of
      *  the player who was active when it began (Runed Terror ruling, CR 514.2). */
     public final Map<UUID, UUID> floatingEffectCreatingActivePlayerIds = new ConcurrentHashMap<>();
-
-    /**
-     * Keywords a card has perpetually gained, keyed by the physical card's identity; each value is an unmodifiable set
-     * replaced on change, so add through {@link #grantPerpetualKeywords}. A permanent reads its card's and, when it is
-     * a copy, its physical card's ({@code LayerSystemService}).
-     */
-    public final Map<UUID, Set<Keyword>> perpetualCardKeywords = new ConcurrentHashMap<>();
 
     /**
      * Opaque slot for the engine's memoized CR 613 layered board
@@ -8363,20 +8262,37 @@ public class GameData {
         return session.simulationCopy(id);
     }
 
+    /** What has perpetually changed about the physical card {@code cardId}. */
+    public PerpetualChanges perpetual(UUID cardId) {
+        return perpetualChanges.getOrDefault(cardId, PerpetualChanges.NONE);
+    }
+
+    /** Makes {@code change} to what has perpetually changed about the physical card {@code cardId}. */
+    public void changePerpetually(UUID cardId, UnaryOperator<PerpetualChanges> change) {
+        perpetualChanges.compute(cardId, (ignored, existing) -> {
+            PerpetualChanges changed = change.apply(existing == null ? PerpetualChanges.NONE : existing);
+            return changed.equals(PerpetualChanges.NONE) ? null : changed;
+        });
+    }
+
     public int getCardIntensity(Card card) {
-        return card == null ? 0 : cardIntensities.getOrDefault(card.getId(), startingIntensity(card));
+        if (card == null) {
+            return 0;
+        }
+        Integer intensity = perpetual(card.getId()).intensity();
+        return intensity != null ? intensity : startingIntensity(card);
     }
 
     public void initializeCardIntensity(Card card) {
-        if (card != null && startingIntensity(card) > 0) {
-            cardIntensities.putIfAbsent(card.getId(), startingIntensity(card));
+        if (card != null) {
+            initializeCardIntensity(card, startingIntensity(card));
         }
     }
 
     public void intensifyCard(Card card, int amount) {
         if (card != null && amount > 0) {
-            cardIntensities.compute(card.getId(), (ignored, current) ->
-                    (current == null ? startingIntensity(card) : current) + amount);
+            int intensity = getCardIntensity(card) + amount;
+            changePerpetually(card.getId(), changes -> changes.withIntensity(intensity));
         }
     }
 
@@ -8390,7 +8306,8 @@ public class GameData {
 
     public void initializeCardIntensity(Card card, int amount) {
         if (card != null && amount > 0) {
-            cardIntensities.putIfAbsent(card.getId(), amount);
+            changePerpetually(card.getId(),
+                    changes -> changes.intensity() != null ? changes : changes.withIntensity(amount));
         }
     }
 
@@ -8411,27 +8328,14 @@ public class GameData {
         return copy;
     }
 
-    /** Records one damage bonus grant under {@code key} in a grant map such as {@link #perpetualNoncombatDamageBonuses}. */
-    public static void addDamageBonusGrant(Map<UUID, List<DamageBonusGrant>> grants, UUID key, DamageBonusGrant grant) {
-        grants.computeIfAbsent(key, k -> new CopyOnWriteArrayList<>()).add(grant);
-    }
-
     /** Perpetually grants the card {@code cardId} {@code keywords}, beside the keywords it has gained already. */
     public void grantPerpetualKeywords(UUID cardId, Collection<Keyword> keywords) {
-        if (keywords.isEmpty()) {
-            return;
-        }
-        perpetualCardKeywords.merge(cardId, Set.copyOf(keywords), (existing, added) -> {
-            Set<Keyword> merged = EnumSet.noneOf(Keyword.class);
-            merged.addAll(existing);
-            merged.addAll(added);
-            return Set.copyOf(merged);
-        });
+        changePerpetually(cardId, changes -> changes.gainKeywords(keywords));
     }
 
     /** The card {@code cardId} perpetually becomes {@code colors}, in place of the colours it had. */
     public void setPerpetualColors(UUID cardId, Collection<CardColor> colors) {
-        perpetualCardColors.put(cardId, Set.copyOf(colors));
+        changePerpetually(cardId, changes -> changes.withColors(Set.copyOf(colors)));
     }
 
     /**
@@ -8439,28 +8343,21 @@ public class GameData {
      * before was added to the cost it had, so it goes with that cost; a later incorporation adds to the new one.
      */
     public void setPerpetualManaCost(Card card, String manaCost) {
-        perpetualCardManaCosts.put(card.getId(), new PerpetualManaCost(card.getManaCost(), manaCost));
-        perpetualManaCostIncreases.remove(card.getId());
+        changePerpetually(card.getId(), changes -> changes
+                .withManaCost(new PerpetualChanges.ReplacedManaCost(card.getManaCost(), manaCost))
+                .withManaCostIncrease(null));
     }
 
     /** The mana cost {@code values} perpetually became as the card {@code cardId}, or {@code null}. */
     private String perpetualManaCostOf(Card values, UUID cardId) {
-        PerpetualManaCost perpetual = perpetualCardManaCosts.get(cardId);
+        PerpetualChanges.ReplacedManaCost perpetual = perpetual(cardId).manaCost();
         return perpetual != null && Objects.equals(perpetual.replacedManaCost(), values.getManaCost())
                 ? perpetual.manaCost() : null;
     }
 
     /** The card {@code cardId} perpetually gains {@code supertypes} in addition to its other supertypes. */
     public void grantPerpetualSupertypes(UUID cardId, Collection<CardSupertype> supertypes) {
-        if (supertypes.isEmpty()) {
-            return;
-        }
-        perpetualCardSupertypes.merge(cardId, Set.copyOf(supertypes), (existing, added) -> {
-            Set<CardSupertype> merged = EnumSet.noneOf(CardSupertype.class);
-            merged.addAll(existing);
-            merged.addAll(added);
-            return Set.copyOf(merged);
-        });
+        changePerpetually(cardId, changes -> changes.gainSupertypes(supertypes));
     }
 
     /**
@@ -8482,7 +8379,7 @@ public class GameData {
             return Set.copyOf(permanent.getEffectiveColors());
         }
         Set<CardColor> colors = colorsOf(permanent.getCard(), permanent.getOriginalCard().getId());
-        return perpetualCardColors.containsKey(permanent.getOriginalCard().getId())
+        return perpetual(permanent.getOriginalCard().getId()).colors() != null
                 || permanent.getCard().getRoomDoorManaCosts().size() != 2 ? colors : withoutLockedHalves(permanent, colors);
     }
 
@@ -8514,7 +8411,7 @@ public class GameData {
      * makes it that color (CR 903.4b); {@code null} when it has the printed ones.
      */
     public Set<CardColor> colorsInPlaceOfPrinted(Card values, UUID cardId) {
-        Set<CardColor> perpetual = perpetualCardColors.get(cardId);
+        Set<CardColor> perpetual = perpetual(cardId).colors();
         if (perpetual != null) {
             return perpetual;
         }
@@ -8547,7 +8444,7 @@ public class GameData {
                 colors.add(values.getColor());
             }
         }
-        ManaCost incorporated = perpetualManaCostIncreases.get(cardId);
+        ManaCost incorporated = perpetual(cardId).manaCostIncrease();
         if (incorporated != null) {
             for (CardColor color : CardColor.values()) {
                 if (incorporated.countColorSymbols(ManaColor.fromCode(color.getCode())) > 0) {
@@ -8560,8 +8457,8 @@ public class GameData {
 
     /** The supertypes {@code card} has of its own: its printed ones and the ones it perpetually gained. */
     public Set<CardSupertype> supertypesOf(Card card) {
-        Set<CardSupertype> perpetual = perpetualCardSupertypes.get(card.getId());
-        if (perpetual == null) {
+        Set<CardSupertype> perpetual = perpetual(card.getId()).supertypes();
+        if (perpetual.isEmpty()) {
             return card.getSupertypes();
         }
         Set<CardSupertype> supertypes = EnumSet.noneOf(CardSupertype.class);
@@ -8586,7 +8483,7 @@ public class GameData {
      */
     public String manaCostStringOf(Card card) {
         String base = baseManaCostOf(card);
-        if (!perpetualManaCostIncreases.containsKey(card.getId())) {
+        if (perpetual(card.getId()).manaCostIncrease() == null) {
             return base;
         }
         ManaCost manaCost = manaCostOf(card);
@@ -8608,7 +8505,7 @@ public class GameData {
     public ManaCost manaCostOf(Card values, UUID cardId) {
         String perpetual = perpetualManaCostOf(values, cardId);
         ManaCost base = perpetual != null ? new ManaCost(perpetual) : values.getParsedManaCost();
-        ManaCost incorporated = perpetualManaCostIncreases.get(cardId);
+        ManaCost incorporated = perpetual(cardId).manaCostIncrease();
         if (incorporated == null) {
             return base;
         }
@@ -8631,7 +8528,7 @@ public class GameData {
         }
         ManaCost combined = new ManaCost(card.getSplitHalves().stream().map(OracleData::manaCost)
                 .filter(Objects::nonNull).collect(Collectors.joining()));
-        ManaCost incorporated = perpetualManaCostIncreases.get(card.getId());
+        ManaCost incorporated = perpetual(card.getId()).manaCostIncrease();
         return incorporated == null ? combined : combined.increasedBy(incorporated);
     }
 
@@ -8658,7 +8555,7 @@ public class GameData {
             }
         }
         ManaCost base = unlocked.isEmpty() ? null : new ManaCost(unlocked.toString());
-        ManaCost incorporated = perpetualManaCostIncreases.get(cardId);
+        ManaCost incorporated = perpetual(cardId).manaCostIncrease();
         if (incorporated == null) {
             return base;
         }
@@ -8676,7 +8573,7 @@ public class GameData {
     /** {@link #manaValueOf(Card)} of {@code values} with the perpetual changes of the card {@code cardId}. */
     public int manaValueOf(Card values, UUID cardId) {
         String perpetual = perpetualManaCostOf(values, cardId);
-        ManaCost incorporated = perpetualManaCostIncreases.get(cardId);
+        ManaCost incorporated = perpetual(cardId).manaCostIncrease();
         int base = perpetual != null ? new ManaCost(perpetual).getManaValue() : values.getManaValue();
         return incorporated == null ? base : base + incorporated.getManaValue();
     }
@@ -8687,7 +8584,7 @@ public class GameData {
      */
     public int smallestSpellManaValueOf(Card card) {
         if (perpetualManaCostOf(card, card.getId()) == null
-                && !perpetualManaCostIncreases.containsKey(card.getId())) {
+                && perpetual(card.getId()).manaCostIncrease() == null) {
             return card.getSmallestSpellManaValue();
         }
         return manaValueOf(card);
@@ -8729,25 +8626,18 @@ public class GameData {
 
     /** Perpetually gives the card {@code cardId} the alternative cost {@code cast}; an equal one it already has is kept once. */
     public void grantPerpetualAlternateCast(UUID cardId, GrantedAlternateCast cast) {
-        perpetualAlternateCasts.merge(cardId, List.of(cast), (existing, added) -> {
-            if (existing.contains(cast)) {
-                return existing;
-            }
-            List<GrantedAlternateCast> merged = new ArrayList<>(existing);
-            merged.add(cast);
-            return List.copyOf(merged);
-        });
+        changePerpetually(cardId, changes -> changes.gainAlternateCast(cast));
     }
 
     /** Perpetually grants the card {@code cardId} {@code ability}; a repeated grant stacks (CR 113.2c). */
     public void grantPerpetualAbility(UUID cardId, Ability ability) {
-        perpetualAbilityGrants.merge(cardId, List.of(ability), GameData::concatAbilities);
+        changePerpetually(cardId, changes -> changes.gainAbility(ability));
     }
 
     /** Like {@link #grantPerpetualAbility(UUID, Ability)}, but does nothing when the card already has an equal grant. */
     public void grantPerpetualAbilityOnce(UUID cardId, Ability ability) {
-        perpetualAbilityGrants.merge(cardId, List.of(ability),
-                (existing, added) -> existing.contains(ability) ? existing : concatAbilities(existing, added));
+        changePerpetually(cardId,
+                changes -> changes.abilities().contains(ability) ? changes : changes.gainAbility(ability));
     }
 
     /**
@@ -8755,19 +8645,16 @@ public class GameData {
      * have an effect that matches {@code filter}.
      */
     public void removePerpetualAbilitiesIf(UUID cardId, Trigger trigger, Predicate<CardEffect> filter) {
-        perpetualAbilityGrants.computeIfPresent(cardId, (ignored, existing) -> {
-            List<Ability> kept = existing.stream()
-                    .filter(ability -> !(ability instanceof TriggeredAbility triggered && triggered.hasTrigger(trigger))
-                            || AbilityEffects.effectsOf(ability).stream().noneMatch(filter))
-                    .toList();
-            return kept.isEmpty() ? null : kept;
-        });
+        changePerpetually(cardId, changes -> changes.withAbilities(changes.abilities().stream()
+                .filter(ability -> !(ability instanceof TriggeredAbility triggered && triggered.hasTrigger(trigger))
+                        || AbilityEffects.effectsOf(ability).stream().noneMatch(filter))
+                .toList()));
     }
 
     /**
      * The card {@code card} perpetually loses its printed triggered abilities that have {@code trigger} and an effect
      * that matches {@code filter} ("it perpetually loses this ability" of its own ability): their effects join the
-     * card's {@link #perpetuallyRemovedTriggeredAbilities}, so the ability no longer triggers in any zone. Its perpetual
+     * card's {@link PerpetualChanges#lostTriggeredEffects}, so the ability no longer triggers in any zone. Its perpetual
      * grants are {@link #removePerpetualAbilitiesIf}'s.
      */
     public void removePrintedTriggeredAbilitiesIf(Card card, Trigger trigger, Predicate<CardEffect> filter) {
@@ -8780,16 +8667,12 @@ public class GameData {
         if (lost.isEmpty()) {
             return;
         }
-        perpetuallyRemovedTriggeredAbilities.merge(card.getId(), Set.copyOf(lost), (existing, added) -> {
-            Set<CardEffect> merged = new HashSet<>(existing);
-            merged.addAll(added);
-            return Set.copyOf(merged);
-        });
+        changePerpetually(card.getId(), changes -> changes.loseTriggeredEffects(lost));
     }
 
     /** The perpetual grants of the card {@code cardId}, in grant order. */
     public List<Ability> perpetualAbilities(UUID cardId) {
-        return perpetualAbilityGrants.getOrDefault(cardId, List.of());
+        return perpetual(cardId).abilities();
     }
 
     /** The effects of the static abilities perpetually granted to the card {@code cardId}, in grant order. */
@@ -8817,12 +8700,5 @@ public class GameData {
             }
         }
         return null;
-    }
-
-    private static List<Ability> concatAbilities(List<Ability> existing, List<Ability> added) {
-        List<Ability> all = new ArrayList<>(existing.size() + added.size());
-        all.addAll(existing);
-        all.addAll(added);
-        return List.copyOf(all);
     }
 }

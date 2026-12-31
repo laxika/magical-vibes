@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -37,7 +36,7 @@ class InGameCardViewTest extends BaseCardTest {
         Card card = creature("Changed");
         gd.setPerpetualColors(card.getId(), List.of(CardColor.RED));
         gd.setPerpetualManaCost(card, "{R}");
-        gd.perpetualCardPowerToughnessModifiers.put(card.getId(), new CardPowerToughnessModifier(3, 1));
+        gd.changePerpetually(card.getId(), changes -> changes.boosted(3, 1));
         return card;
     }
 

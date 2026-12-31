@@ -168,7 +168,7 @@ class FlamingFistDuskguardTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(bears.getId());
+        assertThat(gd.perpetual(bears.getId()).powerToughnessModifier()).isNull();
     }
 
     @Test
@@ -183,7 +183,7 @@ class FlamingFistDuskguardTest extends BaseCardTest {
         harness.castCreatureWithMorph(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.perpetualCardPowerToughnessModifiers).containsKey(aven.getId());
+        assertThat(gd.perpetual(aven.getId()).powerToughnessModifier()).isNotNull();
         assertThat(gameLogContains("A face-down spell perpetually gets +1/+0.")).isTrue();
         assertThat(gameLogContains("Aven Sunstriker")).isFalse();
     }

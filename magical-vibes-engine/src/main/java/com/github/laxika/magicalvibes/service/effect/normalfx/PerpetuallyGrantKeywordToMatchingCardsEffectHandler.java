@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PerpetualChanges;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantKeywordToMatchingCardsEffect;
@@ -14,7 +15,6 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -92,17 +92,14 @@ public class PerpetuallyGrantKeywordToMatchingCardsEffectHandler implements Norm
      * separately.
      */
     private void restoreOrStackPerpetualKeywords(GameData gameData, Permanent permanent, Set<Keyword> keywords) {
-        UUID cardId = permanent.getCard().getId();
-        Set<Keyword> removed = gameData.perpetualCardRemovedKeywords.get(cardId);
-        for (Keyword keyword : keywords) {
-            boolean lost = removed != null && removed.remove(keyword);
-            if (!lost && gameData.perpetualCardKeywords.getOrDefault(permanent.getOriginalCard().getId(), Set.of())
-                    .contains(keyword)) {
-                gameData.perpetualCardExtraKeywordInstances
-                        .computeIfAbsent(cardId, ignored -> new java.util.concurrent.ConcurrentHashMap<>())
-                        .merge(keyword, 1, Integer::sum);
+        Set<Keyword> gained = gameData.perpetual(permanent.getOriginalCard().getId()).keywords();
+        gameData.changePerpetually(permanent.getCard().getId(), changes -> {
+            PerpetualChanges changed = changes;
+            for (Keyword keyword : keywords) {
+                changed = changed.regainKeyword(keyword, gained.contains(keyword));
             }
-        }
+            return changed;
+        });
     }
 
     private Set<Keyword> grantableKeywords(GameData gameData, Permanent permanent, Set<Keyword> keywords) {
@@ -113,14 +110,9 @@ public class PerpetuallyGrantKeywordToMatchingCardsEffectHandler implements Norm
 
     private void addPerpetualKeywords(GameData gameData, UUID cardId, Set<Keyword> keywords) {
         if (keywords.contains(Keyword.TOXIC)) {
-            gameData.perpetualToxicValues.merge(cardId, 1, Integer::sum);
+            gameData.changePerpetually(cardId, changes -> changes.withToxicValue(changes.toxicValue() + 1));
         }
-        gameData.perpetualCardKeywords.merge(cardId, Set.copyOf(keywords), (existing, added) -> {
-            Set<Keyword> merged = EnumSet.noneOf(Keyword.class);
-            merged.addAll(existing);
-            merged.addAll(added);
-            return Set.copyOf(merged);
-        });
+        gameData.grantPerpetualKeywords(cardId, keywords);
     }
 
     private void addPerpetualTriggeredAbility(GameData gameData, UUID cardId,

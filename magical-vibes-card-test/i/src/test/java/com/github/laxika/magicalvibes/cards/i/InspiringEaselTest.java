@@ -57,7 +57,7 @@ class InspiringEaselTest extends BaseCardTest {
         assertThat(choice.validIndices()).containsExactly(1);
         harness.handleCardChosen(player1, 1);
 
-        ManaCost incorporated = gd.perpetualManaCostIncreases.get(chosen.getId());
+        ManaCost incorporated = gd.perpetual(chosen.getId()).manaCostIncrease();
         assertThat(incorporated.countColorSymbols(ManaColor.BLUE)).isEqualTo(1);
         assertThat(incorporated.countColorSymbols(ManaColor.RED)).isEqualTo(1);
 

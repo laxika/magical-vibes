@@ -558,8 +558,7 @@ final class PermanentCharacteristicPredicateEvaluator {
         }
         if (hasLostAnyCurrentActivatedAbility(gameData, permanent) && !printedAbilitiesSuppressed(permanent)
                 && gameData != null) {
-            Set<Keyword> perpetuallyRemoved = gameData.perpetualCardRemovedKeywords
-                    .getOrDefault(permanent.getCard().getId(), Set.of());
+            Set<Keyword> perpetuallyRemoved = gameData.perpetual(permanent.getCard().getId()).lostKeywords();
             if (permanent.getCard().getKeywords().stream().anyMatch(k -> !perpetuallyRemoved.contains(k))) {
                 return true;
             }

@@ -165,7 +165,7 @@ Why: token copies and control changes are caught without each path remembering.
 ## Card state across zones
 
 ### Perpetual base power and toughness (CR 613.4b)
-`GameData.perpetualCardBasePowerToughness` is keyed by physical card with the effect's timestamp and applies in every zone.
+`PerpetualChanges.basePowerToughness` is keyed by physical card with the effect's timestamp and applies in every zone.
 Owner: `LayerSystemService`, `GameQueryService`.
 Why: the setter follows the card and orders correctly against other layer 7b effects.
 

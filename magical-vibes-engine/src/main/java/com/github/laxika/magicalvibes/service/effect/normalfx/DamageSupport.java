@@ -1654,7 +1654,7 @@ public class DamageSupport {
         Permanent source = live != null ? live : part.entry().getSourcePermanentSnapshot();
         return gameQueryService.staticAbilitiesInForce().of(gameData, source, ToxicEffect.class).stream()
                 .mapToInt(ToxicEffect::value).sum()
-                + gameData.perpetualToxicValues.getOrDefault(source.getOriginalCard().getId(), 0);
+                + gameData.perpetual(source.getOriginalCard().getId()).toxicValue();
     }
 
     /**

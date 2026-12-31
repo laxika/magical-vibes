@@ -25,7 +25,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -123,12 +122,7 @@ public class GrantChoiceContinuation implements ListChoiceContinuation<ChoiceCon
         }
         Duration duration = ctx.duration();
         if (Duration.PERMANENT.equals(duration)) {
-            gameData.perpetualCardKeywords.merge(target.getOriginalCard().getId(), Set.of(keyword),
-                    (existing, added) -> {
-                        Set<Keyword> merged = new HashSet<>(existing);
-                        merged.addAll(added);
-                        return Set.copyOf(merged);
-                    });
+            gameData.grantPerpetualKeywords(target.getOriginalCard().getId(), Set.of(keyword));
         }
         gameData.addFloatingEffect(new FloatingContinuousEffect(
                 UUID.randomUUID(), ctx.sourceCardName(), sourcePermanentIdFor(ctx), player.getId(),

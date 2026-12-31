@@ -43,7 +43,7 @@ class SoulServitudeTest extends BaseCardTest {
         Card duplicate = gd.playerHands.get(player1.getId()).getFirst();
         assertThat(duplicate.getName()).isEqualTo(bears.getCard().getName());
         assertThat(duplicate.getId()).isNotEqualTo(bears.getCard().getId());
-        assertThat(gd.perpetualAnyColorManaForCastCardIds).contains(duplicate.getId());
+        assertThat(gd.perpetual(duplicate.getId()).castWithManaOfAnyColor()).isTrue();
     }
 
     @Test

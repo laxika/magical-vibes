@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Resolves {@link PerpetuallyGrantAnyColorManaToCastEffect} into the card store
- * {@code GameData.perpetualAnyColorManaForCastCardIds}, read as each card is cast; logged as {@link PerpetualChangeLog}
+ * {@code PerpetualChanges.castWithManaOfAnyColor}, read as each card is cast; logged as {@link PerpetualChangeLog}
  * says.
  */
 @Component
@@ -30,7 +30,8 @@ public class PerpetuallyGrantAnyColorManaToCastEffectHandler implements NormalEf
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var grant = (PerpetuallyGrantAnyColorManaToCastEffect) effect;
         var located = subjectResolutionService.locatedCards(gameData, entry, effect, grant.cards());
-        located.forEach(card -> gameData.perpetualAnyColorManaForCastCardIds.add(card.card().getId()));
+        located.forEach(card -> gameData.changePerpetually(card.card().getId(),
+                changes -> changes.withCastWithManaOfAnyColor(true)));
         PerpetualChangeLog.log(gameLogService, subjectResolutionService, gameData, entry, effect, grant.cards(),
                 located, " perpetually gains an ability.");
     }

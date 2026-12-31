@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.g.GarruksCompanion;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
-import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -85,7 +84,7 @@ class SternScoldingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.setHand(player2, List.of(new SternScolding()));
         harness.addMana(player2, ManaColor.BLUE, 1);
-        gd.perpetualCardPowerToughnessModifiers.put(companion.getId(), new CardPowerToughnessModifier(1, 1));
+        gd.changePerpetually(companion.getId(), changes -> changes.boosted(1, 1));
 
         harness.castCreature(player1, 0);
         harness.passPriority(player1);

@@ -38,7 +38,7 @@ class MappingTheMazeTest extends BaseCardTest {
         assertThat(choice.validCardIds()).containsExactly(chosen.getId(), returned.getId());
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 
-        assertThat(gd.perpetualManaCostIncreases).containsKey(chosen.getId());
+        assertThat(gd.perpetual(chosen.getId()).manaCostIncrease()).isNotNull();
         assertThat(PermanentGrants.perpetualTriggerEffects(gd, chosen.getId(), Triggers.youCastThisSpell(), Zone.STACK)).isNotEmpty();
         harness.assertInHand(player1, "Lightning Helix");
         harness.assertNotInGraveyard(player1, "Lightning Helix");
@@ -58,7 +58,7 @@ class MappingTheMazeTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 
-        assertThat(gd.perpetualManaCostIncreases).containsKey(chosen.getId());
+        assertThat(gd.perpetual(chosen.getId()).manaCostIncrease()).isNotNull();
         harness.assertInGraveyard(player1, "Opt");
     }
 

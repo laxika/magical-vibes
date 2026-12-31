@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PerpetualChanges;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -85,9 +86,9 @@ public class PutRandomCreatureFromTargetOpponentLibraryOntoBattlefieldEffectHand
         keywords.add(Keyword.WARD);
         modified.setKeywords(keywords);
         modified.freeze();
-        gameData.perpetualCardBasePowerToughness.put(modified.getId(),
-                new GameData.PerpetualBasePowerToughness(powerAndToughness, powerAndToughness,
-                        gameData.nextTimestamp()));
+        var base = new PerpetualChanges.BasePowerToughness(powerAndToughness, powerAndToughness,
+                gameData.nextTimestamp());
+        gameData.changePerpetually(modified.getId(), changes -> changes.withBasePowerToughness(base));
 
         UnlessPaysEffect ward = UnlessPaysEffect.counterUnlessPays(1);
         rememberPerpetualWard(gameData, modified.getId(), ward);
@@ -103,16 +104,8 @@ public class PutRandomCreatureFromTargetOpponentLibraryOntoBattlefieldEffectHand
     }
 
     private void rememberPerpetualWard(GameData gameData, UUID cardId, UnlessPaysEffect ward) {
-        gameData.perpetualCardKeywords.merge(cardId, Set.of(Keyword.WARD),
-                PutRandomCreatureFromTargetOpponentLibraryOntoBattlefieldEffectHandler::mergeKeywords);
+        gameData.grantPerpetualKeywords(cardId, Set.of(Keyword.WARD));
         gameData.grantPerpetualAbility(cardId,
                 new TriggeredAbility(Triggers.becomesTargetOfOpponentSpellOrAbility(), ward));
-    }
-
-    private static Set<Keyword> mergeKeywords(Set<Keyword> existing, Set<Keyword> added) {
-        EnumSet<Keyword> merged = EnumSet.noneOf(Keyword.class);
-        merged.addAll(existing);
-        merged.addAll(added);
-        return Set.copyOf(merged);
     }
 }

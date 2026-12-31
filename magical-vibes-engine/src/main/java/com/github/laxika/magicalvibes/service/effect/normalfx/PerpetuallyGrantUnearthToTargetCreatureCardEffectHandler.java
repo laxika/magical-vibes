@@ -43,7 +43,7 @@ public class PerpetuallyGrantUnearthToTargetCreatureCardEffectHandler implements
             return;
         }
 
-        gameData.cardsGrantedPerpetualUnearth.add(targetCard.getId());
+        gameData.changePerpetually(targetCard.getId(), changes -> changes.withUnearth(true));
         gameLogService.append(gameData, GameLog.cardTextCard(entry.getCard(), " perpetually grants unearth to ",
                 targetCard, "."));
     }

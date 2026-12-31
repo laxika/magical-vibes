@@ -49,7 +49,7 @@ class VonaDeIedoTheAntifexTest extends BaseCardTest {
         assertThat(duplicate.getId()).isNotEqualTo(target.getCard().getId());
         // "Mana of any type can be spent to cast this spell": any type, not spent as though of any color.
         assertThat(harness.getCastingPermissionService().canSpendAnyManaTypeFromCard(duplicate)).isTrue();
-        assertThat(gd.perpetualAnyColorManaForCastCardIds).doesNotContain(duplicate.getId());
+        assertThat(gd.perpetual(duplicate.getId()).castWithManaOfAnyColor()).isFalse();
     }
 
     @Test

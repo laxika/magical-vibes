@@ -38,8 +38,8 @@ class MephidrossSlimeTest extends BaseCardTest {
                 .toList();
         assertThat(slimes).hasSize(2);
         assertThat(slimes).extracting(Card::getId).doesNotHaveDuplicates();
-        assertThat(slimes).allSatisfy(card -> assertThat(gd.perpetualCardPowerToughnessModifiers)
-                .containsEntry(card.getId(), new CardPowerToughnessModifier(3, 3)));
+        assertThat(slimes).allSatisfy(card -> assertThat(gd.perpetual(card.getId()).powerToughnessModifier())
+                .isEqualTo(new CardPowerToughnessModifier(3, 3)));
     }
 
     @Test
@@ -57,9 +57,9 @@ class MephidrossSlimeTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
         Card duplicate = gd.playerDecks.get(player1.getId()).getFirst();
         assertThat(duplicate.getId()).isNotEqualTo(slime.getCard().getId());
-        assertThat(gd.perpetualCardPowerToughnessModifiers)
-                .containsEntry(duplicate.getId(), new CardPowerToughnessModifier(3, 3))
-                .doesNotContainKey(slime.getCard().getId());
+        assertThat(gd.perpetual(duplicate.getId()).powerToughnessModifier())
+                .isEqualTo(new CardPowerToughnessModifier(3, 3));
+        assertThat(gd.perpetual(slime.getCard().getId()).powerToughnessModifier()).isNull();
         assertThat(gd.findExiledCard(slime.getCard().getId())).isNotNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
     }
@@ -89,12 +89,12 @@ class MephidrossSlimeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
-        assertThat(gd.perpetualCardPowerToughnessModifiers)
-                .containsEntry(original.getId(), new CardPowerToughnessModifier(9, 9));
+        assertThat(gd.perpetual(original.getId()).powerToughnessModifier())
+                .isEqualTo(new CardPowerToughnessModifier(9, 9));
         assertThat(gd.playerDecks.get(player1.getId()).stream()
                 .filter(card -> !card.getId().equals(original.getId())))
-                .allSatisfy(card -> assertThat(gd.perpetualCardPowerToughnessModifiers)
-                        .containsEntry(card.getId(), new CardPowerToughnessModifier(3, 3)));
+                .allSatisfy(card -> assertThat(gd.perpetual(card.getId()).powerToughnessModifier())
+                        .isEqualTo(new CardPowerToughnessModifier(3, 3)));
     }
 
     @Test
@@ -114,9 +114,8 @@ class MephidrossSlimeTest extends BaseCardTest {
         Card duplicate = gd.playerDecks.get(player1.getId()).getFirst();
         assertThat(duplicate.getOwnerId()).isEqualTo(player1.getId());
         assertThat(duplicate.getId()).isNotEqualTo(card.getId());
-        assertThat(gd.perpetualCardPowerToughnessModifiers)
-                .containsEntry(card.getId(), new CardPowerToughnessModifier(3, 3))
-                .containsEntry(duplicate.getId(), new CardPowerToughnessModifier(3, 3));
+        assertThat(gd.perpetual(card.getId()).powerToughnessModifier()).isEqualTo(new CardPowerToughnessModifier(3, 3));
+        assertThat(gd.perpetual(duplicate.getId()).powerToughnessModifier()).isEqualTo(new CardPowerToughnessModifier(3, 3));
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
     }
@@ -158,11 +157,11 @@ class MephidrossSlimeTest extends BaseCardTest {
         harness.runStateBasedActions();
         resolveAllTriggers();
 
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(clone.getId());
+        assertThat(gd.perpetual(clone.getId()).powerToughnessModifier()).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(2).contains(clone);
         assertThat(gd.playerDecks.get(player1.getId()).stream().filter(card -> card != clone))
                 .singleElement()
-                .satisfies(card -> assertThat(gd.perpetualCardPowerToughnessModifiers)
-                        .containsEntry(card.getId(), new CardPowerToughnessModifier(3, 3)));
+                .satisfies(card -> assertThat(gd.perpetual(card.getId()).powerToughnessModifier())
+                        .isEqualTo(new CardPowerToughnessModifier(3, 3)));
     }
 }

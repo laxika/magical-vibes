@@ -71,7 +71,7 @@ class VarolzTheScarStripedTest extends BaseCardTest {
         addVarolz();
         MindStone artifact = new MindStone();
         harness.setGraveyard(player1, List.of(artifact));
-        gd.perpetualCardTypes.put(artifact.getId(), Set.of(CardType.CREATURE));
+        gd.changePerpetually(artifact.getId(), changes -> changes.withCardTypes(Set.of(CardType.CREATURE)));
 
         assertThat(gqs.computeGrantedGraveyardAbilitiesForOwnedCard(gd, player1.getId(), artifact)).isNotEmpty();
     }

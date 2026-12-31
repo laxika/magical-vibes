@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PerpetualChanges;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallySetSourceBasePowerToughnessEffect;
@@ -63,8 +64,11 @@ public class PerpetuallySetSourceBasePowerToughnessEffectHandler implements Norm
      * copies the printed values, and the layered pass applies the stored setter in layer 7b.
      */
     private static void setBasePowerToughness(GameData gameData, Card card, int power, Integer toughness) {
-        var existing = gameData.perpetualCardBasePowerToughness.get(card.getId());
-        gameData.perpetualCardBasePowerToughness.put(card.getId(), new GameData.PerpetualBasePowerToughness(power,
-                toughness == null && existing != null ? existing.toughness() : toughness, gameData.nextTimestamp()));
+        long timestamp = gameData.nextTimestamp();
+        gameData.changePerpetually(card.getId(), changes -> {
+            var existing = changes.basePowerToughness();
+            return changes.withBasePowerToughness(new PerpetualChanges.BasePowerToughness(power,
+                    toughness == null && existing != null ? existing.toughness() : toughness, timestamp));
+        });
     }
 }

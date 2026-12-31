@@ -101,13 +101,7 @@ public class LookAtTopSevenAndPerpetuallyGainKeywordsEffectHandler implements No
         Card perpetualCard = source.getOriginalCard();
         if (!grantableKeywords.isEmpty()) {
             if (perpetualCard != null) {
-                gameData.perpetualCardKeywords.merge(perpetualCard.getId(), Set.copyOf(grantableKeywords),
-                        (existing, added) -> {
-                            Set<Keyword> merged = EnumSet.noneOf(Keyword.class);
-                            merged.addAll(existing);
-                            merged.addAll(added);
-                            return Set.copyOf(merged);
-                        });
+                gameData.grantPerpetualKeywords(perpetualCard.getId(), grantableKeywords);
             }
             gameData.addFloatingEffect(new FloatingContinuousEffect(
                     UUID.randomUUID(), sourceName, null, entry.getControllerId(),

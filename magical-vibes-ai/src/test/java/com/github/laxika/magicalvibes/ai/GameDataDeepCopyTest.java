@@ -1000,19 +1000,18 @@ class GameDataDeepCopyTest {
     void deepCopyPreservesPerpetualKeywordsAndPowerToughnessIndependently() {
         Card card = new GrizzlyBears();
         gd.grantPerpetualKeywords(card.getId(), Set.of(Keyword.HASTE));
-        gd.perpetualCardPowerToughnessModifiers.put(card.getId(), new CardPowerToughnessModifier(1, 1));
+        gd.changePerpetually(card.getId(), changes -> changes.boosted(1, 1));
 
         GameData copy = gd.simulationCopy();
         copy.grantPerpetualKeywords(card.getId(), Set.of(Keyword.FLYING));
-        copy.perpetualCardPowerToughnessModifiers.merge(card.getId(), new CardPowerToughnessModifier(2, 2),
-                (current, added) -> current.add(added.power(), added.toughness()));
+        copy.changePerpetually(card.getId(), changes -> changes.boosted(2, 2));
 
-        assertThat(copy.perpetualCardKeywords.get(card.getId()))
+        assertThat(copy.perpetual(card.getId()).keywords())
                 .containsExactlyInAnyOrder(Keyword.HASTE, Keyword.FLYING);
-        assertThat(gd.perpetualCardKeywords.get(card.getId())).containsExactly(Keyword.HASTE);
-        assertThat(copy.perpetualCardPowerToughnessModifiers.get(card.getId()))
+        assertThat(gd.perpetual(card.getId()).keywords()).containsExactly(Keyword.HASTE);
+        assertThat(copy.perpetual(card.getId()).powerToughnessModifier())
                 .isEqualTo(new CardPowerToughnessModifier(3, 3));
-        assertThat(gd.perpetualCardPowerToughnessModifiers.get(card.getId()))
+        assertThat(gd.perpetual(card.getId()).powerToughnessModifier())
                 .isEqualTo(new CardPowerToughnessModifier(1, 1));
     }
 
@@ -1050,7 +1049,7 @@ class GameDataDeepCopyTest {
         PerpetualCardCastCostSupport.remember(copy, dearer, 2);
 
         assertThat(PerpetualCardCastCostSupport.changeFor(copy, cheaper)).isEqualTo(-3);
-        assertThat(copy.perpetualGenericCastCostIncreases).doesNotContainKey(dearer.getId());
+        assertThat(copy.perpetual(dearer.getId()).genericCostIncrease()).isZero();
         assertThat(PerpetualCardCastCostSupport.changeFor(gd, cheaper)).isEqualTo(-1);
         assertThat(PerpetualCardCastCostSupport.changeFor(gd, dearer)).isEqualTo(2);
     }
@@ -1088,8 +1087,8 @@ class GameDataDeepCopyTest {
         copy.grantPerpetualAlternateCast(card.getId(), red);
         copy.grantPerpetualAlternateCast(card.getId(), evoke);
 
-        assertThat(copy.perpetualAlternateCasts.get(card.getId())).containsExactly(evoke, red);
-        assertThat(gd.perpetualAlternateCasts.get(card.getId())).containsExactly(evoke);
+        assertThat(copy.perpetual(card.getId()).alternateCasts()).containsExactly(evoke, red);
+        assertThat(gd.perpetual(card.getId()).alternateCasts()).containsExactly(evoke);
     }
 
     @Test

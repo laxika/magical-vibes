@@ -99,7 +99,7 @@ class NantukoSlicerTest extends BaseCardTest {
         Card duplicate = gd.playerHands.get(player1.getId()).stream()
                 .filter(card -> card.getName().equals("Matter Reshaper"))
                 .findFirst().orElseThrow();
-        assertThat(gd.perpetualAnyColorManaForCastCardIds).contains(duplicate.getId());
+        assertThat(gd.perpetual(duplicate.getId()).castWithManaOfAnyColor()).isTrue();
         int duplicateIndex = gd.playerHands.get(player1.getId()).indexOf(duplicate);
         harness.addMana(player1, ManaColor.RED, 3);
 

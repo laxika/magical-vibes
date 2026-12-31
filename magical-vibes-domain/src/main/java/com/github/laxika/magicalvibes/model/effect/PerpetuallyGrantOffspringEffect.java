@@ -6,7 +6,7 @@ import java.util.Objects;
 /**
  * "That card perpetually gains offspring {1}": each card {@code cards} names gets offspring {@code cost} (CR 702.175a)
  * for as long as it is that card (digital only), in the store of perpetually granted abilities
- * ({@code GameData.perpetualAbilityGrants}), off its copiable values (CR 707.2). Both of offspring's abilities are
+ * ({@code PerpetualChanges.abilities}), off its copiable values (CR 707.2). Both of offspring's abilities are
  * granted: the optional additional cost, which every cast path reads in whichever zone the card is cast from, and the
  * enters trigger that reads whether that cost was paid. A choice ("choose a white creature card in your hand") is the
  * {@code ChooseCardEffect} before it, over {@code Subjects.cardsThisWay(StepKind.CHOOSE)}.

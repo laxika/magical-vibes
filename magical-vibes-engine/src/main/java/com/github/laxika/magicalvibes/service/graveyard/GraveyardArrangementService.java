@@ -195,8 +195,8 @@ public class GraveyardArrangementService {
 
     private static boolean unchanged(GameData gameData, Card card) {
         return !card.isConjured()
-                && !gameData.perpetualCardPowerToughnessModifiers.containsKey(card.getId())
-                && !gameData.perpetualCardBasePowerToughness.containsKey(card.getId())
+                && gameData.perpetual(card.getId()).powerToughnessModifier() == null
+                && gameData.perpetual(card.getId()).basePowerToughness() == null
                 && gameData.perpetualAbilities(card.getId()).isEmpty()
                 && gameData.perpetualStaticEffects(card.getId()).isEmpty();
     }

@@ -108,7 +108,7 @@ class PerennialGravewardenTest extends BaseCardTest {
         Permanent gravewarden = harness.enterBattlefieldAndReturn(player1, new PerennialGravewarden());
         destroyWithShock(gravewarden.getId());
         resolveAllTriggers();
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(gravewarden.getCard().getId());
+        assertThat(gd.perpetual(gravewarden.getCard().getId()).powerToughnessModifier()).isNull();
         advanceToEndStep(player1);
 
         Permanent returned = findPermanent(player1, "Perennial Gravewarden");

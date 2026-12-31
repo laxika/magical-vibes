@@ -21,7 +21,7 @@ class ColossalChorusTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .hasSize(2)
                 .allMatch(permanent -> permanent.getCard() instanceof ColossalDreadmaw);
-        assertThat(gd.cardIntensities.getOrDefault(chorus.getId(), 0)).isEqualTo(3);
+        assertThat(gd.perpetual(chorus.getId()).intensity()).isEqualTo(3);
     }
 
     @Test
@@ -32,8 +32,8 @@ class ColossalChorusTest extends BaseCardTest {
         harness.castFromHand(player1, chorus, "{6}{G}{G}");
         harness.passBothPriorities();
 
-        assertThat(gd.cardIntensities.getOrDefault(chorus.getId(), 0)).isEqualTo(3);
-        assertThat(gd.cardIntensities.getOrDefault(otherChorus.getId(), 0)).isEqualTo(4);
+        assertThat(gd.perpetual(chorus.getId()).intensity()).isEqualTo(3);
+        assertThat(gd.perpetual(otherChorus.getId()).intensity()).isEqualTo(4);
     }
 
     @Test
@@ -52,8 +52,8 @@ class ColossalChorusTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .hasSize(5)
                 .allMatch(permanent -> permanent.getCard() instanceof ColossalDreadmaw);
-        assertThat(gd.cardIntensities.getOrDefault(first.getId(), 0)).isEqualTo(4);
-        assertThat(gd.cardIntensities.getOrDefault(second.getId(), 0)).isEqualTo(4);
+        assertThat(gd.perpetual(first.getId()).intensity()).isEqualTo(4);
+        assertThat(gd.perpetual(second.getId()).intensity()).isEqualTo(4);
     }
 
     @Test
@@ -72,10 +72,11 @@ class ColossalChorusTest extends BaseCardTest {
         harness.setHand(player1, List.of(inHand));
         harness.passBothPriorities();
 
-        assertThat(gd.cardIntensities.getOrDefault(inHand.getId(), 0)).isEqualTo(3);
-        assertThat(gd.cardIntensities.getOrDefault(inGraveyard.getId(), 0)).isEqualTo(3);
-        assertThat(gd.cardIntensities.getOrDefault(inExile.getId(), 0)).isEqualTo(3);
-        assertThat(gd.cardIntensities).doesNotContainKeys(opponentsChorus.getId(), nonChorus.getId());
+        assertThat(gd.perpetual(inHand.getId()).intensity()).isEqualTo(3);
+        assertThat(gd.perpetual(inGraveyard.getId()).intensity()).isEqualTo(3);
+        assertThat(gd.perpetual(inExile.getId()).intensity()).isEqualTo(3);
+        assertThat(gd.perpetual(opponentsChorus.getId()).intensity()).isNull();
+        assertThat(gd.perpetual(nonChorus.getId()).intensity()).isNull();
     }
 
     @Test

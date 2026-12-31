@@ -42,7 +42,7 @@ class LurkingSpinecrawlerTest extends BaseCardTest {
         assertThat(choice.validIndices()).containsExactly(0);
         harness.handleCardChosen(player1, 0);
 
-        ManaCost incorporation = gd.perpetualManaCostIncreases.get(chosen.getId());
+        ManaCost incorporation = gd.perpetual(chosen.getId()).manaCostIncrease();
         assertThat(incorporation.countColorSymbols(ManaColor.BLACK)).isEqualTo(1);
         assertThat(incorporation.getGenericCost()).isEqualTo(1);
         assertThat(PermanentGrants.perpetualTriggerEffects(gd, chosen.getId(), Triggers.youCastThisSpell(), Zone.STACK)).isNotEmpty();

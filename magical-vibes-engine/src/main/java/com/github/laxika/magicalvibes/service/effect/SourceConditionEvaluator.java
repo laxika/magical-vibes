@@ -512,8 +512,7 @@ final class SourceConditionEvaluator {
     /** True when the source card's printed toughness plus its perpetual modifiers meets the threshold. */
     private boolean sourceCardToughnessAtLeast(GameData gameData, ConditionContext ctx, int threshold) {
         if (ctx.sourceCard() == null || ctx.sourceCard().getToughness() == null) return false;
-        CardPowerToughnessModifier modifier = gameData.perpetualCardPowerToughnessModifiers
-                .get(ctx.sourceCard().getId());
+        CardPowerToughnessModifier modifier = gameData.perpetual(ctx.sourceCard().getId()).powerToughnessModifier();
         int toughness = ctx.sourceCard().getToughness() + (modifier == null ? 0 : modifier.toughness());
         return toughness >= threshold;
     }

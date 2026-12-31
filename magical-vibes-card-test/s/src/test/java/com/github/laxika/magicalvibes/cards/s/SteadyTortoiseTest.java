@@ -58,8 +58,8 @@ class SteadyTortoiseTest extends BaseCardTest {
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(bear)));
         harness.passBothPriorities();
 
-        assertThat(gd.perpetualCardPowerToughnessModifiers.get(tortoise.getId()).power()).isEqualTo(1);
-        assertThat(gd.perpetualCardPowerToughnessModifiers.get(tortoise.getId()).toughness()).isEqualTo(1);
+        assertThat(gd.perpetual(tortoise.getId()).powerToughnessModifier().power()).isEqualTo(1);
+        assertThat(gd.perpetual(tortoise.getId()).powerToughnessModifier().toughness()).isEqualTo(1);
     }
 
     @Test
@@ -111,7 +111,7 @@ class SteadyTortoiseTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, tortoise)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, tortoise)).isEqualTo(3);
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(exiled.getId());
+        assertThat(gd.perpetual(exiled.getId()).powerToughnessModifier()).isNull();
     }
 
     @Test

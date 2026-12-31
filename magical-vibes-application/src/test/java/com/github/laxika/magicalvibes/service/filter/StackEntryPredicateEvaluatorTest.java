@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.filter;
 import com.github.laxika.magicalvibes.testutil.SpentMana;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicate;
-import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.effect.CombatDamageResolutionEffect;
 import com.github.laxika.magicalvibes.model.filter.StackEntryManaValuePowerOrToughnessEqualsPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsYouPredicate;
@@ -928,7 +927,7 @@ class StackEntryPredicateEvaluatorTest {
     void perpetualChangeCountsForTheSpell() {
         Card card = createCreature("Bear", CardColor.GREEN);
         StackEntry entry = new StackEntry(card, player2Id);
-        gd.perpetualCardPowerToughnessModifiers.put(card.getId(), new CardPowerToughnessModifier(1, 1));
+        gd.changePerpetually(card.getId(), changes -> changes.boosted(1, 1));
 
         assertThat(evaluator.matchesStackEntryPredicate(gd, entry,
                 new StackEntryPowerOrToughnessAtMostPredicate(2), player1Id)).isFalse();

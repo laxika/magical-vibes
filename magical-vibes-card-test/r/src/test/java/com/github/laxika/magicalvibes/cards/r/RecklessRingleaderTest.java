@@ -52,7 +52,7 @@ class RecklessRingleaderTest extends BaseCardTest {
         castRingleader(List.of(bears, new Mountain()));
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.perpetualCardKeywords.get(bears.getId())).containsExactly(Keyword.HASTE);
+        assertThat(gd.perpetual(bears.getId()).keywords()).containsExactly(Keyword.HASTE);
     }
 
     @Test
@@ -63,7 +63,7 @@ class RecklessRingleaderTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.perpetualCardKeywords).doesNotContainKey(mountain.getId());
+        assertThat(gd.perpetual(mountain.getId()).keywords()).isEmpty();
     }
 
     @Test
@@ -74,7 +74,7 @@ class RecklessRingleaderTest extends BaseCardTest {
         castRingleader(List.of());
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.perpetualCardKeywords).doesNotContainKey(opposing.getId());
+        assertThat(gd.perpetual(opposing.getId()).keywords()).isEmpty();
     }
 
     @Test

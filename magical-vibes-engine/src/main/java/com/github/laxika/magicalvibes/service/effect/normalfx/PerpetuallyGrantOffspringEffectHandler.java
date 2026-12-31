@@ -25,7 +25,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Resolves {@link PerpetuallyGrantOffspringEffect} into the card store {@code GameData.perpetualAbilityGrants}, logged
+ * Resolves {@link PerpetuallyGrantOffspringEffect} into the card store {@code PerpetualChanges.abilities}, logged
  * as {@link PerpetualChangeLog} says.
  */
 @Component

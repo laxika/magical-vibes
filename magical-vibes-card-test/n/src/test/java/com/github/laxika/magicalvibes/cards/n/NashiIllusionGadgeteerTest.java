@@ -18,7 +18,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -55,8 +54,8 @@ class NashiIllusionGadgeteerTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         Card duplicate = gd.playerHands.get(player1.getId()).getFirst();
 
-        assertThat(gd.perpetualCardKeywords.getOrDefault(duplicate.getId(), Set.of())).contains(Keyword.FLASH);
-        assertThat(gd.perpetualCardKeywords.getOrDefault(creature.getId(), Set.of())).doesNotContain(Keyword.FLASH);
+        assertThat(gd.perpetual(duplicate.getId()).keywords()).contains(Keyword.FLASH);
+        assertThat(gd.perpetual(creature.getId()).keywords()).doesNotContain(Keyword.FLASH);
 
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
@@ -80,7 +79,7 @@ class NashiIllusionGadgeteerTest extends BaseCardTest {
         Card duplicate = gd.playerHands.get(player1.getId()).getFirst();
         assertThat(duplicate.getName()).isEqualTo("Forest");
         assertThat(duplicate.isConjured()).isTrue();
-        assertThat(gd.perpetualCardKeywords.getOrDefault(duplicate.getId(), Set.of())).doesNotContain(Keyword.FLASH);
+        assertThat(gd.perpetual(duplicate.getId()).keywords()).doesNotContain(Keyword.FLASH);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(land);
     }
 

@@ -147,6 +147,7 @@ class RavenousPursuitTest extends BaseCardTest {
     }
 
     private CardPowerToughnessModifier boostOf(Card card) {
-        return gd.perpetualCardPowerToughnessModifiers.getOrDefault(card.getId(), new CardPowerToughnessModifier(0, 0));
+        CardPowerToughnessModifier modifier = gd.perpetual(card.getId()).powerToughnessModifier();
+        return modifier == null ? new CardPowerToughnessModifier(0, 0) : modifier;
     }
 }

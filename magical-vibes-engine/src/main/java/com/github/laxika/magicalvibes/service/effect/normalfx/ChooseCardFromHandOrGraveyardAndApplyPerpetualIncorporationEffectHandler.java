@@ -59,8 +59,8 @@ public class ChooseCardFromHandOrGraveyardAndApplyPerpetualIncorporationEffectHa
                                   List<Card> cards) {
         var incorporation = (ChooseCardFromHandOrGraveyardAndApplyPerpetualIncorporationEffect) effect;
         UUID chosenId = cards.getFirst().getId();
-        gameData.perpetualManaCostIncreases.merge(
-                chosenId, new ManaCost(incorporation.manaCost()), ManaCost::increasedBy);
+        gameData.changePerpetually(chosenId,
+                changes -> changes.incorporate(new ManaCost(incorporation.manaCost())));
         gameData.grantPerpetualAbility(chosenId,
                 new TriggeredAbility(Triggers.youCastThisSpell(), incorporation.selfCastAbility()));
         return Epilogue.FINISH;

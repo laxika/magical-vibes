@@ -21,10 +21,7 @@ public final class PerpetualCardBattlefieldEffectSupport {
         if (card == null || effects == null || effects.isEmpty()) {
             return;
         }
-        gameData.perpetualCardBattlefieldEffectGrants
-                .computeIfAbsent(card.getId(), ignored ->
-                        java.util.Collections.synchronizedList(new java.util.ArrayList<>()))
-                .addAll(effects);
+        gameData.changePerpetually(card.getId(), changes -> changes.gainBattlefieldEffects(effects));
     }
 
     public static void applyStored(GameData gameData, UUID controllerId, Permanent permanent) {
@@ -32,7 +29,7 @@ public final class PerpetualCardBattlefieldEffectSupport {
             return;
         }
         apply(gameData, controllerId, permanent,
-                gameData.perpetualCardBattlefieldEffectGrants.get(permanent.getOriginalCard().getId()));
+                gameData.perpetual(permanent.getOriginalCard().getId()).battlefieldEffects());
     }
 
     public static void apply(GameData gameData, UUID controllerId, Permanent permanent,

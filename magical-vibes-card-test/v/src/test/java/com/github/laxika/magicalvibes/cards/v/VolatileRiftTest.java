@@ -29,8 +29,8 @@ class VolatileRiftTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
 
-        assertThat(gd.perpetualCardPowerToughnessModifiers)
-                .containsEntry(creature.getId(), new CardPowerToughnessModifier(2, 0));
+        assertThat(gd.perpetual(creature.getId()).powerToughnessModifier())
+                .isEqualTo(new CardPowerToughnessModifier(2, 0));
     }
 
     @Test
@@ -42,7 +42,7 @@ class VolatileRiftTest extends BaseCardTest {
 
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
 
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(noncreature.getId());
+        assertThat(gd.perpetual(noncreature.getId()).powerToughnessModifier()).isNull();
     }
 
     @Test
@@ -55,7 +55,7 @@ class VolatileRiftTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player2.getId()));
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(creature.getId());
+        assertThat(gd.perpetual(creature.getId()).powerToughnessModifier()).isNull();
     }
 
     @Test
@@ -70,8 +70,8 @@ class VolatileRiftTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
 
-        assertThat(gd.perpetualCardPowerToughnessModifiers)
-                .containsEntry(creature.getId(), new CardPowerToughnessModifier(4, 0));
+        assertThat(gd.perpetual(creature.getId()).powerToughnessModifier())
+                .isEqualTo(new CardPowerToughnessModifier(4, 0));
     }
 
     @Test
@@ -87,8 +87,8 @@ class VolatileRiftTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(rift.getCard()));
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
 
-        assertThat(gd.perpetualCardPowerToughnessModifiers)
-                .containsEntry(creature.getId(), new CardPowerToughnessModifier(1, 0));
+        assertThat(gd.perpetual(creature.getId()).powerToughnessModifier())
+                .isEqualTo(new CardPowerToughnessModifier(1, 0));
     }
 
     @Test
@@ -103,7 +103,6 @@ class VolatileRiftTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature));
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
 
-        assertThat(gd.perpetualCardPowerToughnessModifiers)
-                .doesNotContainKey(creature.getId());
+        assertThat(gd.perpetual(creature.getId()).powerToughnessModifier()).isNull();
     }
 }

@@ -171,7 +171,7 @@ public class ManaSpendRules {
 
     private ManaSpendPermissions spellPermissions(GameData gameData, UUID playerId, Card card) {
         ManaSpendPermissions permissions = ManaSpendPermissions.of(asThoughAnyColorIf(card != null
-                && (gameData.perpetualAnyColorManaForCastCardIds.contains(card.getId())
+                && (gameData.perpetual(card.getId()).castWithManaOfAnyColor()
                 || castingPermissionService.canSpendManaAsAnyColorToCastFromBattlefield(gameData, playerId, card)
                 || castingPermissionService.spendsManaAsThoughAnyColorFromLibraryTop(gameData, playerId, card))));
         return permissions.or(gameData.castSpendPermissions.get(playerId));

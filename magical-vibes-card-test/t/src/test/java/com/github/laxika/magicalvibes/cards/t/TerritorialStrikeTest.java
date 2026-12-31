@@ -32,7 +32,7 @@ class TerritorialStrikeTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
         assertThat(gd.playerGraveyards.get(player2.getId())).extracting(card -> card.getId())
                 .contains(target.getCard().getId());
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(target.getCard().getId());
+        assertThat(gd.perpetual(target.getCard().getId()).powerToughnessModifier()).isNull();
     }
 
     @Test
@@ -47,9 +47,9 @@ class TerritorialStrikeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
-        assertThat(gd.perpetualCardPowerToughnessModifiers)
-                .containsEntry(dragon.getId(), new CardPowerToughnessModifier(2, 2))
-                .doesNotContainKey(target.getCard().getId());
+        assertThat(gd.perpetual(dragon.getId()).powerToughnessModifier())
+                .isEqualTo(new CardPowerToughnessModifier(2, 2));
+        assertThat(gd.perpetual(target.getCard().getId()).powerToughnessModifier()).isNull();
         assertThat(gameLogContains("Each affected card in " + player1.getUsername()
                 + "'s hand perpetually gets +2/+2.")).isTrue();
     }
@@ -68,7 +68,7 @@ class TerritorialStrikeTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
         assertThat(gqs.getEffectivePower(gd, dragon)).isEqualTo(7);
         assertThat(gqs.getEffectiveToughness(gd, dragon)).isEqualTo(7);
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(target.getCard().getId());
+        assertThat(gd.perpetual(target.getCard().getId()).powerToughnessModifier()).isNull();
     }
 
     @Test
@@ -85,7 +85,7 @@ class TerritorialStrikeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(dragon.getId());
+        assertThat(gd.perpetual(dragon.getId()).powerToughnessModifier()).isNull();
     }
 
     @Test
@@ -99,7 +99,7 @@ class TerritorialStrikeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(dragon);
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(dragon.getCard().getId());
+        assertThat(gd.perpetual(dragon.getCard().getId()).powerToughnessModifier()).isNull();
     }
 
     @Test

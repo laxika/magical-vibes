@@ -36,8 +36,8 @@ class BlightedNightmareTest extends BaseCardTest {
         harness.passBothPriorities();
         resolveAllTriggers();
 
-        assertThat(gd.perpetualCardPowerToughnessModifiers)
-                .containsEntry(bears.getId(), new CardPowerToughnessModifier(1, 1));
+        assertThat(gd.perpetual(bears.getId()).powerToughnessModifier())
+                .isEqualTo(new CardPowerToughnessModifier(1, 1));
 
         Permanent nightmare = findPermanent(player1, "Blighted Nightmare");
         int nightmareIndex = gd.playerBattlefields.get(player1.getId()).indexOf(nightmare);
@@ -85,10 +85,9 @@ class BlightedNightmareTest extends BaseCardTest {
         harness.castEnchantment(player1, 0);
         resolveAllTriggers();
 
-        assertThat(gd.perpetualCardPowerToughnessModifiers)
-                .containsEntry(bears.getId(), new CardPowerToughnessModifier(2, 2))
-                .containsEntry(giant.getId(), new CardPowerToughnessModifier(2, 2))
-                .doesNotContainKeys(opposingBears.getId(), graveyardEnchantment.getId());
+        assertThat(gd.perpetual(bears.getId()).powerToughnessModifier()).isEqualTo(new CardPowerToughnessModifier(2, 2));
+        assertThat(gd.perpetual(giant.getId()).powerToughnessModifier()).isEqualTo(new CardPowerToughnessModifier(2, 2));
+        assertThat(gd.perpetual(opposingBears.getId()).powerToughnessModifier()).isNull();
 
         addCreatureReady(player1, new HillGiant());
         harness.activateAbility(player1, 0, 0, 2, bears.getId(), Zone.GRAVEYARD);
@@ -201,9 +200,8 @@ class BlightedNightmareTest extends BaseCardTest {
         resolveAllTriggers();
         harness.setGraveyard(player1, List.of(bears, laterGiant));
 
-        assertThat(gd.perpetualCardPowerToughnessModifiers)
-                .containsEntry(bears.getId(), new CardPowerToughnessModifier(1, 1))
-                .doesNotContainKey(laterGiant.getId());
+        assertThat(gd.perpetual(bears.getId()).powerToughnessModifier()).isEqualTo(new CardPowerToughnessModifier(1, 1));
+        assertThat(gd.perpetual(laterGiant.getId()).powerToughnessModifier()).isNull();
     }
 
     @Test

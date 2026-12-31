@@ -33,9 +33,9 @@ class ElvishElegyTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .contains(existingCreature, elf, forest);
-        assertThat(gd.perpetualCardPowerToughnessModifiers)
-                .containsEntry(existingCreature.getId(), new CardPowerToughnessModifier(1, 1))
-                .containsEntry(elf.getId(), new CardPowerToughnessModifier(1, 1));
+        assertThat(gd.perpetual(existingCreature.getId()).powerToughnessModifier())
+                .isEqualTo(new CardPowerToughnessModifier(1, 1));
+        assertThat(gd.perpetual(elf.getId()).powerToughnessModifier()).isEqualTo(new CardPowerToughnessModifier(1, 1));
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
 
         chooseOfferedCards(player1, 0);
@@ -108,9 +108,8 @@ class ElvishElegyTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(elf);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.perpetualCardPowerToughnessModifiers)
-                .containsEntry(elf.getId(), new CardPowerToughnessModifier(1, 1))
-                .doesNotContainKey(opposingElf.getId());
+        assertThat(gd.perpetual(elf.getId()).powerToughnessModifier()).isEqualTo(new CardPowerToughnessModifier(1, 1));
+        assertThat(gd.perpetual(opposingElf.getId()).powerToughnessModifier()).isNull();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
@@ -127,9 +126,8 @@ class ElvishElegyTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(bear, shock);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.perpetualCardPowerToughnessModifiers)
-                .containsEntry(bear.getId(), new CardPowerToughnessModifier(1, 1))
-                .doesNotContainKey(shock.getId());
+        assertThat(gd.perpetual(bear.getId()).powerToughnessModifier()).isEqualTo(new CardPowerToughnessModifier(1, 1));
+        assertThat(gd.perpetual(shock.getId()).powerToughnessModifier()).isNull();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 }

@@ -15,7 +15,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -171,7 +170,7 @@ class MutablePupaTest extends BaseCardTest {
         harness.assertInHand(player1, "Mutable Pupa");
         resolveAllTriggers();
 
-        assertThat(gd.perpetualCardKeywords.getOrDefault(pupa.getCard().getId(), Set.of()))
+        assertThat(gd.perpetual(pupa.getCard().getId()).keywords())
                 .doesNotContain(Keyword.FLYING);
     }
 }

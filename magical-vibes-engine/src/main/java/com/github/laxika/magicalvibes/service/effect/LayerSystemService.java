@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.PerpetualChanges;
 import com.github.laxika.magicalvibes.model.effect.LoseSupertypeEffect;
 import com.github.laxika.magicalvibes.model.effect.SelfOutsideBattlefieldCreatureEffect;
 import com.github.laxika.magicalvibes.model.LinkedScope;
@@ -956,8 +957,8 @@ public class LayerSystemService {
         h = mix(h, gameData.stolenCreatures.size());
         h = mix(h, gameData.ringStates.hashCode());
         h = mix(h, gameData.ringStates.size());
-        h = mix(h, gameData.cardIntensities.hashCode());
-        h = mix(h, gameData.cardIntensities.size());
+        h = mix(h, gameData.perpetualChanges.hashCode());
+        h = mix(h, gameData.perpetualChanges.size());
         h = mix(h, gameData.playersWhoLostGameThisMatch.hashCode());
         h = mix(h, gameData.playersWhoLostGameThisMatch.size());
         h = mix(h, gameData.matchCreatureTypeErrata.hashCode());
@@ -1052,23 +1053,7 @@ public class LayerSystemService {
                 h = mix(h, floating.timestamp());
             }
         }
-        h = mix(h, gameData.perpetualCardPowerToughnessModifiers.hashCode());
-        h = mix(h, gameData.perpetualCardBasePowerToughness.hashCode());
-        h = mix(h, gameData.perpetualCardPowerToughnessModifiers.size());
-        h = mix(h, gameData.perpetualCardKeywords.hashCode());
-        h = mix(h, gameData.perpetualCardKeywords.size());
-        h = mix(h, gameData.perpetualCardRemovedKeywords.hashCode());
-        h = mix(h, gameData.perpetualCardRemovedKeywords.size());
-        h = mix(h, gameData.perpetualCardExtraKeywordInstances.hashCode());
-        h = mix(h, gameData.perpetualCardTypes.hashCode());
-        h = mix(h, gameData.perpetualCardSubtypes.hashCode());
-        h = mix(h, gameData.perpetualCardSupertypes.hashCode());
-        h = mix(h, gameData.perpetualCardColors.hashCode());
         h = mix(h, gameData.commanderColorChoices.hashCode());
-        h = mix(h, gameData.perpetualCardManaCosts.hashCode());
-        h = mix(h, gameData.perpetualManaCostIncreases.hashCode());
-        h = mix(h, gameData.perpetualCreatureTypeReplacedCardIds.hashCode());
-        h = mix(h, gameData.perpetualAbilityGrants.hashCode());
         synchronized (gameData.exiledCards) {
             for (ExiledCardEntry entry : gameData.exiledCards) {
                 h = mix(h, System.identityHashCode(entry.card()));
@@ -1530,7 +1515,7 @@ public class LayerSystemService {
             for (CardEffect effect : slot.permanent().getCard().getStaticEffects()) {
                 collectStaticInstance(gameData, slot, effect, true, layer, globalWordChange, instances);
             }
-            if (!gameData.perpetualAbilityGrants.isEmpty()) {
+            if (!gameData.perpetualChanges.isEmpty()) {
                 for (UUID cardId : perpetualCardIds(slot.permanent())) {
                     for (CardEffect effect : gameData.perpetualStaticEffects(cardId)) {
                         collectStaticInstance(gameData, slot, effect, false, layer, globalWordChange, instances);
@@ -3023,8 +3008,7 @@ public class LayerSystemService {
                     state.removeKeyword(keyword);
                 }
             }
-            Set<Keyword> perpetuallyRemoved = gameData.perpetualCardRemovedKeywords
-                    .getOrDefault(permanent.getCard().getId(), Set.of());
+            Set<Keyword> perpetuallyRemoved = gameData.perpetual(permanent.getCard().getId()).lostKeywords();
             for (Keyword keyword : printedKeywords) {
                 if (perpetuallyRemoved.contains(keyword)) {
                     state.removeKeyword(keyword);
@@ -3056,12 +3040,11 @@ public class LayerSystemService {
                     && !permanent.getOriginalCard().getId().equals(permanent.getCard().getId())) {
                 // A copy keeps what its physical card gained before it became one.
                 state.addKeywords(keepingPerpetualRemovals(gameData, permanent.getCard().getId(),
-                        gameData.perpetualCardKeywords.getOrDefault(permanent.getOriginalCard().getId(), Set.of())));
+                        gameData.perpetual(permanent.getOriginalCard().getId()).keywords()));
             }
             state.addKeywords(keepingPerpetualRemovals(gameData, permanent.getCard().getId(),
-                    gameData.perpetualCardKeywords.getOrDefault(permanent.getCard().getId(), Set.of())));
-            gameData.perpetualCardExtraKeywordInstances
-                    .getOrDefault(permanent.getCard().getId(), Map.of())
+                    gameData.perpetual(permanent.getCard().getId()).keywords()));
+            gameData.perpetual(permanent.getCard().getId()).extraKeywordInstances()
                     .forEach(state::addPerpetualTriggerKeywordInstances);
         }
         state.snapshotSeededCharacteristics();
@@ -3154,17 +3137,18 @@ public class LayerSystemService {
             return;
         }
         UUID cardId = permanent.getOriginalCard().getId();
-        if (gameData.perpetualCreatureTypeReplacedCardIds.contains(cardId)) {
+        PerpetualChanges perpetual = gameData.perpetual(cardId);
+        if (perpetual.creatureTypesReplaced()) {
             state.removeSubtypesIf(CardSubtype::isCreatureType);
         }
-        gameData.perpetualCardTypes.getOrDefault(cardId, Set.of()).forEach(state::addCardType);
-        gameData.perpetualCardSubtypes.getOrDefault(cardId, Set.of()).forEach(state::addSubtype);
-        gameData.perpetualCardSupertypes.getOrDefault(cardId, Set.of()).forEach(state::addSupertype);
+        perpetual.cardTypes().forEach(state::addCardType);
+        perpetual.subtypes().forEach(state::addSubtype);
+        perpetual.supertypes().forEach(state::addSupertype);
         Set<CardColor> replacedColors = gameData.colorsInPlaceOfPrinted(permanent.getCard(), cardId);
         if (replacedColors != null) {
             state.replaceSeedColors(replacedColors);
         }
-        ManaCost incorporated = gameData.perpetualManaCostIncreases.get(cardId);
+        ManaCost incorporated = perpetual.manaCostIncrease();
         if (incorporated != null) {
             for (CardColor color : CardColor.values()) {
                 if (incorporated.countColorSymbols(ManaColor.fromCode(color.getCode())) > 0) {
@@ -3193,7 +3177,7 @@ public class LayerSystemService {
      */
     private static Set<Keyword> keepingPerpetualRemovals(GameData gameData, UUID cardId, Set<Keyword> keywords) {
         Set<Keyword> kept = new HashSet<>(keywords);
-        kept.removeAll(gameData.perpetualCardRemovedKeywords.getOrDefault(cardId, Set.of()));
+        kept.removeAll(gameData.perpetual(cardId).lostKeywords());
         return kept;
     }
 
@@ -3999,9 +3983,9 @@ public class LayerSystemService {
             }
             // A change made to the physical card stays with it while it is a copy of something else, as the 7c
             // modifier does; a copy's own card is read first.
-            var perpetualBase = gameData.perpetualCardBasePowerToughness.get(permanent.getCard().getId());
+            var perpetualBase = gameData.perpetual(permanent.getCard().getId()).basePowerToughness();
             if (perpetualBase == null && permanent.getOriginalCard() != null) {
-                perpetualBase = gameData.perpetualCardBasePowerToughness.get(permanent.getOriginalCard().getId());
+                perpetualBase = gameData.perpetual(permanent.getOriginalCard().getId()).basePowerToughness();
             }
             if (perpetualBase != null && !permanent.isFaceDown()) {
                 entries.add(new BasePtEntry(permanent.getId(), perpetualBase.power(), perpetualBase.toughness(),

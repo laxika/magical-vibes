@@ -22,7 +22,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -295,7 +294,7 @@ class NormanOsbornTest extends BaseCardTest {
         MindStone stone = new MindStone();
         harness.setGraveyard(player1, List.of(stone));
         LibraryHistoryFixtures.discardedCard(gd, player1.getId(), stone);
-        gd.perpetualCardTypes.put(stone.getId(), Set.of(CardType.LAND));
+        gd.changePerpetually(stone.getId(), changes -> changes.withCardTypes(Set.of(CardType.LAND)));
         prepareMainPhase();
 
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0)).isInstanceOf(IllegalStateException.class);

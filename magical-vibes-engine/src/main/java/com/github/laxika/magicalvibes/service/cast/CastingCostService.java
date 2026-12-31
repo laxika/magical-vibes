@@ -730,7 +730,7 @@ public class CastingCostService {
         }
         modifiers.addAll(snapshot.modifiers());
         List<ColoredCostChange> changes = new ArrayList<>();
-        ManaCost perpetualIncrease = gameData.perpetualManaCostIncreases.get(card.getId());
+        ManaCost perpetualIncrease = gameData.perpetual(card.getId()).manaCostIncrease();
         if (perpetualIncrease != null) {
             changes.add(new ColoredCostChange(ColoredChangeKind.INCREASE, perpetualIncrease));
         }
@@ -1565,8 +1565,7 @@ public class CastingCostService {
     public List<Integer> spellCastingAbilityGrantValues(GameData gameData, UUID playerId, Card card,
                                                         Keyword ability, Zone sourceZone) {
         List<Integer> values = new ArrayList<>();
-        gameData.perpetualCardSpellCastingAbilityGrants
-                .getOrDefault(card.getId(), List.of()).stream()
+        gameData.perpetual(card.getId()).spellCastingAbilities().stream()
                 .filter(grant -> grant.grantedAbility() == ability
                         && grant.appliesToSourceZone(sourceZone)
                         && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null,

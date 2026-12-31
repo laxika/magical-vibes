@@ -32,7 +32,7 @@ class BloomingCactusfolkTest extends BaseCardTest {
         gs.advanceStep(gd);
         resolveAllTriggers();
 
-        assertThat(gd.perpetualGenericCastCostIncreases).containsEntry(bears.getId(), -1);
+        assertThat(gd.perpetual(bears.getId()).genericCostIncrease()).isEqualTo(-1);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

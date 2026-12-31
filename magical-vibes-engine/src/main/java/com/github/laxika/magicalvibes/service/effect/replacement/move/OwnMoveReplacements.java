@@ -103,7 +103,7 @@ class OwnMoveReplacements extends ZoneMoveCandidateSource {
         }
         // A perpetual change is made to the card; a face-down permanent has none of its card's text (CR 708.2a).
         Card original = permanent.getOriginalCard();
-        if (original != null && gameData.perpetualExileInsteadOfDyingCardIds.contains(original.getId())
+        if (original != null && gameData.perpetual(original.getId()).exiledInsteadOfDying()
                 && !permanent.isFaceDown() && !gameQueryService.hasLostAllAbilities(gameData, permanent)) {
             into.add(MoveReplacement.exile("Own:granted"));
         }

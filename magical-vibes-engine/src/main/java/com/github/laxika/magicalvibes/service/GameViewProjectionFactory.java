@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.model.PerpetualChanges;
 import com.github.laxika.magicalvibes.model.PrototypeCast;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
@@ -428,10 +429,11 @@ public class GameViewProjectionFactory {
             return view;
         }
         UUID cardId = permanent.getOriginalCard().getId();
-        boolean manaCostChanged = data.perpetualManaCostIncreases.containsKey(cardId)
-                || data.perpetualCardManaCosts.containsKey(cardId);
-        Set<CardSupertype> perpetualSupertypes = data.perpetualCardSupertypes.getOrDefault(cardId, Set.of());
-        boolean colorsChanged = data.perpetualManaCostIncreases.containsKey(cardId)
+        PerpetualChanges perpetual = data.perpetual(cardId);
+        boolean manaCostChanged = perpetual.manaCostIncrease() != null
+                || perpetual.manaCost() != null;
+        Set<CardSupertype> perpetualSupertypes = perpetual.supertypes();
+        boolean colorsChanged = perpetual.manaCostIncrease() != null
                 || data.colorsInPlaceOfPrinted(permanent.getCard(), cardId) != null;
         if (!colorsChanged && !manaCostChanged && perpetualSupertypes.isEmpty()) {
             return view;
@@ -994,17 +996,18 @@ public class GameViewProjectionFactory {
      */
     public static CardView withPerpetualCharacteristics(GameData gameData, Card card, CardView view) {
         UUID cardId = card.getId();
-        boolean incorporated = gameData.perpetualManaCostIncreases.containsKey(cardId);
+        PerpetualChanges perpetual = gameData.perpetual(cardId);
+        boolean incorporated = perpetual.manaCostIncrease() != null;
         boolean colorsChanged = incorporated || gameData.colorsInPlaceOfPrinted(card, cardId) != null;
-        boolean manaCostChanged = incorporated || gameData.perpetualCardManaCosts.containsKey(cardId);
-        boolean supertypesChanged = gameData.perpetualCardSupertypes.containsKey(cardId);
+        boolean manaCostChanged = incorporated || perpetual.manaCost() != null;
+        boolean supertypesChanged = !perpetual.supertypes().isEmpty();
         // An Adventure or another instant or sorcery face of the card has no power and toughness.
-        GameData.PerpetualBasePowerToughness basePowerToughness =
+        PerpetualChanges.BasePowerToughness basePowerToughness =
                 card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY) ? null
-                        : gameData.perpetualCardBasePowerToughness.get(cardId);
-        CardPowerToughnessModifier powerToughnessModifier = gameData.perpetualCardPowerToughnessModifiers.get(cardId);
-        boolean keywordsChanged = gameData.perpetualCardKeywords.containsKey(cardId)
-                || gameData.perpetualCardRemovedKeywords.containsKey(cardId);
+                        : perpetual.basePowerToughness();
+        CardPowerToughnessModifier powerToughnessModifier = perpetual.powerToughnessModifier();
+        boolean keywordsChanged = !perpetual.keywords().isEmpty()
+                || !perpetual.lostKeywords().isEmpty();
         if (!colorsChanged && !manaCostChanged && !supertypesChanged && basePowerToughness == null
                 && powerToughnessModifier == null && !keywordsChanged) {
             return view;
@@ -1036,8 +1039,8 @@ public class GameViewProjectionFactory {
             // A perpetual loss takes the keyword from both the printed and the perpetually gained ones.
             Set<Keyword> keywords = EnumSet.noneOf(Keyword.class);
             keywords.addAll(view.keywords());
-            keywords.addAll(gameData.perpetualCardKeywords.getOrDefault(cardId, Set.of()));
-            keywords.removeAll(gameData.perpetualCardRemovedKeywords.getOrDefault(cardId, Set.of()));
+            keywords.addAll(perpetual.keywords());
+            keywords.removeAll(perpetual.lostKeywords());
             builder.keywords(Set.copyOf(keywords));
         }
         return builder.build();

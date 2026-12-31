@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PerpetualChanges;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyBecomeCreatureEffect;
@@ -77,14 +78,14 @@ public class PerpetuallyBecomeCreatureEffectHandler implements NormalEffectHandl
 
     /**
      * Records that the physical card {@code cardId} perpetually is a {@code power}/{@code toughness} {@code subtype}
-     * creature in addition to its other types, in the perpetual stores every zone reads: the types and subtypes
+     * creature in addition to its other types, in its {@link PerpetualChanges}, which every zone reads: the types and subtypes
      * seeded as its characteristics, the base power and toughness a layer-7b setter with this timestamp
      * (CR 613.4b), none of it a copiable value (CR 707.2).
      */
     public static void become(GameData gameData, UUID cardId, int power, int toughness, CardSubtype subtype) {
         PerpetuallyGrantCardCharacteristicsEffectHandler.grant(gameData, cardId,
                 new PerpetuallyGrantCardCharacteristicsEffect(Set.of(CardType.CREATURE), Set.of(subtype), List.of()));
-        gameData.perpetualCardBasePowerToughness.put(cardId,
-                new GameData.PerpetualBasePowerToughness(power, toughness, gameData.nextTimestamp()));
+        var base = new PerpetualChanges.BasePowerToughness(power, toughness, gameData.nextTimestamp());
+        gameData.changePerpetually(cardId, changes -> changes.withBasePowerToughness(base));
     }
 }

@@ -720,7 +720,7 @@ public class GameQueryService {
         }
         boolean ownSupertype = permanent.getCard().getSupertypes().contains(supertype)
                 || gameData != null && !permanent.isFaceDown() && permanent.getOriginalCard() != null
-                && gameData.perpetualCardSupertypes.getOrDefault(permanent.getOriginalCard().getId(), Set.of())
+                && gameData.perpetual(permanent.getOriginalCard().getId()).supertypes()
                 .contains(supertype);
         if (!ownSupertype) {
             // A departing permanent may still be queried while its attached Aura is being removed.
@@ -1176,7 +1176,7 @@ public class GameQueryService {
             into.addAll(card.getAdditionalTypes());
         }
         Set<CardType> perpetual = gameData == null ? Set.of()
-                : gameData.perpetualCardTypes.getOrDefault(card.getId(), Set.of());
+                : gameData.perpetual(card.getId()).cardTypes();
         GameData.GraveyardCardAnimation graveyardAnimation = activeGraveyardCardAnimation(gameData, card);
         Set<CardType> animated = graveyardAnimation == null ? Set.of() : graveyardAnimation.grantedCardTypes();
         if (only != null) {
@@ -1383,11 +1383,10 @@ public class GameQueryService {
             return getCardSubtypes(card, gameData, cardOwnerId).contains(subtype);
         }
         boolean printedCreatureTypeReplaced = gameData != null && subtype.isCreatureType()
-                && gameData.perpetualCreatureTypeReplacedCardIds.contains(card.getId());
+                && gameData.perpetual(card.getId()).creatureTypesReplaced();
         if (!printedCreatureTypeReplaced
                 && TextChangeTransformer.typeLineSubtypes(gameData, card).contains(subtype)) return true;
-        if (gameData != null && gameData.perpetualCardSubtypes
-                .getOrDefault(card.getId(), Set.of()).contains(subtype)) {
+        if (gameData != null && gameData.perpetual(card.getId()).subtypes().contains(subtype)) {
             return true;
         }
         if (!subtype.isCreatureType()
@@ -1623,10 +1622,10 @@ public class GameQueryService {
     public Set<CardSubtype> getCardSubtypes(Card card, GameData gameData, UUID cardOwnerId) {
         Set<CardSubtype> subtypes = new java.util.HashSet<>(TextChangeTransformer.typeLineSubtypes(gameData, card));
         if (gameData != null) {
-            if (gameData.perpetualCreatureTypeReplacedCardIds.contains(card.getId())) {
+            if (gameData.perpetual(card.getId()).creatureTypesReplaced()) {
                 subtypes.removeIf(CardSubtype::isCreatureType);
             }
-            subtypes.addAll(gameData.perpetualCardSubtypes.getOrDefault(card.getId(), Set.of()));
+            subtypes.addAll(gameData.perpetual(card.getId()).subtypes());
             GameData.GraveyardCardAnimation graveyardAnimation = activeGraveyardCardAnimation(gameData, card);
             if (graveyardAnimation != null) {
                 subtypes.addAll(graveyardAnimation.grantedSubtypes());
@@ -1635,7 +1634,7 @@ public class GameQueryService {
         addNoncreatureGrantedSubtypes(card, gameData, cardOwnerId, null, subtypes);
         boolean creature = cardHasType(card, CardType.CREATURE, gameData, cardOwnerId);
         boolean printedCreatureTypeReplaced = gameData != null
-                && gameData.perpetualCreatureTypeReplacedCardIds.contains(card.getId());
+                && gameData.perpetual(card.getId()).creatureTypesReplaced();
         if (card.hasKeyword(Keyword.CHANGELING) && !printedCreatureTypeReplaced
                 || (creature && hasSelfAllCreatureTypesEffect(card))) {
             for (CardSubtype subtype : CardSubtype.values()) {
@@ -1904,7 +1903,7 @@ public class GameQueryService {
                 result.add(Card.unearthAbility(unearthCost));
             }
         }
-        if (card != null && gameData.cardsGrantedPerpetualUnearth.contains(card.getId())
+        if (card != null && gameData.perpetual(card.getId()).unearth()
                 && gameData.manaCostStringOf(card) != null && !gameData.manaCostStringOf(card).isBlank()
                 && !cardHasUnearthAbilityBeforePerpetualGrant(gameData, ownerId, card)) {
             result.add(Card.unearthAbility(gameData.manaCostStringOf(card)));
@@ -1918,7 +1917,7 @@ public class GameQueryService {
         if (card.getActivatedAbilities(Zone.GRAVEYARD).stream().anyMatch(ActivatedAbility::isUnearthAbility)) {
             return true;
         }
-        if (gameData != null && gameData.cardsGrantedPerpetualUnearth.contains(card.getId())
+        if (gameData != null && gameData.perpetual(card.getId()).unearth()
                 && gameData.manaCostStringOf(card) != null && !gameData.manaCostStringOf(card).isBlank()) {
             return true;
         }
@@ -2890,7 +2889,7 @@ public class GameQueryService {
     /** Returns whether the given card's own perpetual permission allows any mana to cast it. */
     public boolean canSpendManaAsAnyColorToCastCard(GameData gameData, UUID playerId, Card card) {
         return canSpendManaAsAnyColor(gameData, playerId)
-                || card != null && gameData.perpetualAnyColorManaForCastCardIds.contains(card.getId());
+                || card != null && gameData.perpetual(card.getId()).castWithManaOfAnyColor();
     }
 
     /** Returns whether the player controls a permanent allowing black mana to be paid with life. */
@@ -3540,8 +3539,7 @@ public class GameQueryService {
      * Used when no static bonus is computed, because the layered state, which drops perpetual removals, is absent.
      */
     private boolean permanentPerpetuallyLostKeyword(GameData gameData, Permanent permanent, Keyword keyword) {
-        return gameData.perpetualCardRemovedKeywords
-                .getOrDefault(permanent.getCard().getId(), Set.of()).contains(keyword)
+        return gameData.perpetual(permanent.getCard().getId()).lostKeywords().contains(keyword)
                 && gameData.floatingEffectsOnPermanent(permanent.getId(), GrantKeywordEffect.class).stream()
                         .noneMatch(fe -> ((GrantKeywordEffect) fe.effect()).keywords().contains(keyword));
     }
@@ -3576,7 +3574,7 @@ public class GameQueryService {
      */
     public boolean hasPrintedKeywordAbility(GameData gameData, Permanent permanent, Keyword keyword) {
         if (permanent.isFaceDown() || !permanent.getCard().getKeywords().contains(keyword)
-                || gameData.perpetualCardRemovedKeywords.getOrDefault(permanent.getCard().getId(), Set.of())
+                || gameData.perpetual(permanent.getCard().getId()).lostKeywords()
                 .contains(keyword)
                 || hasLostPrintedAbilities(gameData, permanent)) {
             return false;
@@ -4065,7 +4063,7 @@ public class GameQueryService {
         if (gameData == null) {
             return power ? card.getPower() : card.getToughness();
         }
-        var perpetualBase = gameData.perpetualCardBasePowerToughness.get(card.getId());
+        var perpetualBase = gameData.perpetual(card.getId()).basePowerToughness();
         Integer value;
         Integer perpetualValue = perpetualBase == null ? null
                 : power ? perpetualBase.power() : perpetualBase.toughness();
@@ -4095,7 +4093,7 @@ public class GameQueryService {
         if (value == null) {
             return null;
         }
-        var cardModifier = gameData.perpetualCardPowerToughnessModifiers.get(card.getId());
+        var cardModifier = gameData.perpetual(card.getId()).powerToughnessModifier();
         if (cardModifier != null) {
             value += power ? cardModifier.power() : cardModifier.toughness();
         }
@@ -5427,7 +5425,7 @@ public class GameQueryService {
         boolean entryHasKeyword = entry.getSourcePermanentId() == null
                 && entry.getCard() != null
                 && (entry.getCard().getKeywords().contains(keyword)
-                || gameData.perpetualCardKeywords.getOrDefault(entry.getCard().getId(), Set.of()).contains(keyword)
+                || gameData.perpetual(entry.getCard().getId()).keywords().contains(keyword)
                 || entry.hasKeywordOnEntry(keyword)
                 || entry.getGrantedKeywordsWhileOnStack().contains(keyword));
         if (entryHasKeyword) {

@@ -157,7 +157,7 @@ public class CastGrants {
     /**
      * Every alternative cost {@code card} can be cast from {@code playerId}'s hand for (CR 118.9), each under the id a
      * cast request names it by (CR 601.2b, 118.9a): the printed one, then the prowl and blitz its caster's permanents
-     * grant it, then its perpetual ones in grant order ({@code GameData.perpetualAlternateCasts}), then the evoke and
+     * grant it, then its perpetual ones in grant order ({@code PerpetualChanges.alternateCasts}), then the evoke and
      * freerunning its caster's permanents grant it, then the discard a permanent lets its caster make
      * ({@link #findGrantedDiscardAlternateCast}), then the web-slinging its caster's permanents give it
      * ({@link #findGrantedWebSlingingAlternateCast}), then its bestow cost, then the warp an effect gave it, then the
@@ -197,7 +197,7 @@ public class CastGrants {
         findGrantedBlitzAlternateCast(gameData, playerId, card, xValue, sourceZone)
                 .map(cast -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_BLITZ, cast))
                 .ifPresent(costs::add);
-        List<GrantedAlternateCast> perpetual = gameData.perpetualAlternateCasts.getOrDefault(card.getId(), List.of());
+        List<GrantedAlternateCast> perpetual = gameData.perpetual(card.getId()).alternateCasts();
         for (int i = 0; i < perpetual.size(); i++) {
             costs.add(HandAlternativeCost.perpetual(i, perpetual.get(i)));
         }
@@ -460,8 +460,7 @@ public class CastGrants {
 
     public boolean hasSpellCastingAbilityGrant(GameData gameData, UUID playerId, Card card,
                                                 Keyword ability, Zone sourceZone) {
-        if (card != null && gameData.perpetualCardSpellCastingAbilityGrants
-                .getOrDefault(card.getId(), List.of()).stream()
+        if (card != null && gameData.perpetual(card.getId()).spellCastingAbilities().stream()
                 .anyMatch(grant -> grant.grantedAbility() == ability
                         && grant.appliesToSourceZone(sourceZone)
                         && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null,
@@ -484,8 +483,7 @@ public class CastGrants {
                                                             Zone sourceZone) {
         List<Integer> values = new ArrayList<>();
         if (card != null) {
-            gameData.perpetualCardSpellCastingAbilityGrants
-                    .getOrDefault(card.getId(), List.of()).stream()
+            gameData.perpetual(card.getId()).spellCastingAbilities().stream()
                     .filter(grant -> grant.grantedAbility() == ability
                             && grant.appliesToSourceZone(sourceZone)
                             && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null,

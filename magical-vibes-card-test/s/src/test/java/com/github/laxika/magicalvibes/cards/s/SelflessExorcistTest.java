@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.k.KraulStinger;
 import com.github.laxika.magicalvibes.cards.m.Mortivore;
 import com.github.laxika.magicalvibes.cards.p.PhantomNomad;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -187,7 +186,7 @@ class SelflessExorcistTest extends BaseCardTest {
         Permanent exorcist = addReadyExorcist();
         Card rootcaster = new CentaurRootcaster();
         harness.setGraveyard(player2, List.of(rootcaster));
-        gd.perpetualCardPowerToughnessModifiers.put(rootcaster.getId(), new CardPowerToughnessModifier(1, 0));
+        gd.changePerpetually(rootcaster.getId(), changes -> changes.boosted(1, 0));
 
         harness.activateAbility(player1, 0, null, rootcaster.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();

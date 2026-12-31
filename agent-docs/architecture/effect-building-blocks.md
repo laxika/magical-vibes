@@ -886,13 +886,13 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - Next-spell riders: `GrantFlashToNextMatchingSpellEffect`, `GrantFreeCastForNextMatchingSpellEffect`, `EmpowerNextCreatureSpellThisTurnEffect`,
   `GrantAbilityToNextSpellThisTurnEffect`, judged by `DurationClock.waitsForSpell`.
 - Perpetual verbs over card subjects, each with one store keyed by the physical card id: `PerpetuallyGrantAbilitiesEffect`
-  (`perpetualAbilityGrants`; a graveyard ability with `AbilityZones.GRAVEYARD`, never seeded onto a permanent), `PerpetuallyChangeCastCostEffect`
-  / `PerpetualCardCastCostSupport`, `PerpetuallyBoostCardEffect.toCards`, `PerpetuallyGrantAlternateCastEffect` (`perpetualAlternateCasts`),
+  (`PerpetualChanges.abilities`; a graveyard ability with `AbilityZones.GRAVEYARD`, never seeded onto a permanent), `PerpetuallyChangeCastCostEffect`
+  / `PerpetualCardCastCostSupport`, `PerpetuallyBoostCardEffect.toCards`, `PerpetuallyGrantAlternateCastEffect` (`PerpetualChanges.alternateCasts`),
   `PerpetuallyGrantAnyColorManaToCastEffect`, `PerpetuallyGrantOffspringEffect` (a kicker read through `GameData.kickerOf`, or a
   one-payment `RepeatableAdditionalManaCost` once the card has one), `GameData.grantPerpetualKeywords`; `GrantGraveyardAbilityToCardsEffect` (`PerCard`, scavenge
   included), `GrantSupertypeEffect` (`(T, attached())` for "enchanted permanent is"). "It perpetually loses this ability" is
   `RemovePerpetualTriggeredAbilityEffect` (a grant of the source object; `printedAbilityOf(cards, …)` a printed one, written to
-  `GameData.perpetuallyRemovedTriggeredAbilities`, which `TriggerIndex` reads). "This card perpetually gets" is
+  `PerpetualChanges.lostTriggeredEffects`, which `TriggerIndex` reads). "This card perpetually gets" is
   `PerpetuallyBoostCardEffect.toThisCard(…)` or `.toCards(sourceObjectCard(), …)`, a layer-7c modifier in every zone (run PO). "This creature
   perpetually gains [keyword]" is `PerpetuallyGrantKeywordsToTriggeringCardEffect.toCards(sourceObjectCard(), …)`, "this card perpetually
   gains "[static ability]"" `PerpetuallyGrantAbilitiesEffect(sourceObjectCard(), List.of(StaticAbility.of(…)))` (the entry path

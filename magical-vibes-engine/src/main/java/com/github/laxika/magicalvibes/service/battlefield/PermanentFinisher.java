@@ -723,7 +723,7 @@ public class PermanentFinisher {
         // A perpetual P/T change is made to the card; a face-down permanent has none of its card's characteristics
         // (CR 708.2a), so it applies once the permanent is turned face up.
         CardPowerToughnessModifier perpetualModifier = target.isFaceDown() ? null
-                : gameData.perpetualCardPowerToughnessModifiers.get(target.getCard().getId());
+                : gameData.perpetual(target.getCard().getId()).powerToughnessModifier();
         if (perpetualModifier != null) {
             accumulator.addPower(perpetualModifier.power());
             accumulator.addToughness(perpetualModifier.toughness());
@@ -732,7 +732,7 @@ public class PermanentFinisher {
         // enters as a copy of something else; a copy's own card is read above.
         CardPowerToughnessModifier physicalCardModifier = target.isFaceDown() || target.getOriginalCard() == null
                 || target.getOriginalCard().getId().equals(target.getCard().getId()) ? null
-                : gameData.perpetualCardPowerToughnessModifiers.get(target.getOriginalCard().getId());
+                : gameData.perpetual(target.getOriginalCard().getId()).powerToughnessModifier();
         if (physicalCardModifier != null) {
             accumulator.addPower(physicalCardModifier.power());
             accumulator.addToughness(physicalCardModifier.toughness());
@@ -932,8 +932,7 @@ public class PermanentFinisher {
         grantedSupertypes.addAll(state.getSupertypes());
         grantedSupertypes.removeAll(gameData.supertypesOf(permanent.getCard()));
         if (permanent.getOriginalCard() != null) {
-            grantedSupertypes.removeAll(gameData.perpetualCardSupertypes
-                    .getOrDefault(permanent.getOriginalCard().getId(), Set.of()));
+            grantedSupertypes.removeAll(gameData.perpetual(permanent.getOriginalCard().getId()).supertypes());
         }
         // In the order of the enum: the view shows the first as the main type when the printed one is gone.
         Set<CardType> cardTypes = EnumSet.noneOf(CardType.class);

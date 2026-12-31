@@ -40,7 +40,7 @@ class AgentOfRaffineTest extends BaseCardTest {
         assertThat(duplicate.getName()).isEqualTo(topCard.getName());
         assertThat(duplicate.getId()).isNotEqualTo(topCard.getId());
         assertThat(duplicate.getOwnerId()).isEqualTo(player1.getId());
-        assertThat(gd.perpetualAnyColorManaForCastCardIds).contains(duplicate.getId());
+        assertThat(gd.perpetual(duplicate.getId()).castWithManaOfAnyColor()).isTrue();
 
         ExiledCardEntry exiled = gd.findExiledCard(topCard.getId());
         assertThat(exiled).isNotNull();

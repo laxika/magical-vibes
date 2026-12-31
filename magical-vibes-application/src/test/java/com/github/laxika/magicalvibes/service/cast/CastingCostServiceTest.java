@@ -2707,8 +2707,8 @@ class CastingCostServiceTest {
         @DisplayName("Lists the card's perpetual grants, then each permanent's, of the asked ability and zone only")
         void listsMatchingGrantsInOrder() {
             Card spell = new Card();
-            gd.perpetualCardSpellCastingAbilityGrants.put(spell.getId(),
-                    new ArrayList<>(List.of(new Grant(Keyword.CASUALTY, 2, Zone.HAND))));
+            gd.changePerpetually(spell.getId(),
+                    changes -> changes.withSpellCastingAbilities(new ArrayList<>(List.of(new Grant(Keyword.CASUALTY, 2, Zone.HAND)))));
             Card granter = new Card();
             granter.addStaticEffect(new Grant(Keyword.CASUALTY, 1, null));
             granter.addStaticEffect(new Grant(Keyword.CONSPIRE, 0, null));

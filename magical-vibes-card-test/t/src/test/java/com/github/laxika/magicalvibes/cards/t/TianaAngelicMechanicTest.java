@@ -169,6 +169,6 @@ class TianaAngelicMechanicTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, vehicle));
         resolveAllTriggers();
 
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(vehicle.getCard().getId());
+        assertThat(gd.perpetual(vehicle.getCard().getId()).powerToughnessModifier()).isNull();
     }
 }

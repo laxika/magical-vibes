@@ -47,8 +47,8 @@ class RichlauHeadmasterTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getId)
                 .containsExactly(nonArtifact.getId());
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard, target, bottomCard);
-        assertThat(gd.perpetualGenericCastCostIncreases).containsEntry(target.getId(), -1);
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(target.getId());
+        assertThat(gd.perpetual(target.getId()).genericCostIncrease()).isEqualTo(-1);
+        assertThat(gd.perpetual(target.getId()).powerToughnessModifier()).isNull();
     }
 
     @Test
@@ -63,9 +63,9 @@ class RichlauHeadmasterTest extends BaseCardTest {
         resolveRichlauAndPay(target);
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard, target);
-        assertThat(gd.perpetualGenericCastCostIncreases).containsEntry(target.getId(), -1);
-        assertThat(gd.perpetualCardPowerToughnessModifiers)
-                .containsEntry(target.getId(), new CardPowerToughnessModifier(2, 2));
+        assertThat(gd.perpetual(target.getId()).genericCostIncrease()).isEqualTo(-1);
+        assertThat(gd.perpetual(target.getId()).powerToughnessModifier())
+                .isEqualTo(new CardPowerToughnessModifier(2, 2));
     }
 
     @Test
@@ -81,7 +81,7 @@ class RichlauHeadmasterTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(target);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
-        assertThat(gd.perpetualGenericCastCostIncreases).doesNotContainKey(target.getId());
+        assertThat(gd.perpetual(target.getId()).genericCostIncrease()).isZero();
     }
 
     @Test
@@ -101,7 +101,7 @@ class RichlauHeadmasterTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.perpetualGenericCastCostIncreases).doesNotContainKey(target.getId());
+        assertThat(gd.perpetual(target.getId()).genericCostIncrease()).isZero();
     }
 
     private void resolveRichlauAndPay(Card target) {

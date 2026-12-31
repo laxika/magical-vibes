@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.cards.p.ProwlingSerpopard;
 import com.github.laxika.magicalvibes.cards.s.SpellbreakerBehemoth;
 import com.github.laxika.magicalvibes.cards.w.WayfaringTemple;
 import com.github.laxika.magicalvibes.cards.y.YixlidJailer;
-import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -58,7 +57,7 @@ class EssenceBacklashTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         harness.setHand(player1, List.of(bears));
         harness.addMana(player1, ManaColor.GREEN, 2);
-        gd.perpetualCardPowerToughnessModifiers.put(bears.getId(), new CardPowerToughnessModifier(3, 0));
+        gd.changePerpetually(bears.getId(), changes -> changes.boosted(3, 0));
         prepareBacklash();
 
         harness.castCreature(player1, 0);

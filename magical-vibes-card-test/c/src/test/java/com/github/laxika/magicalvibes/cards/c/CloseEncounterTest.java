@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.e.ExaltedSunborn;
 import com.github.laxika.magicalvibes.cards.f.FungalColossus;
 import com.github.laxika.magicalvibes.cards.n.NebulaDragon;
-import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -88,7 +87,7 @@ class CloseEncounterTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.END_STEP, () -> harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP));
         harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
         assertThat(gd.findExiledCard(warpedCreature.getId())).isNotNull();
-        gd.perpetualCardPowerToughnessModifiers.put(warpedCreature.getId(), new CardPowerToughnessModifier(2, 0));
+        gd.changePerpetually(warpedCreature.getId(), changes -> changes.boosted(2, 0));
         Permanent target = addTargetCreature();
 
         castCloseEncounter(warpedCreature.getId(), target.getId());

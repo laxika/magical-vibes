@@ -217,7 +217,7 @@ class FireballTest extends BaseCardTest {
         harness.setHand(player1, List.of(fireball));
         GrantedAlternateCast redCost = new GrantedAlternateCast(
                 new AlternateHandCast("{R}"), false);
-        gd.perpetualAlternateCasts.put(fireball.getId(), List.of(redCost));
+        gd.changePerpetually(fireball.getId(), changes -> changes.withAlternateCasts(List.of(redCost)));
         harness.addMana(player1, ManaColor.RED, redMana);
 
         gs.castForAlternativeCost(gd, HandAlternativeCost.perpetual(0, redCost).id(),

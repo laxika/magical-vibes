@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PerpetualChanges;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyExchangeTargetCreatureBasePowerEffect;
@@ -61,9 +62,11 @@ public class PerpetuallyExchangeTargetCreatureBasePowerEffectHandler implements 
      * physical card, which keeps it when the permanent stops being a copy or changes zones.
      */
     private void replacePower(GameData gameData, Permanent permanent, int power) {
-        var existing = gameData.perpetualCardBasePowerToughness.get(permanent.getOriginalCard().getId());
-        gameData.perpetualCardBasePowerToughness.put(permanent.getOriginalCard().getId(),
-                new GameData.PerpetualBasePowerToughness(power,
-                        existing == null ? null : existing.toughness(), gameData.nextTimestamp()));
+        long timestamp = gameData.nextTimestamp();
+        gameData.changePerpetually(permanent.getOriginalCard().getId(), changes -> {
+            var existing = changes.basePowerToughness();
+            return changes.withBasePowerToughness(new PerpetualChanges.BasePowerToughness(power,
+                    existing == null ? null : existing.toughness(), timestamp));
+        });
     }
 }

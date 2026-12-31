@@ -88,9 +88,8 @@ class AloraRogueCompanionTest extends BaseCardTest {
         attackWithAlora(attacker);
         returnAttackerAtEndStep();
 
-        assertThat(gd.perpetualCardPowerToughnessModifiers)
-                .containsEntry(attacker.getCard().getId(),
-                        new com.github.laxika.magicalvibes.model.CardPowerToughnessModifier(1, 1));
+        assertThat(gd.perpetual(attacker.getCard().getId()).powerToughnessModifier())
+                .isEqualTo(new com.github.laxika.magicalvibes.model.CardPowerToughnessModifier(1, 1));
     }
 
     @Test

@@ -222,7 +222,7 @@ class DarigaazsWhelpTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(dragon));
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
 
-        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(dragon.getId());
+        assertThat(gd.perpetual(dragon.getId()).powerToughnessModifier()).isNull();
     }
 
     @Test
@@ -243,8 +243,7 @@ class DarigaazsWhelpTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(whelpCard, dragon);
-        assertThat(gd.perpetualCardPowerToughnessModifiers)
-                .doesNotContainKey(whelpCard.getId())
-                .containsEntry(dragon.getId(), new CardPowerToughnessModifier(1, 1));
+        assertThat(gd.perpetual(whelpCard.getId()).powerToughnessModifier()).isNull();
+        assertThat(gd.perpetual(dragon.getId()).powerToughnessModifier()).isEqualTo(new CardPowerToughnessModifier(1, 1));
     }
 }

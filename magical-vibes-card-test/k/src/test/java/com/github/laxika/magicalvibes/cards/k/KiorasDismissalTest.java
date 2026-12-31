@@ -90,7 +90,7 @@ class KiorasDismissalTest extends BaseCardTest {
         harness.setHand(player1, List.of(dismissal));
         GrantedAlternateCast redCost = new GrantedAlternateCast(
                 new AlternateHandCast("{R}"), false);
-        gd.perpetualAlternateCasts.put(dismissal.getId(), List.of(redCost));
+        gd.changePerpetually(dismissal.getId(), changes -> changes.withAlternateCasts(List.of(redCost)));
         harness.addMana(player1, ManaColor.RED, 1);
 
         gs.castForAlternativeCost(gd, HandAlternativeCost.perpetual(0, redCost).id(),

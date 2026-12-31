@@ -32,7 +32,7 @@ class SunderingSentinelTest extends BaseCardTest {
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
         assertThat(gd.getLife(player1.getId())).isEqualTo(22);
-        assertThat(gd.cardIntensities.getOrDefault(sentinel.getId(), 0)).isEqualTo(3);
+        assertThat(gd.perpetual(sentinel.getId()).intensity()).isEqualTo(3);
 
         advanceToEndStep();
         harness.assertNotOnBattlefield(player1, "Sundering Sentinel");
@@ -49,7 +49,7 @@ class SunderingSentinelTest extends BaseCardTest {
         assertThat(als.canAttack(gd, returned, gd.findControllerOf(returned))).isTrue();
         assertThat(gd.getLife(player2.getId())).isEqualTo(15);
         assertThat(gd.getLife(player1.getId())).isEqualTo(25);
-        assertThat(gd.cardIntensities.getOrDefault(sentinel.getId(), 0)).isEqualTo(4);
+        assertThat(gd.perpetual(sentinel.getId()).intensity()).isEqualTo(4);
     }
 
     @Test
@@ -90,7 +90,7 @@ class SunderingSentinelTest extends BaseCardTest {
 
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 22);
-        assertThat(gd.cardIntensities.getOrDefault(sentinel.getId(), 0)).isEqualTo(3);
+        assertThat(gd.perpetual(sentinel.getId()).intensity()).isEqualTo(3);
     }
 
     @Test

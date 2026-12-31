@@ -37,7 +37,7 @@ class FuturistSpellthiefTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
         assertThat(duplicate.isConjured()).isTrue();
-        assertThat(gd.perpetualAnyColorManaForCastCardIds).contains(duplicate.getId());
+        assertThat(gd.perpetual(duplicate.getId()).castWithManaOfAnyColor()).isTrue();
     }
 
     @Test
@@ -116,7 +116,7 @@ class FuturistSpellthiefTest extends BaseCardTest {
         harness.assertLife(player2, 18);
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .anySatisfy(card -> assertThat(card.getId()).isEqualTo(duplicate.getId()));
-        assertThat(gd.perpetualAnyColorManaForCastCardIds).contains(duplicate.getId());
+        assertThat(gd.perpetual(duplicate.getId()).castWithManaOfAnyColor()).isTrue();
     }
 
     @Test

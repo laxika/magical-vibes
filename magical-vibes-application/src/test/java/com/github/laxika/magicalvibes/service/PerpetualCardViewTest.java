@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.service;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.PerpetualChanges;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,7 +45,7 @@ class PerpetualCardViewTest {
     @Test
     @DisplayName("A perpetual P/T modifier is added to the printed power and toughness")
     void showsPerpetualPowerToughnessModifier() {
-        gameData.perpetualCardPowerToughnessModifiers.put(card.getId(), new CardPowerToughnessModifier(2, 1));
+        gameData.changePerpetually(card.getId(), changes -> changes.boosted(2, 1));
 
         CardView view = GameViewProjectionFactory.withPerpetualCharacteristics(gameData, card, printed);
 
@@ -56,9 +56,9 @@ class PerpetualCardViewTest {
     @Test
     @DisplayName("A perpetual modifier is added to the base power and toughness the card perpetually has")
     void showsModifierOnPerpetualBasePowerToughness() {
-        gameData.perpetualCardBasePowerToughness.put(card.getId(),
-                new GameData.PerpetualBasePowerToughness(4, 4, gameData.nextTimestamp()));
-        gameData.perpetualCardPowerToughnessModifiers.put(card.getId(), new CardPowerToughnessModifier(1, 0));
+        gameData.changePerpetually(card.getId(),
+                changes -> changes.withBasePowerToughness(new PerpetualChanges.BasePowerToughness(4, 4, gameData.nextTimestamp())));
+        gameData.changePerpetually(card.getId(), changes -> changes.boosted(1, 0));
 
         CardView view = GameViewProjectionFactory.withPerpetualCharacteristics(gameData, card, printed);
 
@@ -70,7 +70,8 @@ class PerpetualCardViewTest {
     @DisplayName("Perpetually gained keywords are shown and perpetually lost ones are not")
     void showsPerpetualKeywords() {
         gameData.grantPerpetualKeywords(card.getId(), List.of(Keyword.HASTE, Keyword.VIGILANCE));
-        gameData.perpetualCardRemovedKeywords.put(card.getId(), Set.of(Keyword.TRAMPLE, Keyword.VIGILANCE));
+        gameData.changePerpetually(card.getId(),
+                changes -> changes.withLostKeywords(Set.of(Keyword.TRAMPLE, Keyword.VIGILANCE)));
 
         CardView view = GameViewProjectionFactory.withPerpetualCharacteristics(gameData, card, printed);
 
