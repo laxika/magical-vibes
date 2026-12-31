@@ -231,7 +231,7 @@ class ThroneOfTheGrimCaptainTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(player1, List.of(0));
             resolveAllTriggers();
-            harness.handleMultiplePermanentsChosen(player2, List.of(victim.getId()));
+            harness.handlePermanentChosen(player2, victim.getId());
             harness.handleMayAbilityChosen(player1, true);
 
             assertThat(gd.playerBattlefields.get(player2.getId())).contains(planeswalker);

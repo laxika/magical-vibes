@@ -7,12 +7,12 @@ import com.github.laxika.magicalvibes.cards.b.BeamtownBeatstick;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -65,8 +65,8 @@ class PyreticPranksterTest extends BaseCardTest {
         harness.runStateBasedActions();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        harness.handleMultiplePermanentsChosen(player2, List.of(artifact.getId()));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player2, artifact.getId());
 
         harness.assertNotOnBattlefield(player2, "Beamtown Beatstick");
         harness.assertOnBattlefield(player2, "Axgard Artisan");
@@ -168,11 +168,37 @@ class PyreticPranksterTest extends BaseCardTest {
         goremonger.setMarkedDamage(2);
         harness.runStateBasedActions();
         resolveAllTriggers();
-        harness.handleMultiplePermanentsChosen(player2, List.of(creature.getId()));
+        harness.handlePermanentChosen(player2, creature.getId());
 
         harness.assertNotOnBattlefield(player2, "Axgard Artisan");
         harness.assertOnBattlefield(player2, "Beamtown Beatstick");
         harness.assertOnBattlefield(player1, "Axgard Artisan");
+    }
+
+    @Test
+    @DisplayName("With two opponents, both choose in turn order before either sacrifices, and both sacrifice then")
+    void bothOpponentsChooseBeforeEitherSacrifices() {
+        Player player3 = harness.addOpponent("Player3");
+        Permanent goremonger = addTransformedPrankster();
+        Permanent first = harness.addToBattlefieldAndReturn(player2, new AxgardArtisan());
+        Permanent firstKept = harness.addToBattlefieldAndReturn(player2, new BeamtownBeatstick());
+        Permanent second = harness.addToBattlefieldAndReturn(player3, new BeamtownBeatstick());
+        Permanent secondKept = harness.addToBattlefieldAndReturn(player3, new AxgardArtisan());
+        harness.forceActivePlayer(player1);
+
+        goremonger.setMarkedDamage(2);
+        harness.runStateBasedActions();
+        resolveAllTriggers();
+        assertThat(gd.interaction.activeInteraction().decidingPlayerId()).isEqualTo(player2.getId());
+        harness.handlePermanentChosen(player2, first.getId());
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(first, firstKept);
+        assertThat(gd.interaction.activeInteraction().decidingPlayerId()).isEqualTo(player3.getId());
+        harness.handlePermanentChosen(player3, second.getId());
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(firstKept);
+        assertThat(gd.playerBattlefields.get(player3.getId())).containsExactly(secondKept);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test
