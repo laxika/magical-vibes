@@ -5029,6 +5029,22 @@ public class GameData {
     }
 
     /**
+     * Records what continuous effects did to {@code permanent}, which leaves the battlefield or phases out
+     * ({@link Permanent#getLastKnownBonus}), on it and on every copy of it that a pending spell or ability holds
+     * (CR 608.2h).
+     */
+    public void recordLastKnownBonus(Permanent permanent, Object bonus) {
+        permanent.setLastKnownBonus(bonus);
+        for (StackEntry entry : everyPendingEntry()) {
+            entry.forEachPermanentSnapshot(snapshot -> {
+                if (snapshot.getId().equals(permanent.getId())) {
+                    snapshot.setLastKnownBonus(bonus);
+                }
+            });
+        }
+    }
+
+    /**
      * {@link #stackEntriesAndTriggerRecords()} with the entry resolving, the one paused mid-resolution and every
      * triggered ability held for a cost, a mana ability or copies: everything that may still read an object that leaves
      * now as it last existed (CR 608.2h).

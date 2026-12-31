@@ -22,10 +22,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -88,15 +85,12 @@ class BoostBySharedCreatureTypeEffectHandlerTest {
     }
 
     @Test
-    @DisplayName("Doesn't ask whether a permanent sharing no creature type is a creature")
-    void skipsCreatureQuestionForUnrelatedPermanents() {
+    @DisplayName("Doesn't count a permanent that shares a creature type but is no creature")
+    void doesNotCountANoncreatureSharingAType() {
         Permanent target = add(CardType.CREATURE, CardSubtype.SAPROLING);
-        Permanent forest = add(CardType.LAND, CardSubtype.FOREST);
-        Permanent kindred = add(CardType.ENCHANTMENT, CardSubtype.SAPROLING);
+        add(CardType.LAND, CardSubtype.FOREST);
+        add(CardType.ENCHANTMENT, CardSubtype.SAPROLING);
 
         assertThat(boostOf(target).getPower()).isZero();
-
-        verify(gameQueryService, never()).isAnimatedWithoutState(any(), same(forest));
-        verify(gameQueryService).isAnimatedWithoutState(any(), same(kindred));
     }
 }

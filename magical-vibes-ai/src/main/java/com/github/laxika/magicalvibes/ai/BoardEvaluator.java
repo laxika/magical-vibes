@@ -151,9 +151,14 @@ public class BoardEvaluator {
 
     /**
      * Scores a creature permanent based on its effective stats, keywords, and current state.
-     * Accounts for marked damage, summoning sickness, and tapped status.
+     * Accounts for marked damage, summoning sickness, and tapped status. One that isn't on the battlefield is scored as
+     * it would be there under {@code controllerId}, all of its score from one look at the board with it.
      */
     public double creatureScore(GameData gameData, Permanent perm, UUID controllerId, UUID opponentId) {
+        if (gameData.findControllerOf(perm) == null) {
+            return gameQueryService.withEnteringPermanent(gameData, controllerId, perm,
+                    () -> creatureScore(gameData, perm, controllerId, opponentId, true));
+        }
         return creatureScore(gameData, perm, controllerId, opponentId, true);
     }
 

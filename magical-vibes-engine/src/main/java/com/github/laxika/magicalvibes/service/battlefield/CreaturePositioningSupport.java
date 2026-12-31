@@ -32,7 +32,7 @@ public class CreaturePositioningSupport {
 
     public boolean beginEntryChoice(GameData gameData, BattlefieldEntryRequest request) {
         Permanent entering = request.permanent();
-        if (entering.getChosenCreaturePosition() != null) return false;
+        if (entering.getChosenCreaturePosition() != null || !anyPrintsPositioning(gameData, entering)) return false;
         // Both questions in one scope, which assembles each creature's characteristics once: this runs for every
         // permanent that enters.
         List<Permanent> creatures = new ArrayList<>();
@@ -125,6 +125,24 @@ public class CreaturePositioningSupport {
             }
         }
         battlefield.add(insertion, permanent);
+    }
+
+    /**
+     * Whether {@code entering}, a permanent on the battlefield or one entering with it has positioning printed. No
+     * effect grants the ability to a permanent that hasn't it, so without one there is no line to take a place in, and
+     * nothing about the many permanents that enter has to be worked out.
+     */
+    private static boolean anyPrintsPositioning(GameData gameData, Permanent entering) {
+        return printsPositioning(entering)
+                || gameData.anyPermanentMatches(CreaturePositioningSupport::printsPositioning)
+                || gameData.pendingBattlefieldEntryBatch != null
+                && gameData.pendingBattlefieldEntryBatch.ready().stream()
+                .anyMatch(candidate -> candidate.preparedPermanent() != null
+                        && printsPositioning(candidate.preparedPermanent()));
+    }
+
+    private static boolean printsPositioning(Permanent permanent) {
+        return permanent.getCard().hasKeyword(Keyword.POSITIONING);
     }
 
     private boolean hasPositioning(GameData gameData, Permanent permanent) {

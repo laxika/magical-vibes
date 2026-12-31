@@ -444,6 +444,16 @@ public class PermanentFinisher {
                                 && !(effect instanceof WrappedStackStaticEffect), globalWordChange)));
             }
         }
+        // CR 614.12: an entering permanent is judged with its own static abilities, which apply to it alone.
+        Permanent entering = enteringPermanent(gameData);
+        if (entering != null && board.states().containsKey(entering.getId())
+                && gameData.findControllerOf(entering) == null) {
+            List<AppliedAbility> abilities = abilitiesOf(gameData, board, entering, false, globalWordChange);
+            if (!abilities.isEmpty()) {
+                entries.add(new StaticSource(entering, entering, layerSystemService.findEntering(gameData,
+                        entering.getId(), (playerId, permanent) -> playerId), Long.MAX_VALUE, position++, abilities));
+            }
+        }
         // CR 113.6: an instant or sorcery's abilities function while it is on the stack.
         for (StackEntry spell : LayerSystemService.stackStaticSources(gameData)) {
             entries.add(new StaticSource(Permanent.forSpellOnStack(spell), spell, spell.getControllerId(),
@@ -452,6 +462,12 @@ public class PermanentFinisher {
         }
         entries.sort(Comparator.comparingLong(StaticSource::timestamp).thenComparingInt(StaticSource::position));
         return new StaticSources(List.copyOf(entries));
+    }
+
+    /** The permanent the running pass judges as it enters, or {@code null}. */
+    private Permanent enteringPermanent(GameData gameData) {
+        LayerSystemService.Pass pass = layerSystemService.activePass(gameData);
+        return pass == null ? null : pass.enteringPermanent();
     }
 
     /**
@@ -653,9 +669,13 @@ public class PermanentFinisher {
                         (playerId, entering) -> playerId);
             }
         }
+        Permanent entering = enteringPermanent(gameData);
         for (StaticSource entry : staticSources(gameData, board).entries()) {
             Permanent source = entry.permanent();
             boolean itself = source.getId().equals(target.getId());
+            if (source == entering && !itself) {
+                continue;
+            }
             StaticEffectContext context = null;
             AccumulatorSnapshot beforeSource = null;
             for (AppliedAbility ability : entry.abilities()) {
@@ -705,12 +725,7 @@ public class PermanentFinisher {
         // An object with no state isn't in the pass: what gives it abilities below is kept.
         accumulator.setLayeredOutputsSuppressed(onBoard);
         for (Emblem emblem : gameData.emblems) {
-            List<Permanent> ownerBf = gameData.playerBattlefields.get(emblem.controllerId());
-            // A last-known-information snapshot is no longer on the battlefield, but the controller the
-            // caller supplied still has its emblem apply to it.
-            boolean targetUnderEmblemControl = ownerBf != null && ownerBf.contains(target)
-                    || emblem.controllerId().equals(targetControllerId);
-            if (!targetUnderEmblemControl) continue;
+            if (!emblem.controllerId().equals(resolvedTargetControllerId)) continue;
             AccumulatorSnapshot beforeEmblem = explain != null ? AccumulatorSnapshot.of(accumulator) : null;
             for (CardEffect effect : emblem.staticEffects()) {
                 if (effect instanceof GrantActivatedAbilityEffect grant && !onBoard
@@ -721,7 +736,7 @@ public class PermanentFinisher {
                         && emblemNames(gameData, emblem, target, boost.subject())
                         && emblemFilterMatches(gameData, emblem, target, boost.filter())) {
                     AmountContext amountContext = boost.amountsFromTarget()
-                            ? AmountContext.forStaticEffect(target, gameData.findControllerOf(target))
+                            ? AmountContext.forStaticEffect(target, resolvedTargetControllerId)
                             : AmountContext.forStaticEffect(null, emblem.controllerId());
                     accumulator.addPower(amountEvaluationService.evaluate(gameData, boost.powerBoost(), amountContext));
                     accumulator.addToughness(amountEvaluationService.evaluate(gameData, boost.toughnessBoost(), amountContext));

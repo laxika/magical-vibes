@@ -846,6 +846,7 @@ public class DepartureService {
         Permanent permanent = departing.permanent();
         Permanent lastKnown = new Permanent(permanent);
         lastKnown.setLastKnownLostPrintedAbilities(gameQueryService.hasLostPrintedAbilities(gameData, permanent));
+        lastKnown.setLastKnownBonus(gameQueryService.computeStaticBonus(gameData, permanent));
         LastKnownInformation.recordPowerAndToughness(gameQueryService, gameData, lastKnown, permanent);
         LastKnownInformation.recordDamageKeywords(gameQueryService, gameData, lastKnown, permanent);
         lastKnown.setLastKnownCombatOpponentIds(combatOpponentIds);

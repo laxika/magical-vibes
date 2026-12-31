@@ -181,6 +181,7 @@ class ShalaiVoiceOfPlentyTest extends BaseCardTest {
         Permanent shalai = harness.addToBattlefieldAndReturn(player1, new ShalaiVoiceOfPlenty());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent ajani = harness.addToBattlefieldAndReturn(player1, new AjaniGoldmane());
+        ajani.setCounterCount(CounterType.LOYALTY, 4);
         harness.setHand(player2, List.of(new Shock(), new Shock()));
         harness.addMana(player2, ManaColor.RED, 2);
 

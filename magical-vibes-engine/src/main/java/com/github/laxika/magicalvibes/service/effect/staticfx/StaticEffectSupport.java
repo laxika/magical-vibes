@@ -129,8 +129,8 @@ public class StaticEffectSupport implements SubjectResolutionService.StaticReads
     }
 
     /**
-     * Whether {@code permanent} is a creature in the layers applied so far; without a layered state (it isn't on the
-     * battlefield), judged from what it has of its own.
+     * Whether {@code permanent} is a creature in the layers applied so far; without a layered state (a stand-in for a
+     * card or spell that isn't a permanent), whether its card is one.
      */
     public boolean isEffectivelyCreature(GameData gameData, Permanent permanent) {
         CharacteristicState state = LayerSystemService.activeStateFor(permanent.getId());
@@ -138,8 +138,7 @@ public class StaticEffectSupport implements SubjectResolutionService.StaticReads
             return state.hasCardType(CardType.CREATURE);
         }
         return permanent.isFaceDown() ? permanent.getFaceDownCardTypes().contains(CardType.CREATURE)
-                : permanent.getCard().hasType(CardType.CREATURE)
-                || gameData != null && gameQueryService.isAnimatedWithoutState(gameData, permanent);
+                : permanent.getCard().hasType(CardType.CREATURE);
     }
 
     public void applySelfOnlyConditionalStaticEffect(StaticEffectContext context, CardEffect wrapped, StaticBonusAccumulator accumulator) {

@@ -2307,8 +2307,6 @@ public class BattlefieldPlacementService {
      */
     private void applyGraveyardEnterWithAdditionalCounters(GameData gameData, UUID controllerId,
                                                             Permanent permanent, EntryCounters entryCounters) {
-        if (gameQueryService.counterReplacements()
-                .cantHaveCountersForController(gameData, permanent, controllerId)) return;
         // The ability functions from the graveyard, so it is lost with the graveyard's abilities (Yixlid Jailer).
         if (gameQueryService.graveyardCardsHaveLostAllAbilities(gameData)) return;
 
@@ -2320,7 +2318,9 @@ public class BattlefieldPlacementService {
                 .filter(GraveyardEnterWithAdditionalCountersEffect.class::isInstance)
                 .map(GraveyardEnterWithAdditionalCountersEffect.class::cast)
                 .toList();
-        if (effects.isEmpty() || !gameQueryService.entersAsCreature(gameData, controllerId, permanent)) return;
+        if (effects.isEmpty() || !gameQueryService.entersAsCreature(gameData, controllerId, permanent)
+                || gameQueryService.counterReplacements()
+                .cantHaveCountersForController(gameData, permanent, controllerId)) return;
 
         int additionalCounters = gameQueryService.withEnteringPermanent(gameData, controllerId, permanent,
                 () -> effects.stream()
@@ -2341,8 +2341,6 @@ public class BattlefieldPlacementService {
      */
     private void applyControlledCreaturesEnterWithAdditionalCounters(GameData gameData, UUID controllerId,
                                                                      Permanent permanent, EntryCounters entryCounters) {
-        if (gameQueryService.counterReplacements()
-                .cantHaveCountersForController(gameData, permanent, controllerId)) return;
 
         record SourcedCounters(Permanent source, CardSubtype subtype, DynamicAmount count,
                                boolean allCreatures, boolean creaturesOnly) {}
@@ -2373,7 +2371,8 @@ public class BattlefieldPlacementService {
                 && !gameQueryService.entersAsCreature(gameData, controllerId, permanent)) {
             effects.removeIf(SourcedCounters::creaturesOnly);
         }
-        if (effects.isEmpty()) return;
+        if (effects.isEmpty() || gameQueryService.counterReplacements()
+                .cantHaveCountersForController(gameData, permanent, controllerId)) return;
 
         List<SourcedCounters> applicable = gameQueryService.withEnteringPermanent(gameData, controllerId, permanent,
                 () -> effects.stream()
@@ -2390,12 +2389,12 @@ public class BattlefieldPlacementService {
 
     private void applyControlledPermanentEntryReplacements(GameData gameData, UUID controllerId,
                                                            Permanent permanent, EntryCounters entryCounters) {
-        if (gameQueryService.counterReplacements()
-                .cantHaveCountersForController(gameData, permanent, controllerId)) return;
-
         Map<CounterType, Integer> additionalCounters = new EnumMap<>(CounterType.class);
-        for (var active : gameQueryService.staticAbilitiesInForce()
-                .controlledBy(gameData, controllerId, ControlledPermanentEntryReplacementEffect.class)) {
+        var replacements = gameQueryService.staticAbilitiesInForce()
+                .controlledBy(gameData, controllerId, ControlledPermanentEntryReplacementEffect.class);
+        if (replacements.isEmpty() || gameQueryService.counterReplacements()
+                .cantHaveCountersForController(gameData, permanent, controllerId)) return;
+        for (var active : replacements) {
             Permanent source = active.permanent();
             if (source == null) {
                 continue;

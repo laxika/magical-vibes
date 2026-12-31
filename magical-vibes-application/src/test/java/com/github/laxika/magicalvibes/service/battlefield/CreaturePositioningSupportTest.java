@@ -59,27 +59,37 @@ class CreaturePositioningSupportTest {
         return new Permanent(card);
     }
 
+    private static void printPositioningOn(Permanent permanent) {
+        Card card = new Card();
+        card.setType(CardType.CREATURE);
+        card.setKeywords(Set.of(Keyword.POSITIONING));
+        permanent.setCard(card);
+    }
+
     private boolean beginEntryChoice() {
         return support.beginEntryChoice(gd, new BattlefieldEntryRequest(controllerId, entering, Set.of(), List.of(), 0,
                 false, List.of()));
     }
 
     @Test
-    @DisplayName("An entering creature gets no position choice without positioning, judged in one query scope")
-    void judgesTheCreatureLineInOneQueryScope() {
+    @DisplayName("An entering creature gets no position choice without positioning, and nothing is worked out for it")
+    void worksNothingOutWithoutPositioning() {
         assertThat(beginEntryChoice()).isFalse();
 
-        verify(gameQueryService, times(1)).withQueryScope(same(gd), any());
+        verify(gameQueryService, never()).withQueryScope(same(gd), any());
+        verify(gameQueryService, never()).isCreature(any(), any());
         verify(interactions, never()).begin(any(), any());
     }
 
     @Test
     @DisplayName("An entering creature's controller chooses its position while a creature there has positioning")
     void asksForAPositionWhileACreatureHasPositioning() {
+        printPositioningOn(resident);
         when(gameQueryService.hasKeyword(gd, resident, Keyword.POSITIONING)).thenReturn(true);
 
         assertThat(beginEntryChoice()).isTrue();
 
+        verify(gameQueryService, times(1)).withQueryScope(same(gd), any());
         verify(interactions).begin(same(gd), any(PendingInteraction.ColorChoice.class));
     }
 }

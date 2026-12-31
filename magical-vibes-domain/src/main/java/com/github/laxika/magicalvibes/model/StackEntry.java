@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TextChangedEffects;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
+import java.util.function.Consumer;
+import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -3519,5 +3521,17 @@ public class StackEntry {
     public boolean wasCastFrom(Zone zone) {
         return sourceZone == zone
                 && (zone != Zone.HAND || ownerIdOverride == null || ownerIdOverride.equals(controllerId));
+    }
+
+    /** Every copy of a permanent this entry holds to read it as it was. */
+    public void forEachPermanentSnapshot(Consumer<Permanent> action) {
+        for (Permanent snapshot : Arrays.asList(sourcePermanentSnapshot, attachedPermanentSnapshot,
+                triggeringPermanentSnapshot, sacrificedPermanentSnapshot)) {
+            if (snapshot != null) {
+                action.accept(snapshot);
+            }
+        }
+        attackingPermanentSnapshots.forEach(action);
+        chosenCostPermanentSnapshots.forEach(action);
     }
 }

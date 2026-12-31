@@ -1107,6 +1107,7 @@ public class PermanentRemovalService {
                 rememberAttachmentsOfDepartingPermanent(gameData, target);
                 recordLastKnownAttachmentCounts(gameData, target);
                 target.setLastKnownKeywords(removalSnapshot.getLastKnownKeywords());
+                gameData.recordLastKnownBonus(target, removalSnapshot.getLastKnownBonus());
                 target.setLastKnownCombatOpponentIds(removalSnapshot.getLastKnownCombatOpponentIds());
                 Card lastKnownCard = removalSnapshot.getCard();
                 Set<CardType> lastKnownCardTypes = EnumSet.noneOf(CardType.class);

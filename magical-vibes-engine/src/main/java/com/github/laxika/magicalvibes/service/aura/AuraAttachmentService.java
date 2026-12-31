@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService.StaticBonus;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -46,10 +47,12 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -96,6 +99,7 @@ public class AuraAttachmentService {
         try {
             List<OrphanedAuraRemoval> removals = new ArrayList<>();
             boolean anyUnattached = false;
+            Map<UUID, AuraAsItWas> asTheyWere = null;
             for (UUID playerId : gameData.orderedPlayerIds) {
                 List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
                 if (battlefield == null) continue;
@@ -104,6 +108,9 @@ public class AuraAttachmentService {
                 while ((finding = gameQueryService.withQueryScope(gameData,
                         () -> nextOrphanedAttachment(gameData, it, leftForDepartureBatch))) != null) {
                     Permanent p = finding.permanent();
+                    if (asTheyWere == null) {
+                        asTheyWere = aurasAsTheyWere(gameData);
+                    }
                     if (finding.action() == AttachmentAction.BECOME_CREATURE) {
                         p.setCard(p.getOriginalCard());
                         p.setBestow(false);
@@ -130,8 +137,10 @@ public class AuraAttachmentService {
                         GameText reason = GameText.plain(p.isAttached()
                                 ? "enchanted permanent left the battlefield"
                                 : "Aura is not attached");
-                        OrphanedAuraRemoval removal =
-                                removeSweptAura(gameData, it, p, playerId, attachmentIsMissing, reason);
+                        AuraAsItWas asItWas = asTheyWere.computeIfAbsent(p.getId(),
+                                id -> auraAsItIs(gameData, p));
+                        OrphanedAuraRemoval removal = removeSweptAura(gameData, it, p, asItWas, playerId,
+                                attachmentIsMissing, reason);
                         if (removal != null) {
                             removals.add(removal);
                         }
@@ -145,26 +154,59 @@ public class AuraAttachmentService {
         }
     }
 
+    /** What an Aura was as a sweep began; {@code power} and {@code toughness} are {@code null} unless it was a creature. */
+    private record AuraAsItWas(StaticBonus bonus, boolean lostPrintedAbilities, Card card, Integer power,
+                               Integer toughness) {
+    }
+
+    /**
+     * Every Aura on the battlefield as it is now. State-based actions are performed simultaneously (CR 704.3), so
+     * what a sweep takes away first changes nothing about how the Auras it takes after that last existed.
+     */
+    private Map<UUID, AuraAsItWas> aurasAsTheyWere(GameData gameData) {
+        return gameQueryService.withQueryScope(gameData, () -> {
+            Map<UUID, AuraAsItWas> auras = new HashMap<>();
+            gameData.forEachPermanent((controllerId, permanent) -> {
+                if (gameQueryService.hasEffectiveSubtype(gameData, permanent, CardSubtype.AURA)) {
+                    auras.put(permanent.getId(), auraAsItIs(gameData, permanent));
+                }
+            });
+            return auras;
+        });
+    }
+
+    private AuraAsItWas auraAsItIs(GameData gameData, Permanent aura) {
+        boolean creature = gameQueryService.isCreature(gameData, aura);
+        return new AuraAsItWas(gameQueryService.computeStaticBonus(gameData, aura),
+                gameQueryService.hasLostPrintedAbilities(gameData, aura),
+                permanentRemovalServiceProvider.getObject().snapshotEffectivePermanentCard(gameData, aura),
+                creature ? gameQueryService.getEffectivePower(gameData, aura) : null,
+                creature ? gameQueryService.getEffectiveToughness(gameData, aura) : null);
+    }
+
     /**
      * Takes an Aura that {@link #removeOrphanedAuras} or {@link #enforceAttachmentLegality} found off the
      * battlefield (CR 704.5m) and puts it into its owner's graveyard: an Aura controlled by someone else goes to its
      * owner's graveyard, not its controller's (CR 400.3), unless a replacement exiles it instead.
      * {@code it} is positioned on {@code aura}.
      *
+     * @param asItWas           the Aura before the sweep changed anything
      * @param enchantingNothing whether the Aura enchanted nothing as it left
      * @param reason            why it is put into the graveyard, for the game log
      * @return the removal for the caller to fire graveyard triggers for, or {@code null} if the card didn't reach a
      *         graveyard
      */
     private OrphanedAuraRemoval removeSweptAura(GameData gameData, Iterator<Permanent> it, Permanent aura,
-                                                UUID controllerId, boolean enchantingNothing, GameText reason) {
+                                                AuraAsItWas asItWas, UUID controllerId,
+                                                boolean enchantingNothing, GameText reason) {
+        gameData.recordLastKnownBonus(aura, asItWas.bonus());
         snapshotDepartingSource(gameData, aura, enchantingNothing);
         UUID ownerId = auraOwner(gameData, aura, controllerId);
         // Judged while the Aura is still on the battlefield; one whose controller has a choice is left there for the
         // departure batch.
         PermanentRemovalService permanentRemovalService = permanentRemovalServiceProvider.getObject();
         MoveOutcome outcome = permanentRemovalService.moveOutcomes(gameData, aura, Destination.graveyard()).getFirst();
-        emitSweptDeparture(gameData, aura, controllerId, ownerId, enchantingNothing);
+        emitSweptDeparture(gameData, aura, asItWas, controllerId, ownerId, enchantingNothing);
         it.remove();
         durationClock.sourceLeft(gameData, aura.getId());
         durationClock.affectedLeft(gameData, aura.getId());
@@ -288,19 +330,19 @@ public class AuraAttachmentService {
      * {@code PermanentRemovalService}: its last-known snapshot, meant for its owner's graveyard. Its card's arrival
      * rewrites the destination if a replacement sends it elsewhere.
      */
-    private void emitSweptDeparture(GameData gameData, Permanent aura, UUID controllerId, UUID ownerId,
-                                    boolean enchantingNothing) {
+    private void emitSweptDeparture(GameData gameData, Permanent aura, AuraAsItWas asItWas, UUID controllerId,
+                                    UUID ownerId, boolean enchantingNothing) {
         Permanent lastKnown = new Permanent(aura);
         if (enchantingNothing) {
             lastKnown.setAttachedTo(null);
         }
-        lastKnown.setLastKnownLostPrintedAbilities(gameQueryService.hasLostPrintedAbilities(gameData, aura));
+        lastKnown.setLastKnownLostPrintedAbilities(asItWas.lostPrintedAbilities());
         // It leaves as it last existed (CR 603.10a): with the card types it had, and as a creature (an animated Aura)
         // with the power and toughness it had.
-        lastKnown.setCard(permanentRemovalServiceProvider.getObject().snapshotEffectivePermanentCard(gameData, aura));
-        if (gameQueryService.isCreature(gameData, aura)) {
-            lastKnown.setLastKnownPower(gameQueryService.getEffectivePower(gameData, aura));
-            lastKnown.setLastKnownToughness(gameQueryService.getEffectiveToughness(gameData, aura));
+        lastKnown.setCard(asItWas.card());
+        if (asItWas.power() != null) {
+            lastKnown.setLastKnownPower(asItWas.power());
+            lastKnown.setLastKnownToughness(asItWas.toughness());
         }
         Set<UUID> cardIds = new LinkedHashSet<>();
         cardIds.add(aura.getOriginalCard().getId());
@@ -369,6 +411,7 @@ public class AuraAttachmentService {
         try {
             List<OrphanedAuraRemoval> removals = new ArrayList<>();
             boolean anyUnattached = false;
+            Map<UUID, AuraAsItWas> asTheyWere = null;
             for (UUID playerId : gameData.orderedPlayerIds) {
                 List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
                 if (battlefield == null) continue;
@@ -377,6 +420,9 @@ public class AuraAttachmentService {
                 while ((finding = gameQueryService.withQueryScope(gameData,
                         () -> nextIllegalAttachment(gameData, it, playerId, leftForDepartureBatch))) != null) {
                     Permanent p = finding.permanent();
+                    if (asTheyWere == null) {
+                        asTheyWere = aurasAsTheyWere(gameData);
+                    }
                     GameText reason = finding.reason();
                     if (reason == null) {
                         // CR 704.5p — neither Aura, Equipment, nor Fortification may stay attached
@@ -409,7 +455,9 @@ public class AuraAttachmentService {
                     } else {
                         // CR 704.5m — an illegally attached aura is put into its owner's graveyard. One that is
                         // also a creature becomes unattached first, so it enchanted nothing as it left (CR 303.4d).
-                        OrphanedAuraRemoval removal = removeSweptAura(gameData, it, p, playerId,
+                        AuraAsItWas asItWas = asTheyWere.computeIfAbsent(p.getId(),
+                                id -> auraAsItIs(gameData, p));
+                        OrphanedAuraRemoval removal = removeSweptAura(gameData, it, p, asItWas, playerId,
                                 AURA_IS_A_CREATURE.equals(reason), reason);
                         if (removal != null) {
                             removals.add(removal);

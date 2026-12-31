@@ -162,7 +162,7 @@ public class CounterReplacements {
     private boolean isArtifactCreatureEnchantmentOrLand(
             GameData gameData, Permanent permanent, GameQueryService.StaticBonus bonus) {
         return gameQueryService.hasEffectiveCardType(permanent, bonus, CardType.ARTIFACT)
-                || gameQueryService.isCreatureWithBonus(gameData, permanent, bonus)
+                || gameQueryService.isCreatureWithBonus(permanent, bonus)
                 || gameQueryService.hasEffectiveCardType(permanent, bonus, CardType.ENCHANTMENT)
                 || gameQueryService.hasEffectiveCardType(permanent, bonus, CardType.LAND);
     }

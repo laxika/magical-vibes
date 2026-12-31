@@ -47,7 +47,6 @@ import com.github.laxika.magicalvibes.model.effect.ActivatedAbilitiesOfMatchingP
 import com.github.laxika.magicalvibes.model.effect.ActivatedAbilityTimingEffect;
 import com.github.laxika.magicalvibes.model.effect.AdditionalSpellCopyEffect;
 import com.github.laxika.magicalvibes.model.effect.AllDamageDealtWithWitherEffect;
-import com.github.laxika.magicalvibes.model.effect.AllLandsAreCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowExtraBoastActivationEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowExtraExhaustActivationEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowExtraLoyaltyActivationEffect;
@@ -121,7 +120,6 @@ import com.github.laxika.magicalvibes.model.effect.CrewAndSaddlePowerModifierEff
 import com.github.laxika.magicalvibes.model.effect.EchoCostAlternativeEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedCreatureCantAttackOrBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentAbilityLockEffect;
-import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentBecomesCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentToughnessBecomesLoyaltyEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentBecomesTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentConditionalEffect;
@@ -227,6 +225,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantControllerAndPermanentsH
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import java.util.Comparator;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -241,6 +240,15 @@ import java.util.Optional;
 @Component
 @RequiredArgsConstructor
 public class GameQueryService {
+
+    /** Stands for the controller of a card that has no owner. No player has this id. */
+    private static final UUID NOBODY = new UUID(0, 0);
+
+    /**
+     * The objects {@link #bonusOffTheBattlefield} is judging on this thread. Judging one applies the static abilities in
+     * force, and one of a spell on the stack may ask about that spell, which has no state either.
+     */
+    private static final ThreadLocal<Set<UUID>> JUDGED_OFF_THE_BATTLEFIELD = ThreadLocal.withInitial(HashSet::new);
 
     public static final List<String> TEXT_CHANGE_COLOR_WORDS = List.of("WHITE", "BLUE", "BLACK", "RED", "GREEN");
     public static final List<String> TEXT_CHANGE_LAND_TYPES = List.of("PLAINS", "ISLAND", "SWAMP", "MOUNTAIN", "FOREST");
@@ -531,8 +539,8 @@ public class GameQueryService {
      * @param skipSourcesWithoutAbilities whether a source that lost its printed abilities is skipped (safe only outside
      *                            the static-bonus assembly)
      */
-    public boolean isAnimatedByPrintedStaticAnimation(GameData gameData, Permanent permanent, UUID ownCardId,
-                                                      boolean skipSourcesWithoutAbilities) {
+    private boolean isAnimatedByPrintedStaticAnimation(GameData gameData, Permanent permanent, UUID ownCardId,
+                                                       boolean skipSourcesWithoutAbilities) {
         CharacteristicState characteristics = null;
         for (UUID playerId : gameData.orderedPlayerIds) {
             List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
@@ -3212,7 +3220,7 @@ public class GameQueryService {
                 && permanent.getFaceDownCardTypes().contains(CardType.CREATURE)) {
             return true;
         }
-        return isCreatureWithBonus(gameData, permanent, bonus);
+        return isCreatureWithBonus(permanent, bonus);
     }
 
     /** Whether {@code permanent} has left the battlefield, its card types recorded as it last existed (CR 608.2h). */
@@ -3229,27 +3237,9 @@ public class GameQueryService {
                 || computeStaticBonus(gameData, permanent).tokenized();
     }
 
-    boolean isCreatureWithBonus(GameData gameData, Permanent permanent, StaticBonus bonus) {
-        if (hasEffectiveCardType(permanent, bonus, CardType.CREATURE)) return true;
-        if (bonus.cardTypeOverriding() || LayerSystemService.activeStateFor(permanent.getId()) != null
-                || findPermanentById(gameData, permanent.getId()) != null) {
-            // On the battlefield, or judged as it enters, a permanent has a layered state, and the bonus its card types.
-            return false;
-        }
-        return isAnimatedWithoutState(gameData, permanent);
-    }
-
-    /**
-     * Whether an effect makes {@code permanent}, which isn't on the battlefield and has no layered state (a departure
-     * snapshot, a card of another zone judged as a permanent), a creature: judged from what it has of its own.
-     */
-    public boolean isAnimatedWithoutState(GameData gameData, Permanent permanent) {
-        return gameData.animatedByFloatingEffect(permanent.getId())
-                || !permanent.isFaceDown() && gameData.perpetualCardTypes
-                .getOrDefault(permanent.getCard().getId(), Set.of()).contains(CardType.CREATURE)
-                || isAnimatedByPrintedStaticAnimation(gameData, permanent, permanent.getCard().getId(), false)
-                || hasCardType(permanent, CardType.LAND) && matchesAnimateLand(gameData, permanent)
-                || hasAuraBecomeCreatureEffect(gameData, permanent);
+    /** Whether {@code bonus}, which has the finished card types of {@code permanent} wherever it is, leaves it a creature. */
+    boolean isCreatureWithBonus(Permanent permanent, StaticBonus bonus) {
+        return hasEffectiveCardType(permanent, bonus, CardType.CREATURE);
     }
 
     /**
@@ -3357,31 +3347,6 @@ public class GameQueryService {
     boolean isCreatureInStaticPass(LayerSystemService.LayeredBoardState board, Permanent permanent) {
         CharacteristicState state = board.states().get(permanent.getId());
         return state != null ? state.hasCardType(CardType.CREATURE) : hasCardType(permanent, CardType.CREATURE);
-    }
-
-    /**
-     * Returns {@code true} if an aura attached to the given permanent carries an
-     * {@link EnchantedPermanentBecomesCreatureEffect} (e.g. Living Terrain), which continuously
-     * makes the enchanted permanent a creature. A face-down Aura has no abilities (CR 708.2).
-     */
-    private boolean hasAuraBecomeCreatureEffect(GameData gameData, Permanent permanent) {
-        if (!anyBattlefieldPrintsStaticEffect(gameData, EnchantedPermanentBecomesCreatureEffect.class)) {
-            return false;
-        }
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) continue;
-            for (Permanent source : battlefield) {
-                if (!source.isFaceDown() && source.isAttached() && permanent.getId().equals(source.getAttachedTo())) {
-                    for (CardEffect effect : source.getCard().getStaticEffects()) {
-                        if (effect instanceof EnchantedPermanentBecomesCreatureEffect) {
-                            return true;
-                        }
-                    }
-                }
-            }
-        }
-        return false;
     }
 
     /**
@@ -3759,7 +3724,7 @@ public class GameQueryService {
         }
         Set<CardType> cardTypes = baseCardTypes(permanent);
         cardTypes.addAll(bonus.grantedCardTypes());
-        if (isCreatureWithBonus(gameData, permanent, bonus)) {
+        if (isCreatureWithBonus(permanent, bonus)) {
             cardTypes.add(CardType.CREATURE);
         }
         return cardTypes;
@@ -4993,6 +4958,9 @@ public class GameQueryService {
         // handlers while assembling bonuses, together with a per-pass bonus memo.
         LayerSystemService.Pass active = layerSystemService.activePass(gameData);
         if (active != null) {
+            if (!active.board().states().containsKey(target.getId())) {
+                return bonusOffTheBattlefield(gameData, target, targetControllerId);
+            }
             // The memo is only valid once the layered board is finished: nested calls made by
             // handlers WHILE the layer 5/6 passes are still applying see partial states and
             // must not cache their answers.
@@ -5015,9 +4983,42 @@ public class GameQueryService {
         }
         LayerSystemService.Pass pass = layerSystemService.beginPass(gameData);
         try {
+            if (!pass.board().states().containsKey(target.getId())) {
+                return bonusOffTheBattlefield(gameData, target, targetControllerId);
+            }
             return permanentFinisher.finish(gameData, pass.board(), target, targetControllerId);
         } finally {
             layerSystemService.endPass(pass);
+        }
+    }
+
+    /**
+     * The bonus of a permanent the running pass has no state for. One that left the battlefield is as it last existed
+     * there (CR 608.2h). Any other, entering or only thought of, is judged as it would exist on the battlefield
+     * (CR 614.12), under its owner's control unless {@code controllerId} is named; a card without an owner is under
+     * nobody's, so what applies to a player's permanents doesn't apply to it. Asked about an object while it is being
+     * judged, it answers from the object's card alone.
+     */
+    private StaticBonus bonusOffTheBattlefield(GameData gameData, Permanent permanent, UUID controllerId) {
+        if (permanent.getLastKnownBonus() instanceof StaticBonus lastKnown) {
+            return lastKnown;
+        }
+        UUID controller = controllerId != null ? controllerId
+                : Objects.requireNonNullElse(gameData.ownerOf(permanent.getCard()), NOBODY);
+        Set<UUID> judged = JUDGED_OFF_THE_BATTLEFIELD.get();
+        if (!judged.add(permanent.getId())) {
+            return StaticBonus.NONE;
+        }
+        try {
+            LayerSystemService.Pass pass = layerSystemService.beginPassWithEnteringPermanent(gameData, controller,
+                    permanent);
+            try {
+                return permanentFinisher.finish(gameData, pass.board(), permanent, controllerId);
+            } finally {
+                layerSystemService.endPass(pass);
+            }
+        } finally {
+            judged.remove(permanent.getId());
         }
     }
 
@@ -5034,18 +5035,24 @@ public class GameQueryService {
     /** {@link #computeStaticBonus} plus the per-source attribution lines for the client's
      *  hover breakdown. Runs its own assembly (bypassing the per-pass bonus memo) so the
      *  accumulator diffs can be observed; the returned bonus is identical to
-     *  {@code computeStaticBonus}'s. */
+     *  {@code computeStaticBonus}'s. A permanent that isn't on the battlefield has no lines. */
     public ExplainedBonus explainStaticBonus(GameData gameData, Permanent target) {
         LayerSystemService.Pass active = layerSystemService.activePass(gameData);
         if (active != null) {
-            return permanentFinisher.explain(gameData, active.board(), target);
+            return explainOnBoard(gameData, active, target);
         }
         LayerSystemService.Pass pass = layerSystemService.beginPass(gameData);
         try {
-            return permanentFinisher.explain(gameData, pass.board(), target);
+            return explainOnBoard(gameData, pass, target);
         } finally {
             layerSystemService.endPass(pass);
         }
+    }
+
+    private ExplainedBonus explainOnBoard(GameData gameData, LayerSystemService.Pass pass, Permanent target) {
+        return pass.board().states().containsKey(target.getId())
+                ? permanentFinisher.explain(gameData, pass.board(), target)
+                : new ExplainedBonus(computeStaticBonus(gameData, target), List.of(), List.of());
     }
 
     /**
@@ -5935,29 +5942,6 @@ public class GameQueryService {
      */
     public int countAdditionalSpellCopies(GameData gameData, UUID copyControllerId) {
         return staticAbilitiesInForce.controlledBy(gameData, copyControllerId, AdditionalSpellCopyEffect.class).size();
-    }
-
-    /**
-     * Returns {@code true} if the given land is animated into a creature by an
-     * {@link AllLandsAreCreaturesEffect} on any battlefield. An effect with no required subtype
-     * animates every land (Nature's Revolt); an effect with a required land subtype (Living Lands:
-     * Forest) animates only lands carrying that subtype, as rewritten by the source's own text changes
-     * (Magical Hack: "All Islands"). Global colour-word changes are not applied: they cannot change
-     * which lands are animated. A face-down source has no abilities (CR 708.2) and animates nothing.
-     */
-    private boolean matchesAnimateLand(GameData gameData, Permanent permanent) {
-        return anyBattlefieldPrintsStaticEffect(gameData, AllLandsAreCreaturesEffect.class)
-                && gameData.anyPermanentMatches(source -> !source.isFaceDown()
-                && source.getCard().getStaticEffects().stream()
-                        .filter(AllLandsAreCreaturesEffect.class::isInstance)
-                        .map(e -> TextChangeTransformer.transform(e, gameData.textReplacements(source.getId())))
-                        .anyMatch(e -> e instanceof AllLandsAreCreaturesEffect animateLands
-                                && subjectResolutionService.names(gameData, source, null,
-                                        sourceControlsPermanent(gameData, source, permanent), permanent,
-                                        animateLands.subject(),
-                                        SubjectResolutionService.StaticReads.knownLand())
-                                && (animateLands.requiredSubtype() == null
-                                        || hasEffectiveSubtype(gameData, permanent, animateLands.requiredSubtype()))));
     }
 
     /**

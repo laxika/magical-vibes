@@ -114,10 +114,8 @@ class StaticAbilityReaderArchTest {
                     "GameQueryService#computeGrantedSubtypesForOwnedCreatureCard",
                     "GameQueryService#getEffectiveCardColors",
                     "GameQueryService#hasAllZoneCreatureTypeOverride",
-                    "GameQueryService#hasAuraBecomeCreatureEffect",
                     "GameQueryService#isAnimatedByPrintedStaticAnimation",
                     "GameQueryService#latestMatchingSupertypeRemovalTimestamp",
-                    "GameQueryService#matchesAnimateLand",
                     "TextChangeTransformer#globalColorWordReplacements")),
             Map.entry("the last-known abilities of a permanent that left, whose copy says whether it had lost them "
                     + "(CR 603.10a)", Set.of(

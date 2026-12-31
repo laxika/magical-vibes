@@ -337,6 +337,8 @@ public class PhasingService {
     private void phaseIn(GameData gameData, Permanent permanent, UUID phasedOutUnder) {
         phasedOutList(gameData, phasedOutUnder).remove(permanent);
         permanent.setPhasedOutIndirectly(false);
+        // It is what the effects there now make it, and is recorded anew when it leaves.
+        permanent.setLastKnownBonus(null);
         UUID controllerId = phaseInController(gameData, permanent, phasedOutUnder);
         gameData.playerBattlefields
                 .computeIfAbsent(controllerId, id -> gameData.newBattlefieldList())
@@ -383,6 +385,14 @@ public class PhasingService {
         // One phasing event (CR 603.2c); its abilities look back to just before it (CR 603.10b).
         gameData.rulesEvents.beginBatch();
         try {
+            // Nothing affects a permanent while it is phased out (CR 702.26b): it stays what it was before the event.
+            Map<Permanent, Object> bonuses = new LinkedHashMap<>();
+            gameQueryService.withQueryScope(gameData, () -> {
+                phasingOut.forEach(permanent ->
+                        bonuses.put(permanent, gameQueryService.computeStaticBonus(gameData, permanent)));
+                return null;
+            });
+            bonuses.forEach(gameData::recordLastKnownBonus);
             phasingOut.forEach(permanent -> movePhasedOut(gameData, permanent));
             // CR 702.26f: the "for as long as" effects that track a permanent that phased out end, as they can no
             // longer see it; control a stolen permanent was under for as long as one held goes back at once.

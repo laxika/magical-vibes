@@ -382,6 +382,11 @@ public class Permanent {
     /** The creatures that were blocking or blocked by this permanent as it left the battlefield, for "destroy all
      *  creatures blocking or blocked by it" (CR 608.2h). {@code null} when nothing was recorded. */
     @Setter private Set<UUID> lastKnownCombatOpponentIds;
+    /** What continuous effects did to this permanent as it left the battlefield (CR 608.2h) or phased out, an engine
+     *  {@code StaticBonus}: effects that start or end later change nothing about it. {@code null} for one on the
+     *  battlefield and when nothing was recorded. */
+    @InCopies(value = InCopies.Treatment.SHARED, why = "It is unmodifiable.")
+    @Setter private Object lastKnownBonus;
     /** Whether this permanent was kicked when cast (tracked for "if wasn't kicked" triggers). */
     @Setter private boolean kicked;
     /** Whether this permanent was cast for its evoke cost (gates the evoke sacrifice ETB trigger). */
