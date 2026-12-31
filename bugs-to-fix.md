@@ -808,3 +808,11 @@ within the pass, for example a count of creatures in a condition of "enters with
 Likely fix: in `scopeTargets`, `addIfNamed` and the handler harvest, let an instance whose source is the entering slot
 name only that slot. `LayeredBoardCacheTest.anEnteringPermanentsPassAnswersBoardWideQuestionsItself` expects the present
 behavior to show that the scope's memo isn't used; it needs another way to show it.
+
+---
+
+## 762. A creature card that perpetually becomes only an artifact keeps the creature types it perpetually gained
+
+**Found:** 2026-12-31, while putting the perpetual changes into one value (refactor 141); by reading, not proven by a test.
+
+`PerpetuallySetTargetCreatureCardTypeEffectHandler` (Reezug, the Bonecobbler) marks the card's printed creature types as replaced (`PerpetualChanges.creatureTypesReplaced`), but leaves the creature types it perpetually gained before (`PerpetualChanges.subtypes`). They apply after the printed ones are dropped, so a card that perpetually became a Zombie and is then only an artifact is still a Zombie. An object that loses a card type loses the subtypes of that type (CR 205.1a). `PerpetualChanges.loseCreatureTypes()` drops both; what a creature type gained later should do needs a look first.

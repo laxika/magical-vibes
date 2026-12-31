@@ -9,38 +9,6 @@ Remove an entry once its refactor has landed.
 
 ---
 
-## 141. `GameData` holds 400 fields, and many are one value spread over several of them
-
-**Status:** open · **Found:** 2026-12-28, architecture survey
-
-**Problem.** `GameData` is about 9,200 lines with 400 fields and 670 methods, and 2,045 main classes use it. Several groups of fields are
-one thing each:
-
-- the mana spent on a spell: about 14 maps keyed by card id (`spellCastSnowManaSpent`, `spellCastCaveManaSpent`,
-  `spellCastTreasureManaSpent`...), each with its own setter, getter and clear, although `ManaSpentOnCast` on the `StackEntry` already
-  holds most of it. Five of the getters have no caller outside `GameData`;
-- what is perpetually true of a card: 23 maps and sets keyed by card id;
-- Word of Command: 7 `wordOfCommand...` fields for one card;
-- coin flip replay, damage in progress and combat damage in progress.
-
-**Why it matters.** A forgotten clear carries a fact over to the next spell, and nothing says which fields belong together or how long
-they live. A new kind of tracked mana means another map and four more methods.
-
-**Proposed direction.** One record or small class for each, as `CardBeingCast` is for the card a cast took out of its zone: a single
-`Map<UUID, ManaSpentOnCast>` until the spell is on the stack, `PerpetualCardState` per card, `WordOfCommandState`. The methods move
-with them, so `GameData` keeps the zones, players, stack and turn. `StateCopier` copies new classes from their fields.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 141, one group per session, starting with the mana spent on a spell. Read AGENTS.md, agent-docs/ARCHITECTURE.md
-(state copying) and architecture/game-state.md first. For the group, list every field, reader, writer and clear, and when its facts stop
-being true. Replace them with one value whose lifetime is explicit, move the methods onto it, and add tests for the lifetime (a
-second cast of the same card, a countered spell, a copied game). Don't commit.
-```
-
----
-
 ## 145. Large effect records are built through ladders of positional constructors
 
 **Status:** open · **Found:** 2026-12-28, architecture survey
