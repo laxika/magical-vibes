@@ -758,3 +758,34 @@ The spell's own total is right: "mana was spent to cast it" asks for any player'
 `SpellEvents.applyManaRiders` takes the rider mana kept for the spell from the caster's pool only. Mana with an effect on
 the spell it is spent on (CR 106.6) that the assisting player pays (`SpellCastingService.playAssisted`) stays in
 `ManaPool.spentSpellRiderMana` of that player's pool and its effect is lost. Only All-Star Kicker has assist now.
+
+---
+
+## 759. Zndrsplt's Judgment: friends create their tokens, and foes return their creatures, one player after another
+
+**Found:** 2026-12-30, planning refactor entry 144 (read, not run)
+
+**The rule.** Ruling of 2018-06-08: the friends choose in turn order, "then each of those players create a token at the same time. ...
+Repeat this process for foes, who choose a creature one at a time and then return them all to their owners' hands at the same time."
+CR 608.2e says the same: the choices for an action are made in APNAP order, then the action is processed simultaneously.
+
+**What the engine does.** `ZndrsplatsJudgmentEffectHandler.finish` puts one `ZndrsplatsJudgmentActionEffect` for each player into the
+resolution, and `performFriendActions` resolves one for each friend, so with two friends or two foes (you and your opponent) the tokens
+enter, and the creatures leave, one after another: a "whenever another creature leaves the battlefield" ability of the first creature
+doesn't see the second one leave with it.
+
+**Likely fix.** One token creation for all friends' choices and one return for all foes' choices, over the chosen set.
+
+---
+
+## 760. Lich's Mastery exiles what was chosen one object at a time
+
+**Found:** 2026-12-30, planning refactor entry 144 (read, not run)
+
+**The rule.** "For each 1 life you lost, exile a permanent you control or a card from your hand or graveyard." CR 608.2f: an action taken
+on several objects is in most cases processed simultaneously.
+
+**What the engine does.** `ExileForEachLifeLostEffectHandler.exile` exiles the graveyard and hand cards one by one and then each permanent
+with its own `removePermanentToExile`, so the permanents don't see each other leave. Look for a ruling before changing it.
+
+**Likely fix.** One `DepartureBatch` for the permanents, together with the cards.

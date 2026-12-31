@@ -70,35 +70,6 @@ verifyLayerDependencyPruning does. Measure with layerBench and mctsBench before 
 
 ---
 
-## 144. About 340 prompt context records, most of which still name what happens to the answer
-
-**Status:** open · **Found:** 2026-12-28, architecture survey
-
-**Problem.** `ChoiceContext` (132 records), `PermanentChoiceContext` (95), `MultiPermanentChoiceContext` (79) and `CardChoiceContext` (33)
-tell a prompt what it is for. About 240 of the 339 are created at exactly one place. Many are "choose permanents, then do this"
-(`TapSubtypeBoost`, `UntapChosenPermanents`, `ReturnChosenPermanentsToHand`, `ForcedDestroy`, `BounceCreature`...), and 115 continuation
-classes (12,000 lines) hold the "then do this", mostly as switches over the contexts. Library searches, looks and hand choices no longer
-work this way: they only ask, and a following step acts.
-
-**Why it matters.** The "then" part copies verbs that exist as effects, and copies drift: whether a removal asks its replacements, puts
-its triggers together or resumes the resolution is decided again in each.
-
-**Proposed direction.** Do for permanents what was done for cards. `ChoosePermanentsEffect` records the chosen permanents in the
-resolution, and the existing verb reads them through a subject. Contexts that ask for a cost, a target or an attack stay. Go verb by
-verb: tap and untap, return to hand, sacrifice and destroy, counters.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 144: prompts for permanents only ask, and steps act. Read AGENTS.md, agent-docs/ARCHITECTURE.md,
-architecture/resolution.md and architecture/effect-building-blocks.md first.
-Classify every PermanentChoiceContext and MultiPermanentChoiceContext record as cost, target, combat, as-enters or "choose, then act".
-For the last group, map each to ChoosePermanentsEffect plus an existing verb, and show me what is missing. Migrate one verb per batch,
-deleting the contexts and continuation branches as they empty. Don't commit.
-```
-
----
-
 ## 145. Large effect records are built through ladders of positional constructors
 
 **Status:** open · **Found:** 2026-12-28, architecture survey
