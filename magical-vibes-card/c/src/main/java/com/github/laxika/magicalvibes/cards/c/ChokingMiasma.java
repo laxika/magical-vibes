@@ -8,11 +8,8 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
-import java.util.List;
 
 @CardRegistration(set = "DMU", collectorNumber = "86")
 public class ChokingMiasma extends Card {
@@ -21,12 +18,8 @@ public class ChokingMiasma extends Card {
         addStaticEffect(new KickerEffect("{G}"));
         addSpellEffect(new ConditionalEffect(
                 new Kicked(),
-                new PutCountersEffect(
-                        CounterType.PLUS_ONE_PLUS_ONE,
-                        1,
-                        new PermanentAllOfPredicate(List.of(
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentControlledBySourceControllerPredicate())))));
+                PutCountersEffect.onOneYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1,
+                        new PermanentIsCreaturePredicate(), "a creature you control")));
         addSpellEffect(BoostEffect.allCreatures(-2, -2));
     }
 }

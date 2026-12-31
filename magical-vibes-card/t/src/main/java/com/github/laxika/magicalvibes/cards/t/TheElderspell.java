@@ -8,12 +8,9 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
-import java.util.List;
 
 @CardRegistration(set = "WAR", collectorNumber = "89")
 public class TheElderspell extends Card {
@@ -24,16 +21,8 @@ public class TheElderspell extends Card {
                 "Target must be a planeswalker"
         ), 0, 99).addSpellEffect(DestroyTargetPermanentEffect.eachTarget());
 
-        addSpellEffect(new PutCountersEffect(
-                CounterType.LOYALTY,
+        addSpellEffect(PutCountersEffect.onOneYouControl(CounterType.LOYALTY,
                 new Scaled(new AmountThisWay(StepKind.DESTROY), 2),
-                new PermanentAllOfPredicate(List.of(
-                        new PermanentIsPlaneswalkerPredicate(),
-                        new PermanentControlledBySourceControllerPredicate()
-                )),
-                null,
-                false,
-                null
-        ));
+                new PermanentIsPlaneswalkerPredicate(), "a planeswalker you control"));
     }
 }

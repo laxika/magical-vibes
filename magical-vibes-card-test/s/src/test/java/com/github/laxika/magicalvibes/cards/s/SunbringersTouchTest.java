@@ -81,7 +81,7 @@ class SunbringersTouchTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, first, Keyword.TRAMPLE)).isFalse();
         assertThat(gqs.hasKeyword(gd, counterBearer, Keyword.TRAMPLE)).isFalse();
-        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
+        harness.handlePermanentChosen(player1, second.getId());
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gqs.hasKeyword(gd, first, Keyword.TRAMPLE)).isFalse();

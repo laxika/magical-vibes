@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -32,17 +31,18 @@ class SandsteppeScavengerTest extends BaseCardTest {
     void choosesAmongLeastToughnessCreatures() {
         Permanent first = addCreatureReady(player1, new KolaghanAspirant());
         Permanent second = addCreatureReady(player1, new KolaghanAspirant());
+        Permanent opposing = addCreatureReady(player2, new KolaghanAspirant());
 
         castSandsteppeScavenger();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of()))
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opposing.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
+        harness.handlePermanentChosen(player1, second.getId());
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -77,11 +77,11 @@ class SandsteppeScavengerTest extends BaseCardTest {
         castSandsteppeScavenger();
 
         Permanent entering = findPermanents(player1, "Sandsteppe Scavenger").get(1);
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).containsExactlyInAnyOrder(first.getId(), entering.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(entering.getId()));
+        harness.handlePermanentChosen(player1, entering.getId());
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(entering.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);

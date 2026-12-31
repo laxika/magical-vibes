@@ -846,7 +846,6 @@ public class TargetPolarityClassifier {
             entry("CantBeRegeneratedEffect", TargetPolarity.HARMFUL),
             entry("RemoveKeywordEffect", TargetPolarity.HARMFUL),
             entry("UnattachEquipmentFromTargetPermanentsEffect", TargetPolarity.HARMFUL),
-            entry("PutCounterOnEitherTargetPermanentEffect", TargetPolarity.HARMFUL),
 
             // Arcbond's watched creature is a strategic choice: either player's creature may be
             // the best center for the later symmetric damage event.

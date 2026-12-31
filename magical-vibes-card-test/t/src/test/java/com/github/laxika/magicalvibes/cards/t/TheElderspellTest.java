@@ -69,7 +69,7 @@ class TheElderspellTest extends BaseCardTest {
         Permanent opponent = addPlaneswalker(player2, new GideonBlackblade(), 4);
 
         castTheElderspell(List.of(opponent.getId()));
-        harness.handleMultiplePermanentsChosen(player1, List.of(ashiok.getId()));
+        harness.handlePermanentChosen(player1, ashiok.getId());
 
         harness.assertNotOnBattlefield(player2, "Gideon Blackblade");
         assertThat(narset.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);

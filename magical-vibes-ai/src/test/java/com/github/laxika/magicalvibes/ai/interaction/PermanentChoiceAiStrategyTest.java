@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChosenOpponentFollowUp;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,6 +18,7 @@ import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
@@ -33,6 +35,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -374,6 +378,37 @@ class PermanentChoiceAiStrategyTest {
                                     new PermanentIsCreaturePredicate()), "a creature").toSacrifice())), context());
 
             assertChosen(weak.getId());
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = CounterType.class, names = {"PLUS_ONE_PLUS_ONE", "SHIELD", "LOYALTY", "DEATHTOUCH", "MENACE",
+                "CHARGE", "ROPE", "VOW", "FLYING", "INDESTRUCTIBLE"})
+        @DisplayName("Puts a helpful counter on its strongest creature")
+        void helpfulCounterGoesOnStrongest(CounterType kind) throws Exception {
+            assertCounterGoesOnStrongest(kind, true);
+        }
+
+        @ParameterizedTest
+        @EnumSource(value = CounterType.class, names = {"MINUS_ONE_MINUS_ONE", "MINUS_ONE_MINUS_ZERO", "MINUS_TWO_MINUS_ONE",
+                "MINUS_TWO_MINUS_TWO", "MINUS_ZERO_MINUS_ONE", "MINUS_ZERO_MINUS_TWO", "STUN", "DECAYED", "FINALITY", "AIM", "DOOM"})
+        @DisplayName("Puts a harmful counter on its weakest creature")
+        void harmfulCounterGoesOnWeakest(CounterType kind) throws Exception {
+            assertCounterGoesOnStrongest(kind, false);
+        }
+
+        private void assertCounterGoesOnStrongest(CounterType kind, boolean strongest) throws Exception {
+            Permanent weak = creature("Weak", "{1}", 1);
+            Permanent strong = creature("Strong", "{3}", 5);
+            gameData.playerBattlefields.get(aiPlayerId).add(weak);
+            gameData.playerBattlefields.get(aiPlayerId).add(strong);
+            when(gameQueryService.getEffectivePower(gameData, weak)).thenReturn(1);
+            when(gameQueryService.getEffectivePower(gameData, strong)).thenReturn(5);
+            resolving(new PutCountersEffect(Subjects.thisWay(StepKind.CHOOSE), kind));
+
+            strategy.answer(permanentChoice(aiPlayerId, List.of(weak.getId(), strong.getId()),
+                    new PermanentChoiceContext.RecordChosenPermanents(choice)), context());
+
+            assertChosen((strongest ? strong : weak).getId());
         }
 
         @Test

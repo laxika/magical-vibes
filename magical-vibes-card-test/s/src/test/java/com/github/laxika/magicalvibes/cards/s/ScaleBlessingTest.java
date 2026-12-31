@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -58,22 +57,23 @@ class ScaleBlessingTest extends BaseCardTest {
     void resumesAfterTiedBolsterChoice() {
         Permanent first = addCreatureReady(player1, new DromokaWarrior());
         Permanent second = addCreatureReady(player1, new DromokaWarrior());
+        Permanent opposing = addCreatureReady(player2, new DromokaWarrior());
         Permanent counterBearer = addCreatureReady(player1, new UpdraftElemental());
         counterBearer.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
         castScaleBlessing();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
         assertThat(counterBearer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of()))
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opposing.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(counterBearer.getId())))
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, counterBearer.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
+        harness.handlePermanentChosen(player1, second.getId());
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);

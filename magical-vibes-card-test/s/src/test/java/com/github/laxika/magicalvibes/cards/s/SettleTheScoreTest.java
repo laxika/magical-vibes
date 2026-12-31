@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.k.KarnScionOfUrza;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -103,7 +104,7 @@ class SettleTheScoreTest extends BaseCardTest {
         assertThat(karn.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
         assertThat(jaya.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(jaya.getId()));
+        harness.handlePermanentChosen(player1, jaya.getId());
 
         assertThat(karn.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
         assertThat(jaya.getCounterCount(CounterType.LOYALTY)).isEqualTo(7);
@@ -116,14 +117,17 @@ class SettleTheScoreTest extends BaseCardTest {
         Permanent karn = addReadyPlaneswalker(player1, 3);
         Permanent jaya = harness.addToBattlefieldAndReturn(player1, new JayaBallard());
         jaya.setCounterCount(CounterType.LOYALTY, 5);
+        Permanent opposing = addReadyPlaneswalker(player2, 3);
         harness.setHand(player1, List.of(new SettleTheScore()));
         harness.addMana(player1, ManaColor.BLACK, 4);
         harness.castSorcery(player1, 0, creature.getId());
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of()))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactlyInAnyOrder(karn.getId(), jaya.getId());
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opposing.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleMultiplePermanentsChosen(player1, List.of(karn.getId()));
+        harness.handlePermanentChosen(player1, karn.getId());
 
         assertThat(karn.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
         assertThat(jaya.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);

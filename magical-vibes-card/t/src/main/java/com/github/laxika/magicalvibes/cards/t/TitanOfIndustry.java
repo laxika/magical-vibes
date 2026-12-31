@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCounterOnChosenPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -56,8 +56,8 @@ public class TitanOfIndustry extends Card {
                                 Set.of(), Set.of())),
                 new ChooseOneEffect.ChooseOneOption(
                         "Put a shield counter on a creature you control.",
-                        new PutCounterOnChosenPermanentsEffect(CounterType.SHIELD, 1,
-                                new PermanentIsCreaturePredicate()))
+                        PutCountersEffect.onOneYouControl(CounterType.SHIELD, 1,
+                                new PermanentIsCreaturePredicate(), "a creature you control"))
         ), 2)));
     }
 }

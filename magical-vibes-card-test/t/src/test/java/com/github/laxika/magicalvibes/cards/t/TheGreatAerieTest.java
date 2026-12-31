@@ -90,7 +90,7 @@ class TheGreatAerieTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.trigger(
                 gd, source, Triggers.planeswalkToThis(), player1.getId()));
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, java.util.List.of(second.getId()));
+        harness.handlePermanentChosen(player1, second.getId());
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);

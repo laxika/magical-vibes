@@ -28,7 +28,6 @@ public class YunasWhistle extends Card {
                         new CardTypePredicate(CardType.CREATURE)),
                 new ConditionalEffect(Conditions.eventValueAtLeast(1), new QueueReflexiveAbilityEffect(
                         new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new EventValue(),
-                                null,
                                 new PermanentAllOfPredicate(List.of(
                                         new PermanentIsCreaturePredicate(),
                                         new PermanentControlledBySourceControllerPredicate())),

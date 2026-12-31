@@ -1496,39 +1496,6 @@ public class PlayerInputService {
                 gameData.id, playerId, tokenIds.getFirst());
     }
 
-    public void beginRemoveOneCounterChoice(GameData gameData, UUID playerId, UUID targetId,
-                                             String sourceCardName, List<CounterType> counterTypes) {
-        beginRemoveOneCounterChoice(gameData, playerId, targetId, sourceCardName, counterTypes, true);
-    }
-
-    /**
-     * Asks {@code playerId} which kind of counter to remove from the permanent. When
-     * {@code requireControl} is false the permanent may be controlled by any player (a targeted
-     * "remove a counter from target permanent" effect).
-     */
-    public void beginRemoveOneCounterChoice(GameData gameData, UUID playerId, UUID targetId,
-                                             String sourceCardName, List<CounterType> counterTypes,
-                                             boolean requireControl) {
-        beginRemoveOneCounterChoice(gameData, playerId, targetId, GameText.plain(sourceCardName), counterTypes,
-                requireControl);
-    }
-
-    /**
-     * {@link #beginRemoveOneCounterChoice(GameData, UUID, UUID, String, List, boolean)} with a prompt that names
-     * {@code sourceName} as its reader may read it, a face-down permanent only to who may look at it (CR 708.6); its
-     * public rendering is what the answer logs.
-     */
-    public void beginRemoveOneCounterChoice(GameData gameData, UUID playerId, UUID targetId,
-                                             GameText sourceName, List<CounterType> counterTypes,
-                                             boolean requireControl) {
-        ChoiceContext.RemoveOneCounterChoice context = new ChoiceContext.RemoveOneCounterChoice(
-                targetId, playerId, counterTypes, requireControl);
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                playerId, null, null, context, ChoiceOption.plain(context.options()),
-                GameText.builder().append(sourceName).text(" — Choose a counter to remove.").build()));
-        log.info("Game {} - Awaiting {} to choose one counter to remove from {}", gameData.id, playerId, targetId);
-    }
-
     public void beginMoveOneCounterChoice(GameData gameData, UUID playerId, UUID sourcePermanentId,
                                            UUID targetId, String sourceCardName,
                                            List<CounterType> counterTypes) {

@@ -76,11 +76,11 @@ class OptimusPrimeHeroTest extends BaseCardTest {
         declareAttackers(List.of(1));
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).containsExactlyInAnyOrder(chosenBear.getId(), otherBear.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(chosenBear.getId()));
+        harness.handlePermanentChosen(player1, chosenBear.getId());
 
         resolveAllTriggers();
         resolveCombat();

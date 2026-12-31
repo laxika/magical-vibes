@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.BlightEffect;
 import com.github.laxika.magicalvibes.model.effect.CastExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.IntuitionEffect;
@@ -34,6 +35,7 @@ import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
@@ -80,6 +82,9 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private AttachSourceEquipmentToTargetCreatureEffectHandler attachEffectHandler;
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private BlightEffectHandler blightEffectHandler;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -136,8 +141,7 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
             insertElseEffect(entry, e);
             return;
         }
-        if (e.wrapped() instanceof com.github.laxika.magicalvibes.model.effect.BlightEffect
-                && !controlsBlightableCreature(gameData, entry.getControllerId())) {
+        if (leadingEffect instanceof BlightEffect blight && !blightEffectHandler.couldBlight(gameData, entry, blight)) {
             insertElseEffect(entry, e);
             return;
         }
@@ -164,10 +168,17 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
             insertElseEffect(entry, e);
             return;
         }
+        if (e.wrapped() instanceof SequenceEffect sequence && leadingEffect instanceof ChoosePermanentsEffect choice
+                && sequence.steps().size() > 1 && changesCountersOnChosen(sequence.steps().get(1))
+                && choosePermanentsEffectHandler.nothingToChoose(gameData, entry, choice)) {
+            // "You may put a counter on a creature", "you may remove a counter from a creature you control" with no such
+            // creature: an impossible option can't be chosen (CR 608.2d), so the choice isn't offered.
+            insertElseEffect(entry, e);
+            return;
+        }
         CardEffect firstEffect = e.wrapped() instanceof SequenceEffect sequence && !sequence.steps().isEmpty()
                 ? sequence.steps().getFirst() : e.wrapped();
         if (firstEffect instanceof PutCountersEffect counters
-                && counters.predicate() == null
                 && counters.subject() instanceof com.github.laxika.magicalvibes.model.effect.PermanentSubject.Target) {
             var target = gameQueryService.findPermanentById(gameData, entry.getTargetId());
             if (target == null || !canHaveCounters(gameData, target, counters.counterType())) {
@@ -499,6 +510,13 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
         };
     }
 
+    /** Whether {@code step} puts counters on, or removes them from, what the step before it chose. */
+    private static boolean changesCountersOnChosen(CardEffect step) {
+        PermanentSubject subject = step instanceof PutCountersEffect put ? put.subject()
+                : step instanceof RemoveCountersEffect remove ? remove.subject() : null;
+        return Subjects.thisWay(StepKind.CHOOSE).equals(subject);
+    }
+
     /** Whether the resolving entry's source permanent has the counters {@code removal} would remove. */
     private boolean sourceHasCountersToRemove(GameData gameData, StackEntry entry, RemoveCountersEffect removal) {
         Permanent source = entry.getSourcePermanentId() == null
@@ -557,18 +575,6 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
         if (may.elseEffect() != null) {
             entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(may.elseEffect()));
         }
-    }
-
-    private boolean controlsBlightableCreature(GameData gameData, UUID controllerId) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null) {
-            return false;
-        }
-        return battlefield.stream()
-                .filter(permanent -> gameQueryService.isCreature(gameData, permanent))
-                .anyMatch(permanent -> !gameQueryService.counterReplacements().cantHaveCounters(gameData, permanent)
-                        && !gameQueryService.counterReplacements().cantHaveMinusOneMinusOneCounters(gameData, permanent)
-                        && !gameQueryService.cantBeChosen(gameData, permanent));
     }
 
     /** Whether "that player" can sacrifice the permanent the source Aura enchants as the choice is offered. */

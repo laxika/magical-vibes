@@ -1474,11 +1474,12 @@ public sealed interface ChoiceContext {
         }
     }
 
-    record RemoveOneCounterChoice(UUID targetId, UUID controllerId,
-                                  List<CounterType> counterTypes, boolean requireControl)
+    /** "Move a counter": the choice of which kind moves from one permanent onto the other (CR 608.2d). */
+    record MoveOneCounterChoice(UUID sourcePermanentId, UUID targetId,
+                                List<CounterType> counterTypes)
             implements ChoiceContext {
 
-        public RemoveOneCounterChoice {
+        public MoveOneCounterChoice {
             counterTypes = List.copyOf(counterTypes);
         }
 
@@ -1493,23 +1494,7 @@ public sealed interface ChoiceContext {
 
         public List<String> options() {
             return counterTypes.stream()
-                    .map(RemoveOneCounterChoice::counterLabel)
-                    .toList();
-        }
-    }
-
-    /** "Move a counter": the choice of which kind moves from one permanent onto the other (CR 608.2d). */
-    record MoveOneCounterChoice(UUID sourcePermanentId, UUID targetId,
-                                List<CounterType> counterTypes)
-            implements ChoiceContext {
-
-        public MoveOneCounterChoice {
-            counterTypes = List.copyOf(counterTypes);
-        }
-
-        public List<String> options() {
-            return counterTypes.stream()
-                    .map(RemoveOneCounterChoice::counterLabel)
+                    .map(MoveOneCounterChoice::counterLabel)
                     .toList();
         }
     }

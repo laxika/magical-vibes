@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -384,29 +383,13 @@ class OrderPickCoinAndCounterContinuationsTest {
         @Test
         @DisplayName("A counter label naming none of the record's kinds is refused before the prompt is cleared")
         void refusesUnknownCounterLabel() {
-            var choice = new ChoiceContext.RemoveOneCounterChoice(UUID.randomUUID(), alice.getId(),
-                    List.of(CounterType.CHARGE), false);
+            var choice = new ChoiceContext.MoveOneCounterChoice(UUID.randomUUID(), UUID.randomUUID(),
+                    List.of(CounterType.CHARGE));
 
             assertThatThrownBy(() -> continuation.validate(gameData, alice, choice,
                     answer(choice, List.of("time counters"), "time counters")))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessage("Unknown counter type: time counters");
-        }
-
-        @Test
-        @DisplayName("Removing one counter takes it off the target and the game goes on")
-        void removesOneCounter() {
-            Permanent target = new Permanent(new Card());
-            target.setCounterCount(CounterType.CHARGE, 2);
-            when(gameQueryService.findPermanentById(gameData, target.getId())).thenReturn(target);
-            var choice = new ChoiceContext.RemoveOneCounterChoice(target.getId(), alice.getId(),
-                    List.of(CounterType.CHARGE), false);
-
-            Epilogue ending = continuation.apply(gameData, alice, choice,
-                    answer(choice, choice.options(), "charge counters"));
-
-            assertThat(ending).isEqualTo(Epilogue.FINISH);
-            verify(permanentCounterSupport).removeCounterFromPermanent(gameData, target, CounterType.CHARGE, 1);
         }
 
         @Test

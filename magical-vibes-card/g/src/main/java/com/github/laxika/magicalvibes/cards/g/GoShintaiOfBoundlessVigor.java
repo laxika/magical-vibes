@@ -23,7 +23,6 @@ public class GoShintaiOfBoundlessVigor extends Card {
                                 new PermanentCount(
                                         new PermanentHasSubtypePredicate(CardSubtype.SHRINE),
                                         CountScope.CONTROLLER),
-                                null,
                                 new PermanentHasSubtypePredicate(CardSubtype.SHRINE),
                                 false,
                                 null))).withPrompt("Pay {1} to put a +1/+1 counter on target Shrine for each Shrine you control?"));

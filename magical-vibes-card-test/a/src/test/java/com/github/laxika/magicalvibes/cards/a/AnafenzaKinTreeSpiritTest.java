@@ -128,11 +128,11 @@ class AnafenzaKinTreeSpiritTest extends BaseCardTest {
         Permanent entering = gd.playerBattlefields.get(player1.getId()).getLast();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).containsExactlyInAnyOrder(first.getId(), entering.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(entering.getId()));
+        harness.handlePermanentChosen(player1, entering.getId());
 
         assertThat(entering.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -187,12 +187,12 @@ class AnafenzaKinTreeSpiritTest extends BaseCardTest {
         Permanent warrior = gd.playerBattlefields.get(player1.getId()).getLast();
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).containsExactlyInAnyOrder(
                 tokens.get(0).getId(), tokens.get(1).getId(), warrior.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(tokens.get(0).getId()));
+        harness.handlePermanentChosen(player1, tokens.get(0).getId());
 
         assertThat(tokens.get(0).getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(tokens.get(1).getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

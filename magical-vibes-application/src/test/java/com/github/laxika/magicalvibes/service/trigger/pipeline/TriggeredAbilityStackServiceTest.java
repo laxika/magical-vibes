@@ -306,7 +306,7 @@ class TriggeredAbilityStackServiceTest {
     void powerCountersCarryTheDyingCreature() {
         Card card = createCreature("Galuf's target", 3, 2);
         Permanent perm = new Permanent(card);
-        var effect = new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new SourcePower(), null,
+        var effect = new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new SourcePower(),
                 new PermanentIsCreaturePredicate(), false, null, true);
         var ctx = dies(card, PLAYER1_ID, perm);
 

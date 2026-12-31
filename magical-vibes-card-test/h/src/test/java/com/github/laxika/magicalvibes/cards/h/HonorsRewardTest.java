@@ -48,7 +48,7 @@ class HonorsRewardTest extends BaseCardTest {
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore + 4);
         assertThat(gd.getLife(player2.getId())).isEqualTo(opponentLifeBefore);
         assertThat(opponent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         harness.assertInGraveyard(player1, "Honor's Reward");
     }
 
@@ -68,26 +68,27 @@ class HonorsRewardTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new SultaiEmissary());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new SultaiEmissary());
         Permanent larger = harness.addToBattlefieldAndReturn(player1, new AbzanSkycaptain());
+        Permanent opposing = harness.addToBattlefieldAndReturn(player2, new SultaiEmissary());
         int lifeBefore = gd.getLife(player1.getId());
 
         castReward();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore + 4);
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of()))
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opposing.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(larger.getId())))
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, larger.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
+        harness.handlePermanentChosen(player1, second.getId());
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(larger.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         harness.assertInGraveyard(player1, "Honor's Reward");
     }
 

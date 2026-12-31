@@ -9,11 +9,13 @@ import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesNameWithCardsPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsChosenPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceOrPairedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsSpecificPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -22,6 +24,7 @@ import com.github.laxika.magicalvibes.model.filter.PlayerIdPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -1040,6 +1043,15 @@ public final class Subjects {
     /** "That creature" bound by the effect that created a delayed ability: the permanent {@code permanentId}. */
     public static PermanentSubject named(UUID permanentId) {
         return new PermanentSubject.Named(permanentId);
+    }
+
+    /**
+     * The permanents of {@code permanentIds} still on the battlefield, whoever controls them: the candidates a handler
+     * found, for the steps it puts next in the resolution.
+     */
+    public static PermanentSubject anyOf(Collection<UUID> permanentIds) {
+        return controlledBy(eachPlayer(), new PermanentAnyOfPredicate(permanentIds.stream()
+                .<PermanentPredicate>map(PermanentIsSpecificPermanentPredicate::new).toList()));
     }
 
     /** Every permanent matching {@code filter} that {@code players} control. */

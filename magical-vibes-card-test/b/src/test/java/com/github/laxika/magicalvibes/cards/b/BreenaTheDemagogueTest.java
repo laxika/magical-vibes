@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -16,6 +17,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BreenaTheDemagogue.class, Forest.class, GrizzlyBears.class})
 class BreenaTheDemagogueTest extends BaseCardTest {
@@ -33,7 +35,7 @@ class BreenaTheDemagogueTest extends BaseCardTest {
 
         declareAttackers(player1, 1, player2.getId());
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(breena.getId()));
+        harness.handlePermanentChosen(player1, breena.getId());
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst()
@@ -189,6 +191,27 @@ class BreenaTheDemagogueTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
         assertThat(gd.playerBattlefields.get(player2.getId()).getFirst()
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("Breena's controller can't choose no creature while they control several")
+    void mustPutTheCountersOnACreature() {
+        UUID thirdOpponentId = harness.addOpponent("Third Opponent").getId();
+        Permanent breena = harness.addToBattlefieldAndReturn(player1, new BreenaTheDemagogue());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        Permanent opposing = addCreatureReady(player2, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.setLife(player2, 25);
+        gd.playerLifeTotals.put(thirdOpponentId, 10);
+
+        declareAttackers(player1, 1, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactlyInAnyOrder(breena.getId(), bears.getId());
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opposing.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
     }
 
     private void declareAttackers(Player player, int attackerIndex, UUID attackTargetId) {

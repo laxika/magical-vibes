@@ -18,7 +18,7 @@ public class FesteringMummy extends Card {
         // When this creature dies, you may put a -1/-1 counter on target creature.
         addTrigger(Triggers.dies(ObjectRelation.THIS),
                 new MayEffect(new PutCountersEffect(CounterType.MINUS_ONE_MINUS_ONE,
-                        new Fixed(1), null, new PermanentIsCreaturePredicate(), false, null),
+                        new Fixed(1), new PermanentIsCreaturePredicate(), false, null),
                         "Put a -1/-1 counter on target creature?"));
     }
 }

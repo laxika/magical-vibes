@@ -41,7 +41,6 @@ public class HotelOfFears extends Card {
         PutCountersEffect counterEffect = new PutCountersEffect(
                 CounterType.PLUS_ONE_PLUS_ONE,
                 new DevotionToChosenColor(),
-                null,
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentControlledBySourceControllerPredicate())),

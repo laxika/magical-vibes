@@ -84,7 +84,7 @@ class MisterHydeMonsterWithinTest extends BaseCardTest {
         assertThat(hyde.getCounterCount(CounterType.STUN)).isEqualTo(1);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
 
-        harness.handleListChoice(player1, "Remove 1 stun counters");
+        harness.handleListChoice(player1, "Remove a stun counter");
 
         assertThat(hyde.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(hyde.getCounterCount(CounterType.STUN)).isZero();

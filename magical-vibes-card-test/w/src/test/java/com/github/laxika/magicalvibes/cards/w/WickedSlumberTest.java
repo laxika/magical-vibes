@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.cards.g.GenerousPatron;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.MikeyLeoChaosOrder;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -14,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({WickedSlumber.class, GrizzlyBears.class})
+@CardUsed({WickedSlumber.class, GrizzlyBears.class, GenerousPatron.class, MikeyLeoChaosOrder.class})
 class WickedSlumberTest extends BaseCardTest {
 
     @Test
@@ -153,5 +155,25 @@ class WickedSlumberTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castAndResolveInstant(player1, 0, targetIds);
+    }
+
+    @Test
+    @DisplayName("The spell's controller puts the counters, on an opponent's creature too")
+    void controllerPutsTheCounters() {
+        harness.addToBattlefield(player1, new GenerousPatron());
+        harness.addToBattlefield(player2, new MikeyLeoChaosOrder());
+        Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
+        harness.setLibrary(player2, List.of(new GrizzlyBears()));
+
+        cast(List.of(first.getId(), second.getId()));
+        harness.handlePermanentChosen(player1, first.getId());
+        harness.handlePermanentChosen(player1, second.getId());
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
     }
 }

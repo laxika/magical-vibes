@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GenerousPatron;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.model.Card;
@@ -18,7 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({MikeyMonaMutantSitters.class, Forest.class, GrizzlyBears.class, SolRing.class})
+@CardUsed({MikeyMonaMutantSitters.class, Forest.class, GrizzlyBears.class, SolRing.class,
+        GenerousPatron.class, MikeyLeoChaosOrder.class})
 class MikeyMonaMutantSittersTest extends BaseCardTest {
 
     private static final String COUNTER_MODE =
@@ -40,7 +42,7 @@ class MikeyMonaMutantSittersTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player1.getId());
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
+        harness.handlePermanentChosen(player1, creature.getId());
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).playerId())
                 .isEqualTo(player2.getId());
         harness.handleMultipleCardsChosen(player2, List.of(returnedLand.getId()));
@@ -75,7 +77,7 @@ class MikeyMonaMutantSittersTest extends BaseCardTest {
         harness.handleListChoice(player1, "Done");
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player2, List.of(second.getId()));
+        harness.handlePermanentChosen(player2, second.getId());
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -181,7 +183,7 @@ class MikeyMonaMutantSittersTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player2.getId())).doesNotContain(returnedCard);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(returnedCard);
-        harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
+        harness.handlePermanentChosen(player1, creature.getId());
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gd.playerHands.get(player2.getId())).contains(returnedCard);
@@ -193,5 +195,28 @@ class MikeyMonaMutantSittersTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("The target player puts the counters: their ability triggers, not the one of Mikey & Mona's controller")
+    void targetPlayerPutsTheCounters() {
+        harness.addToBattlefield(player1, new GenerousPatron());
+        Permanent mikeyLeo = harness.addToBattlefieldAndReturn(player2, new MikeyLeoChaosOrder());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.setLibrary(player2, List.of(new Forest()));
+
+        castMikeyAndMona();
+        harness.handleListChoice(player1, COUNTER_MODE);
+        harness.handleListChoice(player1, "Done");
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player2, mikeyLeo.getId());
+        resolveAllTriggers();
+
+        assertThat(mikeyLeo.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
 }

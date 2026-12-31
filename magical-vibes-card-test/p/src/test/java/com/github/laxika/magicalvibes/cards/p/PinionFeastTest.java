@@ -58,7 +58,7 @@ class PinionFeastTest extends BaseCardTest {
         Permanent larger = addCreatureReady(player1, new ColossodonYearling());
 
         cast(target.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
+        harness.handlePermanentChosen(player1, second.getId());
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);

@@ -99,7 +99,7 @@ public class AmbergrisCitadelAgent extends Card {
                     new Scaled(discardedCount, -1), TargetFilters.creatureAnOpponentControls().predicate());
             case RED -> DealDamageEffect.to(Subjects.eachOpponent(), discardedCount);
             case GREEN -> new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE,
-                    discardedCount, null, anotherCreatureYouControl(), false, null);
+                    discardedCount, anotherCreatureYouControl(), false, null);
             case BLUE -> throw new IllegalArgumentException("Blue Ambergris has no attack rider");
         };
     }

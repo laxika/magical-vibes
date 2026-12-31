@@ -314,9 +314,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record CannibalizeChoice(Card sourceCard, UUID controllerId,
                              UUID firstPermanentId, UUID secondPermanentId) implements PermanentChoiceContext {}
 
-    /** A resolving effect asks its controller which of its chosen targets receives a counter. */
-    record PutCounterOnEitherTarget(UUID controllerId, CounterType counterType) implements PermanentChoiceContext {}
-
     /**
      * A player who chose to pay a "[any player] may sacrifice / tap a [permanent]" ransom paid together
      * ({@code UnlessPaysEffect.payingTogether()}) picks which one; the pick waits on the resolving entry's
@@ -584,11 +581,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
-    /** "Blight N. If you do, [effect]." */
-    record BlightCreatureChoice(UUID controllerId, Card sourceCard, UUID sourcePermanentId,
-                                com.github.laxika.magicalvibes.model.effect.BlightEffect effect)
-            implements PermanentChoiceContext {}
-
     /**
      * The payer of a cost a resolving effect asked for (an "unless" ransom, CR 118.12a) chooses the permanent that pays
      * it (the creature that gets a blight's counters, the next permanent to tap for a tap cost); the asking effect then
@@ -661,10 +653,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
     /** The controller is choosing the creature that will be their Ring-bearer. */
     record RingBearerChoice(UUID controllerId) implements PermanentChoiceContext {}
-
-    /** Chooses a controlled permanent from which a counter will be removed. */
-    record RemoveCounterFromChosenOwnPermanent(PermanentPredicate permanentFilter)
-            implements PermanentChoiceContext {}
 
     /** Twilight Diviner: choose which of the creatures that entered together a token copy is made of. */
     record CreateTokenCopyOfOneOfTriggeringPermanents() implements PermanentChoiceContext {}

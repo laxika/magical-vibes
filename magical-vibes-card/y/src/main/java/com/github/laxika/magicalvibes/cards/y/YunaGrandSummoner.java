@@ -45,7 +45,7 @@ public class YunaGrandSummoner extends Card {
         addTrigger(Triggers.dies(new PermanentHasCountersPredicate(CounterType.ANY), ObjectRelation.ANOTHER_YOU_CONTROL),
                 new MayEffect(
                                 new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE,
-                                        new CountersOnTriggeringPermanent(), null, new PermanentIsCreaturePredicate(), false, null, false),
+                                        new CountersOnTriggeringPermanent(), new PermanentIsCreaturePredicate(), false, null, false),
                                 "Put that many +1/+1 counters on target creature?"
                         ));
     }

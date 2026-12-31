@@ -100,10 +100,10 @@ class ReckonerShakedownTest extends BaseCardTest {
         cast();
         harness.handleCardChosen(player1, -1);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(creature.getId(), vehicle.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(vehicle.getId()));
+        harness.handlePermanentChosen(player1, vehicle.getId());
 
         assertThat(vehicle.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

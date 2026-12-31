@@ -4,13 +4,17 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokensWithCountersFromControlledCreaturesEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCounterOnEitherTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
@@ -21,6 +25,7 @@ public class CreateTokensWithCountersFromControlledCreaturesEffectHandler implem
 
     private final CreateTokenEffectHandler createTokenEffectHandler;
     private final GameQueryService gameQueryService;
+    private final PermanentCounterSupport permanentCounterSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -46,9 +51,13 @@ public class CreateTokensWithCountersFromControlledCreaturesEffectHandler implem
             List<UUID> createdTokenIds = entry.getCreatedPermanentIds()
                     .subList(createdBefore, entry.getCreatedPermanentIds().size());
             // One instruction for each kind: its counter goes on the token chosen for it.
-            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, counterTypes.stream()
-                    .<CardEffect>map(type -> new PutCounterOnEitherTargetPermanentEffect(type, createdTokenIds))
-                    .toList());
+            List<CardEffect> steps = new ArrayList<>();
+            for (CounterType type : counterTypes) {
+                steps.add(ChoosePermanentsEffect.exactly(1, Subjects.anyOf(createdTokenIds),
+                        "a token to receive a " + permanentCounterSupport.counterTypeName(type) + " counter"));
+                steps.add(new PutCountersEffect(Subjects.thisWay(StepKind.CHOOSE), type));
+            }
+            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, steps);
         }
     }
 

@@ -30,8 +30,8 @@ public class FindFinality extends Card {
                 new CardTypePredicate(CardType.CREATURE), GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2));
         List<CardEffect> finality = List.of(
                 new MayEffect(
-                        new PutCountersEffect(
-                                CounterType.PLUS_ONE_PLUS_ONE, 2, new PermanentIsCreaturePredicate()),
+                        PutCountersEffect.onOneYouControl(CounterType.PLUS_ONE_PLUS_ONE, 2,
+                                new PermanentIsCreaturePredicate(), "a creature you control"),
                         "Put two +1/+1 counters on a creature you control?"),
                 BoostEffect.allCreatures(-4, -4));
 

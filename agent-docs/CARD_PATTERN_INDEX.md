@@ -418,7 +418,7 @@ This index has been split into smaller files for faster lookup. Each file is und
 | target player's graveyard to bottom in random order | CARD_PATTERNS_CREATURES_ETB.md |
 | exactly three targeted graveyard creatures, randomly return two and bottom the other | `ChooseCardEffect.atRandom(targets, …)` + `PutCardsOntoBattlefieldEffect(cardsThisWay(CHOOSE))` + the rest on the bottom | Sinister Waltz (VOC 30) |
 | modal, choose one, fight, bite | CARD_PATTERNS_LANDS_SPELLS.md |
-| beginning-of-combat modal with a commander-enabled second mode and up-to-two non-targeting counter recipients | `s/SOLDIERMilitaryProgram.java` | commander-gated `ChooseOneEffect` / `ChooseOneEffect.oneOrMore` plus `PutCounterOnChosenPermanentsEffect` |
+| beginning-of-combat modal with a commander-enabled second mode and up-to-two non-targeting counter recipients | `s/SOLDIERMilitaryProgram.java` | commander-gated `ChooseOneEffect` / `ChooseOneEffect.oneOrMore` plus `ChoosePermanentsEffect.upTo(2, …)` + `PutCountersEffect(thisWay(CHOOSE), …)` |
 | Case, solve, solved | CARD_PATTERNS_PERMANENTS_STATIC.md |
 | steal, threaten, extra turn | CARD_PATTERNS_LANDS_SPELLS.md |
 | directional multiplayer creature-choice control spell | CARD_PATTERNS_LANDS_SPELLS.md and EFFECTS_QUICK_REFERENCE.md |

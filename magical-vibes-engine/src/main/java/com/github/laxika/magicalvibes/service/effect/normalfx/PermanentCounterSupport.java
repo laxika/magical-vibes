@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterCause;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
@@ -28,8 +27,6 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityS
 import com.github.laxika.magicalvibes.model.trigger.CounterTrigger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
-import com.github.laxika.magicalvibes.model.filter.FilterContext;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -117,46 +114,6 @@ public class PermanentCounterSupport {
         String counterText = counters == 1 ? "a +1/+1 counter" : counters + " +1/+1 counters";
         gameLogService.append(gameData, GameLog.cardThen(target.getCard(), " gets " + counterText + "."));
         log.info("Game {} - {} gets {} +1/+1 counter(s)", gameData.id, target.getCard().getName(), counters);
-    }
-
-    public void resolveCounterOnOwnPermanent(GameData gameData, StackEntry entry,
-                                            CounterType counterType, int count, PermanentPredicate predicate) {
-        UUID controllerId = entry.getControllerId();
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null) return;
-
-        FilterContext filterContext = FilterContext.of(gameData)
-                .withSourceCardId(entry.getCard().getId())
-                .withSourcePermanentId(entry.getSourcePermanentId())
-                .withSourceControllerId(controllerId)
-                .withTriggeringPermanentId(entry.getTriggeringPermanentId());
-
-        List<UUID> eligibleIds = new ArrayList<>();
-        for (Permanent p : battlefield) {
-            if (predicateEvaluationService.matchesPermanentPredicate(p, predicate, filterContext)
-                    && !gameQueryService.cantBeChosen(gameData, p)) {
-                eligibleIds.add(p.getId());
-            }
-        }
-
-        if (eligibleIds.isEmpty()) {
-            gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), ": no eligible permanent to put counters on."));
-            log.info("Game {} - {} no eligible permanent for counter placement", gameData.id, entry.getCard().getName());
-            return;
-        }
-
-        if (eligibleIds.size() == 1) {
-            Permanent target = gameQueryService.findPermanentById(gameData, eligibleIds.getFirst());
-            if (target != null && !gameQueryService.counterReplacements().cantHaveCounters(gameData, target)) {
-                placeCounterOnPermanent(gameData, entry, target, counterType, count);
-            }
-        } else {
-            // Multiple eligible — controller must choose one
-            String counterName = counterTypeName(counterType);
-            playerInputService.beginMultiPermanentChoice(gameData, controllerId, eligibleIds,
-                    1, new MultiPermanentChoiceContext.OwnPermanentCounterPlacement(counterType, count, true),
-                    "Choose a permanent to put " + count + " " + counterName + " counter(s) on.");
-        }
     }
 
     public int placeCounterOnPermanent(GameData gameData, StackEntry entry, Permanent target,

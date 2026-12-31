@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.c.Crystacean;
+import com.github.laxika.magicalvibes.cards.m.MikeyLeoChaosOrder;
 import com.github.laxika.magicalvibes.cards.m.MosscoatGoriak;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -11,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({HuntedNightmare.class, MosscoatGoriak.class, Crystacean.class})
+@CardUsed({HuntedNightmare.class, MosscoatGoriak.class, Crystacean.class, MikeyLeoChaosOrder.class})
 class HuntedNightmareTest extends BaseCardTest {
 
     @Test
@@ -29,14 +31,14 @@ class HuntedNightmareTest extends BaseCardTest {
         castHuntedNightmare(player2.getId());
 
         GameData gd = harness.getGameData();
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validIds()).containsExactly(bears.getId(), spider.getId());
         assertThat(choice.validIds()).doesNotContain(ownCreature.getId());
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(spider.getId()));
+        harness.handlePermanentChosen(player2, spider.getId());
 
         assertThat(spider.getCounterCount(CounterType.DEATHTOUCH)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, spider, Keyword.DEATHTOUCH)).isTrue();
@@ -103,13 +105,16 @@ class HuntedNightmareTest extends BaseCardTest {
     @Test
     void opponentCannotDeclineMandatoryCreatureChoice() {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new MosscoatGoriak());
-        harness.addToBattlefield(player2, new Crystacean());
+        Permanent second = harness.addToBattlefieldAndReturn(player2, new Crystacean());
         castHuntedNightmare(player2.getId());
+        Permanent nightmare = findPermanent(player1, "Hunted Nightmare");
 
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player2, List.of()))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactlyInAnyOrder(first.getId(), second.getId());
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player2, nightmare.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
-        harness.handleMultiplePermanentsChosen(player2, List.of(first.getId()));
+        harness.handlePermanentChosen(player2, first.getId());
         assertThat(first.getCounterCount(CounterType.DEATHTOUCH)).isEqualTo(1);
     }
 
@@ -144,5 +149,21 @@ class HuntedNightmareTest extends BaseCardTest {
         harness.castCreature(player1, 0, List.of(targetPlayerId));
         harness.passBothPriorities();
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("The target opponent puts the counter, so their own ability about putting counters triggers")
+    void targetOpponentPutsTheCounter() {
+        Permanent mikeyLeo = harness.addToBattlefieldAndReturn(player2, new MikeyLeoChaosOrder());
+        harness.addToBattlefield(player2, new MosscoatGoriak());
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player2, List.of(new Crystacean()));
+
+        castHuntedNightmare(player2.getId());
+        harness.handlePermanentChosen(player2, mikeyLeo.getId());
+        resolveAllTriggers();
+
+        assertThat(mikeyLeo.getCounterCount(CounterType.DEATHTOUCH)).isEqualTo(1);
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
     }
 }

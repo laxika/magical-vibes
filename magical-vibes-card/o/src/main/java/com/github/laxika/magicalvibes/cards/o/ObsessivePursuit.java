@@ -41,7 +41,6 @@ public class ObsessivePursuit extends Card {
                 .addTrigger(Triggers.youAttack(), new PutCountersEffect(
                         CounterType.PLUS_ONE_PLUS_ONE,
                         new PermanentsSacrificedThisTurn(),
-                        null,
                         attackingCreature,
                         false,
                         null),

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
+import com.github.laxika.magicalvibes.model.CountWords;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -97,11 +98,15 @@ public class RemoveCountersEffectHandler implements NormalEffectHandlerBean {
         } else if (kinds.size() > 1) {
             var options = kinds.stream()
                     .map(kind -> new ChooseOneEffect.ChooseOneOption(
-                            "Remove " + e.amount() + " " + permanentCounterSupport.counterTypeName(kind) + " counters",
-                            e.withKind(kind)))
+                            removalLabel(e.amount(), permanentCounterSupport.counterTypeName(kind)), e.withKind(kind)))
                     .toList();
             playerInputService.beginChooseModeChoice(gameData, entry.getControllerId(), entry.getCard(),
                     new ChooseOneEffect(options), entry.getSourcePermanentId());
         }
+    }
+
+    /** "Remove a shield counter", "Remove 2 shield counters". */
+    private static String removalLabel(int amount, String kind) {
+        return "Remove " + (amount == 1 ? CountWords.withArticle(kind + " counter") : amount + " " + kind + " counters");
     }
 }

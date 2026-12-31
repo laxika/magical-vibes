@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -17,7 +16,6 @@ import com.github.laxika.magicalvibes.service.battlefield.CloneService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.combat.attack.AttackLegalityService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.BlightEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
@@ -27,7 +25,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -42,8 +39,8 @@ import java.util.UUID;
  *       champion then sacrificed with its competing death replacements asked first (CR 616.1); the creature
  *       token populate copies (CR 701.36a); the creature put on top of its owner's library; the soulbond partner
  *       (CR 702.95a, nothing paired when either is no longer an unpaired creature its controller controls); the
- *       creature blight puts counters on; the attack target of a creature put onto the battlefield attacking or of an
- *       attacking creature that may choose again.</li>
+ *       attack target of a creature put onto the battlefield attacking or of an attacking creature that may choose
+ *       again.</li>
  * </ul>
  * Every one but the clone copy ends with {@link Epilogue#FINISH}. A chosen permanent the answer
  * exiles, returns, copies or changes must still exist, else the answer is refused and the prompt stays.
@@ -61,7 +58,6 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
     private final PermanentRemovalService permanentRemovalService;
     private final PopulateSupport populateSupport;
     private final SoulbondSupport soulbondSupport;
-    private final BlightEffectHandler blightEffectHandler;
     private final AttackLegalityService attackLegalityService;
     private final DestructionSupport destructionSupport;
 
@@ -73,7 +69,6 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
                 PermanentChoiceContext.Populate.class,
                 PermanentChoiceContext.PutControlledCreatureOnTopOfLibrary.class,
                 PermanentChoiceContext.SoulbondChoosePartner.class,
-                PermanentChoiceContext.BlightCreatureChoice.class,
                 PermanentChoiceContext.ChosenPermanentAttackTarget.class,
                 PermanentChoiceContext.ReselectAttackingCreatureTarget.class);
     }
@@ -89,7 +84,6 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
             case PermanentChoiceContext.ChampionCreature ignored -> "Chosen creature no longer exists";
             case PermanentChoiceContext.PutControlledCreatureOnTopOfLibrary ignored ->
                     "Chosen creature no longer exists";
-            case PermanentChoiceContext.BlightCreatureChoice ignored -> "Chosen creature no longer exists";
             case PermanentChoiceContext.Populate ignored -> "Chosen creature token no longer exists";
             default -> null;
         };
@@ -118,7 +112,6 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
                     ctx.tappedAndAttacking());
             case PermanentChoiceContext.PutControlledCreatureOnTopOfLibrary ignored -> putOnTop(gameData, chosenId);
             case PermanentChoiceContext.SoulbondChoosePartner ctx -> soulbond(gameData, chosenId, ctx);
-            case PermanentChoiceContext.BlightCreatureChoice ctx -> blight(gameData, chosenId, ctx);
             case PermanentChoiceContext.ChosenPermanentAttackTarget ctx -> attackChosenTarget(gameData, chosenId, ctx);
             case PermanentChoiceContext.ReselectAttackingCreatureTarget ctx ->
                     reselectAttackTarget(gameData, chosenId, ctx);
@@ -223,15 +216,6 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
             return;
         }
         soulbondSupport.pair(gameData, source, partner);
-    }
-
-    private void blight(GameData gameData, UUID permanentId, PermanentChoiceContext.BlightCreatureChoice context) {
-        Permanent creature = gameQueryService.findPermanentById(gameData, permanentId);
-        StackEntry sourceEntry = StackEntry.builder(StackEntryType.ACTIVATED_ABILITY, context.sourceCard(),
-                context.controllerId(), context.sourceCard().getName() + "'s ability", new ArrayList<>())
-                .sourcePermanentId(context.sourcePermanentId()).build();
-        blightEffectHandler.placeCountersAndQueueThen(gameData, sourceEntry, creature, context.effect(),
-                context.controllerId());
     }
 
     private void attackChosenTarget(GameData gameData, UUID attackTargetId,

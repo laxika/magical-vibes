@@ -15,7 +15,7 @@ public class SettleTheScore extends Card {
         // Exile target creature. Put two loyalty counters on a planeswalker you control.
         target(TargetFilters.creature())
                 .addSpellEffect(new ExileTargetPermanentEffect())
-                .addSpellEffect(new PutCountersEffect(
-                        CounterType.LOYALTY, 2, new PermanentIsPlaneswalkerPredicate()));
+                .addSpellEffect(PutCountersEffect.onOneYouControl(CounterType.LOYALTY, 2,
+                        new PermanentIsPlaneswalkerPredicate(), "a planeswalker you control"));
     }
 }

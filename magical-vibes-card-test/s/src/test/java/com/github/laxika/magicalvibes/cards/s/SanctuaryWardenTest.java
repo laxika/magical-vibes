@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -60,8 +61,8 @@ class SanctuaryWardenTest extends BaseCardTest {
 
         harness.handlePermanentChosen(player1, otherCreature.getId());
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)
-                .options()).containsExactlyInAnyOrder("+1/+1 counters", "shield counters");
-        harness.handleListChoice(player1, "+1/+1 counters");
+                .options()).containsExactlyInAnyOrder("Remove a +1/+1 counter", "Remove a shield counter");
+        harness.handleListChoice(player1, "Remove a +1/+1 counter");
 
         assertThat(otherCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(otherCreature.getCounterCount(CounterType.SHIELD)).isEqualTo(1);
@@ -103,7 +104,8 @@ class SanctuaryWardenTest extends BaseCardTest {
     }
 
     @Test
-    void acceptingWithoutEligibleCountersDoesNotDrawOrCreateToken() {
+    @DisplayName("With no countered creature or planeswalker the removal isn't offered, so nothing is drawn or created")
+    void withoutEligibleCountersTheRemovalIsNotOffered() {
         Card drawn = new BackupAgent();
         harness.setLibrary(player1, List.of(drawn));
         Permanent warden = addCreatureReady(player1, new SanctuaryWarden());
@@ -112,7 +114,7 @@ class SanctuaryWardenTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
         assertThat(warden.getCounterCount(CounterType.SHIELD)).isZero();
         assertThat(opponentCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);

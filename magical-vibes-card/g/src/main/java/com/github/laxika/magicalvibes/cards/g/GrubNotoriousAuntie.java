@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.BlightEffect;
@@ -13,7 +15,8 @@ public class GrubNotoriousAuntie extends Card {
 
     public GrubNotoriousAuntie() {
         addTrigger(Triggers.attacks(), new MayEffect(
-                new BlightEffect(1, new CreateTokenCopyOfTargetPermanentEffect(false, false, true, true)),
+                new BlightEffect(1, new CreateTokenCopyOfTargetPermanentEffect(false, false, true, true)
+                        .withSubject(Subjects.thisWay(StepKind.CHOOSE))),
                 "Blight 1 to create a tapped and attacking token copy of that creature?"));
 
         addTrigger(Triggers.precombatMainPhase(ActivePlayer.YOU),

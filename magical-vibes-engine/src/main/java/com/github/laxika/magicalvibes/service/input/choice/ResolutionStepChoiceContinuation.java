@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.GrantKeywordToChos
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSourceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RedHerringExchangeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveAllMireCountersFromChosenLandEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveCounterFromChosenOwnPermanentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RingTemptsYouEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TurnOwnCreatureFaceUpEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ZndrsplatsJudgmentEffectHandler;
@@ -57,7 +56,6 @@ public class ResolutionStepChoiceContinuation implements PermanentChoiceContinua
     private final EachFightsADifferentOneEffectHandler eachFightsADifferentOneEffectHandler;
     private final CreateTokenAttachedToTargetEffectHandler createTokenAttachedToTargetEffectHandler;
     private final TurnOwnCreatureFaceUpEffectHandler turnOwnCreatureFaceUpEffectHandler;
-    private final RemoveCounterFromChosenOwnPermanentEffectHandler removeCounterFromChosenOwnPermanentEffectHandler;
     private final RemoveAllMireCountersFromChosenLandEffectHandler removeAllMireCountersFromChosenLandEffectHandler;
     private final RedHerringExchangeEffectHandler redHerringExchangeEffectHandler;
     private final ZndrsplatsJudgmentEffectHandler zndrsplatsJudgmentEffectHandler;
@@ -76,7 +74,6 @@ public class ResolutionStepChoiceContinuation implements PermanentChoiceContinua
                 PermanentChoiceContext.FightPairing.class,
                 PermanentChoiceContext.CreateTokenAttachedToOneOfTriggeringPermanents.class,
                 PermanentChoiceContext.TurnOwnCreatureFaceUp.class,
-                PermanentChoiceContext.RemoveCounterFromChosenOwnPermanent.class,
                 PermanentChoiceContext.CyclopeanTombUpkeepLandChoice.class,
                 PermanentChoiceContext.RedHerringExchange.class,
                 PermanentChoiceContext.ZndrsplatsJudgmentCreatureChoice.class,
@@ -131,12 +128,6 @@ public class ResolutionStepChoiceContinuation implements PermanentChoiceContinua
                     createTokenAttachedToTargetEffectHandler.completeTriggeringPermanentChoice(gameData, chosenId, ctx);
             case PermanentChoiceContext.TurnOwnCreatureFaceUp ctx ->
                     turnOwnCreatureFaceUpEffectHandler.completeChoice(gameData, chosenId, ctx.creaturesOnly());
-            case PermanentChoiceContext.RemoveCounterFromChosenOwnPermanent ctx -> {
-                removeCounterFromChosenOwnPermanentEffectHandler.completeChoice(gameData, chosenId, ctx);
-                if (gameData.interaction.isAwaitingInput()) {
-                    return Epilogue.NONE;
-                }
-            }
             case PermanentChoiceContext.CyclopeanTombUpkeepLandChoice ctx ->
                     removeAllMireCountersFromChosenLandEffectHandler.completeChoice(gameData, chosenId, ctx);
             case PermanentChoiceContext.RedHerringExchange ctx -> {

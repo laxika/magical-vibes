@@ -36,7 +36,8 @@ public class WickTheWhorledMind extends Card {
                         new ControlsPermanent(snail),
                         new CreateTokenEffect("Snail", 1, 1, CardColor.BLACK,
                                 List.of(CardSubtype.SNAIL), Set.of(), Set.of()),
-                        new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 1, snail)));
+                        PutCountersEffect.onOneYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, snail,
+                                "a Snail you control")));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

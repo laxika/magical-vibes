@@ -37,6 +37,7 @@ import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -51,6 +52,15 @@ import java.util.UUID;
  * ({@link ChoosePermanentsEffect#handToo}) it gives up its cheapest hand cards before its weakest permanents.
  */
 final class ChosenPermanentsAiChoice {
+
+    /**
+     * The counters a permanent is worse with, by their own rules or because the card that puts them destroys what has
+     * them (aim, doom). Every other kind is helpful or does nothing: a rope or a vow counter spares its creature.
+     */
+    private static final Set<CounterType> HARMFUL_COUNTERS = EnumSet.of(CounterType.MINUS_ONE_MINUS_ONE,
+            CounterType.MINUS_ONE_MINUS_ZERO, CounterType.MINUS_TWO_MINUS_ONE, CounterType.MINUS_TWO_MINUS_TWO,
+            CounterType.MINUS_ZERO_MINUS_ONE, CounterType.MINUS_ZERO_MINUS_TWO, CounterType.STUN, CounterType.DECAYED,
+            CounterType.FINALITY, CounterType.AIM, CounterType.DOOM);
 
     private ChosenPermanentsAiChoice() {
     }
@@ -195,7 +205,7 @@ final class ChosenPermanentsAiChoice {
                 case GrantKeywordEffect grant -> chosen.equals(grant.subject());
                 case CreateTokenCopyOfTargetPermanentEffect copy -> chosen.equals(copy.subject());
                 case PutCountersEffect counters -> chosen.equals(counters.subject())
-                        && counters.counterType() == CounterType.PLUS_ONE_PLUS_ONE;
+                        && !HARMFUL_COUNTERS.contains(counters.counterType());
                 case AttachAnyNumberOfControlledEquipmentToTargetCreatureEffect attach ->
                         chosen.equals(attach.subject());
                 // "For each of those tokens, you may attach an Equipment you control to it": each one chosen is equipped.

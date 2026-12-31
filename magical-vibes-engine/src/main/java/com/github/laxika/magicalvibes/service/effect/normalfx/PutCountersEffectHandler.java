@@ -49,8 +49,6 @@ import org.springframework.stereotype.Component;
  *       works it out for each permanent;</li>
  *   <li>counters each chooser puts → one placement for each choice of the resolution's choice step, by the player
  *       who made it, on what they chose, so a permanent two players chose gets one from each;</li>
- *   <li>a non-null {@code predicate} → resolution-time choice among the controller's matching
- *       permanents (non-targeting);</li>
  *   <li>otherwise a targeting effect, resolving {@code StackEntry.targetsForEffect} — the
  *       effect's target-group slice for multi-group spells (e.g. River Heralds' Boon), the targets
  *       of each of its groups (Evolutionary Escalation), the
@@ -108,16 +106,11 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * Every permanent the effect may put counters on: its subject's, its targets, or (for a predicate choice) every
-     * permanent its controller controls; the step's result is read from their counts.
+     * Every permanent the effect may put counters on: its subject's or its targets; the step's result is read from their counts.
      */
     private List<UUID> candidates(GameData gameData, StackEntry entry, PutCountersEffect e) {
         if (!(e.subject() instanceof PermanentSubject.Target)) {
             return subjectResolutionService.permanents(gameData, entry, e, e.subject()).stream()
-                    .map(Permanent::getId).toList();
-        }
-        if (e.predicate() != null) {
-            return gameData.playerBattlefields.getOrDefault(entry.getControllerId(), List.of()).stream()
                     .map(Permanent::getId).toList();
         }
         if (e.subject() instanceof PermanentSubject.Target(Integer group) && group != null) {
@@ -147,13 +140,6 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
             return resolveNamedPermanents(gameData, entry, e, batch);
         }
         int count = amountAgainstSource(gameData, entry, e);
-
-        // Predicate-based resolution: choose from controller's battlefield (non-targeting).
-        if (e.predicate() != null) {
-            permanentCounterSupport.resolveCounterOnOwnPermanent(gameData, entry,
-                    e.counterType(), count, e.predicate());
-            return false;
-        }
 
         // Targeting mode: apply to each valid target of this effect's target group — the group's
         // slice of the flat target list for effects bound via target(...).addEffect(...) (e.g.

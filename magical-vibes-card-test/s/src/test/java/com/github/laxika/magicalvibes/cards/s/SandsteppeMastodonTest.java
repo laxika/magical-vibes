@@ -56,22 +56,20 @@ class SandsteppeMastodonTest extends BaseCardTest {
     @DisplayName("A toughness tie requires choosing exactly one creature, including the entering Mastodon")
     void choosesExactlyOneAmongTiedCreatures() {
         Permanent first = addCreatureReady(player1, new SandsteppeMastodon());
+        Permanent opposing = addCreatureReady(player2, new SandsteppeMastodon());
 
         castMastodon();
         resolveAllTriggers();
 
         Permanent entering = findPermanents(player1, "Sandsteppe Mastodon").get(1);
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).containsExactlyInAnyOrder(first.getId(), entering.getId());
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of()))
-                .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(
-                player1, List.of(first.getId(), entering.getId())))
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opposing.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(entering.getId()));
+        harness.handlePermanentChosen(player1, entering.getId());
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(entering.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(5);

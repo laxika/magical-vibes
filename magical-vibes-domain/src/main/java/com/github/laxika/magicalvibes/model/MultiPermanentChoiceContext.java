@@ -343,41 +343,6 @@ public sealed interface MultiPermanentChoiceContext {
         }
     }
 
-    /** Put {@code count} counters of {@code counterType} on the single chosen own permanent. */
-    record OwnPermanentCounterPlacement(CounterType counterType, int count, boolean mandatory)
-            implements MultiPermanentChoiceContext {
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return mandatory ? SelectionCount.exactly(1) : SelectionCount.upTo(maxCount);
-        }
-    }
-
-    /** Put one or more counters on each chosen matching permanent the controller controls. */
-    record OwnPermanentCounterPlacementOnChosenPermanents(
-            CounterType counterType, int count, PermanentPredicate permanentFilter)
-            implements MultiPermanentChoiceContext {
-    }
-
-    /** Put counters on the single chosen permanent on any battlefield. */
-    record AnyPermanentCounterPlacement(CounterType counterType, int count)
-            implements MultiPermanentChoiceContext {
-    }
-
-    /**
-     * Put counters on the chosen permanent and attribute the placement to the choosing player.
-     * When {@code mandatory}, the chooser must pick exactly one permanent.
-     */
-    record OwnPermanentCounterPlacementByPlayer(CounterType counterType, int count, UUID placingPlayerId,
-                                                boolean mandatory)
-            implements MultiPermanentChoiceContext {
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return mandatory ? SelectionCount.exactly(1) : SelectionCount.upTo(maxCount);
-        }
-    }
-
     /**
      * Choose an opponent's creature to put a counter on for each remaining cumulative-upkeep payment; the counters go
      * on the creatures {@code chosen} so far together once the last is chosen.
@@ -392,16 +357,6 @@ public sealed interface MultiPermanentChoiceContext {
 
         public OpponentCreatureCounterPlacement(CounterType counterType, int remainingCount, UUID placingPlayerId) {
             this(counterType, remainingCount, placingPlayerId, List.of());
-        }
-    }
-
-    /** Put counters on the chosen permanent and remember it for a following effect. */
-    record OwnPermanentCounterPlacementWithChosenReference(CounterType counterType, int count, boolean mandatory)
-            implements MultiPermanentChoiceContext {
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return mandatory ? SelectionCount.exactly(1) : SelectionCount.upTo(maxCount);
         }
     }
 

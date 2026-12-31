@@ -49,7 +49,7 @@ class ZimonesHypothesisTest extends BaseCardTest {
 
         castHypothesis();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultiplePermanentsChosen(player1, List.of(opponentEven.getId()));
+        harness.handlePermanentChosen(player1, opponentEven.getId());
         harness.handleListChoice(player1, "ODD");
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(ownOdd);
@@ -91,12 +91,10 @@ class ZimonesHypothesisTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("An empty battlefield does not prevent choosing parity or completing resolution")
+    @DisplayName("With no creature the counter isn't offered; the parity is still chosen and the spell resolves")
     void resolvesWithoutCreatures() {
         castHypothesis();
-        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
-            harness.handleMayAbilityChosen(player1, true);
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         harness.handleListChoice(player1, "EVEN");
 
         assertThat(gd.interaction.activeInteraction()).isNull();

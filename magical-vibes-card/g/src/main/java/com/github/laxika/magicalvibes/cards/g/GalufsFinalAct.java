@@ -21,7 +21,7 @@ public class GalufsFinalAct extends Card {
                 .addSpellEffect(BoostEffect.target(1, 0))
                 .addSpellEffect(GrantEffectToTargetEffect.untilEndOfTurn(
                         new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), new PutCountersEffect(
-                                CounterType.PLUS_ONE_PLUS_ONE, new SourcePower(), null,
+                                CounterType.PLUS_ONE_PLUS_ONE, new SourcePower(),
                                 new PermanentIsCreaturePredicate(), false, null, true))));
     }
 }

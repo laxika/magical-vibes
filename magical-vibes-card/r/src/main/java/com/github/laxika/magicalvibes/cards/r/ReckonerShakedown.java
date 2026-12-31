@@ -44,7 +44,8 @@ public class ReckonerShakedown extends Card {
                 false,
                 false,
                 0,
-                new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, 2, creatureOrVehicle),
+                PutCountersEffect.onOneYouControl(CounterType.PLUS_ONE_PLUS_ONE, 2, creatureOrVehicle,
+                        "a creature or Vehicle you control"),
                 0,
                 false
         ));

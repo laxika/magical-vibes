@@ -3,12 +3,15 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.DelayedReferents;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedWatchedCreaturesCombatDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -28,6 +31,7 @@ import java.util.UUID;
 public class RegisterDelayedWatchedCreaturesCombatDamageEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
+    private final SubjectResolutionService subjectResolutionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -41,7 +45,8 @@ public class RegisterDelayedWatchedCreaturesCombatDamageEffectHandler implements
         List<UUID> targetIds;
         if (e.watchesChosenCreature()) {
             // "That creature" is the one the resolving ability chose (bolster's), not a target.
-            targetIds = entry.getChosenPermanentId() == null ? List.of() : List.of(entry.getChosenPermanentId());
+            targetIds = subjectResolutionService.permanentIds(gameData, entry, effect,
+                    Subjects.thisWay(StepKind.CHOOSE));
         } else {
             targetIds = entry.targetsForEffect(effect);
             if (targetIds.isEmpty() && entry.getTargetIds() != null) {

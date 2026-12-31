@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.PlayersAsked;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.battlefield.CloneService;
@@ -18,7 +17,6 @@ import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalServic
 import com.github.laxika.magicalvibes.service.combat.attack.AttackLegalityService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BalduvianWarlordEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.BlightEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChangeTargetOfTargetSpellToSourceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseDamageSourceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChoosePlayerEffectHandler;
@@ -39,12 +37,10 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.MeldWithNamedCreat
 import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PopulateSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PreventCombatDamageByTargetCreatureIfSharesColorWithChosenPermanentEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PutCounterOnEitherTargetPermanentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSourceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RedHerringExchangeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveAllMireCountersFromChosenLandEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveCounterFromChosenOwnPermanentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RingTemptsYouEffectHandler;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SoulbondSupport;
@@ -128,7 +124,7 @@ class PermanentChoiceContinuationsTest {
                     cloneService,
                     mock(ExileSupport.class), mock(SimultaneousCounterSupport.class),
                     mock(PermanentRemovalService.class), populateSupport, soulbondSupport,
-                    mock(BlightEffectHandler.class), mock(AttackLegalityService.class), destructionSupport);
+                    mock(AttackLegalityService.class), destructionSupport);
         }
 
         @Test
@@ -245,7 +241,6 @@ class PermanentChoiceContinuationsTest {
             continuation = new EffectCompletionChoiceContinuation(gameQueryService, gameOutcomeService,
                     cipherSupport, mock(TeachSupport.class),
                     mock(PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler.class),
-                    mock(PutCounterOnEitherTargetPermanentEffectHandler.class),
                     mock(AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler.class),
                     mock(MeldWithNamedCreatureEffectHandler.class), mock(BalduvianWarlordEffectHandler.class),
                     mock(CreateTokenCopyOfChosenPermanentYouControlEffectHandler.class),
@@ -334,7 +329,6 @@ class PermanentChoiceContinuationsTest {
     @DisplayName("A permanent chosen in the middle of a resolving effect")
     class ResolutionSteps {
 
-        private RemoveCounterFromChosenOwnPermanentEffectHandler removeCounterHandler;
         private RedHerringExchangeEffectHandler redHerringHandler;
         private TurnOwnCreatureFaceUpEffectHandler turnFaceUpHandler;
         private ExploreEffectHandler exploreEffectHandler;
@@ -349,7 +343,6 @@ class PermanentChoiceContinuationsTest {
             inputCompletionService = mock(InputCompletionService.class);
             ObjectProvider<InputCompletionService> completion = mock(ObjectProvider.class);
             when(completion.getObject()).thenReturn(inputCompletionService);
-            removeCounterHandler = mock(RemoveCounterFromChosenOwnPermanentEffectHandler.class);
             redHerringHandler = mock(RedHerringExchangeEffectHandler.class);
             turnFaceUpHandler = mock(TurnOwnCreatureFaceUpEffectHandler.class);
             exploreEffectHandler = mock(ExploreEffectHandler.class);
@@ -360,7 +353,7 @@ class PermanentChoiceContinuationsTest {
                     mock(PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSourceEffectHandler.class),
                     ringTemptsYouEffectHandler, mock(CreateTokenCopyOfTargetPermanentEffectHandler.class),
                     mock(EachFightsADifferentOneEffectHandler.class),
-                    mock(CreateTokenAttachedToTargetEffectHandler.class), turnFaceUpHandler, removeCounterHandler,
+                    mock(CreateTokenAttachedToTargetEffectHandler.class), turnFaceUpHandler,
                     mock(RemoveAllMireCountersFromChosenLandEffectHandler.class), redHerringHandler,
                     mock(ZndrsplatsJudgmentEffectHandler.class),
                     mock(DemonstrateEffectHandler.class), completion);
@@ -411,26 +404,6 @@ class PermanentChoiceContinuationsTest {
 
             verify(exploreEffectHandler).completeOrderChoice(gameData, chosenId, context);
             assertThat(ending).isEqualTo(Epilogue.FINISH);
-        }
-
-        @Test
-        @DisplayName("A counter removal that asks which kind of counter ends there")
-        void counterKindAsked() {
-            var context = new PermanentChoiceContext.RemoveCounterFromChosenOwnPermanent(
-                    new PermanentIsCreaturePredicate());
-            awaitSomething();
-
-            assertThat(continuation.apply(gameData, alice, context, UUID.randomUUID())).isEqualTo(Epilogue.NONE);
-        }
-
-        @Test
-        @DisplayName("A counter removal with nothing parked still ends, resuming the game instead of wedging it")
-        void counterRemovalWithoutResolutionEnds() {
-            var context = new PermanentChoiceContext.RemoveCounterFromChosenOwnPermanent(
-                    new PermanentIsCreaturePredicate());
-
-            assertThat(continuation.apply(gameData, alice, context, UUID.randomUUID()))
-                    .isEqualTo(Epilogue.FINISH);
         }
 
         @Test

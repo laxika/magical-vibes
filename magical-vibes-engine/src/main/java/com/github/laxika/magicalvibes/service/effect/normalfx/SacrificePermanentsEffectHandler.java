@@ -8,10 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
-import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsSpecificPermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -54,7 +51,7 @@ public class SacrificePermanentsEffectHandler implements NormalEffectHandlerBean
         if (e.upToCount() && players.size() > 1) {
             throw new IllegalStateException("An up-to-count sacrifice names one player: " + e.player());
         }
-        List<PermanentPredicate> candidates = new ArrayList<>();
+        List<UUID> candidates = new ArrayList<>();
         boolean chooses = false;
         int counted = 0;
         for (UUID playerId : players) {
@@ -75,7 +72,7 @@ public class SacrificePermanentsEffectHandler implements NormalEffectHandlerBean
             }
             counted = count;
             chooses |= e.upToCount() || theirs.size() > count;
-            theirs.forEach(id -> candidates.add(new PermanentIsSpecificPermanentPredicate(id)));
+            candidates.addAll(theirs);
         }
         if (candidates.isEmpty()) {
             entry.recordDepartures(List.of());
@@ -85,8 +82,7 @@ public class SacrificePermanentsEffectHandler implements NormalEffectHandlerBean
             throw new IllegalStateException("A sacrifice is resolved by the steps after it: " + entry.getCard().getName());
         }
         entry.spliceSequenceSteps(entry.getResolvingEffectIndex(), e.followingSteps(
-                Subjects.controlledBy(Subjects.eachPlayer(), new PermanentAnyOfPredicate(candidates)), chooses, counted),
-                false);
+                Subjects.anyOf(candidates), chooses, counted), false);
     }
 
     public boolean hasLegalSacrificeChoice(GameData gameData, StackEntry entry,

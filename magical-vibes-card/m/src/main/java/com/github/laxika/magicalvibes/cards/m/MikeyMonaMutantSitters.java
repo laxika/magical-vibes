@@ -9,12 +9,14 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerPutsCounterOnCreatureEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -37,7 +39,11 @@ public class MikeyMonaMutantSitters extends Card {
         ChooseOneEffect modes = ChooseOneEffect.oneOrMore(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Target player chooses a creature they control and puts two +1/+1 counters on it.",
-                        new TargetPlayerPutsCounterOnCreatureEffect(CounterType.PLUS_ONE_PLUS_ONE, 2),
+                        SequenceEffect.of(
+                                ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.targetPlayer(),
+                                        new PermanentIsCreaturePredicate()), "a creature you control")
+                                        .chosenBy(Subjects.targetPlayer()),
+                                new PutCountersEffect(Subjects.thisWay(StepKind.CHOOSE), CounterType.PLUS_ONE_PLUS_ONE, 2).placedByEachController()),
                         playerTarget),
                 new ChooseOneEffect.ChooseOneOption(
                         "Target player returns a creature or land card from their graveyard to their hand.",

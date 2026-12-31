@@ -122,7 +122,7 @@ class RemoveCountersEffectTest extends BaseCardTest {
         harness.activateAbilityOfPermanent(player1, own, 0, null, null);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, other.getId());
-        harness.handleListChoice(player1, "Remove 1 charge counters");
+        harness.handleListChoice(player1, "Remove a charge counter");
 
         assertThat(other.getCounterCount(CounterType.CHARGE)).isZero();
         assertThat(other.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);

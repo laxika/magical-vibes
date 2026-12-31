@@ -116,7 +116,7 @@ class GleamOfAuthorityTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handleMultiplePermanentsChosen(player1, List.of(otherCreature.getId()));
+        harness.handlePermanentChosen(player1, otherCreature.getId());
 
         assertThat(otherCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(enchantedCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

@@ -877,6 +877,15 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                 .allMatch(permanent -> gameQueryService.cantBeChosen(gameData, permanent));
     }
 
+    /**
+     * Whether no candidate could be chosen, so "you may [do something to] a creature you control" has nothing to offer
+     * (CR 608.2d). A choice that may be of none can always be made.
+     */
+    public boolean nothingToChoose(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose) {
+        return !choose.minimum().equals(new Fixed(0)) && subjectResolutionService.permanents(gameData, entry, choose, choose.candidates()).stream()
+                .allMatch(permanent -> gameQueryService.cantBeChosen(gameData, permanent));
+    }
+
     /** Who sacrifices the one chosen: the {@link ChoosePermanentsEffect#sacrificer()}, else the chooser. */
     private UUID sacrificerId(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose, UUID chooserId) {
         if (choose.sacrificer() == null) {

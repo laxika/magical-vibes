@@ -55,7 +55,6 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
                 ChoiceContext.AddAnotherCounterTypeOnEachNonSagaPermanentChoice.class,
                 ChoiceContext.ChooseCounterForEachControlledCounterKindChoice.class,
                 ChoiceContext.CreateTokenCounterChoice.class,
-                ChoiceContext.RemoveOneCounterChoice.class,
                 ChoiceContext.MoveOneCounterChoice.class,
                 ChoiceContext.MoveCountersAmountChoice.class);
     }
@@ -85,10 +84,8 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
             }
             case ChoiceContext.CreateTokenCounterChoice ctx -> counterType(ctx.counterTypes(), choice,
                     ChoiceContext.CreateTokenCounterChoice::counterLabel, "Unknown token counter type: ");
-            case ChoiceContext.RemoveOneCounterChoice ctx -> counterType(ctx.counterTypes(), choice,
-                    ChoiceContext.RemoveOneCounterChoice::counterLabel, "Unknown counter type: ");
             case ChoiceContext.MoveOneCounterChoice ctx -> counterType(ctx.counterTypes(), choice,
-                    ChoiceContext.RemoveOneCounterChoice::counterLabel, "Unknown counter type: ");
+                    ChoiceContext.MoveOneCounterChoice::counterLabel, "Unknown counter type: ");
             case ChoiceContext.MoveCountersAmountChoice ctx -> {
                 int chosen = Integer.parseInt(choice);
                 if (ctx.removal()) {
@@ -117,7 +114,6 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
             case ChoiceContext.ChooseCounterForEachControlledCounterKindChoice ctx ->
                     chooseCounterForEachControlledCounterKind(gameData, choice, ctx);
             case ChoiceContext.CreateTokenCounterChoice ctx -> createTokenCounter(gameData, choice, ctx);
-            case ChoiceContext.RemoveOneCounterChoice ctx -> removeOneCounter(gameData, choice, ctx);
             case ChoiceContext.MoveOneCounterChoice ctx -> moveOneCounter(gameData, choice, ctx);
             case ChoiceContext.MoveCountersAmountChoice ctx -> moveCountersAmount(gameData, player, choice, ctx);
             default -> throw new IllegalStateException("Not a counter choice: " + context);
@@ -362,27 +358,10 @@ public class CounterChoiceContinuation implements ListChoiceContinuation<ChoiceC
         return finishUnlessAsked(gameData);
     }
 
-    /** Removes one counter of the picked kind from the target, if it is still there (and still controlled). */
-    private Epilogue removeOneCounter(GameData gameData, String choice, ChoiceContext.RemoveOneCounterChoice ctx) {
-        CounterType counterType = counterType(ctx.counterTypes(), choice,
-                ChoiceContext.RemoveOneCounterChoice::counterLabel, "Unknown counter type: ");
-        Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
-        if (target != null
-                && (!ctx.requireControl()
-                || ctx.controllerId().equals(gameQueryService.findPermanentController(gameData, ctx.targetId())))
-                && target.getCounterCount(counterType) > 0) {
-            permanentCounterSupport.removeCounterFromPermanent(gameData, target, counterType, 1);
-            if (gameData.pendingEffectResolutionEntry != null) {
-                gameData.pendingEffectResolutionEntry.setEventValue(1);
-            }
-        }
-        return Epilogue.FINISH;
-    }
-
     /** Moves one counter of the picked kind from the source permanent to the target. */
     private Epilogue moveOneCounter(GameData gameData, String choice, ChoiceContext.MoveOneCounterChoice ctx) {
         CounterType counterType = counterType(ctx.counterTypes(), choice,
-                ChoiceContext.RemoveOneCounterChoice::counterLabel, "Unknown counter type: ");
+                ChoiceContext.MoveOneCounterChoice::counterLabel, "Unknown counter type: ");
         Permanent source = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
         Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
         permanentCounterSupport.moveCounters(gameData, gameData.pendingEffectResolutionEntry, source, target,

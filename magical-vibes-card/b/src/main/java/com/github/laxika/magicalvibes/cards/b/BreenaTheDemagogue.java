@@ -5,16 +5,13 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.condition.AttackedOpponentHasMoreLifeThanAnotherOpponent;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCounterOnChosenPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "SOC", collectorNumber = "298")
 @CardRegistration(set = "C21", collectorNumber = "1")
@@ -30,11 +27,7 @@ public class BreenaTheDemagogue extends Card {
                 TriggerOptions.DEFAULT.withInterveningIf(new AttackedOpponentHasMoreLifeThanAnotherOpponent()),
                 SequenceEffect.of(
                         new DrawCardEffect(1, Subjects.triggeringPlayer()),
-                        new PutCounterOnChosenPermanentEffect(
-                                CounterType.PLUS_ONE_PLUS_ONE,
-                                2,
-                                new PermanentAllOfPredicate(List.of(
-                                        new PermanentIsCreaturePredicate(),
-                                        new PermanentControlledBySourceControllerPredicate())))));
+                        PutCountersEffect.onOneYouControl(CounterType.PLUS_ONE_PLUS_ONE, 2,
+                                new PermanentIsCreaturePredicate(), "a creature you control")));
     }
 }

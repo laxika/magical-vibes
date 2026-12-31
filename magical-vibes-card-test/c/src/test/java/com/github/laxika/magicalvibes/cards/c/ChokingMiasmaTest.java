@@ -40,9 +40,9 @@ class ChokingMiasmaTest extends BaseCardTest {
         harness.castKickedSorcery(player1, 0);
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(chosenCreature.getId(), otherControlledCreature.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(chosenCreature.getId()));
+        harness.handlePermanentChosen(player1, chosenCreature.getId());
         harness.passBothPriorities();
 
         assertThat(chosenCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -107,7 +107,7 @@ class ChokingMiasmaTest extends BaseCardTest {
         harness.castKickedSorcery(player1, 0);
         harness.passBothPriorities();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
+        harness.handlePermanentChosen(player1, chosen.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(chosen).doesNotContain(other);

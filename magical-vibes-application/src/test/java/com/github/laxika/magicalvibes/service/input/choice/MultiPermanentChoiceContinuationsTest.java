@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
@@ -29,11 +28,9 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFaceDownPileE
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileForEachLifeLostEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FlickerEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.InventoryManagementEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PhaseOutUpToNControlledPermanentsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnAurasAttachedToDyingCreatureAndAttachEquipmentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.VotingSupport;
-import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceBattlefieldHandlerService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceHandlerService;
@@ -94,90 +91,16 @@ class MultiPermanentChoiceContinuationsTest {
     }
 
     @Nested
-    @DisplayName("Putting counters on the chosen permanents")
+    @DisplayName("Putting a cumulative upkeep's counters on an opponent's creatures")
     class Counters {
 
-        private SimultaneousCounterSupport counterSupport;
-        private PredicateEvaluationService predicateEvaluationService;
         private ResolutionCostPaymentService resolutionCostPaymentService;
         private PlaceCountersOnChosenContinuation continuation;
-        private StackEntry entry;
 
         @BeforeEach
         void setUp() {
-            counterSupport = mock(SimultaneousCounterSupport.class);
-            predicateEvaluationService = mock(PredicateEvaluationService.class);
             resolutionCostPaymentService = mock(ResolutionCostPaymentService.class);
-            continuation = new PlaceCountersOnChosenContinuation(gameQueryService, counterSupport,
-                    predicateEvaluationService, resolutionCostPaymentService);
-            entry = new StackEntry(new Card(), alice.getId());
-            gameData.pendingEffectResolutionEntry = entry;
-        }
-
-        @Test
-        @DisplayName("Counters go on the one chosen permanent of the controller's")
-        void ownPlacementPutsCounters() {
-            Permanent bear = permanent("Bear");
-
-            Epilogue epilogue = continuation.apply(gameData, alice,
-                    new MultiPermanentChoiceContext.OwnPermanentCounterPlacement(CounterType.PLUS_ONE_PLUS_ONE, 2,
-                            true), List.of(bear.getId()));
-
-            verify(counterSupport).putOn(gameData, entry, bear, CounterType.PLUS_ONE_PLUS_ONE, 2);
-            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
-        }
-
-        @Test
-        @DisplayName("A mandatory placement can't be answered with none")
-        void mandatoryPlacementNeedsOne() {
-            var choice = new PendingInteraction.MultiPermanentChoice(alice.getId(), List.of(UUID.randomUUID()), 1,
-                    new MultiPermanentChoiceContext.OwnPermanentCounterPlacement(CounterType.PLUS_ONE_PLUS_ONE, 1,
-                            true), "Choose");
-
-            assertThatThrownBy(() -> ChoiceContinuationRegistry.requireMultiPermanentShape(choice, List.of()))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Must select exactly 1 permanent");
-        }
-
-        @Test
-        @DisplayName("A placement attributed to the choosing player is put by that player")
-        void byPlayerAttributesThePlacement() {
-            Permanent bear = permanent("Bear");
-
-            continuation.apply(gameData, alice, new MultiPermanentChoiceContext.OwnPermanentCounterPlacementByPlayer(
-                    CounterType.PLUS_ONE_PLUS_ONE, 1, bob.getId(), true), List.of(bear.getId()));
-
-            verify(counterSupport).putOn(gameData, entry, bear, CounterType.PLUS_ONE_PLUS_ONE, 1, bob.getId());
-        }
-
-        @Test
-        @DisplayName("A placement for a following effect remembers the chosen permanent")
-        void chosenReferenceIsRemembered() {
-            Permanent bear = permanent("Bear");
-
-            continuation.apply(gameData, alice,
-                    new MultiPermanentChoiceContext.OwnPermanentCounterPlacementWithChosenReference(
-                            CounterType.PLUS_ONE_PLUS_ONE, 1, false), List.of(bear.getId()));
-
-            assertThat(entry.getChosenPermanentId()).isEqualTo(bear.getId());
-        }
-
-        @Test
-        @DisplayName("Only chosen permanents the answering player controls and that match get counters")
-        void onChosenPermanentsChecksControlAndFilter() {
-            Permanent mine = permanent("Mine");
-            Permanent theirs = permanent("Theirs");
-            when(gameQueryService.findPermanentController(gameData, mine.getId())).thenReturn(alice.getId());
-            when(gameQueryService.findPermanentController(gameData, theirs.getId())).thenReturn(bob.getId());
-            when(predicateEvaluationService.matchesPermanentPredicate(eq(gameData), any(Permanent.class), any()))
-                    .thenReturn(true);
-
-            continuation.apply(gameData, alice,
-                    new MultiPermanentChoiceContext.OwnPermanentCounterPlacementOnChosenPermanents(
-                            CounterType.PLUS_ONE_PLUS_ONE, 1, null), List.of(mine.getId(), theirs.getId()));
-
-            verify(counterSupport).put(gameData, entry, List.of(new ChoiceContext.PlannedCounters(mine.getId(),
-                    CounterType.PLUS_ONE_PLUS_ONE, 1, alice.getId())));
+            continuation = new PlaceCountersOnChosenContinuation(resolutionCostPaymentService);
         }
 
         @Test
@@ -190,6 +113,21 @@ class MultiPermanentChoiceContinuationsTest {
 
             assertThat(continuation.apply(gameData, alice, context, List.of(UUID.randomUUID())))
                     .isEqualTo(Epilogue.NONE);
+        }
+
+        @Test
+        @DisplayName("The last cumulative-upkeep pick finishes, or ends with the order of the counters' replacements")
+        void lastOpponentCreaturePickFinishes() {
+            var context = new MultiPermanentChoiceContext.OpponentCreatureCounterPlacement(CounterType.AGE, 1,
+                    alice.getId());
+            when(resolutionCostPaymentService.completeOpponentCreatureCounterPick(eq(gameData), any(), eq(context)))
+                    .thenReturn(true);
+
+            assertThat(continuation.apply(gameData, alice, context, List.of(UUID.randomUUID())))
+                    .isEqualTo(Epilogue.FINISH);
+            awaitSomething();
+            assertThat(continuation.apply(gameData, alice, context, List.of(UUID.randomUUID())))
+                    .isEqualTo(Epilogue.NEXT_PROMPT);
         }
     }
 

@@ -17,7 +17,7 @@ import java.util.List;
  * @param untilEndOfTurn whether the delayed ability expires during this turn's cleanup step;
  *                       otherwise it expires at the controller's next turn
  * @param watchesChosenCreature whether the watched creature is the one the resolving ability chose
- *                       ({@code StackEntry.getChosenPermanentId()}: "bolster 2. ... When that creature deals combat
+ *                       ({@code Subjects.thisWay(StepKind.CHOOSE)}: "bolster 2. ... When that creature deals combat
  *                       damage to a player this turn, convert Optimus Prime") instead of this effect's targets; the
  *                       effect then has no target of its own
  */

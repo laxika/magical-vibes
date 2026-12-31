@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopyOfC
 import com.github.laxika.magicalvibes.service.effect.normalfx.GainControlOfDefendingPlayerCreatureAndAttackEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.MeldWithNamedCreatureEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PreventCombatDamageByTargetCreatureIfSharesColorWithChosenPermanentEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PutCounterOnEitherTargetPermanentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TeachSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TokenCopySupport;
@@ -45,7 +44,6 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
     private final CipherSupport cipherSupport;
     private final TeachSupport teachSupport;
     private final PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler sacrificedEquipmentSupport;
-    private final PutCounterOnEitherTargetPermanentEffectHandler putCounterOnEitherTargetEffectHandler;
     private final AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler attachTargetAuraHandler;
     private final MeldWithNamedCreatureEffectHandler meldWithNamedCreatureEffectHandler;
     private final BalduvianWarlordEffectHandler balduvianWarlordEffectHandler;
@@ -63,7 +61,6 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
             GameQueryService gameQueryService, GameOutcomeService gameOutcomeService, CipherSupport cipherSupport,
             TeachSupport teachSupport,
             PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler sacrificedEquipmentSupport,
-            PutCounterOnEitherTargetPermanentEffectHandler putCounterOnEitherTargetEffectHandler,
             AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler attachTargetAuraHandler,
             MeldWithNamedCreatureEffectHandler meldWithNamedCreatureEffectHandler,
             BalduvianWarlordEffectHandler balduvianWarlordEffectHandler,
@@ -80,7 +77,6 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
         this.cipherSupport = cipherSupport;
         this.teachSupport = teachSupport;
         this.sacrificedEquipmentSupport = sacrificedEquipmentSupport;
-        this.putCounterOnEitherTargetEffectHandler = putCounterOnEitherTargetEffectHandler;
         this.attachTargetAuraHandler = attachTargetAuraHandler;
         this.meldWithNamedCreatureEffectHandler = meldWithNamedCreatureEffectHandler;
         this.balduvianWarlordEffectHandler = balduvianWarlordEffectHandler;
@@ -99,7 +95,6 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
         return Set.of(PermanentChoiceContext.CipherEncode.class,
                 PermanentChoiceContext.Teach.class,
                 PermanentChoiceContext.AttachSacrificedEquipmentToTarget.class,
-                PermanentChoiceContext.PutCounterOnEitherTarget.class,
                 PermanentChoiceContext.AttachTargetAuraToAnotherPermanentOfSameType.class,
                 PermanentChoiceContext.PlayersAskedPermanent.class,
                 PermanentChoiceContext.LossReplacementChoice.class,
@@ -148,8 +143,6 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
             case PermanentChoiceContext.Teach ignored -> teachSupport.teach(gameData, chosenId);
             case PermanentChoiceContext.AttachSacrificedEquipmentToTarget ctx ->
                     sacrificedEquipmentSupport.attachChosenEquipment(gameData, chosenId, ctx);
-            case PermanentChoiceContext.PutCounterOnEitherTarget ctx ->
-                    putCounterOnEitherTargetEffectHandler.completeChoice(gameData, chosenId, ctx);
             case PermanentChoiceContext.AttachTargetAuraToAnotherPermanentOfSameType ctx ->
                     attachTargetAuraHandler.attachChosen(gameData, chosenId, ctx);
             case PermanentChoiceContext.PlayersAskedPermanent ctx ->

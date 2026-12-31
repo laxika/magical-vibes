@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.condition.Morbid;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -24,14 +23,14 @@ public class LilianasScrounger extends Card {
         // At the beginning of each end step, if a creature died this turn, you may put a loyalty
         // counter on a Liliana planeswalker you control.
         var lilianaPlaneswalker = new PermanentAllOfPredicate(List.of(
-                new PermanentControlledBySourceControllerPredicate(),
                 new PermanentIsPlaneswalkerPredicate(),
                 new PermanentHasSubtypePredicate(CardSubtype.LILIANA)
         ));
         addTrigger(Triggers.endStep(ActivePlayer.ANY),
                 TriggerOptions.DEFAULT.withInterveningIf(new Morbid()),
                 new MayEffect(
-                        new PutCountersEffect(CounterType.LOYALTY, 1, lilianaPlaneswalker),
+                        PutCountersEffect.onOneYouControl(CounterType.LOYALTY, 1, lilianaPlaneswalker,
+                                "a Liliana planeswalker you control"),
                         "Put a loyalty counter on a Liliana planeswalker you control?"));
     }
 }

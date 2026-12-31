@@ -15,16 +15,14 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * {@link Subjects#returned()} ("put a +1/+1 counter on that creature" after returning it to the battlefield) or
  * {@link Subjects#granter()} ("put an aim counter on this Equipment" in an ability the Equipment grants).
  *
- * <p>When {@code predicate} is {@code null} and the subject is {@code target()}, this is a targeting effect — the
+ * <p>When the subject is {@code target()}, this is a targeting effect — the
  * permanent is chosen as a target when the spell or ability is cast. For lore counters on Sagas, this also
  * triggers the appropriate chapter ability per CR 715.2b. In that mode, {@code targetPredicate}
  * may further restrict which permanents are legal targets (honoured by the saga-chapter and
  * end-step targeting pipelines).</p>
  *
- * <p>When {@code predicate} is non-null, this is a resolution-time choice — the controller
- * chooses a permanent they control matching the predicate during resolution. If no permanents
- * match, the effect does nothing. If exactly one matches, it is automatically chosen.
- * If multiple match, the controller chooses one.</p>
+ * <p>"Put a +1/+1 counter on a creature you control" without a target is two steps, the choice and the counters on what
+ * was chosen: {@link #onOneYouControl}.</p>
  *
  * <p>{@code amount} is the number of counters (a {@link DynamicAmount}: {@link Fixed} for a flat
  * count, {@code XValue()} for "X +1/+1 counters", …). For a target it is evaluated against the ability's source; for
@@ -41,7 +39,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * legality.</p>
  *
  * <p>A non-target subject declares no target, so shroud and hexproof don't stop it and a permanent that is gone at
- * resolution simply gets nothing. It takes no {@code predicate}, {@code targetPredicate},
+ * resolution simply gets nothing. It takes no {@code targetPredicate},
  * {@code regenerateIfSurvives} or {@code optionalTarget}. A set ({@link PermanentSubject#isSet()}: "each creature you
  * control", {@link #onEachYouControl}, {@link #onEach}, {@link #onEachTargetPlayerControls}) is found once and its
  * amount worked out once, against the source as it is or last existed (CR 608.2h), unless
@@ -65,7 +63,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * {@link #onSelfWithTargetPermanent}). On a planar ability the source is the face-up plane or phenomenon.</p>
  */
 public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
-                                                PermanentPredicate predicate,
                                                 PermanentPredicate targetPredicate,
                                                 boolean regenerateIfSurvives,
                                                 PermanentPredicate resolutionCondition,
@@ -124,15 +121,14 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
                     + subject);
         }
         if (!(subject instanceof PermanentSubject.Target)
-                && (predicate != null || targetPredicate != null || regenerateIfSurvives || optionalTarget)) {
-            throw new IllegalArgumentException("A resolution-time choice, a target restriction, regeneration and an "
-                    + "optional target need the target subject: " + subject);
+                && (targetPredicate != null || regenerateIfSurvives || optionalTarget)) {
+            throw new IllegalArgumentException("A target restriction, regeneration and an optional "
+                    + "target need the target subject: " + subject);
         }
     }
 
     /** A counter effect whose amount is worked out once for a set (CR 608.2h). */
     public PutCountersEffect(CounterType counterType, DynamicAmount amount,
-                             PermanentPredicate predicate,
                              PermanentPredicate targetPredicate,
                              boolean regenerateIfSurvives,
                              PermanentPredicate resolutionCondition,
@@ -141,43 +137,40 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
                              Placer placer,
                              boolean targetsPlayer,
                              boolean declaresPermanentTarget) {
-        this(counterType, amount, predicate, targetPredicate, regenerateIfSurvives, resolutionCondition,
+        this(counterType, amount, targetPredicate, regenerateIfSurvives, resolutionCondition,
                 optionalTarget, subject, placer, targetsPlayer, declaresPermanentTarget, false);
     }
 
     /** A counter effect that declares no target besides its subject's. */
     public PutCountersEffect(CounterType counterType, DynamicAmount amount,
-                             PermanentPredicate predicate,
                              PermanentPredicate targetPredicate,
                              boolean regenerateIfSurvives,
                              PermanentPredicate resolutionCondition,
                              boolean optionalTarget,
                              PermanentSubject subject,
                              Placer placer) {
-        this(counterType, amount, predicate, targetPredicate, regenerateIfSurvives, resolutionCondition,
+        this(counterType, amount, targetPredicate, regenerateIfSurvives, resolutionCondition,
                 optionalTarget, subject, placer, false, false);
     }
 
     /** A counter effect whose counters the effect's controller puts. */
     public PutCountersEffect(CounterType counterType, DynamicAmount amount,
-                                             PermanentPredicate predicate,
                                              PermanentPredicate targetPredicate,
                                              boolean regenerateIfSurvives,
                                              PermanentPredicate resolutionCondition,
                                              boolean optionalTarget,
                                              PermanentSubject subject) {
-        this(counterType, amount, predicate, targetPredicate, regenerateIfSurvives, resolutionCondition,
+        this(counterType, amount, targetPredicate, regenerateIfSurvives, resolutionCondition,
                 optionalTarget, subject, Placer.CONTROLLER);
     }
 
-    /** The full constructor of a target or resolution-time-choice counter effect. */
+    /** The full constructor of a target counter effect. */
     public PutCountersEffect(CounterType counterType, DynamicAmount amount,
-                                             PermanentPredicate predicate,
                                              PermanentPredicate targetPredicate,
                                              boolean regenerateIfSurvives,
                                              PermanentPredicate resolutionCondition,
                                              boolean optionalTarget) {
-        this(counterType, amount, predicate, targetPredicate, regenerateIfSurvives, resolutionCondition,
+        this(counterType, amount, targetPredicate, regenerateIfSurvives, resolutionCondition,
                 optionalTarget, null);
     }
 
@@ -202,37 +195,32 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
      */
     public PutCountersEffect(PermanentSubject subject, CounterType counterType, DynamicAmount amount,
                                              PermanentPredicate condition) {
-        this(counterType, amount, null, null, false, condition, false, subject);
+        this(counterType, amount, null, false, condition, false, subject);
     }
 
     public PutCountersEffect(CounterType counterType) {
-        this(counterType, new Fixed(1), null, null, false, null, false);
+        this(counterType, new Fixed(1), null, false, null, false);
     }
 
     public PutCountersEffect(CounterType counterType, int count) {
-        this(counterType, new Fixed(count), null, null, false, null, false);
+        this(counterType, new Fixed(count), null, false, null, false);
     }
 
     public PutCountersEffect(CounterType counterType, DynamicAmount amount) {
-        this(counterType, amount, null, null, false, null, false);
+        this(counterType, amount, null, false, null, false);
     }
 
     /** Backward-compatible full constructor for a mandatory targeted counter effect. */
     public PutCountersEffect(CounterType counterType, DynamicAmount amount,
-                                              PermanentPredicate predicate,
                                               PermanentPredicate targetPredicate,
                                               boolean regenerateIfSurvives,
                                               PermanentPredicate resolutionCondition) {
-        this(counterType, amount, predicate, targetPredicate, regenerateIfSurvives,
+        this(counterType, amount, targetPredicate, regenerateIfSurvives,
                 resolutionCondition, false);
     }
 
-    public PutCountersEffect(CounterType counterType, int count, PermanentPredicate predicate) {
-        this(counterType, new Fixed(count), predicate, null, false, null, false);
-    }
-
     public PutCountersEffect(CounterType counterType, int count, boolean regenerateIfSurvives) {
-        this(counterType, new Fixed(count), null, null, regenerateIfSurvives, null, false);
+        this(counterType, new Fixed(count), null, regenerateIfSurvives, null, false);
     }
 
     /** "Put a [kind] counter on this [permanent]": one counter on the ability's source. */
@@ -258,7 +246,7 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
      * loyalty counter on this for each card in target opponent's hand").
      */
     public static PutCountersEffect onSelfCountingTargetPlayer(CounterType counterType, DynamicAmount amount) {
-        return new PutCountersEffect(counterType, amount, null, null, false, null, false, Subjects.source(),
+        return new PutCountersEffect(counterType, amount, null, false, null, false, Subjects.source(),
                 Placer.CONTROLLER, true, false);
     }
 
@@ -267,14 +255,14 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
      * [permanent] has [quality], put a counter on this").
      */
     public static PutCountersEffect onSelfWithTargetPermanent(CounterType counterType) {
-        return new PutCountersEffect(counterType, new Fixed(1), null, null, false, null, false, Subjects.source(),
+        return new PutCountersEffect(counterType, new Fixed(1), null, false, null, false, Subjects.source(),
                 Placer.CONTROLLER, false, true);
     }
 
     /** Targeting effect for "put counters on up to one target permanent" triggered abilities. */
     public static PutCountersEffect upToOneTarget(CounterType counterType,
                                                                     DynamicAmount amount) {
-        return new PutCountersEffect(counterType, amount, null, null, false, null, true);
+        return new PutCountersEffect(counterType, amount, null, false, null, true);
     }
 
     /**
@@ -295,13 +283,13 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
     /** Targeting effect whose legal targets are restricted to permanents matching {@code targetPredicate}. */
     public static PutCountersEffect withTargetRestriction(CounterType counterType, int count,
                                                                           PermanentPredicate targetPredicate) {
-        return new PutCountersEffect(counterType, new Fixed(count), null, targetPredicate, false, null, false);
+        return new PutCountersEffect(counterType, new Fixed(count), targetPredicate, false, null, false);
     }
 
     /** As {@link #withTargetRestriction(CounterType, int, PermanentPredicate)}, with a count evaluated as it resolves. */
     public static PutCountersEffect withTargetRestriction(CounterType counterType, DynamicAmount amount,
                                                                           PermanentPredicate targetPredicate) {
-        return new PutCountersEffect(counterType, amount, null, targetPredicate, false, null, false);
+        return new PutCountersEffect(counterType, amount, targetPredicate, false, null, false);
     }
 
     /**
@@ -311,7 +299,25 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
      */
     public static PutCountersEffect withResolutionCondition(CounterType counterType, int count,
                                                                             PermanentPredicate resolutionCondition) {
-        return new PutCountersEffect(counterType, new Fixed(count), null, null, false, resolutionCondition, false);
+        return new PutCountersEffect(counterType, new Fixed(count), null, false, resolutionCondition, false);
+    }
+
+    /**
+     * "Put N [kind] counters on a [permanent] you control": the controller chooses one of theirs matching {@code filter}
+     * as this resolves, a lone one unasked, and puts the counters on it; with none, nothing happens. {@code label} names
+     * what is chosen ("a creature you control"). "You may put" wraps it in a {@link MayEffect}.
+     */
+    public static SequenceEffect onOneYouControl(CounterType counterType, int count, PermanentPredicate filter,
+                                                 String label) {
+        return onOneYouControl(counterType, new Fixed(count), filter, label);
+    }
+
+    /** {@link #onOneYouControl(CounterType, int, PermanentPredicate, String)}, {@code amount} worked out as they are put. */
+    public static SequenceEffect onOneYouControl(CounterType counterType, DynamicAmount amount,
+                                                 PermanentPredicate filter, String label) {
+        return SequenceEffect.of(
+                ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(), filter), label),
+                new PutCountersEffect(Subjects.thisWay(StepKind.CHOOSE), counterType, amount));
     }
 
     /** "Put a [kind] counter on each [permanent] you control": {@code filter} the permanents. */
@@ -353,14 +359,14 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
      * that kind", after {@code ChooseOptionEffect.counterKindOn}) puts once the kind is known.
      */
     public PutCountersEffect withCounterType(CounterType kind) {
-        return new PutCountersEffect(kind, amount, predicate, targetPredicate,
+        return new PutCountersEffect(kind, amount, targetPredicate,
                 regenerateIfSurvives, resolutionCondition, optionalTarget, subject, placer,
                 targetsPlayer, declaresPermanentTarget, amountForEachRecipient);
     }
 
     /** This effect on the permanent {@code subject} names, everything else kept. */
     public PutCountersEffect withSubject(PermanentSubject subject) {
-        return new PutCountersEffect(counterType, amount, predicate, targetPredicate,
+        return new PutCountersEffect(counterType, amount, targetPredicate,
                 regenerateIfSurvives, resolutionCondition, optionalTarget, subject, placer,
                 targetsPlayer, declaresPermanentTarget, amountForEachRecipient);
     }
@@ -388,7 +394,7 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
     }
 
     private PutCountersEffect withPlacer(Placer placer) {
-        return new PutCountersEffect(counterType, amount, predicate, targetPredicate,
+        return new PutCountersEffect(counterType, amount, targetPredicate,
                 regenerateIfSurvives, resolutionCondition, optionalTarget, subject, placer, targetsPlayer,
                 declaresPermanentTarget, amountForEachRecipient);
     }
@@ -402,7 +408,7 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
      * {@code createdThisResolution()} with {@code NthChosenPower(2)} (Human-Time Lord Meta-Crisis).
      */
     public PutCountersEffect evaluatedForEach() {
-        return new PutCountersEffect(counterType, amount, predicate, targetPredicate,
+        return new PutCountersEffect(counterType, amount, targetPredicate,
                 regenerateIfSurvives, resolutionCondition, optionalTarget, subject, placer, targetsPlayer,
                 declaresPermanentTarget, true);
     }
@@ -419,7 +425,7 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
         if (subject.declaresPlayerTarget()) {
             return TargetSpec.benign(TargetPredicates.player());
         }
-        return predicate == null && subject.declaresTarget()
+        return subject.declaresTarget()
                 ? TargetSpec.benign(TargetPredicates.permanent(), targetPredicate) : TargetSpec.NONE;
     }
 

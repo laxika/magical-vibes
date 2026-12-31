@@ -4,10 +4,14 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.ControllerControlsCommander;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCounterOnChosenPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -26,9 +30,12 @@ public class SOLDIERMilitaryProgram extends Card {
                         CreateTokenEffect.whiteSoldier(1)),
                 new ChooseOneEffect.ChooseOneOption(
                         "Put a +1/+1 counter on each of up to two Soldiers you control",
-                        new PutCounterOnChosenPermanentsEffect(
-                                CounterType.PLUS_ONE_PLUS_ONE, 2,
-                                new PermanentHasSubtypePredicate(CardSubtype.SOLDIER))));
+                        SequenceEffect.of(
+                                ChoosePermanentsEffect.upTo(2, Subjects.controlledBy(Subjects.you(),
+                                                new PermanentHasSubtypePredicate(CardSubtype.SOLDIER)),
+                                        "up to two Soldiers you control"),
+                                new PutCountersEffect(Subjects.thisWay(StepKind.CHOOSE),
+                                        CounterType.PLUS_ONE_PLUS_ONE, 1))));
 
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
                 ChooseOneEffect.oneOrMoreWhen(options, commander));

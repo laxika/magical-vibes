@@ -25,7 +25,7 @@ public class VenomDeadlyDevourer extends Card {
     public VenomDeadlyDevourer() {
         var symbiote = new PermanentHasSubtypePredicate(CardSubtype.SYMBIOTE);
         var counterEffect = new PutCountersEffect(
-                CounterType.PLUS_ONE_PLUS_ONE, AmountThisWay.exiledToughness(), null, symbiote, false, null);
+                CounterType.PLUS_ONE_PLUS_ONE, AmountThisWay.exiledToughness(), symbiote, false, null);
 
         addActivatedAbility(new ActivatedAbility(
                 false,
