@@ -789,3 +789,22 @@ on several objects is in most cases processed simultaneously.
 with its own `removePermanentToExile`, so the permanents don't see each other leave. Look for a ruling before changing it.
 
 **Likely fix.** One `DepartureBatch` for the permanents, together with the cards.
+
+---
+
+## 761. An entering permanent's static abilities act on others while it is only being judged
+
+**Found:** 2026-12-31, refactor 143.
+
+CR 614.12: to see which replacement effects apply to an entering permanent, look at it as it would exist on the
+battlefield, with its own static abilities "that would apply to it" and the continuous effects that already exist. It
+isn't there yet, so its abilities do nothing to other permanents.
+
+`LayerSystemService.beginPassWithEnteringPermanent` adds it to the slots of the pass, and in layers 3 to 6 it is a source
+for every slot: with March of the Machines entering, Mind Stone is a creature inside that pass. In layers 7a and 7c
+`PermanentFinisher` already limits it to itself. It shows only when something asks about another permanent
+within the pass, for example a count of creatures in a condition of "enters with counters".
+
+Likely fix: in `scopeTargets`, `addIfNamed` and the handler harvest, let an instance whose source is the entering slot
+name only that slot. `LayeredBoardCacheTest.anEnteringPermanentsPassAnswersBoardWideQuestionsItself` expects the present
+behavior to show that the scope's memo isn't used; it needs another way to show it.

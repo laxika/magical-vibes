@@ -41,35 +41,6 @@ second cast of the same card, a countered spell, a copied game). Don't commit.
 
 ---
 
-## 143. The static bonus of a permanent is assembled by a 654-line method outside the layer system
-
-**Status:** open · **Found:** 2026-12-28, architecture survey
-
-**Problem.** `LayerSystemService` runs the layers and records a `CharacteristicState` for each permanent, but
-`GameQueryService.assembleStaticBonusUnguarded` then goes over every static source again for the permanent asked about. It replays effects
-the pass already decided, switches their output off (`setLayeredOutputsSuppressed`), guards against its own recursion, and adds what the
-pass doesn't cover. Conditions and predicates already read the layered board; this method was left in place. The gates before it,
-`StaticEffectSupport.hasAnimateArtifactEffect` and `matchesAnimateLand`, still read the abilities a source prints: an "all lands are
-creatures" ability a permanent gained isn't seen there, nor one it lost (found by reading, not tried in a game).
-
-**Why it matters.** Every new static effect has to be right in the pass and in the replay. Each permanent goes over all sources, so the
-cost grows with the square of the board, and this is the hot path of the AI search.
-
-**Proposed direction.** The pass produces the finished result for every permanent once, power and toughness and granted effects
-included, and `computeStaticBonus` only looks it up. The explanation for the client's modifier tooltip is recorded by the pass as it
-applies each effect.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 143: let the layer pass produce a permanent's whole static bonus. Read AGENTS.md, agent-docs/ARCHITECTURE.md
-and LAYER_SYSTEM.md in full first (CR 613.1). List what assembleStaticBonusUnguarded adds that the pass's CharacteristicState lacks, by
-handler. Show me the plan. Move one group of handlers at a time, and while both exist compare their results in tests as
-verifyLayerDependencyPruning does. Measure with layerBench and mctsBench before and after. Don't commit.
-```
-
----
-
 ## 145. Large effect records are built through ladders of positional constructors
 
 **Status:** open · **Found:** 2026-12-28, architecture survey
@@ -305,6 +276,53 @@ card tests of the costs concerned. Don't commit.
   the riders and their field in `BattlefieldEntryCard` could go.
 - `GraveyardReturnSupport` (about 860 lines) still holds the two-pile separations, Truth or Tale's choice, Intrude's Thopter and the "exile a card from your graveyard" choice.
   None of them returns a card from a graveyard; each belongs with its own effect's handler.
+
+---
+
+## 164. `StaticBonusAccumulator` fields that nothing reads
+
+**Status:** open · **Found:** 2026-12-31, refactor 143
+
+**Problem.** The pass and `PermanentFinisher` read power, toughness, base values, colors, keywords, protection, abilities, devotion
+and the tokenized and face-up flags. Nothing reads the name, granted card types, granted subtypes or
+`cardTypeOverriding` any more: the pass applies layers 3 and 4 itself. About five handlers (`SetNameEffectHandler`,
+`AnimatePermanentsEffectHandler`, `EnchantedPermanentBecomesCreatureEffectHandler`, `AllLandsAreCreaturesEffectHandler`,
+`StaticEffectSupport`) still write them.
+
+**Why it matters.** The handlers look as if they applied names and types, and a change there does nothing.
+
+**Proposed direction.** Remove the fields and what writes them. Before a handler that only did this is deleted, `LayerSystemService` has to
+stop using "has a static handler" as the sign that a gained effect is a static ability.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 164: remove the StaticBonusAccumulator fields nothing reads, and the handlers that only wrote
+them. Read AGENTS.md and agent-docs/LAYER_SYSTEM.md first. Change LayerSystemService's sign for "a gained effect is a
+static ability" before you delete a handler. No behavior change. Show me the plan. Don't commit.
+```
+
+---
+
+## 165. `GameQueryService.wouldEnterAsCreature` reads printed animations
+
+**Status:** open · **Found:** 2026-12-31, refactor 143
+
+**Problem.** It asks `isAnimatedByPrintedStaticAnimation`, which looks only at `AnimateNoncreatureArtifactsEffect` that other
+permanents print, not at animations they gained or at lands.
+
+**Why it matters.** A permanent that would enter as a creature because of one of those is answered wrongly.
+
+**Proposed direction.** `entersAsCreature` judges the card in the layers; the
+callers need a controller to pass.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 165: replace GameQueryService.wouldEnterAsCreature with entersAsCreature. Read AGENTS.md and
+agent-docs/LAYER_SYSTEM.md first (CR 614.12). List the callers and the controller each can pass, and test a case the
+printed animations miss. Show me the plan. Don't commit.
+```
 
 ---
 
