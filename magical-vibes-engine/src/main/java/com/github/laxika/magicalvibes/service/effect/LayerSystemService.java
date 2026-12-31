@@ -933,12 +933,11 @@ public class LayerSystemService {
      * <li>{@code timestampCounter} as stamp-event insurance.</li>
      * </ul>
      *
-     * <p>NOT covered (assembly-only inputs — the per-target {@code StaticBonus} is rebuilt on
-     * every query and only the finished board is cached): an emblem's 7c boosts, the conditions of the
-     * conditional wrappers the pass did not collect, amount evaluation beyond the fields above.
-     * The wrappers the pass DOES collect are exactly those
-     * whose conditions read only what is hashed here — that is what
-     * {@link ConditionBoardStability} decides, so widening it means widening this method too.
+     * <p>NOT covered: marked damage, unspent mana unless the condition of a printed ability reads it, and whatever
+     * {@link ConditionBoardStability} refuses, such as an amount that reads a power. A condition that does is judged
+     * by each finish instead of the pass, and an ability that changes power and toughness by one keeps
+     * {@code PermanentFinisher} from keeping finished bonuses on the board. Whatever
+     * {@link ConditionBoardStability} allows must be hashed here, so widening it means widening this method too.
      *
      * <p>Known gap: mutating the one unfrozen runtime copy card in place after a query was
      * cached (Cryptoplasm/Evil Twin exception baking happens inside the same resolution as the

@@ -99,7 +99,9 @@ class StaticAbilityReaderArchTest {
                     "EnchantedPermanentToughnessBecomesLoyaltyEffectHandler#isFirstAttachedSource",
                     "PermanentFinisher#abilitiesOf",
                     "PermanentFinisher#assembleStaticBonusUnguarded",
+                    "PermanentFinisher#emblemsAreSettled",
                     "PermanentFinisher#hasStaticEffectsToApply",
+                    "PermanentFinisher#ownPowerToughnessIsSettled",
                     "PermanentCharacteristicPredicateEvaluator#hasRecursionSafeProtectionFrom",
                     "ShrinkEnchantedCreatureEffectHandler#baseToughnessWithoutOverride")),
             Map.entry("types, colors, control and words, which layers 2 to 5 decide before abilities are known (CR "

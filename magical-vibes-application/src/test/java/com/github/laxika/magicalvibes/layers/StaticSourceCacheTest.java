@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.Anger;
 import com.github.laxika.magicalvibes.cards.a.AnimateArtifact;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.Maro;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.Card;
@@ -12,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
+import com.github.laxika.magicalvibes.model.effect.PowerToughnessBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -137,6 +139,33 @@ class StaticSourceCacheTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(ornithopter);
 
         assertThat(gqs.getEffectiveToughness(gd, ornithopter)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A creature as large as its controller's hand changes with the hand")
+    void aCreatureTheSizeOfAHandFollowsTheHand() {
+        Permanent maro = add(player1, new Maro());
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+        assertThat(gqs.getEffectivePower(gd, maro)).isEqualTo(1);
+
+        harness.setHand(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
+
+        assertThat(gqs.getEffectivePower(gd, maro)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A boost until end of turn counts at once and ends with its effect")
+    void aBoostUntilEndOfTurnCountsAtOnce() {
+        Permanent bear = add(player1, new GrizzlyBears());
+        assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(2);
+
+        gd.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(), "Giant Growth", null,
+                player1.getId(), new PowerToughnessBoostEffect(3, 3), bear.getId(), null, null,
+                Duration.UNTIL_END_OF_TURN, 0));
+        assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(5);
+
+        gd.floatingEffects.clear();
+        assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(2);
     }
 
     @Test

@@ -83,7 +83,15 @@ import com.github.laxika.magicalvibes.model.condition.TopCardOfLibraryColor;
 import com.github.laxika.magicalvibes.model.condition.TopCardOfLibraryType;
 import com.github.laxika.magicalvibes.model.condition.WasCast;
 import com.github.laxika.magicalvibes.model.condition.WayBehind;
+import com.github.laxika.magicalvibes.model.effect.AttachedBoostEffect;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.DynamicStaticBoostEffect;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
+import com.github.laxika.magicalvibes.model.effect.RareBoardInput;
+import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
+import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAttachedToCreatureControlledBySourceControllerPredicate;
@@ -106,6 +114,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsModifiedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsMulticoloredPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTransformedPredicate;
@@ -148,6 +157,48 @@ public final class ConditionBoardStability {
     /** As {@link #readsOnlyFingerprintedState(Condition, Layer)}, for a permanent filter. */
     public static boolean readsOnlyFingerprintedState(PermanentPredicate filter, Layer layer) {
         return readsOnlyFingerprintedState(filter, abilitiesDecided(layer));
+    }
+
+    /**
+     * Whether what {@code effect} does to power and toughness (CR 613.4a, 613.4c) reads only what the fingerprint covers
+     * and what the finished layers 3 to 7b decided, so that it stays the same as long as the board does. Default-deny
+     * like the conditions: a power or toughness that a filter or an amount reads is refused, and so is a
+     * {@link RareBoardInput}, which the fingerprint has for the conditions of printed abilities alone.
+     */
+    public static boolean settlesPowerToughness(CardEffect effect) {
+        return switch (effect) {
+            case StaticBoostEffect boost -> boost.scalingCounter() != CounterType.CHOSEN
+                    && isSettled(boost.subject()) && isSettled(boost.filter());
+            case DynamicStaticBoostEffect boost -> isSettled(boost.subject()) && isSettled(boost.filter())
+                    && isSettled(boost.powerBoost()) && isSettled(boost.toughnessBoost());
+            case AttachedBoostEffect boost -> isSettled(boost.subject())
+                    && isSettled(boost.powerBoost()) && isSettled(boost.toughnessBoost());
+            case SetPowerToughnessToAmountEffect defining -> isSettled(defining.power())
+                    && isSettled(defining.toughness());
+            case ConditionalEffect conditional -> RareBoardInput.readBy(List.of(conditional)).isEmpty()
+                    && readsOnlyFingerprintedState(conditional.condition(), true)
+                    && settlesPowerToughness(conditional.wrapped());
+            default -> false;
+        };
+    }
+
+    private static boolean isSettled(DynamicAmount amount) {
+        return amount != null && RareBoardInput.readBy(amount).isEmpty() && readsOnlyFingerprintedState(amount, true);
+    }
+
+    private static boolean isSettled(PermanentPredicate filter) {
+        return filter == null || readsOnlyFingerprintedState(filter, true);
+    }
+
+    private static boolean isSettled(PermanentSubject subject) {
+        return switch (subject) {
+            case PermanentSubject.Source ignored -> true;
+            case PermanentSubject.Attached ignored -> true;
+            case PermanentSubject.ControlledBy controlled -> (controlled.players() instanceof PlayerSubject.You
+                    || controlled.players() instanceof PlayerSubject.Each) && isSettled(controlled.filter());
+            case PermanentSubject.Except except -> isSettled(except.permanents()) && isSettled(except.excluded());
+            case null, default -> false;
+        };
     }
 
     private static boolean abilitiesDecided(Layer layer) {
@@ -326,6 +377,7 @@ public final class ConditionBoardStability {
             case PermanentIsModifiedPredicate ignored -> abilities;
             case PermanentControlledBySourceControllerPredicate ignored -> true;
             case PermanentIsHostOfSourceAuraPredicate ignored -> true;
+            case PermanentIsSourcePermanentPredicate ignored -> true;
 
             // Read from the permanent's card and the hashed record of stolen permanents.
             case PermanentOwnedBySourceControllerPredicate ignored -> true;

@@ -213,6 +213,7 @@ import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectCondit
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.*;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -434,6 +435,21 @@ public class GameQueryService {
                               int basePowerOverride, int baseToughnessOverride, boolean losesAllAbilities,
                               boolean losesAllNonManaAbilities, boolean ptSwitched, String name,
                               boolean turnFaceUpPrevented, boolean tokenized) {
+        /** Every caller on one board may get the same bonus, so nobody can change it. */
+        public StaticBonus {
+            keywords = Collections.unmodifiableSet(keywords);
+            protectionColors = Collections.unmodifiableSet(protectionColors);
+            removedProtectionColors = Collections.unmodifiableSet(removedProtectionColors);
+            grantedActivatedAbilities = Collections.unmodifiableList(grantedActivatedAbilities);
+            grantedEffects = Collections.unmodifiableList(grantedEffects);
+            grantedColors = Collections.unmodifiableSet(grantedColors);
+            grantedSubtypes = Collections.unmodifiableList(grantedSubtypes);
+            removedSubtypes = Collections.unmodifiableSet(removedSubtypes);
+            grantedCardTypes = Collections.unmodifiableSet(grantedCardTypes);
+            grantedSupertypes = Collections.unmodifiableSet(grantedSupertypes);
+            removedKeywords = Collections.unmodifiableSet(removedKeywords);
+        }
+
         public static final StaticBonus NONE = new StaticBonus(0, 0, Set.of(), Set.of(), Set.of(), false, false,
                 List.of(), List.of(), Set.of(), List.of(), Set.of(), Set.of(), Set.of(), false, false,
                 Set.of(), false, 0, 0, false, false, false, null, false, false);

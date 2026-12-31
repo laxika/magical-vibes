@@ -65,6 +65,13 @@ public enum RareBoardInput {
         return inputs.isEmpty() ? Set.of() : Collections.unmodifiableSet(inputs);
     }
 
+    /** What {@code amount} reads. */
+    public static Set<RareBoardInput> readBy(DynamicAmount amount) {
+        Set<RareBoardInput> inputs = EnumSet.noneOf(RareBoardInput.class);
+        addReadBy(amount, inputs);
+        return inputs;
+    }
+
     private static void addReadBy(Condition condition, Set<RareBoardInput> inputs) {
         switch (condition) {
             case NotCondition c -> addReadBy(c.inner(), inputs);

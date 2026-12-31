@@ -25,6 +25,10 @@ import com.github.laxika.magicalvibes.model.condition.SelfHasKeyword;
 import com.github.laxika.magicalvibes.model.condition.SourceClassLevelAtLeast;
 import com.github.laxika.magicalvibes.model.condition.WasCast;
 import com.github.laxika.magicalvibes.model.condition.WayBehind;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
+import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
@@ -222,5 +226,23 @@ class ConditionBoardStabilityTest {
         assertThat(stableInLayer4(new ControllerHasCompletedDungeon(null))).isTrue();
         assertThat(stableInLayer4(
                 new ControllerHasCompletedDungeon(Dungeon.values()[0]))).isFalse();
+    }
+
+    @Test
+    @DisplayName("A boost by what the finished layers decide settles power and toughness, one by a power doesn't")
+    void boostsThatSettlePowerAndToughness() {
+        assertThat(ConditionBoardStability.settlesPowerToughness(
+                new StaticBoostEffect(1, 1, Subjects.otherCreaturesYouControl()))).isTrue();
+        assertThat(ConditionBoardStability.settlesPowerToughness(
+                new StaticBoostEffect(1, 1, Subjects.attachedCreature()))).isTrue();
+        assertThat(ConditionBoardStability.settlesPowerToughness(new ConditionalEffect(
+                Conditions.sourcePowerAtLeast(3), new StaticBoostEffect(1, 1, Subjects.source())))).isFalse();
+    }
+
+    @Test
+    @DisplayName("Unspent mana as an amount doesn't settle power and toughness, since the fingerprint has it for conditions alone")
+    void unspentManaAsAnAmountIsNotSettled() {
+        assertThat(ConditionBoardStability.settlesPowerToughness(
+                new SetPowerToughnessToAmountEffect(new UnspentMana(null), new UnspentMana(null)))).isFalse();
     }
 }

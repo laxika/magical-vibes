@@ -47,6 +47,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService.Expla
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService.StaticBonus;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.ConditionBoardStability;
 import com.github.laxika.magicalvibes.service.effect.GrantedEffectAttribution;
 import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import com.github.laxika.magicalvibes.service.effect.StaticBonusAccumulator;
@@ -358,6 +359,13 @@ public class PermanentFinisher {
      */
     public static final class BoardWork {
         private StaticSources sources;
+        /**
+         * The bonus of each permanent on the battlefield finished so far, or {@code null} when none may be kept.
+         * Threads that share a board may fill it at once: every permanent has its key before the map is published, so
+         * keeping a bonus never changes the map's structure, and two threads keep equal ones.
+         */
+        private volatile Map<Permanent, StaticBonus> bonuses;
+        private volatile boolean bonusesDecided;
     }
 
     /**
@@ -522,7 +530,79 @@ public class PermanentFinisher {
     StaticBonus finish(
             GameData gameData, LayerSystemService.LayeredBoardState board,
             Permanent target, UUID targetControllerId) {
-        return assembleStaticBonusInternal(gameData, board, target, targetControllerId, null, null);
+        LayerSystemService.Pass pass = layerSystemService.activePass(gameData);
+        // Asked in the middle of another finish, a permanent's answer may be a preliminary one.
+        boolean mayBeKept = targetControllerId == null && !isFinishing() && pass != null && pass.board() == board
+                && pass.isBoardReady();
+        BoardWork work = board.finish();
+        Map<Permanent, StaticBonus> kept = mayBeKept ? work.bonuses : null;
+        StaticBonus known = kept != null ? kept.get(target) : null;
+        if (known != null && !STATIC_SOURCE_CACHE_VERIFIED) {
+            return known;
+        }
+        StaticBonus bonus = assembleStaticBonusInternal(gameData, board, target, targetControllerId, null, null);
+        if (known != null && !known.equals(bonus)) {
+            throw new IllegalStateException("The static bonus of " + target.getCard().getName() + " changed on one"
+                    + " layered board: what it reads is missing in the fingerprint (known " + known + ", now " + bonus
+                    + ")");
+        }
+        if (mayBeKept && known == null) {
+            decideKeptBonuses(gameData, work);
+            kept = work.bonuses;
+            // A snapshot of a permanent has its id, but nothing tells when it changes.
+            if (kept != null && kept.containsKey(target) && ownPowerToughnessIsSettled(board, target)) {
+                kept.put(target, bonus);
+            }
+        }
+        return bonus;
+    }
+
+    /**
+     * Prepares the bonuses kept on a board, with a {@code null} value for each permanent on the battlefield, unless an
+     * ability that changes power and toughness reads what the board's fingerprint doesn't cover: then each query has
+     * to finish a permanent again. The first finish collects the sources this judges.
+     */
+    private void decideKeptBonuses(GameData gameData, BoardWork work) {
+        if (work.bonusesDecided || work.sources == null) {
+            return;
+        }
+        if (gameData.planechase == null && emblemsAreSettled(gameData)
+                && work.sources.entries().stream().allMatch(source -> source.abilities().stream()
+                .allMatch(ability -> !ability.afterThePass()
+                        || ConditionBoardStability.settlesPowerToughness(ability.effect())))) {
+            Map<Permanent, StaticBonus> bonuses = new IdentityHashMap<>();
+            gameData.forEachPermanent((controllerId, permanent) -> bonuses.put(permanent, null));
+            work.bonuses = bonuses;
+        }
+        work.bonusesDecided = true;
+    }
+
+    private static boolean emblemsAreSettled(GameData gameData) {
+        for (Emblem emblem : gameData.emblems) {
+            for (CardEffect effect : emblem.staticEffects()) {
+                if (LayerSystemService.appliesAfterThePass(effect)
+                        && !ConditionBoardStability.settlesPowerToughness(effect)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Whether the abilities that define or change the permanent's own power and toughness read the board alone. */
+    private boolean ownPowerToughnessIsSettled(LayerSystemService.LayeredBoardState board, Permanent permanent) {
+        return areSettled(permanent.getCard().getStaticEffects())
+                && areSettled(board.states().get(permanent.getId()).getGrantedStaticEffects());
+    }
+
+    private boolean areSettled(List<CardEffect> effects) {
+        for (CardEffect effect : effects) {
+            if (staticEffectRegistry.getSelfHandler(effect) != null && LayerSystemService.appliesAfterThePass(effect)
+                    && !ConditionBoardStability.settlesPowerToughness(effect)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** With a non-null {@code explain} list, additionally records one attribution line per

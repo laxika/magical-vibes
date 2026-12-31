@@ -1060,7 +1060,12 @@ finish then only judges what is per target: whether the source is on the target'
 the target itself. For a permanent with a state, abilities that do nothing in 7a or 7c are passed over; one without
 a state runs them all. Test JVMs run with `-DverifyStaticSourceCache=true`, which
 collects again on every reuse and throws if the sources changed — a scope that mutates what the collection reads,
-or an input the fingerprint misses, fails the test instead of reading stale sources. The `bonusMemo` is keyed by
+or an input the fingerprint misses, fails the test instead of reading stale sources. The finished board also keeps
+each battlefield permanent's finished `StaticBonus` while `ConditionBoardStability.settlesPowerToughness` accepts every
+ability in force that works in 7a or 7c, emblems' included, and the permanent's own: they read only what the fingerprint
+covers. A new effect in those sublayers is refused until it is listed there; list it only when all it reads is hashed.
+Not kept: an answer given in the middle of another finish, one for a permanent off the battlefield or for a named
+controller, and any in a Planechase game. Test JVMs finish again on every reuse and throw when the bonus differs. The `bonusMemo` is keyed by
 object identity, not id: a dying permanent's LKI snapshot (`leavingTogether`) shares the
 live permanent's id but assembles on its own, so a scope that reads both never hands one the other's
 bonus. Target legality runs scoped as well: `TargetLegalityService.checkMultiSpellTargets` (every
