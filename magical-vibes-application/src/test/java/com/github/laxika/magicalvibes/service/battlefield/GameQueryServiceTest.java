@@ -294,6 +294,8 @@ class GameQueryServiceTest {
         AmountEvaluationService amountEvaluationService = new AmountEvaluationService(evaluator, gqs);
         ReflectionTestUtils.setField(gqs, "amountEvaluationService", amountEvaluationService);
         ReflectionTestUtils.setField(gqs, "castGrants", new CastGrants(gqs, evaluator, amountEvaluationService));
+        ReflectionTestUtils.setField(gqs, "permanentFinisher", new PermanentFinisher(gqs, layerSystemService,
+                staticEffectRegistry, amountEvaluationService, evaluator, subjectResolutionService));
         ReflectionTestUtils.setField(gqs, "triggerCounts",
                 new TriggerCounts(gqs, conditionEvaluationService, evaluator));
         ReflectionTestUtils.setField(gqs, "protectionRules",

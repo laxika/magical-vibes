@@ -356,7 +356,7 @@ object's own printed basic land types and creature types at seed time — a Mind
 comes from the types the state has (CR 305.6), so a dual land keeps the type that wasn't changed; no
 `landTypeOverrides` entry is made (that is for effects that set the type, CR 305.7); a spell on the stack reads its
 changed type line through `TextChangeTransformer.typeLineSubtypes`; (d) both handler loops in
-`GameQueryService.assembleStaticBonus` pass the transformed view to the legacy handlers, so what they do after the pass (7c boosts behind text-changed
+`PermanentFinisher.assembleStaticBonus` pass the transformed view to the legacy handlers, so what they do after the pass (7c boosts behind text-changed
 filters, self CDAs counting a text-changed land word) follow the rewritten text too;
 (e) the trigger pipeline (`TriggerIndex`'s listers, `EventAbilitySupport`, `SpellTriggers`, `EtbTriggerService`) reads each
 of the permanent's own triggered abilities through `TextChangeTransformer.readTriggeredAbility` before matching: its
@@ -755,7 +755,7 @@ Reasoning behind the non-obvious mappings:
   instead `TextChangeTransformer.globalColorWordReplacements(gameData)` scans the battlefield and
   the derived replacements are appended after each object's own `TextReplacement`s at every
   transform site (`LayerSystemService.collectInstances`, `seedLegacyColorAndAbilityState`,
-  `GameQueryService.assembleStaticBonusUnguarded`). Rewriting every colour word to one word, they
+  `PermanentFinisher.assembleStaticBonusUnguarded`). Rewriting every colour word to one word, they
   subsume an object's own colour-word replacements regardless of relative timestamps. Because the
   substitution is derived, `Permanent.getChosenColor()` is part of the board-cache hash.
   Not covered: colour words on spells while they are still on the stack, and the printed-text
@@ -882,7 +882,7 @@ stack. Torrent of Lava's granted "{T}: Prevent the next 1 damage ..." uses it, b
 grant source when the ability is activated.
 
 Face-up schemes in the command zone (`GameData.faceUpSchemes`) are static sources the same way
-(CR 314.4): the layered pass and the static-bonus assembly in `GameQueryService` wrap each one in
+(CR 314.4): the layered pass and the static-bonus assembly in `PermanentFinisher` wrap each one in
 a synthetic source owned and controlled by the scheme's owner, so an ordinary `STATIC` effect such as
 `StaticBoostEffect(..., Subjects.creaturesYouControl())` applies from the command zone. A face-down scheme
 (`faceDownCommandZoneCards`, i.e. in the scheme deck) contributes nothing; the board fingerprint

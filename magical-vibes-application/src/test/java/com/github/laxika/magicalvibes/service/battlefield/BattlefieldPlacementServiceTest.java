@@ -733,6 +733,8 @@ class BattlefieldPlacementServiceTest {
                     new SubjectResolutionService(lookaheadGqs, lookaheadEvaluator, null);
             ReflectionTestUtils.setField(lookaheadLayerSystem, "subjectResolutionService", lookaheadSubjects);
             ReflectionTestUtils.setField(lookaheadGqs, "subjectResolutionService", lookaheadSubjects);
+            ReflectionTestUtils.setField(lookaheadGqs, "permanentFinisher", new PermanentFinisher(lookaheadGqs,
+                    lookaheadLayerSystem, realRegistry, null, lookaheadEvaluator, lookaheadSubjects));
 
             ConditionEvaluationService lookaheadConditions =
                     new ConditionEvaluationService(lookaheadGqs, lookaheadEvaluator);

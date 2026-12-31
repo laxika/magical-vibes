@@ -228,6 +228,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.battlefield.PermanentFinisher;
 import com.github.laxika.magicalvibes.service.battlefield.StaticAbilitiesInForceWiring;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -281,6 +282,8 @@ class PredicateEvaluationServiceTest {
         SubjectResolutionService subjectResolutionService = new SubjectResolutionService(gqs, evaluator, null);
         ReflectionTestUtils.setField(layerSystemService, "subjectResolutionService", subjectResolutionService);
         ReflectionTestUtils.setField(gqs, "subjectResolutionService", subjectResolutionService);
+        ReflectionTestUtils.setField(gqs, "permanentFinisher", new PermanentFinisher(gqs, layerSystemService,
+                staticEffectRegistry, null, evaluator, subjectResolutionService));
 
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();

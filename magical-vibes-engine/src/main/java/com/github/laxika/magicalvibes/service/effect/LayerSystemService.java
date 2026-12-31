@@ -97,6 +97,7 @@ import com.github.laxika.magicalvibes.model.layer.ModifierLine;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.battlefield.PermanentFinisher;
 import com.github.laxika.magicalvibes.service.effect.DependencyFootprint.BoardTable;
 import com.github.laxika.magicalvibes.service.effect.staticfx.GrantTriggeredAbilityEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectSupport;
@@ -327,7 +328,7 @@ public class LayerSystemService {
         private final Map<UUID, GameQueryService.StaticBonus> preliminaryBonusMemo = new HashMap<>();
         private final Map<Permanent, ControlledStaticEffects> activeStaticEffectsMemo = new IdentityHashMap<>();
         private final Map<Object, Boolean> boardScanMemo = new HashMap<>();
-        private GameQueryService.StaticSources staticSources;
+        private PermanentFinisher.StaticSources staticSources;
         private StaticEffectTypes staticEffectTypes;
         private Map<Long, LayeredBoardState> nestedBoards;
         private ControllerIndex controllerIndex;
@@ -446,15 +447,15 @@ public class LayerSystemService {
          * (test JVMs run with {@code -DverifyStaticSourceCache=true}) every hit collects again and throws if the two
          * differ, so a scope that changes the game state under a cached collection fails instead of reading stale sources.
          */
-        public GameQueryService.StaticSources staticSources(
-                java.util.function.Supplier<GameQueryService.StaticSources> compute, boolean verify) {
+        public PermanentFinisher.StaticSources staticSources(
+                java.util.function.Supplier<PermanentFinisher.StaticSources> compute, boolean verify) {
             if (!boardReady) {
                 return compute.get();
             }
             if (staticSources == null) {
                 staticSources = compute.get();
             } else if (verify) {
-                GameQueryService.StaticSources fresh = compute.get();
+                PermanentFinisher.StaticSources fresh = compute.get();
                 if (!fresh.equals(staticSources)) {
                     throw new IllegalStateException("The static-ability sources changed inside one layered pass:"
                             + " a query scope changed the game state an assembly reads (cached "
