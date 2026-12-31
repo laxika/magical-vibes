@@ -89,11 +89,37 @@ class AuntieOolCursewretchTest extends BaseCardTest {
         harness.castInstant(player2, 0, auntie.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
-        harness.handlePermanentChosen(player2, creature.getId());
         resolveAllTriggers();
 
         harness.assertInGraveyard(player2, "Shock");
         assertThat(creature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("An opponent with two creatures chooses which of them to blight for the ward")
+    void payerChoosesWhichCreatureToBlight() {
+        Permanent auntie = harness.addToBattlefieldAndReturn(player1, new AuntieOolCursewretch());
+        Permanent spared = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+        Permanent blighted = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new Shock()));
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        harness.castInstant(player2, 0, auntie.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(spared.getId(), blighted.getId());
+        harness.handlePermanentChosen(player2, blighted.getId());
+        resolveAllTriggers();
+
+        assertThat(blighted.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
+        assertThat(spared.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
+        assertThat(auntie.getMarkedDamage()).isEqualTo(2);
     }
 
     @Test
@@ -329,7 +355,6 @@ class AuntieOolCursewretchTest extends BaseCardTest {
         harness.castInstant(player2, 0, auntie.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
-        harness.handlePermanentChosen(player2, creature.getId());
         resolveAllTriggers();
 
         assertThat(creature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
@@ -375,7 +400,6 @@ class AuntieOolCursewretchTest extends BaseCardTest {
         harness.castInstant(player2, 0, auntie.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
-        harness.handlePermanentChosen(player2, creature.getId());
         resolveAllTriggers();
 
         assertThat(creature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
