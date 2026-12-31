@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
  * by the source's opponents. The layer-4 type change is applied by the layered pass; the colour
  * (layer 5, CR 613.1e), base
  * P/T and creature-ness are filled in the accumulator pass by the matching handler, and
- * combat/targeting queries recognise animated lands via {@code GameQueryService.matchesAnimateLand}.
+ * combat/targeting queries recognise animated lands via {@code GameQueryService.isCreature}.
  */
 public record AllLandsAreCreaturesEffect(int power, int toughness, CardSubtype requiredSubtype, CardColor color,
                                          PermanentSubject subject)

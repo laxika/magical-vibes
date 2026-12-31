@@ -18,21 +18,13 @@ import com.github.laxika.magicalvibes.model.TextReplacement;
 import com.github.laxika.magicalvibes.model.effect.BoostCreaturesOfChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DynamicStaticBoostEffect;
-import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentBecomesCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.GainActivatedAbilitiesOfOwnCreaturesEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantAllCreatureTypesToOwnCreaturesEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardStaticEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PowerToughnessBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionGrantingEffect;
-import com.github.laxika.magicalvibes.model.effect.RemoveKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.WrappedStackStaticEffect;
@@ -107,8 +99,7 @@ public class PermanentFinisher {
         LayerSystemService.Pass pass = LayerSystemService.activePass();
         if (pass == null
                 || !pass.isBoardReady()
-                // Off-battlefield targets (AI hypothetical scoring) have no state in the pass;
-                // assembling a bonus for one would reconstruct it from legacy intrinsics anyway.
+                // A permanent this board has no state for is judged on another one.
                 || !pass.board().states().containsKey(permanent.getId())
                 || PT_LEAF_FROM_BOARD.get().contains(permanent.getId())) {
             return ptFromBoard(pass, permanent, wantPower);
@@ -141,7 +132,7 @@ public class PermanentFinisher {
         fromBoard.add(permanent.getId());
         try {
             StaticBonus bonus = assembleStaticBonusInternal(
-                    pass.gameData(), pass.board(), permanent, null, null, null);
+                    pass.gameData(), pass.board(), permanent, null, null);
             pass.preliminaryBonusMemo().put(permanent.getId(), bonus);
             return bonus;
         } finally {
@@ -180,7 +171,7 @@ public class PermanentFinisher {
     ExplainedBonus explain(GameData gameData, LayerSystemService.LayeredBoardState board, Permanent target) {
         List<ModifierLine> lines = new ArrayList<>();
         List<GrantedEffectAttribution> effectAttributions = new ArrayList<>();
-        StaticBonus bonus = assembleStaticBonus(gameData, board, target, lines, effectAttributions);
+        StaticBonus bonus = assembleStaticBonus(gameData, board, target, lines);
         // Board-recorded lines (layer 6 keyword grants/removals, 7b base setters in resolved
         // order, 7d switches) follow the assembly lines: base lines must fold AFTER the 7a CDA
         // line the assembly may have emitted, mirroring the merge in assembleStaticBonus.
@@ -245,23 +236,15 @@ public class PermanentFinisher {
      * overrides are deliberately NOT diffed here — every 7b setter is already recorded with
      * attribution by the layered pass; only the self-CDA section diffs the base).
      */
-    private record AccumulatorSnapshot(int power, int toughness, Set<Keyword> keywords,
-                                       Set<Keyword> removedKeywords, boolean losesAllAbilities,
-                                       boolean basePTOverridden, Integer basePowerOverride, Integer baseToughnessOverride,
-                                       int grantedEffectCount) {
+    private record AccumulatorSnapshot(int power, int toughness, boolean basePTOverridden, Integer basePowerOverride,
+                                       Integer baseToughnessOverride) {
         static AccumulatorSnapshot of(StaticBonusAccumulator accumulator) {
             return new AccumulatorSnapshot(accumulator.getPower(), accumulator.getToughness(),
-                    Set.copyOf(accumulator.getKeywords()), Set.copyOf(accumulator.getRemovedKeywords()),
-                    accumulator.isLosesAllAbilities(), accumulator.isBasePTOverridden(),
-                    accumulator.getBasePowerOverride(), accumulator.getBaseToughnessOverride(),
-                    accumulator.getGrantedEffects().size());
+                    accumulator.isBasePTOverridden(), accumulator.getBasePowerOverride(),
+                    accumulator.getBaseToughnessOverride());
         }
 
         ModifierLine diff(GameText source, StaticBonusAccumulator accumulator, boolean includeBase) {
-            Set<Keyword> gained = new HashSet<>(accumulator.getKeywords());
-            gained.removeAll(keywords);
-            Set<Keyword> removed = new HashSet<>(accumulator.getRemovedKeywords());
-            removed.removeAll(removedKeywords);
             boolean baseChanged = includeBase && accumulator.isBasePTOverridden()
                     && (!basePTOverridden
                         || !Objects.equals(accumulator.getBasePowerOverride(), basePowerOverride)
@@ -270,29 +253,7 @@ public class PermanentFinisher {
                     accumulator.getPower() - power, accumulator.getToughness() - toughness,
                     baseChanged ? accumulator.getBasePowerOverride() : null,
                     baseChanged ? accumulator.getBaseToughnessOverride() : null,
-                    gained, removed,
-                    !losesAllAbilities && accumulator.isLosesAllAbilities(), false);
-        }
-
-        List<CardEffect> newlyGrantedEffects(StaticBonusAccumulator accumulator) {
-            if (accumulator.getGrantedEffects().size() <= grantedEffectCount) {
-                return List.of();
-            }
-            return List.copyOf(accumulator.getGrantedEffects()
-                    .subList(grantedEffectCount, accumulator.getGrantedEffects().size()));
-        }
-    }
-
-    private static void recordGrantedEffectDiff(
-            AccumulatorSnapshot before,
-            GameText source,
-            StaticBonusAccumulator accumulator,
-            List<GrantedEffectAttribution> explainEffects) {
-        if (explainEffects == null) {
-            return;
-        }
-        for (CardEffect effect : before.newlyGrantedEffects(accumulator)) {
-            explainEffects.add(new GrantedEffectAttribution(source, effect));
+                    Set.of(), Set.of(), false, false);
         }
     }
 
@@ -336,15 +297,12 @@ public class PermanentFinisher {
      *
      * @param handler      applies it to another permanent
      * @param ownHandler   applies it to its source, {@code null} for an ability {@link #finish} applies there itself
-     * @param afterThePass whether it does anything the pass left to be done; the rest counts only for an object the
-     *                     pass has no state for
      */
-    public record AppliedAbility(CardEffect effect, StaticEffectHandler handler, StaticEffectHandler ownHandler,
-                                 boolean afterThePass) {
+    public record AppliedAbility(CardEffect effect, StaticEffectHandler handler, StaticEffectHandler ownHandler) {
 
         /** Handlers count by class: two engines over one game, as in the AI's tests, have instances of their own. */
         private boolean sameAs(AppliedAbility other) {
-            return effect.equals(other.effect) && afterThePass == other.afterThePass
+            return effect.equals(other.effect)
                     && typeOf(handler) == typeOf(other.handler) && typeOf(ownHandler) == typeOf(other.ownHandler);
         }
 
@@ -537,9 +495,8 @@ public class PermanentFinisher {
 
     private static void addAbility(List<AppliedAbility> abilities, CardEffect effect, StaticEffectHandler handler,
                                    StaticEffectHandler ownHandler) {
-        if (handler != null || ownHandler != null) {
-            abilities.add(new AppliedAbility(effect, handler, ownHandler,
-                    LayerSystemService.appliesAfterThePass(effect)));
+        if ((handler != null || ownHandler != null) && LayerSystemService.appliesAfterThePass(effect)) {
+            abilities.add(new AppliedAbility(effect, handler, ownHandler));
         }
     }
 
@@ -556,7 +513,7 @@ public class PermanentFinisher {
         if (known != null && !STATIC_SOURCE_CACHE_VERIFIED) {
             return known;
         }
-        StaticBonus bonus = assembleStaticBonusInternal(gameData, board, target, targetControllerId, null, null);
+        StaticBonus bonus = assembleStaticBonusInternal(gameData, board, target, targetControllerId, null);
         if (known != null && !known.equals(bonus)) {
             throw new IllegalStateException("The static bonus of " + target.getCard().getName() + " changed on one"
                     + " layered board: what it reads is missing in the fingerprint (known " + known + ", now " + bonus
@@ -584,8 +541,7 @@ public class PermanentFinisher {
         }
         if (gameData.planechase == null && emblemsAreSettled(gameData)
                 && work.sources.entries().stream().allMatch(source -> source.abilities().stream()
-                .allMatch(ability -> !ability.afterThePass()
-                        || ConditionBoardStability.settlesPowerToughness(ability.effect())))) {
+                .allMatch(ability -> ConditionBoardStability.settlesPowerToughness(ability.effect())))) {
             Map<Permanent, StaticBonus> bonuses = new IdentityHashMap<>();
             gameData.forEachPermanent((controllerId, permanent) -> bonuses.put(permanent, null));
             work.bonuses = bonuses;
@@ -625,20 +581,18 @@ public class PermanentFinisher {
      *  contributing source by diffing the accumulator around each source's handlers. Only the
      *  view-building path passes a recorder; rules-code callers pay no diffing cost. */
     private StaticBonus assembleStaticBonus(GameData gameData, LayerSystemService.LayeredBoardState board,
-                                            Permanent target, List<ModifierLine> explain,
-                                            List<GrantedEffectAttribution> explainEffects) {
-        return assembleStaticBonusInternal(gameData, board, target, null, explain, explainEffects);
+                                            Permanent target, List<ModifierLine> explain) {
+        return assembleStaticBonusInternal(gameData, board, target, null, explain);
     }
 
     private StaticBonus assembleStaticBonusInternal(
             GameData gameData, LayerSystemService.LayeredBoardState board,
-            Permanent target, UUID targetControllerId, List<ModifierLine> explain,
-            List<GrantedEffectAttribution> explainEffects) {
+            Permanent target, UUID targetControllerId, List<ModifierLine> explain) {
         Set<UUID> inProgress = ASSEMBLY_IN_PROGRESS.get();
         boolean tracked = inProgress.add(target.getId());
         try {
             return assembleStaticBonusUnguarded(
-                    gameData, board, target, targetControllerId, explain, explainEffects);
+                    gameData, board, target, targetControllerId, explain);
         } finally {
             if (tracked) {
                 inProgress.remove(target.getId());
@@ -648,13 +602,11 @@ public class PermanentFinisher {
 
     private StaticBonus assembleStaticBonusUnguarded(
             GameData gameData, LayerSystemService.LayeredBoardState board,
-            Permanent target, UUID targetControllerId, List<ModifierLine> explain,
-            List<GrantedEffectAttribution> explainEffects) {
+            Permanent target, UUID targetControllerId, List<ModifierLine> explain) {
         boolean isNaturalCreature = gameQueryService.hasCardType(target, CardType.CREATURE);
-        // The pass applied layers 3 to 7b (CR 613.1): what a handler run here gives in layers 5 and 6 is discarded.
+        // The pass applied layers 3 to 7b (CR 613.1): what a handler run here gives in layers 5 and 6 isn't read.
         StaticBonusAccumulator accumulator = new StaticBonusAccumulator();
-        accumulator.setLayeredOutputsSuppressed(true);
-        boolean onBoard = board.states().containsKey(target.getId());
+        CharacteristicState state = board.states().get(target.getId());
         UUID resolvedTargetControllerId = targetControllerId;
         if (resolvedTargetControllerId == null) {
             for (UUID playerId : gameData.orderedPlayerIds) {
@@ -680,14 +632,7 @@ public class PermanentFinisher {
             AccumulatorSnapshot beforeSource = null;
             for (AppliedAbility ability : entry.abilities()) {
                 StaticEffectHandler handler = itself ? ability.ownHandler() : ability.handler();
-                if (handler == null || onBoard && !ability.afterThePass()) {
-                    continue;
-                }
-                // "As long as enchanted artifact isn't a creature" is judged as the pass applies it: an artifact that
-                // isn't on the board was never found not to be one.
-                if (!onBoard && ability.effect() instanceof EnchantedPermanentBecomesCreatureEffect becomes
-                        && becomes.powerToughnessEqualsManaValue()
-                        && !board.earlyTargets(becomes).contains(target.getId())) {
+                if (handler == null) {
                     continue;
                 }
                 if (context == null) {
@@ -703,7 +648,6 @@ public class PermanentFinisher {
                 if (!line.isEmpty()) {
                     explain.add(line);
                 }
-                recordGrantedEffectDiff(beforeSource, sourceText, accumulator, explainEffects);
             }
         }
         List<TextReplacement> globalWordChange = TextChangeTransformer.globalColorWordReplacements(gameData);
@@ -713,7 +657,7 @@ public class PermanentFinisher {
                 StaticEffectContext context = new StaticEffectContext(null, target, controller,
                         controller.equals(resolvedTargetControllerId), gameData, planar);
                 for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    StaticEffectHandler handler = onBoard && !LayerSystemService.appliesAfterThePass(effect)
+                    StaticEffectHandler handler = !LayerSystemService.appliesAfterThePass(effect)
                             ? null : staticEffectRegistry.getHandler(effect);
                     if (handler != null) {
                         handler.apply(context, effect, accumulator);
@@ -722,17 +666,11 @@ public class PermanentFinisher {
             }
         }
 
-        // An object with no state isn't in the pass: what gives it abilities below is kept.
-        accumulator.setLayeredOutputsSuppressed(onBoard);
         for (Emblem emblem : gameData.emblems) {
             if (!emblem.controllerId().equals(resolvedTargetControllerId)) continue;
             AccumulatorSnapshot beforeEmblem = explain != null ? AccumulatorSnapshot.of(accumulator) : null;
             for (CardEffect effect : emblem.staticEffects()) {
-                if (effect instanceof GrantActivatedAbilityEffect grant && !onBoard
-                        && emblemNames(gameData, emblem, target, grant.subject())
-                        && emblemFilterMatches(gameData, emblem, target, grant.filter())) {
-                    accumulator.addActivatedAbility(grant.ability());
-                } else if (effect instanceof DynamicStaticBoostEffect boost
+                if (effect instanceof DynamicStaticBoostEffect boost
                         && emblemNames(gameData, emblem, target, boost.subject())
                         && emblemFilterMatches(gameData, emblem, target, boost.filter())) {
                     AmountContext amountContext = boost.amountsFromTarget()
@@ -749,19 +687,6 @@ public class PermanentFinisher {
                         && emblemFilterMatches(gameData, emblem, target, boost.filter())) {
                     accumulator.addPower(boost.powerBoost());
                     accumulator.addToughness(boost.toughnessBoost());
-                    accumulator.addKeywords(boost.grantedKeywords());
-                } else if (effect instanceof GrantKeywordEffect grant && !onBoard
-                        && emblemNames(gameData, emblem, target, grant.subject())
-                        && emblemFilterMatches(gameData, emblem, target, grant.filter())) {
-                    accumulator.addKeywords(grant.keywords());
-                } else if (effect instanceof SetBasePowerToughnessEffect setPT && !onBoard
-                        && emblemNames(gameData, emblem, target, setPT.subject())
-                        && emblemFilterMatches(gameData, emblem, target, setPT.filter())) {
-                    accumulator.setBasePTOverride(setPT.power(), setPT.toughness());
-                } else if (effect instanceof GrantTriggeredAbilityEffect grant && !onBoard
-                        && emblemNames(gameData, emblem, target, grant.subject())
-                        && emblemFilterMatches(gameData, emblem, target, grant.filter())) {
-                    accumulator.addGrantedEffect(grant);
                 }
             }
             if (beforeEmblem != null) {
@@ -769,7 +694,6 @@ public class PermanentFinisher {
                 if (!line.isEmpty()) {
                     explain.add(line);
                 }
-                recordGrantedEffectDiff(beforeEmblem, emblem.source(), accumulator, explainEffects);
             }
         }
 
@@ -777,11 +701,8 @@ public class PermanentFinisher {
         // PowerToughnessBoostEffects on this permanent with their own durations. They have no static-slot
         // source, so they are read here rather than through a handler: the additive +X/+Y (7c, CR 613.4c) applies
         // while the effect lasts; several stack additively. Each is attributed to the card that made it.
-        // A permanent that left has the boosts it had as it left: its last-known information (CR 608.2h).
-        List<FloatingContinuousEffect> departedEffects = gameData.departedPermanentEffects.get(target.getId());
         synchronized (gameData.floatingEffects) {
-            for (FloatingContinuousEffect floating : departedEffects == null ? gameData.floatingEffects
-                    : gameQueryService.concat(gameData.floatingEffects, departedEffects)) {
+            for (FloatingContinuousEffect floating : gameData.floatingEffects) {
                 if (floating.effect() instanceof PowerToughnessBoostEffect buff
                         && target.getId().equals(floating.affectedPermanentId())) {
                     AccumulatorSnapshot beforeBuff = explain != null ? AccumulatorSnapshot.of(accumulator) : null;
@@ -824,12 +745,10 @@ public class PermanentFinisher {
         }
 
         // Handle characteristic-defining abilities (self-referencing static effects like */* P/T)
-        CharacteristicState state = board.states().get(target.getId());
         AccumulatorSnapshot beforeSelf = explain != null ? AccumulatorSnapshot.of(accumulator) : null;
-        accumulator.setLayeredOutputsSuppressed(true);
         for (CardEffect effect : target.getCard().getStaticEffects()) {
             if (target.isFaceDown()) continue;
-            if (onBoard && !LayerSystemService.appliesAfterThePass(effect)) continue;
+            if (!LayerSystemService.appliesAfterThePass(effect)) continue;
             if (effect instanceof GraveyardStaticEffect || effect instanceof WrappedStackStaticEffect) {
                 continue;
             }
@@ -839,8 +758,7 @@ public class PermanentFinisher {
             if (effect instanceof GainActivatedAbilitiesOfOwnCreaturesEffect) {
                 continue;
             }
-            if (state != null
-                    && (state.isLosesAllAbilities() || state.isLosesAllNonManaAbilities()
+            if ((state.isLosesAllAbilities() || state.isLosesAllNonManaAbilities()
                     || state.isPrintedAbilitiesRemoved())
                     && !LayerSystemService.appliesDespiteAbilityLoss(effect)) {
                 continue;
@@ -854,7 +772,7 @@ public class PermanentFinisher {
                 // earlier layers stay applied (CR 613 layers apply in order; see
                 // agent-docs/LAYER_SYSTEM.md §3).
                 if (effect instanceof SetPowerToughnessToAmountEffect
-                        && state != null && state.isLosesAllAbilities()) {
+                        && state.isLosesAllAbilities()) {
                     continue;
                 }
                 selfHandler.apply(new StaticEffectContext(
@@ -864,20 +782,17 @@ public class PermanentFinisher {
                         accumulator);
             }
         }
-        if (state != null) {
-            for (CardEffect effect : state.getGrantedStaticEffects()) {
-                // The wrapper is returned below as a granted ability, not re-applied as a grant.
-                if (effect instanceof GrantTriggeredAbilityEffect || !LayerSystemService.appliesAfterThePass(effect)) {
-                    continue;
-                }
-                StaticEffectHandler selfHandler = staticEffectRegistry.getSelfHandler(effect);
-                if (selfHandler != null) {
-                    selfHandler.apply(new StaticEffectContext(
-                            target, target, resolvedTargetControllerId, true, gameData), effect, accumulator);
-                }
+        for (CardEffect effect : state.getGrantedStaticEffects()) {
+            // The wrapper is returned below as a granted ability, not re-applied as a grant.
+            if (effect instanceof GrantTriggeredAbilityEffect || !LayerSystemService.appliesAfterThePass(effect)) {
+                continue;
+            }
+            StaticEffectHandler selfHandler = staticEffectRegistry.getSelfHandler(effect);
+            if (selfHandler != null) {
+                selfHandler.apply(new StaticEffectContext(
+                        target, target, resolvedTargetControllerId, true, gameData), effect, accumulator);
             }
         }
-        accumulator.setLayeredOutputsSuppressed(onBoard);
         if (beforeSelf != null) {
             // The 7a CDA base line — emitted before the board's 7b lines fold over it.
             GameText targetText = GameText.of(FaceDownVisibility.ref(gameData, target));
@@ -885,7 +800,6 @@ public class PermanentFinisher {
             if (!line.isEmpty()) {
                 explain.add(line);
             }
-            recordGrantedEffectDiff(beforeSelf, targetText, accumulator, explainEffects);
         }
 
         int honePower = honeCounterPowerBonus(gameData, target);
@@ -912,68 +826,20 @@ public class PermanentFinisher {
                     : accumulatedBaseToughness != null ? accumulatedBaseToughness
                     : target.getBaseToughness();
             accumulator.setBasePTOverride(basePower, baseToughness);
-        } else if (state == null) {
-            // A departed snapshot has no 7b entry on the board: the base-P/T setters still on its id are part
-            // of its last-known characteristics (CR 608.2h), applied in timestamp order (CR 613.7).
-            GameQueryService.BasePtOnId base = gameQueryService.floatingBasePt(gameData, target.getId());
-            if (base != null) {
-                Integer accumulatedBasePower = accumulator.getBasePowerOverride();
-                Integer accumulatedBaseToughness = accumulator.getBaseToughnessOverride();
-                accumulator.setBasePTOverride(
-                        base.power() != null ? base.power()
-                                : accumulatedBasePower != null ? accumulatedBasePower : target.getBasePower(),
-                        base.toughness() != null ? base.toughness()
-                                : accumulatedBaseToughness != null ? accumulatedBaseToughness : target.getBaseToughness());
-            }
         }
 
-        // A permanent off the battlefield (a departed snapshot) has no layered state: its one-shot
-        // type and keyword grants and keyword removals are still floating effects on its id and count
-        // as its last-known characteristics, with the keywords baked into the snapshot (CR 608.2h).
-        if (state == null) {
-            for (var floating : gameData.floatingEffectsOnPermanent(target.getId(),
-                    GrantCardTypeEffect.class, GrantSubtypeEffect.class,
-                    GrantAllCreatureTypesToOwnCreaturesEffect.class, GrantKeywordEffect.class,
-                    RemoveKeywordEffect.class)) {
-                if (floating.effect() instanceof GrantCardTypeEffect grant) {
-                    accumulator.getGrantedCardTypes().add(grant.cardType());
-                } else if (floating.effect() instanceof GrantSubtypeEffect grant && !grant.overriding()) {
-                    accumulator.addGrantedSubtype(grant.subtype());
-                } else if (floating.effect() instanceof GrantAllCreatureTypesToOwnCreaturesEffect) {
-                    CardSubtype.creatureTypes().forEach(accumulator::addGrantedSubtype);
-                } else if (floating.effect() instanceof GrantKeywordEffect grant
-                        && !gameData.losesAllAbilitiesByEffect(target)) {
-                    accumulator.addKeywords(grant.keywords());
-                } else if (floating.effect() instanceof RemoveKeywordEffect removal) {
-                    accumulator.removeKeyword(removal.keyword());
-                }
-            }
-            if (target.getLastKnownKeywords() != null) {
-                accumulator.addKeywords(target.getLastKnownKeywords());
-            }
-        }
-
-        TypeChange types = state != null ? typeChange(gameData, target, state)
-                : new TypeChange(accumulator.getGrantedSubtypes(), Set.of(), accumulator.getGrantedCardTypes(),
-                        accumulator.isCardTypeOverriding(), Set.of(), accumulator.getName());
+        TypeChange types = typeChange(gameData, target, state);
 
         // Sublayer 7d: the parity of the active floating switch effects, resolved by the
         // layered pass; the effective-P/T queries swap the finished 7a-7c values when set.
         boolean ptSwitched = board.switchedPt7d().contains(target.getId());
 
-        boolean layeredTouched = state != null
-                && (board.l56Touched().contains(target.getId()) || basePt7b != null || ptSwitched);
+        boolean layeredTouched = board.l56Touched().contains(target.getId()) || basePt7b != null || ptSwitched;
         // Whether an effect made it a creature: the finished layer 4 says so (CR 613.1d).
-        boolean animatedCreature = state != null ? !isNaturalCreature && state.hasCardType(CardType.CREATURE)
-                : accumulator.isAnimatedCreature() || accumulator.isSelfBecomeCreature()
-                || gameData.animatedByFloatingEffect(target.getId());
+        boolean animatedCreature = !isNaturalCreature && state.hasCardType(CardType.CREATURE);
         if (!isNaturalCreature
                 && !animatedCreature
                 && !layeredTouched
-                && (onBoard || accumulator.getKeywords().isEmpty()
-                && accumulator.getRemovedKeywords().isEmpty()
-                && accumulator.getGrantedActivatedAbilities().isEmpty()
-                && accumulator.getGrantedEffects().isEmpty())
                 && types.changesNothing()
                 && accumulator.getPower() == 0
                 && accumulator.getToughness() == 0
@@ -981,21 +847,20 @@ public class PermanentFinisher {
             return StaticBonus.NONE;
         }
 
-        ColorsAndAbilities layered = state != null ? colorsAndAbilities(state)
-                : colorsAndAbilitiesOffTheBoard(gameData, target, accumulator);
+        ColorsAndAbilities layered = colorsAndAbilities(state);
         return new StaticBonus(accumulator.getPower(), accumulator.getToughness(), layered.keywords(),
                 layered.protectionColors(), layered.removedProtectionColors(),
-                state != null && state.isPrintedProtectionRemoved(), animatedCreature,
+                state.isPrintedProtectionRemoved(), animatedCreature,
                 layered.activatedAbilities(), layered.effects(), layered.colors(),
                 types.grantedSubtypes(), types.removedSubtypes(), types.grantedCardTypes(),
                 types.grantedSupertypes(), layered.colorOverriding(), types.cardTypeOverriding(),
                 layered.removedKeywords(), accumulator.isBasePTOverridden(),
                 accumulator.getBasePowerOverride() != null ? accumulator.getBasePowerOverride() : 0,
                 accumulator.getBaseToughnessOverride() != null ? accumulator.getBaseToughnessOverride() : 0,
-                state != null ? state.isLosesAllAbilities() : accumulator.isLosesAllAbilities(),
-                state != null ? state.isLosesAllNonManaAbilities() : accumulator.isLosesAllNonManaAbilities(),
-                ptSwitched, types.name(), state != null && state.isTurnFaceUpPrevented(),
-                state != null && state.isTokenized());
+                state.isLosesAllAbilities(),
+                state.isLosesAllNonManaAbilities(),
+                ptSwitched, types.name(), state.isTurnFaceUpPrevented(),
+                state.isTokenized());
     }
 
     /** What the finished layers 5 and 6 say about a permanent, as a {@link StaticBonus} words it. */
@@ -1028,22 +893,6 @@ public class PermanentFinisher {
         return new ColorsAndAbilities(keywords, removedKeywords, colors, state.isColorsOverridden(), protectionColors,
                 removedProtectionColors, new ArrayList<>(state.getGrantedActivatedAbilities()),
                 new ArrayList<>(state.getGrantedStaticEffects()));
-    }
-
-    /**
-     * The same for a permanent the pass has no state for, which left the battlefield or never entered: the keywords of
-     * its card and what the assembly found on its id (CR 608.2h).
-     */
-    private static ColorsAndAbilities colorsAndAbilitiesOffTheBoard(GameData gameData, Permanent permanent,
-                                                                    StaticBonusAccumulator found) {
-        Set<Keyword> keywords = new HashSet<>(found.getKeywords());
-        if (!gameData.losesAllAbilitiesByEffect(permanent)) {
-            keywords.addAll(permanent.getCard().getKeywords());
-        }
-        keywords.removeAll(found.getRemovedKeywords());
-        return new ColorsAndAbilities(keywords, found.getRemovedKeywords(), found.getGrantedColors(),
-                found.isColorOverriding(), found.getProtectionColors(), Set.of(),
-                found.getGrantedActivatedAbilities(), found.getGrantedEffects());
     }
 
     /**

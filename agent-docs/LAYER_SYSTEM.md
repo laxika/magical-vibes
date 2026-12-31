@@ -19,8 +19,9 @@ whole-battlefield CR 613 layered pass, not stored on permanents: `LayerSystemSer
 `CharacteristicState` per permanent and applies every continuous effect — the static abilities (`getStaticEffects()`)
 plus `GameData.floatingEffects` — in layer (L1 copy → L2 control → L3 text → L4 types →
 L5 colors → L6 abilities → 7a-7d P/T), CDA-first, timestamp (CR 613.7), and dependency
-(CR 613.8, layers 4-6) order; `GameQueryService.computeStaticBonus` assembles the finished
-states into the per-permanent `StaticBonus` consumed by every query and view. The finished
+(CR 613.8, layers 4-6) order; `PermanentFinisher` turns a finished state into the permanent's
+`StaticBonus` ("the static-bonus assembly" below) and adds layers 7a, 7c and 7d. Every query and view asks for it with
+`GameQueryService.computeStaticBonus`, for a permanent off the battlefield too (below). The finished
 board is memoized per `GameData` behind a structural fingerprint (§10) — extend
 `computeBoardFingerprint` if the pass starts reading a new input. Rules for new code: register
 every new static effect type in `LayerClassifier` (`LayerClassifierTest` enforces it); ask
@@ -217,9 +218,24 @@ its earlier-layer contributions. The static-bonus assembly reads colors and abil
 (`GameQueryService.colorsAndAbilities`): `keywords()` is the complete final keyword set (printed included),
 `removedKeywords()` the seeded keywords the pass removed. It runs a static handler only for an effect that sets or
 changes power and toughness in layer 7a or 7c (`LayerSystemService.appliesAfterThePass`), and discards what the handler
-gives in layers 5 and 6 (`StaticBonusAccumulator.setLayeredOutputsSuppressed`).
-Off-battlefield targets (AI hypothetical scoring) have no state and fall back to legacy
-intrinsic reconstruction.
+gives in layers 5 and 6: nothing reads that from the accumulator there.
+
+**A permanent that isn't on the battlefield** is finished on a board as well (`GameQueryService.bonusOffTheBattlefield`):
+- One that left keeps the bonus it had (`Permanent.lastKnownBonus`), so effects that start or end later change nothing
+  about it (CR 608.2h). `DepartureService.snapshot` works it out for a whole batch before anything of it leaves, and
+  `GameData.recordLastKnownBonus` puts it on the live object and on every copy a pending spell, ability or trigger record
+  holds (`StackEntry.forEachPermanentSnapshot`: list a new kind of copy there). `AuraAttachmentService` does the same for
+  the Auras a state-based sweep takes, all worked out before the first goes (CR 704.3), and `PhasingService` for what
+  phases out, which stays what it was (CR 702.26b) until it phases in. Whatever takes a permanent off the battlefield
+  another way has to record it too; a test that empties a battlefield list by hand records nothing, and its permanent is
+  judged like the next kind.
+- One without a record (it enters, the AI thinks of it, a card is looked at as a permanent) is judged as it would exist
+  on the battlefield (CR 614.12), under the controller the caller names, else its owner: `beginPassWithEnteringPermanent`
+  (§10) computes a whole board for that one question. Ask several of them inside one `withEnteringPermanent`, as
+  `BoardEvaluator.creatureScore` does, and ask only once something in the game needs the answer.
+- Judging one applies the static abilities in force, and one of a spell on the stack may ask about that spell, which has
+  no state either: asked about an object while it is being judged, `bonusOffTheBattlefield` answers from its card alone.
+
 A static ability the pass gives a permanent applies its own layer 6 part right away, or in its place in the order
 (`applyGrantedAbility`): a granted lord, an Equipment's granted keyword, a Spacecraft's "other artifacts you control
 have hexproof".
@@ -283,9 +299,8 @@ precedence** — it is the fallback for direct `Permanent` readers (views' raw t
 path is layered because `GameViewProjectionFactory` passes `gqs.getEffectivePower(p,bonus) −
 p.getEffectivePower()` as the view bonus — plus last-known-information reads and the power/
 toughness predicate leaves). No base-P/T or P/T-modifying effect is kept on the `Permanent`: a
-departed snapshot reads the floating 7b and 7c effects still on its id as its last-known
-characteristics (`computeStaticBonus`, and `GameQueryService.ownPower/ownToughness` for a
-last-known read that recorded no power), and the mass setters add one floating 7b effect per
+departed permanent has them in its recorded bonus (`GameQueryService.ownPower/ownToughness` read the floating 7b and 7c
+effects still on its id for a last-known read that recorded no power), and the mass setters add one floating 7b effect per
 creature (CR 611.2c).
 
 **Animations:** no animation writes a flag. Whatever its duration (until end of turn or combat, until your next
@@ -937,9 +952,8 @@ where the code stands. Open limitations:
   missing bonus doesn't notice.
 - **Conditions in a dependency loop** (CR 613.8b) may be judged twice with different answers; no pair of cards does it.
 - **Creature or not**: with a layered state, only the state's card types say so (`StaticEffectSupport.isEffectivelyCreature`,
-  `GameQueryService.isCreature`). `GameQueryService.isAnimatedWithoutState` is for permanents without one (a departed
-  permanent, a card of another zone judged as a permanent); it reads the abilities sources print, not those they gained
-  or lost (refactors-to-do.md entry 143).
+  `GameQueryService.isCreature`), those a departed permanent's bonus recorded included.
+  `GameQueryService.wouldEnterAsCreature`, for a card with no permanent, still reads the abilities sources print.
 
 ## 10. Board cache (cross-query memoization, step 13)
 
@@ -950,10 +964,10 @@ which used to recompute the whole-battlefield board every time — the AI (MCTS 
 fingerprint of every input the board computation reads and reuses the cached board
 (`LayerSystemService.BoardCache(fingerprint, board)`, stored in the opaque
 `GameData.layeredBoardCache` slot — the domain module cannot reference the engine type) when
-the fingerprint is unchanged. What is **NOT cached**: the per-target `StaticBonus` assembly
-(and the per-`Pass` `bonusMemo`) still runs on every external query — assembly reads inputs the
-fingerprint deliberately does not cover (an emblem's 7c boosts, the conditions of 7a and 7c effects, turn/step state, amount evaluation), so caching it would be dishonest;
-shrinking scope to the board only is the correctness-first trade. Dynamic amounts used by
+the fingerprint is unchanged. A permanent's finished `StaticBonus` is kept with the board only while everything it reads
+is in the fingerprint (`ConditionBoardStability.settlesPowerToughness`, below); otherwise the assembly runs on every
+external query, since it may read inputs the fingerprint deliberately does not cover (marked damage, turn and step
+state, an amount that reads a power). Dynamic amounts used by
 layer-7b base P/T setters are evaluated during board construction, so player life totals and recorded game losses are part
 of the board fingerprint. So are the cards a look back in time leaves out of graveyard counts
 (`graveyardLookBackExcludedCardIds`, while it isn't empty): the board computed as a batch's triggers are matched has a
@@ -1057,8 +1071,7 @@ words after text changes, whether it functions there and whether the source stil
 decides that once and keeps it on the finished board (`LayeredBoardState.finish`), so it lives exactly as long as the
 fingerprint holds; a board computed for a hand, an entering permanent or an excluded protection keeps its own. Each
 finish then only judges what is per target: whether the source is on the target's battlefield, and whether it is
-the target itself. For a permanent with a state, abilities that do nothing in 7a or 7c are passed over; one without
-a state runs them all. Test JVMs run with `-DverifyStaticSourceCache=true`, which
+the target itself. Abilities that do nothing in 7a or 7c aren't among them. Test JVMs run with `-DverifyStaticSourceCache=true`, which
 collects again on every reuse and throws if the sources changed — a scope that mutates what the collection reads,
 or an input the fingerprint misses, fails the test instead of reading stale sources. The finished board also keeps
 each battlefield permanent's finished `StaticBonus` while `ConditionBoardStability.settlesPowerToughness` accepts every
@@ -1091,6 +1104,8 @@ one playability sweep share one nested board.
 whose layers have it (`Pass.enteringSlot`), last and with the newest timestamp (CR 613.7d). Lookups by id (`findPermanentById`,
 `findPermanentController`) find it; scans of the battlefields don't, so nothing counts it. The pass computes a whole board and
 never fills `layeredBoardCache`: ask only once something is there that needs the answer.
+In 7a and 7c the permanent's own static abilities apply to it and to nothing else; in layers 3 to 6 they still reach
+the others of that board, so ask such a pass about the entering permanent only.
 Whatever a pass prepares by walking the battlefields has to do the entering slot too: full-text copies (Volrath's Shapeshifter)
 are brought in line for it separately, with its own card in a graveyard ignored.
 

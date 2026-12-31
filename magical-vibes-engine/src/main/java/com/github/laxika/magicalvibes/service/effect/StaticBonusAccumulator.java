@@ -44,17 +44,6 @@ public class StaticBonusAccumulator {
     private boolean losesAllNonManaAbilities;
     private boolean turnFaceUpPrevented;
     private int devotionBonus;
-    /**
-     * While {@code true}, layer 5/6 outputs (colors, keywords, keyword removals, ability loss, protection, granted
-     * abilities and effects) are discarded: the layered pass applied them, and the static-bonus assembly runs a handler
-     * for its power and toughness only.
-     */
-    private boolean layeredOutputsSuppressed;
-
-    public void setLayeredOutputsSuppressed(boolean layeredOutputsSuppressed) {
-        this.layeredOutputsSuppressed = layeredOutputsSuppressed;
-    }
-
     public void addPower(int amount) {
         power = SaturatingMath.add(power, amount);
     }
@@ -72,12 +61,10 @@ public class StaticBonusAccumulator {
     }
 
     public void addKeyword(Keyword keyword) {
-        if (layeredOutputsSuppressed) return;
         keywords.add(keyword);
     }
 
     public void addKeywords(Set<Keyword> keywords) {
-        if (layeredOutputsSuppressed) return;
         this.keywords.addAll(keywords);
     }
 
@@ -126,7 +113,6 @@ public class StaticBonusAccumulator {
     }
 
     public void addProtectionColors(Set<CardColor> colors) {
-        if (layeredOutputsSuppressed) return;
         protectionColors.addAll(colors);
     }
 
@@ -135,7 +121,6 @@ public class StaticBonusAccumulator {
     }
 
     public void addActivatedAbility(ActivatedAbility ability) {
-        if (layeredOutputsSuppressed) return;
         grantedActivatedAbilities.add(ability);
     }
 
@@ -144,7 +129,6 @@ public class StaticBonusAccumulator {
     }
 
     public void addGrantedEffect(CardEffect effect) {
-        if (layeredOutputsSuppressed) return;
         grantedEffects.add(effect);
     }
 
@@ -157,7 +141,6 @@ public class StaticBonusAccumulator {
      * ({@code GrantNonAbilityEffectEffect}): the layer-6 harvest keeps it through a "loses all abilities".
      */
     public void addNonAbilityEffect(CardEffect effect) {
-        if (layeredOutputsSuppressed) return;
         nonAbilityEffects.add(effect);
     }
 
@@ -166,7 +149,6 @@ public class StaticBonusAccumulator {
     }
 
     public void addGrantedColor(CardColor color) {
-        if (layeredOutputsSuppressed) return;
         grantedColors.add(color);
     }
 
@@ -198,7 +180,6 @@ public class StaticBonusAccumulator {
     }
 
     public void removeKeyword(Keyword keyword) {
-        if (layeredOutputsSuppressed) return;
         removedKeywords.add(keyword);
     }
 
@@ -211,7 +192,6 @@ public class StaticBonusAccumulator {
     }
 
     public void setColorOverriding(boolean colorOverriding) {
-        if (layeredOutputsSuppressed) return;
         this.colorOverriding = colorOverriding;
     }
 
@@ -250,7 +230,6 @@ public class StaticBonusAccumulator {
     }
 
     public void setLosesAllAbilities(boolean losesAllAbilities) {
-        if (layeredOutputsSuppressed) return;
         this.losesAllAbilities = losesAllAbilities;
     }
 
@@ -259,7 +238,6 @@ public class StaticBonusAccumulator {
     }
 
     public void setLosesAllNonManaAbilities(boolean losesAllNonManaAbilities) {
-        if (layeredOutputsSuppressed) return;
         this.losesAllNonManaAbilities = losesAllNonManaAbilities;
     }
 
