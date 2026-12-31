@@ -19,6 +19,8 @@ import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTarget
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
@@ -222,6 +224,48 @@ class MultiPermanentChoiceAiStrategyTest {
         org.mockito.Mockito.clearInvocations(gameActions);
 
         answerChoice(choose, List.of(weak, strong, opposing), 1, new PhaseOutEffect(rest));
+        assertChosen(List.of(strong.getId()));
+    }
+
+    @Test
+    @DisplayName("Asked which of its own permanents to exile and return or to phase out, the AI chooses all of them")
+    void choosesAllItsOwnToFlickerOrPhaseOut() throws Exception {
+        Permanent first = creature("First", 1);
+        Permanent second = creature("Second", 4);
+        gameData.playerBattlefields.get(aiPlayerId).addAll(List.of(first, second));
+        when(gameQueryService.getEffectivePower(gameData, first)).thenReturn(1);
+        when(gameQueryService.getEffectivePower(gameData, second)).thenReturn(4);
+        ChoosePermanentsEffect choose = ChoosePermanentsEffect.anyNumber(Subjects.creaturesYouControl(), "any number");
+
+        answerChoice(choose, List.of(first, second), 2,
+                com.github.laxika.magicalvibes.model.effect.FlickerEffect.flickerTarget()
+                        .withSubject(Subjects.thisWay(StepKind.CHOOSE)));
+        assertChosen(List.of(second.getId(), first.getId()));
+        org.mockito.Mockito.clearInvocations(gameActions);
+
+        answerChoice(choose, List.of(first, second), 2, new PhaseOutEffect(Subjects.thisWay(StepKind.CHOOSE)));
+        assertChosen(List.of(second.getId(), first.getId()));
+    }
+
+    @Test
+    @DisplayName("Choosing the one permanent an opponent won't gain control of, the AI keeps its own strongest")
+    void keepsItsStrongestFromTheOpponentGainingTheRest() throws Exception {
+        Permanent weak = creature("Weak", 1);
+        Permanent strong = creature("Strong", 4);
+        gameData.playerBattlefields.get(aiPlayerId).addAll(List.of(weak, strong));
+        when(gameQueryService.getEffectivePower(gameData, weak)).thenReturn(1);
+        when(gameQueryService.getEffectivePower(gameData, strong)).thenReturn(4);
+        ChoosePermanentsEffect choose = ChoosePermanentsEffect.exactly(1, Subjects.thisWay(StepKind.CHOOSE_APART),
+                "a permanent whose control won't change");
+        gameData.pendingEffectResolutionEntry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(), opponentId,
+                "Source", List.of(choose, GainControlOfTargetEffect.of(Subjects.except(
+                        Subjects.thisWay(StepKind.CHOOSE_APART), Subjects.thisWay(StepKind.CHOOSE)),
+                        Duration.PERMANENT)), (UUID) null, (UUID) null);
+
+        strategy.answer(new PendingInteraction.MultiPermanentChoice(aiPlayerId,
+                List.of(weak.getId(), strong.getId()), 1,
+                new MultiPermanentChoiceContext.ChoosePermanents(choose, 0), "Choose."), context());
+
         assertChosen(List.of(strong.getId()));
     }
 

@@ -180,7 +180,7 @@ class ResolutionScratchpadAmountTest {
     void diedOfAnotherKindIsRefused() {
         assertThatThrownBy(() -> AmountThisWay.died(StepKind.DRAW))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new AmountThisWay(StepKind.TAP).controlledByYou())
+        assertThatThrownBy(() -> new AmountThisWay(StepKind.CREATE_TOKEN).controlledByYou())
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> AmountThisWay.died(StepKind.EXILE))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -452,11 +452,14 @@ class ResolutionScratchpadAmountTest {
 
         assertThat(evaluate(AmountThisWay.chosenPermanentsPower(StepKind.CHOOSE_APART))).isEqualTo(-3);
         assertThat(evaluate(AmountThisWay.chosenPermanentsToughness(StepKind.CHOOSE_APART))).isEqualTo(3);
+        assertThat(evaluate(AmountThisWay.chosenPermanentsPower(StepKind.CHOOSE_APART).difference())).isEqualTo(7);
     }
 
     @Test
     @DisplayName("Only a choice's outcome is read as chosen permanents")
     void chosenPermanentsRequireAChoice() {
+        assertThat(evaluate(AmountThisWay.chosenPermanentsPower(StepKind.CHOOSE).difference())).isZero();
+        assertThatThrownBy(() -> AmountThisWay.exiledPower().difference()).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> AmountThisWay.chosenPermanentsPower(StepKind.EXILE))
                 .isInstanceOf(IllegalArgumentException.class);
     }
@@ -580,6 +583,25 @@ class ResolutionScratchpadAmountTest {
 
         assertThat(evaluate(AmountThisWay.permanentsDealtDamage(isCreature))).isEqualTo(1);
         assertThat(evaluate(new AmountThisWay(StepKind.DEAL_DAMAGE))).isEqualTo(7);
+    }
+
+    @Test
+    @DisplayName("A tap step's count for one player is of the permanents that player controls")
+    void tapStepCountsWhatThePlayerControls() {
+        UUID opponentId = UUID.randomUUID();
+        UUID own = UUID.randomUUID();
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        entry.recordStep(StepKind.TAP, StepOutcome.ofObjects(List.of(own, first, second), List.of(controllerId)));
+        when(gameQueryService.findPermanentController(gd, own)).thenReturn(controllerId);
+        when(gameQueryService.findPermanentController(gd, first)).thenReturn(opponentId);
+        when(gameQueryService.findPermanentController(gd, second)).thenReturn(opponentId);
+        AmountThisWay tapped = new AmountThisWay(StepKind.TAP);
+
+        assertThat(evaluate(tapped)).isEqualTo(3);
+        assertThat(evaluate(tapped.controlledByYou())).isEqualTo(1);
+        assertThat(amountEvaluationService.evaluate(gd, tapped.controlledByYou(),
+                AmountContext.forStackEntry(entry, null).withControllerId(opponentId))).isEqualTo(2);
     }
 
     @Test

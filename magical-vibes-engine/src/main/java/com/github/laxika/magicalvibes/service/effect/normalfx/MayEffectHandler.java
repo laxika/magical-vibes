@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.BlightEffect;
 import com.github.laxika.magicalvibes.model.effect.CastExiledCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.IntuitionEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryForCreatureWithSameTotalPowerToughnessEffect;
@@ -169,10 +170,11 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         if (e.wrapped() instanceof SequenceEffect sequence && leadingEffect instanceof ChoosePermanentsEffect choice
-                && sequence.steps().size() > 1 && changesCountersOnChosen(sequence.steps().get(1))
+                && sequence.steps().size() > 1 && isDoneToTheChosen(sequence.steps().get(1))
                 && choosePermanentsEffectHandler.nothingToChoose(gameData, entry, choice)) {
-            // "You may put a counter on a creature", "you may remove a counter from a creature you control" with no such
-            // creature: an impossible option can't be chosen (CR 608.2d), so the choice isn't offered.
+            // "You may put a counter on a creature", "you may remove a counter from a creature you control", "you may
+            // create a token that's a copy of an enchantment you control" with no such permanent: an impossible option
+            // can't be chosen (CR 608.2d), so the choice isn't offered.
             insertElseEffect(entry, e);
             return;
         }
@@ -510,10 +512,14 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
         };
     }
 
-    /** Whether {@code step} puts counters on, or removes them from, what the step before it chose. */
-    private static boolean changesCountersOnChosen(CardEffect step) {
-        PermanentSubject subject = step instanceof PutCountersEffect put ? put.subject()
-                : step instanceof RemoveCountersEffect remove ? remove.subject() : null;
+    /** Whether {@code step} puts counters on, removes them from, or copies what the step before it chose. */
+    private static boolean isDoneToTheChosen(CardEffect step) {
+        PermanentSubject subject = switch (step) {
+            case PutCountersEffect put -> put.subject();
+            case RemoveCountersEffect remove -> remove.subject();
+            case CreateTokenCopyOfTargetPermanentEffect copy -> copy.subject();
+            default -> null;
+        };
         return Subjects.thisWay(StepKind.CHOOSE).equals(subject);
     }
 

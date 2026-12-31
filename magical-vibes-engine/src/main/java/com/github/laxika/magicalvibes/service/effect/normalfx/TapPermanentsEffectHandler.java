@@ -46,12 +46,12 @@ public class TapPermanentsEffectHandler implements NormalEffectHandlerBean {
         PermanentSubject subject = e.subject();
         List<Permanent> permanents = subjectResolutionService.permanents(gameData, entry, effect, subject);
         entry.recordStep(StepKind.TAP, StepOutcome.NONE);
-        UUID tapperId = e.tappedBy() == null ? entry.getControllerId()
-                : subjectResolutionService.player(gameData, entry, effect, e.tappedBy());
+        List<UUID> tappers = e.tappedBy() == null ? List.of(entry.getControllerId())
+                : subjectResolutionService.players(gameData, entry, effect, e.tappedBy());
         List<Permanent> tapped = new ArrayList<>();
         if (!subject.isSet()) {
             for (Permanent permanent : permanents) {
-                if (tapNamed(gameData, entry, subject, permanent, tapperId)) {
+                if (tapNamed(gameData, entry, subject, permanent, tapper(gameData, tappers, permanent))) {
                     tapped.add(permanent);
                 }
             }
@@ -59,13 +59,20 @@ public class TapPermanentsEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         for (Permanent permanent : permanents) {
-            if (tapUntapSupport.tapPermanent(gameData, permanent, tapperId)) {
+            if (tapUntapSupport.tapPermanent(gameData, permanent, tapper(gameData, tappers, permanent))) {
                 tapped.add(permanent);
             }
         }
         record(gameData, entry, tapped);
         gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), " taps " + tapped.size() + " permanent(s)."));
         log.info("Game {} - {} taps {} permanent(s)", gameData.id, entry.getCard().getName(), tapped.size());
+    }
+
+    /** The one player who taps, or of several the one who controls {@code permanent}. */
+    private static UUID tapper(GameData gameData, List<UUID> tappers, Permanent permanent) {
+        return tappers.size() == 1 ? tappers.getFirst() : tappers.stream()
+                .filter(playerId -> gameData.playerBattlefields.getOrDefault(playerId, List.of()).contains(permanent))
+                .findFirst().orElse(null);
     }
 
     /** Records what the step tapped, with each one's controller, for the steps after it. */

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.rules.AttachmentEvent;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AttachCreatedTokensToHostsEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -58,7 +57,11 @@ public class CreateTokenAttachedToTargetEffectHandler implements NormalEffectHan
             return;
         }
         if (e.subject() instanceof PermanentSubject.Triggering) {
-            if (resolveOneOfTriggeringPermanents(gameData, entry, e)) {
+            List<UUID> candidates = triggeringCandidates(gameData, entry, e);
+            if (candidates.size() > 1) {
+                // "One of them": chosen as the ability resolves, not a target.
+                entry.spliceSequenceSteps(entry.getResolvingEffectIndex(), e.attachedToOneOf(candidates), false);
+            } else if (resolve(gameData, entry, e, candidates, createdBefore)) {
                 recordCreated(gameData, entry, createdBefore);
             }
             return;
@@ -93,58 +96,6 @@ public class CreateTokenAttachedToTargetEffectHandler implements NormalEffectHan
             }
         }
         entry.recordStep(StepKind.CREATE_TOKEN, StepOutcome.ofObjects(created, controllers));
-    }
-
-    /**
-     * "Attached to that creature" / "to one of them": the token is attached to the permanent whose event made the ability
-     * trigger, or to one of them that still fits it, which its controller chooses as it resolves when there are several
-     * (not a target).
-     *
-     * @return whether the step finished without asking
-     */
-    private boolean resolveOneOfTriggeringPermanents(GameData gameData, StackEntry entry,
-                                                  CreateTokenAttachedToTargetEffect e) {
-        List<UUID> candidates = triggeringCandidates(gameData, entry, e);
-        if (candidates.size() > 1) {
-            candidates = gameQueryService.choosablePermanentIds(gameData, candidates);
-        }
-        if (candidates.size() > 1) {
-            playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), candidates,
-                    new PermanentChoiceContext.CreateTokenAttachedToOneOfTriggeringPermanents(e),
-                    "Choose one of the creatures that entered to attach the token to.");
-            return false;
-        }
-        return resolve(gameData, entry, e, candidates, entry.getCreatedPermanentIds().size());
-    }
-
-    /**
-     * Refuses {@code chosenPermanentId} as the answer when no resolution waits for it or it is no longer one of the
-     * creatures that entered.
-     */
-    public void checkTriggeringPermanentChoice(
-            GameData gameData, UUID chosenPermanentId,
-            PermanentChoiceContext.CreateTokenAttachedToOneOfTriggeringPermanents context) {
-        StackEntry entry = gameData.pendingEffectResolutionEntry;
-        if (entry == null) {
-            throw new IllegalStateException("No effect is waiting for a creature choice");
-        }
-        if (!triggeringCandidates(gameData, entry, context.effect()).contains(chosenPermanentId)) {
-            throw new IllegalStateException("Choose one of the creatures that entered");
-        }
-    }
-
-    /**
-     * Attaches the token of the effect waiting in {@code context} to the chosen {@code chosenPermanentId}, an answer
-     * {@link #checkTriggeringPermanentChoice} accepted.
-     */
-    public void completeTriggeringPermanentChoice(
-            GameData gameData, UUID chosenPermanentId,
-            PermanentChoiceContext.CreateTokenAttachedToOneOfTriggeringPermanents context) {
-        StackEntry entry = gameData.pendingEffectResolutionEntry;
-        int createdBefore = entry.getCreatedPermanentIds().size();
-        if (resolve(gameData, entry, context.effect(), List.of(chosenPermanentId), createdBefore)) {
-            recordCreated(gameData, entry, createdBefore);
-        }
     }
 
     private List<UUID> triggeringCandidates(GameData gameData, StackEntry entry,

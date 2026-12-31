@@ -74,7 +74,8 @@ import java.util.Set;
  *
  * <p>{@link Aggregate#GREATEST} ({@link #greatest()}) reads the greatest of a power, toughness or mana value instead of
  * their total: "the greatest mana value among the milled cards" ({@link #greatestMilledManaValue()}, Heretic's
- * Punishment), 0 when the step recorded nothing.
+ * Punishment), 0 when the step recorded nothing. {@link Aggregate#DIFFERENCE} ({@link #difference()}) over a choice reads
+ * how far the greatest and the least are apart (Spry and Mighty).
  * A mill step's {@code cardFilter} count is "for each creature card milled this way" ({@link #milledCards}), a milled
  * card a replacement exiled instead included (CR 701.17c), and its {@link Stat#IN_GRAVEYARD} count "for each creature
  * card put into a graveyard this way" ({@link #milledIntoGraveyard}), only the milled cards now in a graveyard.
@@ -128,7 +129,12 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
         /** Their total: "the total mana value of cards milled this way", "that card's power" of one card. */
         TOTAL,
         /** The greatest of them: "the greatest mana value among the milled cards"; 0 over nothing. */
-        GREATEST
+        GREATEST,
+        /**
+         * How much greater the greatest of them is than the least: "the difference between the chosen creatures' powers",
+         * a negative power as it is; 0 over fewer than two.
+         */
+        DIFFERENCE
     }
 
     /** The kinds whose step records cards, a stat read from each card it recorded. */
@@ -198,6 +204,10 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
         if (aggregate == Aggregate.GREATEST && (!objectStat || negativeKept)) {
             throw new IllegalArgumentException("Only a power, toughness or mana value has a greatest: " + stat);
         }
+        if (aggregate == Aggregate.DIFFERENCE && (!objectStat || kind != StepKind.CHOOSE && kind != StepKind.CHOOSE_APART)) {
+            throw new IllegalArgumentException(
+                    "Only a power, toughness or mana value of what was chosen has a difference: " + kind + " " + stat);
+        }
         boolean damagedPermanents = kind == StepKind.DEAL_DAMAGE && stat == Stat.AMOUNT && filter != null && !yours;
         boolean exiledPermanents = kind == StepKind.EXILE && stat == Stat.AMOUNT && filter != null && !yours
                 && cardFilter == null;
@@ -215,12 +225,13 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
                 || !manaColors.isEmpty())) {
             throw new IllegalArgumentException("Only a step counted per player has a greatest part: " + kind);
         }
-        if (yours && !removal && !perPlayer && !(kind == StepKind.RETURN && stat == Stat.AMOUNT)
+        boolean tapped = kind == StepKind.TAP && stat == Stat.AMOUNT;
+        if (yours && !removal && !perPlayer && !tapped && !(kind == StepKind.RETURN && stat == Stat.AMOUNT)
                 && !(kind == StepKind.CAST && stat == Stat.MANA_VALUE)
                 && (kind != StepKind.EXILE || cardFilter != null
                 || stat == Stat.STILL_EXILED || stat == Stat.FROM_HAND)) {
             throw new IllegalArgumentException(
-                    "Only a removal, return, reveal, cast, payment, shuffle, discard, draw or number step records whose "
+                    "Only a removal, tap, return, reveal, cast, payment, shuffle, discard, draw or number step records whose "
                             + "what it acted on was: " + kind + " " + stat);
         }
         if (includesUnremoved && (kind != StepKind.DESTROY || stat == Stat.DIED)) {
@@ -324,8 +335,8 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
     }
 
     /**
-     * "The number of creatures you controlled that were destroyed [exiled] this way": this amount over only the removed
-     * permanents the amount's controller controlled.
+     * "The number of creatures you controlled that were destroyed [exiled, tapped] this way": this amount over only the
+     * removed or tapped permanents the amount's controller controlled.
      */
     public AmountThisWay controlledByYou() {
         return new AmountThisWay(kind, stat, filter, true, includesUnremoved, negativeKept);
@@ -354,6 +365,12 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
     public AmountThisWay greatest() {
         return new AmountThisWay(kind, stat, filter, yours, includesUnremoved, negativeKept, cardFilter, manaColors,
                 Aggregate.GREATEST);
+    }
+
+    /** "The difference between the chosen creatures' powers": the greatest of this stat over what was chosen less the least. */
+    public AmountThisWay difference() {
+        return new AmountThisWay(kind, stat, filter, yours, includesUnremoved, negativeKept, cardFilter, manaColors,
+                Aggregate.DIFFERENCE);
     }
 
     /** "The greatest mana value among cards exiled this way"; 0 when none was. */

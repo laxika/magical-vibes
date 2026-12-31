@@ -4,13 +4,11 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChangeTargetOfTargetSpellToSourceEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenAttachedToTargetEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopyOfTargetPermanentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DemonstrateEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DrawDiscardAndConniveEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EachFightsADifferentOneEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExploreEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.GrantKeywordToChosenCreatureUntilEndOfTurnEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSourceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RedHerringExchangeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveAllMireCountersFromChosenLandEffectHandler;
@@ -30,7 +28,7 @@ import java.util.UUID;
  * with:
  * <ul>
  *   <li>which creature explores (CR 701.44d) or connives next, the spell retargeted to the source, the creature that
- *       gains a keyword or a keyword counter, the Ring-bearer, the entered creature a token copies or is attached to,
+ *       gains a keyword or a keyword counter, the Ring-bearer, the entered creature a token copies,
  *       the next fight pairing, the face-down permanent turned face up, the permanent a counter is removed from and
  *       Cyclopean Tomb's land; these end with {@link Epilogue#FINISH} (nothing, when
  *       the counter removal asked which kind of counter: {@link Epilogue#NONE});</li>
@@ -48,13 +46,11 @@ public class ResolutionStepChoiceContinuation implements PermanentChoiceContinua
     private final ExploreEffectHandler exploreEffectHandler;
     private final ChangeTargetOfTargetSpellToSourceEffectHandler changeTargetOfTargetSpellToSourceEffectHandler;
     private final DrawDiscardAndConniveEffectHandler drawDiscardAndConniveEffectHandler;
-    private final GrantKeywordToChosenCreatureUntilEndOfTurnEffectHandler grantChosenCreatureKeywordEffectHandler;
     private final PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSourceEffectHandler
             kathrilEffectHandler;
     private final RingTemptsYouEffectHandler ringTemptsYouEffectHandler;
     private final CreateTokenCopyOfTargetPermanentEffectHandler createTokenCopyOfTargetPermanentEffectHandler;
     private final EachFightsADifferentOneEffectHandler eachFightsADifferentOneEffectHandler;
-    private final CreateTokenAttachedToTargetEffectHandler createTokenAttachedToTargetEffectHandler;
     private final TurnOwnCreatureFaceUpEffectHandler turnOwnCreatureFaceUpEffectHandler;
     private final RemoveAllMireCountersFromChosenLandEffectHandler removeAllMireCountersFromChosenLandEffectHandler;
     private final RedHerringExchangeEffectHandler redHerringExchangeEffectHandler;
@@ -67,12 +63,10 @@ public class ResolutionStepChoiceContinuation implements PermanentChoiceContinua
         return Set.of(PermanentChoiceContext.ExploreOrderChoice.class,
                 PermanentChoiceContext.ChangeSpellTargetToSource.class,
                 PermanentChoiceContext.ConniveOrderChoice.class,
-                PermanentChoiceContext.ChooseOwnCreatureGrantKeyword.class,
                 PermanentChoiceContext.KathrilKeywordCounterChoice.class,
                 PermanentChoiceContext.RingBearerChoice.class,
                 PermanentChoiceContext.CreateTokenCopyOfOneOfTriggeringPermanents.class,
                 PermanentChoiceContext.FightPairing.class,
-                PermanentChoiceContext.CreateTokenAttachedToOneOfTriggeringPermanents.class,
                 PermanentChoiceContext.TurnOwnCreatureFaceUp.class,
                 PermanentChoiceContext.CyclopeanTombUpkeepLandChoice.class,
                 PermanentChoiceContext.RedHerringExchange.class,
@@ -83,8 +77,6 @@ public class ResolutionStepChoiceContinuation implements PermanentChoiceContinua
     @Override
     public void validate(GameData gameData, Player player, PermanentChoiceContext context, UUID chosenId) {
         switch (context) {
-            case PermanentChoiceContext.ChooseOwnCreatureGrantKeyword ignored ->
-                    grantChosenCreatureKeywordEffectHandler.checkChoice(gameData, chosenId);
             case PermanentChoiceContext.KathrilKeywordCounterChoice ignored -> kathrilEffectHandler.checkChoice(gameData);
             case PermanentChoiceContext.CreateTokenCopyOfOneOfTriggeringPermanents ignored ->
                     createTokenCopyOfTargetPermanentEffectHandler.checkTriggeringPermanentChoice(gameData, chosenId);
@@ -93,8 +85,6 @@ public class ResolutionStepChoiceContinuation implements PermanentChoiceContinua
                     throw new IllegalStateException("No effect is waiting for a fight pairing");
                 }
             }
-            case PermanentChoiceContext.CreateTokenAttachedToOneOfTriggeringPermanents ctx ->
-                    createTokenAttachedToTargetEffectHandler.checkTriggeringPermanentChoice(gameData, chosenId, ctx);
             case PermanentChoiceContext.TurnOwnCreatureFaceUp ctx ->
                     turnOwnCreatureFaceUpEffectHandler.checkChoice(gameData, chosenId, ctx.creaturesOnly());
             default -> {
@@ -111,8 +101,6 @@ public class ResolutionStepChoiceContinuation implements PermanentChoiceContinua
                     changeTargetOfTargetSpellToSourceEffectHandler.completeChoice(gameData, chosenId, ctx);
             case PermanentChoiceContext.ConniveOrderChoice ctx ->
                     drawDiscardAndConniveEffectHandler.completeOrderChoice(gameData, chosenId, ctx);
-            case PermanentChoiceContext.ChooseOwnCreatureGrantKeyword ctx ->
-                    grantChosenCreatureKeywordEffectHandler.completeChoice(gameData, chosenId, ctx);
             case PermanentChoiceContext.KathrilKeywordCounterChoice ctx ->
                     kathrilEffectHandler.completeChoice(gameData, chosenId, ctx);
             case PermanentChoiceContext.RingBearerChoice ctx -> {
@@ -124,8 +112,6 @@ public class ResolutionStepChoiceContinuation implements PermanentChoiceContinua
                     createTokenCopyOfTargetPermanentEffectHandler.completeTriggeringPermanentChoice(gameData, chosenId);
             case PermanentChoiceContext.FightPairing ctx ->
                     eachFightsADifferentOneEffectHandler.completePairing(gameData, chosenId, ctx);
-            case PermanentChoiceContext.CreateTokenAttachedToOneOfTriggeringPermanents ctx ->
-                    createTokenAttachedToTargetEffectHandler.completeTriggeringPermanentChoice(gameData, chosenId, ctx);
             case PermanentChoiceContext.TurnOwnCreatureFaceUp ctx ->
                     turnOwnCreatureFaceUpEffectHandler.completeChoice(gameData, chosenId, ctx.creaturesOnly());
             case PermanentChoiceContext.CyclopeanTombUpkeepLandChoice ctx ->

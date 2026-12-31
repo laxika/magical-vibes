@@ -515,6 +515,28 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Binds a shared-color permanent filter to the named permanent's colors, a colorless one sharing none")
+        void bindsSharedColorPermanentFilter() {
+            Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+            Permanent otherGreen = addCreatureReady(player1, new GrizzlyBears());
+            Permanent giant = addCreatureReady(player1, new HillGiant());
+            Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+            PredicateEvaluationService predicates =
+                    GameTestEngineContext.get().getBean(PredicateEvaluationService.class);
+            var shared = new com.github.laxika.magicalvibes.model.filter.PermanentSharesColorWithPermanentsPredicate(
+                    Subjects.target());
+
+            PermanentPredicate withBears = subjects.bindPermanentSubjects(gd, entry(player1, bears.getId(), null),
+                    EFFECT, shared);
+            PermanentPredicate withForest = subjects.bindPermanentSubjects(gd, entry(player1, forest.getId(), null),
+                    EFFECT, shared);
+
+            assertThat(predicates.matchesPermanentPredicate(gd, otherGreen, withBears)).isTrue();
+            assertThat(predicates.matchesPermanentPredicate(gd, giant, withBears)).isFalse();
+            assertThat(predicates.matchesPermanentPredicate(gd, forest, withForest)).isFalse();
+        }
+
+        @Test
         @DisplayName("Binds a shared-card-type filter over the triggering cards to a discarded card's last-known types once it left its graveyard")
         void bindsSharedCardTypeFilterToTriggeringCardsThatLeft() {
             // The discarded creature card was exiled instead of reaching the graveyard (Rest in Peace).

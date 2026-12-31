@@ -30,6 +30,6 @@ public class YorionSkyNomad extends Card {
                                 new PermanentOwnedBySourceControllerPredicate(),
                                 new PermanentControlledBySourceControllerPredicate(),
                                 new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate()))),
-                        TurnStep.END_STEP, false));
+                        "other nonland permanents you own and control", TurnStep.END_STEP, false));
     }
 }

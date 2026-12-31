@@ -328,7 +328,9 @@ public class ConditionEvaluationService {
     /**
      * Matches a permanent against a predicate. Static bonus computation must use the
      * recursion-safe static filter matcher (the general matcher can re-enter static bonus
-     * computation via e.g. creature checks); every other context uses the general matcher.
+     * computation via e.g. creature checks); every other context uses the general matcher. As an effect resolves, "shares
+     * a color with that permanent" is judged by the permanents the resolution names, unless built without the service that
+     * names them.
      */
     boolean matchesPermanent(GameData gameData, Permanent permanent, PermanentPredicate filter,
                              ConditionContext ctx) {
@@ -350,7 +352,9 @@ public class ConditionEvaluationService {
         if (GameQueryService.isStaticEvaluationActive()) {
             return predicateEvaluationService.matchesStaticFilter(permanent, filter, filterContext);
         }
-        return predicateEvaluationService.matchesPermanentPredicate(permanent, filter, filterContext);
+        PermanentPredicate bound = ctx.resolvingEntry() == null || subjectResolutionService == null ? filter
+                : subjectResolutionService.bindPermanentSubjects(gameData, ctx.resolvingEntry(), null, filter);
+        return predicateEvaluationService.matchesPermanentPredicate(permanent, bound, filterContext);
     }
 
     /**

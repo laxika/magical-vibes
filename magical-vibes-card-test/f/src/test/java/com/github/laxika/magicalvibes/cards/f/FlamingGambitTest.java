@@ -36,11 +36,11 @@ class FlamingGambitTest extends BaseCardTest {
                 .isEqualTo(player2.getId());
         harness.handleMayAbilityChosen(player2, true);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.validIds()).containsExactlyInAnyOrder(chosen.getId(), other.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
+        assertThat(choice.validPermanentIds()).containsExactlyInAnyOrder(chosen.getId(), other.getId());
+        harness.handlePermanentChosen(player2, chosen.getId());
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
         assertThat(chosen.getMarkedDamage()).isEqualTo(1);
@@ -80,7 +80,6 @@ class FlamingGambitTest extends BaseCardTest {
                 .isEqualTo(player2.getId());
 
         harness.handleMayAbilityChosen(player2, true);
-        harness.handleMultiplePermanentsChosen(player2, List.of(creature.getId()));
 
         assertThat(planeswalker.getCounterCount(CounterType.LOYALTY)).isEqualTo(loyaltyBefore);
         assertThat(creature.getMarkedDamage()).isEqualTo(1);
@@ -114,7 +113,7 @@ class FlamingGambitTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Redirection offers only creatures controlled by the targeted player")
+    @DisplayName("The targeted player's only creature is dealt the redirected damage without a choice, not their planeswalker")
     void redirectionOffersOnlyCreaturesControlledByTargetPlayer() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new CylianElf());
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new ElspethKnightErrant());
@@ -127,10 +126,7 @@ class FlamingGambitTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(choice.validIds()).containsExactly(creature.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(creature.getId()));
+        assertThat(gd.interaction.activeInteraction()).isNull();
 
         assertThat(creature.getMarkedDamage()).isEqualTo(1);
         assertThat(planeswalker.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
@@ -212,9 +208,7 @@ class FlamingGambitTest extends BaseCardTest {
         harness.castFlashback(player1, 0, 2, player2.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
-                .containsExactly(creature.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(creature.getId()));
+        assertThat(gd.interaction.activeInteraction()).isNull();
 
         harness.assertLife(player2, 20);
         harness.assertNotOnBattlefield(player2, "Cylian Elf");
@@ -236,9 +230,7 @@ class FlamingGambitTest extends BaseCardTest {
         harness.castInstant(player1, 0, 1, player2.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
-                .containsExactly(creature.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(creature.getId()));
+        assertThat(gd.interaction.activeInteraction()).isNull();
 
         harness.assertLife(player2, 20);
         harness.assertNotOnBattlefield(player2, "Deft Duelist");

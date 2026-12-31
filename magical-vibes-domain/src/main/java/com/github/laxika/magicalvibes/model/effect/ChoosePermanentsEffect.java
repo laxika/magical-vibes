@@ -131,6 +131,12 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
          */
         EXILE,
         /**
+         * "Exile another artifact you control until this leaves the battlefield": as {@link #EXILE}, and nothing is
+         * chosen once the source has left the battlefield, as nothing would be exiled then (CR 610.3b). One that
+         * phased out hasn't left.
+         */
+        EXILE_UNTIL_SOURCE_LEAVES,
+        /**
          * "You destroy four lands you control", "destroy the creature with the least power. If two or more creatures are
          * tied, you choose one of them": only the candidates without indestructible (CR 608.2d, 702.12b; Burning of
          * Xinye's and Drop of Honey's rulings); the destruction is the following step over
@@ -616,6 +622,17 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     }
 
     /**
+     * "Each [of players] chooses up to [count] [of candidates]" ("that player chooses up to two Plains"): as
+     * {@link #eachChoosesUpTo}, each among all the candidates, whoever controls them. The same permanent may be chosen
+     * by two players, and is chosen once.
+     */
+    public static ChoosePermanentsEffect eachChoosesUpToOf(PlayerSubject players, DynamicAmount count,
+                                                           PermanentSubject candidates, String label) {
+        return eachChooses(players, candidates, label, Among.ALL, new Fixed(0),
+                Objects.requireNonNull(count, "count"));
+    }
+
+    /**
      * "Each [of players] chooses one or two [of candidates] they control": as {@link #eachChoosesOne}, each choosing at
      * least {@code least} and at most {@code most} of their own, or all of them unasked when they have no more than
      * {@code least}. The step keeps each chooser's choices in the order they made them, so a later step reads "the
@@ -975,6 +992,11 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         return new ChoosePermanentsEffect(candidates, new Fixed(0), new Fixed(count), null, label);
     }
 
+    /** "Choose up to X [candidates]", where X is {@code count} as it resolves. */
+    public static ChoosePermanentsEffect upTo(DynamicAmount count, PermanentSubject candidates, String label) {
+        return new ChoosePermanentsEffect(candidates, new Fixed(0), count, null, label);
+    }
+
     /** "Choose any number of [candidates]." */
     public static ChoosePermanentsEffect anyNumber(PermanentSubject candidates, String label) {
         return new ChoosePermanentsEffect(candidates, new Fixed(0), null, null, label);
@@ -1098,6 +1120,17 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, Purpose.EXILE, sacrificer, keptAs,
                 eachChoice, totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost, secret);
+    }
+
+    /**
+     * The same choice of permanents to exile until the source leaves the battlefield
+     * ({@link Purpose#EXILE_UNTIL_SOURCE_LEAVES}).
+     */
+    public ChoosePermanentsEffect toExileUntilThisLeaves() {
+        return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
+                forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, Purpose.EXILE_UNTIL_SOURCE_LEAVES,
+                sacrificer, keptAs, eachChoice, totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost,
+                secret);
     }
 
     /**

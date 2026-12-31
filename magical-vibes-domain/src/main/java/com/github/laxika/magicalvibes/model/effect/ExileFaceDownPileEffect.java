@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 import java.util.Objects;
 
@@ -25,20 +24,6 @@ public record ExileFaceDownPileEffect(Pile pile, FaceDown turned, boolean tapped
 
         public PermanentsAndTopCards {
             Objects.requireNonNull(permanents, "permanents");
-        }
-    }
-
-    /**
-     * "Any number of [filter] you control", chosen as the effect resolves.
-     *
-     * @param filter which permanents the controller may choose
-     * @param label  what the prompt calls them
-     */
-    public record AnyNumberYouControl(PermanentPredicate filter, String label) implements Pile {
-
-        public AnyNumberYouControl {
-            Objects.requireNonNull(filter, "filter");
-            Objects.requireNonNull(label, "label");
         }
     }
 

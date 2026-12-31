@@ -42,7 +42,7 @@ public class ForebodingSteamboat extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 ChoosePermanentsEffect.eachChooses(Subjects.eachPlayer(), 2,
                         Subjects.controlledBy(Subjects.eachPlayer(), eligibleCreature),
-                        "two nontoken, non-Vehicle creatures"),
+                        "two nontoken, non-Vehicle creatures").toExileUntilThisLeaves(),
                 ExileTargetPermanentUntilSourceLeavesEffect.chosen());
 
         // Whenever this Vehicle attacks, put a card exiled with it into its owner's graveyard. If you do, investigate.

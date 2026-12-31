@@ -7,10 +7,13 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfChosenPermanentYouControlEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedControllerSpellCastTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -39,10 +42,14 @@ public class SummonGoodKingMogXII extends Card {
         ));
         addTrigger(Triggers.chapter(2), RegisterDelayedControllerSpellCastTriggerEffect.thisTurn(
                 new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)),
-                List.of(new CreateTokenCopyOfChosenPermanentYouControlEffect(nonSagaToken))));
+                List.of(ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(), nonSagaToken),
+                                "a non-Saga token you control to copy"),
+                        new CreateTokenCopyOfTargetPermanentEffect().withSubject(Subjects.thisWay(StepKind.CHOOSE)))));
         addTrigger(Triggers.chapter(3), RegisterDelayedControllerSpellCastTriggerEffect.thisTurn(
                 new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)),
-                List.of(new CreateTokenCopyOfChosenPermanentYouControlEffect(nonSagaToken))));
+                List.of(ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(), nonSagaToken),
+                                "a non-Saga token you control to copy"),
+                        new CreateTokenCopyOfTargetPermanentEffect().withSubject(Subjects.thisWay(StepKind.CHOOSE)))));
 
         PermanentPredicate otherMoogle = new PermanentAllOfPredicate(List.of(
                 new PermanentHasSubtypePredicate(CardSubtype.MOOGLE),

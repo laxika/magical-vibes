@@ -1,20 +1,13 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.DepartureBatch;
-import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import lombok.RequiredArgsConstructor;
@@ -29,12 +22,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Permanents chosen in a player's untap step or upkeep:
- * <ul>
- *   <li>the permanents an untap lock (Static Orb, Stoic Angel) lets untap, no more of those a lock counts than it
- *       allows; the untap step then goes on by itself ({@link Epilogue#NONE});</li>
- *   <li>the tokens Tetravus exiles for +1/+1 counters on itself ({@link Epilogue#FINISH}).</li>
- * </ul>
+ * The permanents an untap lock (Static Orb, Stoic Angel) lets untap, no more of those a lock counts than it allows; the
+ * untap step then goes on by itself ({@link Epilogue#NONE}).
  */
 @Slf4j
 @Component
@@ -44,15 +33,11 @@ public class TurnStepMultiChoiceContinuation implements MultiPermanentChoiceCont
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PredicateEvaluationService predicateEvaluationService;
-    private final PermanentRemovalService permanentRemovalService;
-    private final DepartureService departureService;
-    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final TurnProgressionService turnProgressionService;
 
     @Override
     public Set<Class<? extends MultiPermanentChoiceContext>> contextTypes() {
-        return Set.of(MultiPermanentChoiceContext.StaticOrbUntap.class,
-                MultiPermanentChoiceContext.ExileTetraviteTokensPutCountersOnSource.class);
+        return Set.of(MultiPermanentChoiceContext.StaticOrbUntap.class);
     }
 
     /** Every untap lock binding at once caps how many of the permanents it counts may untap. */
@@ -85,11 +70,7 @@ public class TurnStepMultiChoiceContinuation implements MultiPermanentChoiceCont
                 untapUnderLock(gameData, permanentIds, ctx);
                 yield Epilogue.NONE;
             }
-            case MultiPermanentChoiceContext.ExileTetraviteTokensPutCountersOnSource ctx -> {
-                exileTetraviteTokens(gameData, permanentIds, ctx);
-                yield Epilogue.FINISH;
-            }
-            default -> throw new IllegalStateException("Not an untap step or upkeep multi-permanent choice: "
+            default -> throw new IllegalStateException("Not an untap step multi-permanent choice: "
                     + context);
         };
     }
@@ -119,50 +100,6 @@ public class TurnStepMultiChoiceContinuation implements MultiPermanentChoiceCont
         // bookkeeping and turn advance proceed as normal.
         turnProgressionService.resumeStaticOrbUntap(gameData, activePlayerId, new HashSet<>(permanentIds),
                 context.filter(), context.remainingRestrictions(), context.excludedIds());
-    }
-
-    private void exileTetraviteTokens(GameData gameData, List<UUID> permanentIds,
-                                      MultiPermanentChoiceContext.ExileTetraviteTokensPutCountersOnSource context) {
-        UUID sourceId = context.sourcePermanentId();
-        Permanent source = gameQueryService.findPermanentById(gameData, sourceId);
-        String sourceName = source != null ? source.getCard().getName() : "Tetravus";
-        Set<UUID> created = gameData.sourceCreatedTokens.get(sourceId);
-
-        List<Permanent> tokens = permanentIds.stream()
-                .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
-                .filter(Objects::nonNull)
-                .toList();
-        List<Permanent> exiledTokens = new ArrayList<>();
-        departureService.departNow(gameData, DepartureBatch.moving(tokens, Destination.exile()),
-                DepartureService.Hooks.afterEach((intent, token, snapshot, leftFor) -> {
-                    if (leftFor == Zone.EXILE) {
-                        exiledTokens.add(token);
-                        if (created != null) {
-                            created.remove(token.getId());
-                        }
-                    }
-                }));
-        int exiled = exiledTokens.size();
-        if (exiled == 0) {
-            return;
-        }
-        permanentRemovalService.removeOrphanedAuras(gameData);
-        GameLog.Builder tetraviteLog = GameLog.builder().text(
-                exiled + " token" + (exiled == 1 ? "" : "s") + " created with ");
-        if (source != null) {
-            tetraviteLog.card(source.getCard());
-        } else {
-            tetraviteLog.text(sourceName);
-        }
-        gameLogService.append(gameData, tetraviteLog.text((exiled == 1 ? " is" : " are") + " exiled.").build());
-        // "Put that many +1/+1 counters on this creature" — only if the source is still around.
-        if (source != null) {
-            simultaneousCounterSupport.putOn(gameData, gameData.pendingEffectResolutionEntry, source,
-                    CounterType.PLUS_ONE_PLUS_ONE, exiled,
-                    gameQueryService.findPermanentController(gameData, sourceId));
-        }
-        log.info("Game {} - {} tokens created with {} exiled to add +1/+1 counters",
-                gameData.id, exiled, sourceName);
     }
 
     /** Appends {@code cards} as comma-separated card segments (each hoverable) to {@code builder}. */

@@ -126,20 +126,6 @@ public sealed interface MultiPermanentChoiceContext {
         }
     }
 
-    /** Deal damage to a creature the damaged player controls (combat damage trigger). */
-    record DealDamageToDamagedPlayerControls(StackEntry damageEntry, DynamicAmount damage)
-            implements MultiPermanentChoiceContext {
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return SelectionCount.exactly(1);
-        }
-
-        public DealDamageToDamagedPlayerControls(StackEntry damageEntry, int damage) {
-            this(damageEntry, new com.github.laxika.magicalvibes.model.amount.Fixed(damage));
-        }
-    }
-
     /** The controller selected Equipment they control to attach to the targeted creature. */
     record AttachAnyNumberOfControlledEquipmentToTargetCreature(UUID targetCreatureId)
             implements MultiPermanentChoiceContext {
@@ -291,23 +277,6 @@ public sealed interface MultiPermanentChoiceContext {
             implements MultiPermanentChoiceContext {
     }
 
-    /** Phase out up to N matching permanents controlled by the resolving player. */
-    record PhaseOutUpToNControlledPermanents(
-            com.github.laxika.magicalvibes.model.effect.PhaseOutUpToNControlledPermanentsEffect effect)
-            implements MultiPermanentChoiceContext {
-    }
-
-    /** Choose the permanents an "exile any number of permanents you control" flicker exiles. */
-    record FlickerAnyNumber(StackEntry resolvingEntry,
-                            com.github.laxika.magicalvibes.model.effect.FlickerEffect effect) implements MultiPermanentChoiceContext {
-    }
-
-    /** Exile the selected face-up creatures with disguise and cloak them. */
-    record ExileInFaceDownPile(StackEntry resolvingEntry,
-                               com.github.laxika.magicalvibes.model.effect.ExileFaceDownPileEffect effect)
-            implements MultiPermanentChoiceContext {
-    }
-
     /** Choose a saddler, create its tapped and attacking token copy, and repeat as needed. */
     record CreateTokenCopiesOfSaddledCreature(StackEntry resolvingEntry, int remainingIterations)
             implements MultiPermanentChoiceContext {
@@ -453,43 +422,8 @@ public sealed interface MultiPermanentChoiceContext {
         }
     }
 
-    /** Raiding Party's current player chooses any number of untapped white creatures to tap. */
-    record RaidingPartyTapChoice(List<UUID> playerIds, int playerIndex, List<Integer> tappedCounts,
-                                 String sourceName) implements MultiPermanentChoiceContext {
-
-        public RaidingPartyTapChoice {
-            playerIds = List.copyOf(playerIds);
-            tappedCounts = List.copyOf(tappedCounts);
-        }
-    }
-
-    /** Raiding Party's current player chooses Plains to preserve from the final destruction. */
-    record RaidingPartyPlainsChoice(List<UUID> playerIds, int playerIndex, List<Integer> tappedCounts,
-                                    List<UUID> chosenPlains, String sourceName)
-            implements MultiPermanentChoiceContext {
-
-        public RaidingPartyPlainsChoice {
-            playerIds = List.copyOf(playerIds);
-            tappedCounts = List.copyOf(tappedCounts);
-            chosenPlains = List.copyOf(chosenPlains);
-        }
-    }
-
-    /** The controller chooses exactly two creatures; their power difference determines the effect. */
-    record ChooseTwoCreaturesByPowerDifference() implements MultiPermanentChoiceContext {
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return SelectionCount.exactly(2);
-        }
-    }
-
     /** The controller chose distinct artifact and/or creature tokens to copy. */
     record CreateTokenCopiesOfChosenDistinctControlledTokens() implements MultiPermanentChoiceContext {
-    }
-
-    /** Exile any number of selected permanents until the source permanent leaves the battlefield. */
-    record ExileAnyNumberUntilSourceLeaves(UUID sourcePermanentId) implements MultiPermanentChoiceContext {
     }
 
     /**
@@ -557,15 +491,6 @@ public sealed interface MultiPermanentChoiceContext {
         public SelectionCount selectionCount(int maxCount) {
             return SelectionCount.exactlyOrNone(requiredCount);
         }
-    }
-
-    /**
-     * Tetravus second upkeep trigger: exile the chosen tokens (each of which must be a token
-     * {@code sourcePermanentId} created, tracked in {@code GameData.sourceCreatedTokens}), then put
-     * that many +1/+1 counters on the source.
-     */
-    record ExileTetraviteTokensPutCountersOnSource(UUID sourcePermanentId)
-            implements MultiPermanentChoiceContext {
     }
 
     /**
@@ -703,21 +628,5 @@ public sealed interface MultiPermanentChoiceContext {
      * {@code PendingWhimsOfTheFates}.
      */
     record WhimsOfTheFatesPileSelection() implements MultiPermanentChoiceContext {
-    }
-
-    /** My Will Is Irresistible: the controller chooses up to three, then the targeted opponent keeps one. */
-    record ChooseUpToThreeNonlandPermanentsThenOpponentChoosesOne(
-            UUID controllerId, UUID opponentId, List<UUID> chosenPermanentIds,
-            String sourceName, boolean opponentChoosing)
-            implements MultiPermanentChoiceContext {
-
-        public ChooseUpToThreeNonlandPermanentsThenOpponentChoosesOne {
-            chosenPermanentIds = List.copyOf(chosenPermanentIds);
-        }
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return opponentChoosing ? SelectionCount.exactly(1) : SelectionCount.upTo(maxCount);
-        }
     }
 }

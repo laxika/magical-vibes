@@ -21,22 +21,15 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ChangeTargetOfTarg
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseDamageSourceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChoosePlayerEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CipherSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenAttachedToTargetEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopyOfChosenCreatureEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopyOfChosenPermanentYouControlEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopyOfTargetPermanentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DemonstrateEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DrawDiscardAndConniveEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EachFightsADifferentOneEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExploreEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GainControlOfDefendingPlayerCreatureAndAttackEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.GrantKeywordToChosenCreatureUntilEndOfTurnEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.MeldWithNamedCreatureEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PopulateSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PreventCombatDamageByTargetCreatureIfSharesColorWithChosenPermanentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSourceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RedHerringExchangeEffectHandler;
@@ -63,7 +56,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -109,7 +101,6 @@ class PermanentChoiceContinuationsTest {
     class ChosenPermanentActions {
 
         private CloneService cloneService;
-        private PopulateSupport populateSupport;
         private SoulbondSupport soulbondSupport;
         private ChosenPermanentActionContinuation continuation;
         private DestructionSupport destructionSupport;
@@ -118,12 +109,10 @@ class PermanentChoiceContinuationsTest {
         void setUp() {
             destructionSupport = mock(DestructionSupport.class);
             cloneService = mock(CloneService.class);
-            populateSupport = mock(PopulateSupport.class);
             soulbondSupport = mock(SoulbondSupport.class);
             continuation = new ChosenPermanentActionContinuation(gameQueryService, mock(GameLogService.class),
                     cloneService,
-                    mock(ExileSupport.class), mock(SimultaneousCounterSupport.class),
-                    mock(PermanentRemovalService.class), populateSupport, soulbondSupport,
+                    mock(PermanentRemovalService.class), soulbondSupport,
                     mock(AttackLegalityService.class), destructionSupport);
         }
 
@@ -164,15 +153,6 @@ class PermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("A creature token that is gone is refused for populate")
-        void goneTokenRefused() {
-            assertThatThrownBy(() -> continuation.validate(gameData, alice,
-                    new PermanentChoiceContext.Populate(alice.getId(), false), UUID.randomUUID()))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Chosen creature token no longer exists");
-        }
-
-        @Test
         @DisplayName("A soulbond partner is not looked up before the answer: an unpairable one pairs nothing")
         void soulbondNeverRefused() {
             var context = new PermanentChoiceContext.SoulbondChoosePartner(UUID.randomUUID(), alice.getId());
@@ -183,20 +163,6 @@ class PermanentChoiceContinuationsTest {
 
             assertThat(ending).isEqualTo(Epilogue.FINISH);
             verify(soulbondSupport, never()).pair(any(), any(), any());
-        }
-
-        @Test
-        @DisplayName("Populate copies the chosen token for the parked resolution")
-        void populateCopies() {
-            Permanent token = new Permanent(card("Soldier"));
-            when(gameQueryService.findPermanentById(gameData, token.getId())).thenReturn(token);
-            parkResolution();
-
-            Epilogue ending = continuation.apply(gameData, alice, new PermanentChoiceContext.Populate(alice.getId(), true),
-                    token.getId());
-
-            assertThat(ending).isEqualTo(Epilogue.FINISH);
-            verify(populateSupport).createCopy(gameData, alice.getId(), token, gameData.pendingEffectResolutionEntry, true);
         }
 
         @Test
@@ -227,7 +193,6 @@ class PermanentChoiceContinuationsTest {
     class EffectCompletions {
 
         private GameOutcomeService gameOutcomeService;
-        private PreventCombatDamageByTargetCreatureIfSharesColorWithChosenPermanentEffectHandler guardDogsHandler;
         private CipherSupport cipherSupport;
         private EffectCompletionChoiceContinuation continuation;
 
@@ -235,18 +200,15 @@ class PermanentChoiceContinuationsTest {
         @SuppressWarnings("unchecked")
         void setUp() {
             gameOutcomeService = mock(GameOutcomeService.class);
-            guardDogsHandler =
-                    mock(PreventCombatDamageByTargetCreatureIfSharesColorWithChosenPermanentEffectHandler.class);
             cipherSupport = mock(CipherSupport.class);
             continuation = new EffectCompletionChoiceContinuation(gameQueryService, gameOutcomeService,
                     cipherSupport, mock(TeachSupport.class),
                     mock(PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler.class),
                     mock(AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler.class),
                     mock(MeldWithNamedCreatureEffectHandler.class), mock(BalduvianWarlordEffectHandler.class),
-                    mock(CreateTokenCopyOfChosenPermanentYouControlEffectHandler.class),
                     mock(GainControlOfDefendingPlayerCreatureAndAttackEffectHandler.class),
                     mock(ChooseDamageSourceEffectHandler.class), mock(ChoosePlayerEffectHandler.class),
-                    mock(CreateTokenCopyOfChosenCreatureEffectHandler.class), guardDogsHandler,
+                    mock(CreateTokenCopyOfChosenCreatureEffectHandler.class),
                     mock(TokenCopySupport.class), mock(ObjectProvider.class));
         }
 
@@ -302,17 +264,6 @@ class PermanentChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("Guard Dogs' handler refusal is the answer's refusal")
-        void guardDogsRefusal() {
-            UUID chosenId = UUID.randomUUID();
-            doThrow(new IllegalStateException("no")).when(guardDogsHandler).checkChoice(gameData, chosenId);
-
-            assertThatThrownBy(() -> continuation.validate(gameData, alice,
-                    new PermanentChoiceContext.GuardDogsPermanentChoice(alice.getId()), chosenId))
-                    .hasMessage("no");
-        }
-
-        @Test
         @DisplayName("A cipher spell is encoded on the chosen creature and the answer ends by going on with the game")
         void cipherEncodes() {
             UUID creatureId = UUID.randomUUID();
@@ -349,11 +300,10 @@ class PermanentChoiceContinuationsTest {
             continuation = new ResolutionStepChoiceContinuation(exploreEffectHandler,
                     mock(ChangeTargetOfTargetSpellToSourceEffectHandler.class),
                     mock(DrawDiscardAndConniveEffectHandler.class),
-                    mock(GrantKeywordToChosenCreatureUntilEndOfTurnEffectHandler.class),
                     mock(PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSourceEffectHandler.class),
                     ringTemptsYouEffectHandler, mock(CreateTokenCopyOfTargetPermanentEffectHandler.class),
                     mock(EachFightsADifferentOneEffectHandler.class),
-                    mock(CreateTokenAttachedToTargetEffectHandler.class), turnFaceUpHandler,
+                    turnFaceUpHandler,
                     mock(RemoveAllMireCountersFromChosenLandEffectHandler.class), redHerringHandler,
                     mock(ZndrsplatsJudgmentEffectHandler.class),
                     mock(DemonstrateEffectHandler.class), completion);

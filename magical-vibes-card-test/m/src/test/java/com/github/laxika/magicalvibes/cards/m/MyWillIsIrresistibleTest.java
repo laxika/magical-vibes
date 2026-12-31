@@ -41,12 +41,12 @@ class MyWillIsIrresistibleTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1,
                 List.of(first.getId(), second.getId(), third.getId()));
 
-        PendingInteraction.MultiPermanentChoice opponentChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        PendingInteraction.PermanentChoice opponentChoice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(opponentChoice.playerId()).isEqualTo(player2.getId());
-        assertThat(opponentChoice.validIds()).containsExactlyInAnyOrder(
+        assertThat(opponentChoice.validPermanentIds()).containsExactlyInAnyOrder(
                 first.getId(), second.getId(), third.getId());
-        harness.handleMultiplePermanentsChosen(player2, List.of(second.getId()));
+        harness.handlePermanentChosen(player2, second.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .contains(first, third, own)
@@ -89,7 +89,7 @@ class MyWillIsIrresistibleTest extends BaseCardTest {
 
         resolveScheme();
         harness.handleMultiplePermanentsChosen(player1, List.of(zidane.getId(), taken.getId(), left.getId()));
-        harness.handleMultiplePermanentsChosen(player2, List.of(left.getId()));
+        harness.handlePermanentChosen(player2, left.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(zidane, taken);

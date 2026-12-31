@@ -70,7 +70,6 @@ class ArchetypeOfAggressionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
 
         assertThat(gqs.hasKeyword(gd, first, Keyword.TRAMPLE)).isFalse();
         assertThat(gqs.hasKeyword(gd, second, Keyword.TRAMPLE)).isFalse();

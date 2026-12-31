@@ -189,6 +189,20 @@ class ChoosePermanentsEffectHandlerTest {
     }
 
     @Test
+    @DisplayName("With no source on the battlefield, a choice to exile until the source leaves asks nothing and records nothing chosen")
+    void choiceToExileUntilTheSourceLeavesNeedsTheSource() {
+        ChoosePermanentsEffect choose = ChoosePermanentsEffect.anyNumber(Subjects.allLands(), "any number of lands")
+                .toExileUntilThisLeaves();
+        StackEntry entry = entry(choose);
+
+        handler.resolve(gd, entry, choose);
+
+        assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds()).isEmpty();
+        verify(playerInputService, never()).beginMultiPermanentChoice(any(), any(), any(), anyInt(), any(),
+                any(GameText.class));
+    }
+
+    @Test
     @DisplayName("A permanent the resolving ability can't exile is no option of a choice to exile")
     void choiceToExileLeavesOutProtectedPermanents() {
         Permanent first = land("Swamp");

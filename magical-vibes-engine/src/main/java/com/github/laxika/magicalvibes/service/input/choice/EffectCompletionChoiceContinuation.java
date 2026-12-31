@@ -13,10 +13,8 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseDamageSource
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChoosePlayerEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CipherSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopyOfChosenCreatureEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopyOfChosenPermanentYouControlEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GainControlOfDefendingPlayerCreatureAndAttackEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.MeldWithNamedCreatureEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PreventCombatDamageByTargetCreatureIfSharesColorWithChosenPermanentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TeachSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TokenCopySupport;
@@ -47,12 +45,10 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
     private final AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler attachTargetAuraHandler;
     private final MeldWithNamedCreatureEffectHandler meldWithNamedCreatureEffectHandler;
     private final BalduvianWarlordEffectHandler balduvianWarlordEffectHandler;
-    private final CreateTokenCopyOfChosenPermanentYouControlEffectHandler chosenPermanentCopyHandler;
     private final GainControlOfDefendingPlayerCreatureAndAttackEffectHandler gainControlAndAttackHandler;
     private final ChooseDamageSourceEffectHandler chooseDamageSourceEffectHandler;
     private final ChoosePlayerEffectHandler choosePlayerEffectHandler;
     private final CreateTokenCopyOfChosenCreatureEffectHandler esixCreatureCopyHandler;
-    private final PreventCombatDamageByTargetCreatureIfSharesColorWithChosenPermanentEffectHandler guardDogsHandler;
     private final TokenCopySupport tokenCopySupport;
     private final ObjectProvider<ResolutionCostPaymentService> resolutionCostPaymentService;
 
@@ -64,12 +60,10 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
             AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler attachTargetAuraHandler,
             MeldWithNamedCreatureEffectHandler meldWithNamedCreatureEffectHandler,
             BalduvianWarlordEffectHandler balduvianWarlordEffectHandler,
-            CreateTokenCopyOfChosenPermanentYouControlEffectHandler chosenPermanentCopyHandler,
             GainControlOfDefendingPlayerCreatureAndAttackEffectHandler gainControlAndAttackHandler,
             ChooseDamageSourceEffectHandler chooseDamageSourceEffectHandler,
             ChoosePlayerEffectHandler choosePlayerEffectHandler,
             CreateTokenCopyOfChosenCreatureEffectHandler esixCreatureCopyHandler,
-            PreventCombatDamageByTargetCreatureIfSharesColorWithChosenPermanentEffectHandler guardDogsHandler,
             TokenCopySupport tokenCopySupport,
             ObjectProvider<ResolutionCostPaymentService> resolutionCostPaymentService) {
         this.gameQueryService = gameQueryService;
@@ -80,12 +74,10 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
         this.attachTargetAuraHandler = attachTargetAuraHandler;
         this.meldWithNamedCreatureEffectHandler = meldWithNamedCreatureEffectHandler;
         this.balduvianWarlordEffectHandler = balduvianWarlordEffectHandler;
-        this.chosenPermanentCopyHandler = chosenPermanentCopyHandler;
         this.gainControlAndAttackHandler = gainControlAndAttackHandler;
         this.chooseDamageSourceEffectHandler = chooseDamageSourceEffectHandler;
         this.choosePlayerEffectHandler = choosePlayerEffectHandler;
         this.esixCreatureCopyHandler = esixCreatureCopyHandler;
-        this.guardDogsHandler = guardDogsHandler;
         this.tokenCopySupport = tokenCopySupport;
         this.resolutionCostPaymentService = resolutionCostPaymentService;
     }
@@ -100,13 +92,11 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
                 PermanentChoiceContext.LossReplacementChoice.class,
                 PermanentChoiceContext.MeldPartnerChoice.class,
                 PermanentChoiceContext.BalduvianWarlordChoosesAttacker.class,
-                PermanentChoiceContext.ChosenPermanentCopyChoice.class,
                 PermanentChoiceContext.GainControlOfDefendingPlayerCreatureAndAttack.class,
                 PermanentChoiceContext.RecordChosenDamageSource.class,
                 PermanentChoiceContext.RecordChosenPlayer.class,
                 PermanentChoiceContext.ChosenWithTargetsPlayer.class,
                 PermanentChoiceContext.EsixCreatureChoice.class,
-                PermanentChoiceContext.GuardDogsPermanentChoice.class,
                 PermanentChoiceContext.AnyPlayerPaymentPick.class,
                 PermanentChoiceContext.PreparedTokenCopyAttachments.class);
     }
@@ -129,8 +119,6 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
                     choosePlayerEffectHandler.checkChosenWithTargets(ctx);
             case PermanentChoiceContext.RecordChosenDamageSource ignored ->
                     chooseDamageSourceEffectHandler.checkChoice(gameData, chosenId);
-            case PermanentChoiceContext.GuardDogsPermanentChoice ignored ->
-                    guardDogsHandler.checkChoice(gameData, chosenId);
             default -> {
             }
         }
@@ -154,8 +142,6 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
                     meldWithNamedCreatureEffectHandler.completeMeldPartnerChoice(gameData, chosenId, ctx);
             case PermanentChoiceContext.BalduvianWarlordChoosesAttacker ctx ->
                     balduvianWarlordEffectHandler.completeChoice(gameData, chosenId, ctx);
-            case PermanentChoiceContext.ChosenPermanentCopyChoice ctx ->
-                    chosenPermanentCopyHandler.completeChoice(gameData, chosenId, ctx);
             case PermanentChoiceContext.GainControlOfDefendingPlayerCreatureAndAttack ctx ->
                     gainControlAndAttackHandler.completeChoice(gameData, chosenId, ctx);
             case PermanentChoiceContext.RecordChosenDamageSource ignored ->
@@ -167,8 +153,6 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
                     choosePlayerEffectHandler.completeChosenWithTargets(gameData, chosenId, ctx);
             case PermanentChoiceContext.EsixCreatureChoice ctx ->
                     esixCreatureCopyHandler.completeChoice(gameData, chosenId, ctx);
-            case PermanentChoiceContext.GuardDogsPermanentChoice ignored ->
-                    guardDogsHandler.completeChoice(gameData, chosenId);
             case PermanentChoiceContext.AnyPlayerPaymentPick pick ->
                     resolutionCostPaymentService.getObject().completePick(gameData, pick.playerId(), List.of(chosenId));
             case PermanentChoiceContext.PreparedTokenCopyAttachments ctx ->

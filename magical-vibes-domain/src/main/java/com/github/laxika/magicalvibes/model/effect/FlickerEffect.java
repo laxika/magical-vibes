@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model.effect;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -34,16 +35,15 @@ import java.util.Set;
  * {@code returnAttacking} makes an immediate target flicker return tapped and attacking what
  * its controller chooses as it enters (CR 508.4). {@code grantHaste} gives each returning permanent
  * haste and is only meaningful for
- * {@link ReturnTiming#AT_STEP}. {@code chooseAnyNumber} makes a controller-scoped flicker prompt
- * for any number of matching permanents instead of selecting all of them. When
+ * {@link ReturnTiming#AT_STEP}. When
  * {@code returnAtControllerNextStep} is true, a delayed return waits for the effect controller's
  * next occurrence of the requested step.
  *
  * <p>Subjects: {@code target()} (the only one that declares a target, narrowed by {@code filter}; an immediate
  * flicker bound to several target groups exiles every target before any returns), {@code source()},
  * {@code triggering()}, {@code oneOf(source(), target())} (chosen as it resolves; its target is declared by the
- * ability), a {@code controlledBy} set (its filter lives in the subject; {@code chooseAnyNumber} needs
- * {@code controlledBy(you(), ...)}), {@code returnedThisResolution()}, the host-with-Auras shape
+ * ability), a {@code controlledBy} set (its filter lives in the subject), {@code thisWay(CHOOSE)} (those an earlier step
+ * chose: "exile any number of permanents you control"), {@code returnedThisResolution()}, the host-with-Auras shape
  * {@code allOf(attached(), attachmentsOf(attached(), Aura))} (see {@link #exilesHostWithAuras()}) and
  * {@code exiledThisResolution()} (returns the card an earlier {@link ReturnTiming#NONE} flicker of the same
  * resolution exiled), and an immediate flicker's {@code allOf(source(), thisWay(CHOOSE))} ("exile it and up to one
@@ -66,7 +66,6 @@ public record FlickerEffect(
         int loyaltyCountersOnPlaneswalkersOnReturn,
         boolean addCounterIfReturnedUnderControllerOtherwiseTap,
         Set<Keyword> grantedKeywordsOnReturn,
-        boolean chooseAnyNumber,
         boolean returnAtControllerNextStep,
         boolean addAdditionalEndStepIfFirst,
         CounterType counterTypeOnReturn,
@@ -95,7 +94,6 @@ public record FlickerEffect(
         int loyaltyCountersOnPlaneswalkersOnReturn,
         boolean addCounterIfReturnedUnderControllerOtherwiseTap,
         Set<Keyword> grantedKeywordsOnReturn,
-        boolean chooseAnyNumber,
         boolean returnAtControllerNextStep,
         boolean addAdditionalEndStepIfFirst,
         CounterType counterTypeOnReturn,
@@ -103,7 +101,7 @@ public record FlickerEffect(
         Set<CardSubtype> bonusSubtypes,
         boolean returnFaceDown,
         boolean returnAttacking) {
-        this(subject, filter, timing, returnStep, returnTapped, bonusSubtype, bonusEffect, plusOnePlusOneCountersOnReturn, returnUnderController, grantHaste, returnAtOwnerNextEndStep, plusOnePlusOneCountersOnlyOnCreatures, loyaltyCountersOnPlaneswalkersOnReturn, addCounterIfReturnedUnderControllerOtherwiseTap, grantedKeywordsOnReturn, chooseAnyNumber, returnAtControllerNextStep, addAdditionalEndStepIfFirst, counterTypeOnReturn, counterAmountOnReturn, bonusSubtypes, returnFaceDown, returnAttacking, false, false, Map.of());
+        this(subject, filter, timing, returnStep, returnTapped, bonusSubtype, bonusEffect, plusOnePlusOneCountersOnReturn, returnUnderController, grantHaste, returnAtOwnerNextEndStep, plusOnePlusOneCountersOnlyOnCreatures, loyaltyCountersOnPlaneswalkersOnReturn, addCounterIfReturnedUnderControllerOtherwiseTap, grantedKeywordsOnReturn, returnAtControllerNextStep, addAdditionalEndStepIfFirst, counterTypeOnReturn, counterAmountOnReturn, bonusSubtypes, returnFaceDown, returnAttacking, false, false, Map.of());
     }
 
     public FlickerEffect(
@@ -113,7 +111,7 @@ public record FlickerEffect(
             boolean returnAtOwnerNextEndStep, boolean plusOnePlusOneCountersOnlyOnCreatures,
             int loyaltyCountersOnPlaneswalkersOnReturn,
             boolean addCounterIfReturnedUnderControllerOtherwiseTap,
-            Set<Keyword> grantedKeywordsOnReturn, boolean chooseAnyNumber,
+            Set<Keyword> grantedKeywordsOnReturn,
             boolean returnAtControllerNextStep, boolean addAdditionalEndStepIfFirst,
             CounterType counterTypeOnReturn, int counterAmountOnReturn,
             Set<CardSubtype> bonusSubtypes, boolean returnFaceDown, boolean returnAttacking,
@@ -123,7 +121,7 @@ public record FlickerEffect(
                 returnAtOwnerNextEndStep, plusOnePlusOneCountersOnlyOnCreatures,
                 loyaltyCountersOnPlaneswalkersOnReturn,
                 addCounterIfReturnedUnderControllerOtherwiseTap, grantedKeywordsOnReturn,
-                chooseAnyNumber, returnAtControllerNextStep, addAdditionalEndStepIfFirst,
+                returnAtControllerNextStep, addAdditionalEndStepIfFirst,
                 counterTypeOnReturn, counterAmountOnReturn, bonusSubtypes, returnFaceDown,
                 returnAttacking, tapOnImmediateReturn, returnLandsTapped, Map.of());
     }
@@ -135,7 +133,7 @@ public record FlickerEffect(
             boolean returnAtOwnerNextEndStep, boolean plusOnePlusOneCountersOnlyOnCreatures,
             int loyaltyCountersOnPlaneswalkersOnReturn,
             boolean addCounterIfReturnedUnderControllerOtherwiseTap,
-            Set<Keyword> grantedKeywordsOnReturn, boolean chooseAnyNumber,
+            Set<Keyword> grantedKeywordsOnReturn,
             boolean returnAtControllerNextStep, boolean addAdditionalEndStepIfFirst,
             CounterType counterTypeOnReturn, int counterAmountOnReturn,
             Set<CardSubtype> bonusSubtypes, boolean returnFaceDown, boolean returnAttacking,
@@ -145,7 +143,7 @@ public record FlickerEffect(
                 returnAtOwnerNextEndStep, plusOnePlusOneCountersOnlyOnCreatures,
                 loyaltyCountersOnPlaneswalkersOnReturn,
                 addCounterIfReturnedUnderControllerOtherwiseTap, grantedKeywordsOnReturn,
-                chooseAnyNumber, returnAtControllerNextStep, addAdditionalEndStepIfFirst,
+                returnAtControllerNextStep, addAdditionalEndStepIfFirst,
                 counterTypeOnReturn, counterAmountOnReturn, bonusSubtypes, returnFaceDown,
                 returnAttacking, tapOnImmediateReturn, false, countersOnReturn);
     }
@@ -156,10 +154,6 @@ public record FlickerEffect(
         if (filter != null && !(subject instanceof PermanentSubject.Target)) {
             throw new IllegalArgumentException("A flicker filter restricts a target; a set keeps its filter in the subject: "
                     + subject);
-        }
-        if (chooseAnyNumber && !(subject instanceof PermanentSubject.ControlledBy controlledBy
-                && controlledBy.players() instanceof PlayerSubject.You)) {
-            throw new IllegalArgumentException("Choosing any number needs permanents you control: " + subject);
         }
         grantedKeywordsOnReturn = grantedKeywordsOnReturn == null
                 ? Set.of()
@@ -176,14 +170,14 @@ public record FlickerEffect(
             boolean returnAtOwnerNextEndStep, boolean plusOnePlusOneCountersOnlyOnCreatures,
             int loyaltyCountersOnPlaneswalkersOnReturn,
             boolean addCounterIfReturnedUnderControllerOtherwiseTap,
-            Set<Keyword> grantedKeywordsOnReturn, boolean chooseAnyNumber,
+            Set<Keyword> grantedKeywordsOnReturn,
             boolean returnAtControllerNextStep, boolean addAdditionalEndStepIfFirst) {
         this(subject, filter, timing, returnStep, returnTapped, bonusSubtype, bonusEffect,
                 plusOnePlusOneCountersOnReturn, returnUnderController, grantHaste,
                 returnAtOwnerNextEndStep, plusOnePlusOneCountersOnlyOnCreatures,
                 loyaltyCountersOnPlaneswalkersOnReturn,
                 addCounterIfReturnedUnderControllerOtherwiseTap, grantedKeywordsOnReturn,
-                chooseAnyNumber, returnAtControllerNextStep, addAdditionalEndStepIfFirst,
+                returnAtControllerNextStep, addAdditionalEndStepIfFirst,
                 null, 0, Set.of(), false, false);
     }
 
@@ -197,14 +191,13 @@ public record FlickerEffect(
             int loyaltyCountersOnPlaneswalkersOnReturn,
             boolean addCounterIfReturnedUnderControllerOtherwiseTap,
             Set<Keyword> grantedKeywordsOnReturn,
-            boolean chooseAnyNumber,
             boolean returnAtControllerNextStep) {
         this(subject, filter, timing, returnStep, returnTapped, bonusSubtype, bonusEffect,
                 plusOnePlusOneCountersOnReturn, returnUnderController, grantHaste,
                 returnAtOwnerNextEndStep, plusOnePlusOneCountersOnlyOnCreatures,
                 loyaltyCountersOnPlaneswalkersOnReturn,
                 addCounterIfReturnedUnderControllerOtherwiseTap, grantedKeywordsOnReturn,
-                chooseAnyNumber, returnAtControllerNextStep, false);
+                returnAtControllerNextStep, false);
     }
 
     public FlickerEffect(PermanentSubject subject, PermanentPredicate filter, ReturnTiming timing,
@@ -217,7 +210,7 @@ public record FlickerEffect(
         this(subject, filter, timing, returnStep, returnTapped, bonusSubtype, bonusEffect,
                 plusOnePlusOneCountersOnReturn, returnUnderController, grantHaste,
                 returnAtOwnerNextEndStep, plusOnePlusOneCountersOnlyOnCreatures,
-                loyaltyCountersOnPlaneswalkersOnReturn, false, Set.of(), false, false);
+                loyaltyCountersOnPlaneswalkersOnReturn, false, Set.of(), false);
     }
 
     public FlickerEffect(PermanentSubject subject, PermanentPredicate filter, ReturnTiming timing,
@@ -232,7 +225,7 @@ public record FlickerEffect(
                 plusOnePlusOneCountersOnReturn, returnUnderController, grantHaste,
                 returnAtOwnerNextEndStep, plusOnePlusOneCountersOnlyOnCreatures,
                 loyaltyCountersOnPlaneswalkersOnReturn,
-                addCounterIfReturnedUnderControllerOtherwiseTap, Set.of(), false, false);
+                addCounterIfReturnedUnderControllerOtherwiseTap, Set.of(), false);
     }
 
     public FlickerEffect(PermanentSubject subject, PermanentPredicate filter, ReturnTiming timing,
@@ -242,7 +235,7 @@ public record FlickerEffect(
                          boolean returnAtOwnerNextEndStep) {
         this(subject, filter, timing, returnStep, returnTapped, bonusSubtype, bonusEffect,
                 plusOnePlusOneCountersOnReturn, returnUnderController, grantHaste,
-                returnAtOwnerNextEndStep, false, 0, false, Set.of(), false, false);
+                returnAtOwnerNextEndStep, false, 0, false, Set.of(), false);
     }
 
     public FlickerEffect(PermanentSubject subject, PermanentPredicate filter, ReturnTiming timing,
@@ -251,7 +244,7 @@ public record FlickerEffect(
                          boolean returnUnderController, boolean grantHaste) {
         this(subject, filter, timing, returnStep, returnTapped, bonusSubtype, bonusEffect,
                 plusOnePlusOneCountersOnReturn, returnUnderController, grantHaste, false, false, 0,
-                false, Set.of(), false, false);
+                false, Set.of(), false);
     }
 
     /** Exile target permanent, return it at the beginning of the next end step (Glimmerpoint Stag). */
@@ -269,7 +262,7 @@ public record FlickerEffect(
     public static FlickerEffect exileTargetReturnAtEndStepWithLandsTapped() {
         return new FlickerEffect(Subjects.target(), null, ReturnTiming.AT_STEP,
                 TurnStep.END_STEP, false, null, null, 0, false, false,
-                false, false, 0, false, Set.of(), false, false, false,
+                false, false, 0, false, Set.of(), false, false,
                 null, 0, Set.of(), false, false, false, true);
     }
 
@@ -288,7 +281,7 @@ public record FlickerEffect(
     public static FlickerEffect exileTargetReturnAtEndStepWithCounter(CounterType counterType) {
         return new FlickerEffect(Subjects.target(), null, ReturnTiming.AT_STEP,
                 TurnStep.END_STEP, false, null, null, 0, false, false,
-                false, false, 0, false, Set.of(), false, false, false,
+                false, false, 0, false, Set.of(), false, false,
                 counterType, 1, Set.of(), false, false);
     }
 
@@ -296,7 +289,7 @@ public record FlickerEffect(
     public static FlickerEffect exileTargetReturnAtEndStepWithCounters(Map<CounterType, Integer> counters) {
         return new FlickerEffect(Subjects.target(), null, ReturnTiming.AT_STEP,
                 TurnStep.END_STEP, false, null, null, 0, false, false,
-                false, false, 0, false, Set.of(), false, false, false,
+                false, false, 0, false, Set.of(), false, false,
                 null, 0, Set.of(), false, false, false, counters);
     }
 
@@ -310,7 +303,7 @@ public record FlickerEffect(
     public static FlickerEffect exileTargetReturnAtEndStepWithPlusOnePlusOneAndLoyaltyCounters(int counters) {
         return new FlickerEffect(Subjects.target(), null, ReturnTiming.AT_STEP,
                 TurnStep.END_STEP, false, null, null, counters, false, false,
-                false, true, counters, false, Set.of(), false, false);
+                false, true, counters, false, Set.of(), false);
     }
 
     /** Exile this permanent, return it under your control at the beginning of the next end step (Argent Sphinx). */
@@ -329,7 +322,7 @@ public record FlickerEffect(
     public static FlickerEffect exileSelfOrTargetReturnAtControllerNextStep(TurnStep returnStep) {
         return new FlickerEffect(Subjects.oneOf(Subjects.source(), Subjects.target()), null, ReturnTiming.AT_STEP,
                 returnStep, false, null, null, 0, false, false,
-                false, false, 0, false, Set.of(), false, true);
+                false, false, 0, false, Set.of(), true);
     }
 
     /** Exile the enchanted creature and all Auras attached to it, returning them at the next end step. */
@@ -362,7 +355,7 @@ public record FlickerEffect(
     public static FlickerEffect flickerSelfFaceDown() {
         return new FlickerEffect(Subjects.source(), null, ReturnTiming.IMMEDIATE,
                 TurnStep.END_STEP, false, null, null, 0, false, false,
-                false, false, 0, false, Set.of(), false, false, false,
+                false, false, 0, false, Set.of(), false, false,
                 null, 0, Set.of(), true, false);
     }
 
@@ -390,12 +383,24 @@ public record FlickerEffect(
                 returnStep, false, null, null, 0, false, false);
     }
 
-    /** Exile any number of matching permanents you control and return them at the requested step. */
-    public static FlickerEffect exileControllersAnyNumberPermanentsReturnAtStep(
-            PermanentPredicate filter, TurnStep returnStep, boolean returnAtControllerNextStep) {
-        return new FlickerEffect(Subjects.controlledBy(Subjects.you(), filter), null, ReturnTiming.AT_STEP,
-                returnStep, false, null, null, 0, false, false, false, false, 0, false, Set.of(),
-                true, returnAtControllerNextStep);
+    /**
+     * "Exile any number of [label] you control. Return those cards at the beginning of the next [step]": the controller
+     * chooses them as it resolves, then those are exiled together.
+     *
+     * @param label what is chosen, for the prompt ("other nonland permanents you own and control")
+     */
+    public static SequenceEffect exileControllersAnyNumberPermanentsReturnAtStep(
+            PermanentPredicate filter, String label, TurnStep returnStep, boolean returnAtControllerNextStep) {
+        return anyNumberYouControl(filter, label, new FlickerEffect(Subjects.thisWay(StepKind.CHOOSE), null,
+                ReturnTiming.AT_STEP, returnStep, false, null, null, 0, false, false, false, false, 0, false, Set.of(),
+                returnAtControllerNextStep));
+    }
+
+    private static SequenceEffect anyNumberYouControl(PermanentPredicate filter, String label, FlickerEffect flicker) {
+        return SequenceEffect.of(
+                ChoosePermanentsEffect.anyNumber(Subjects.controlledBy(Subjects.you(), filter),
+                        "any number of " + label + " to exile").toExile(),
+                flicker);
     }
 
     /** Exile target permanent and nothing more; pair with the two returns below (Gilraen, Dúnedain Protector). */
@@ -414,7 +419,7 @@ public record FlickerEffect(
     public static FlickerEffect returnEarlierExileAtEndStepWithCounters(Map<CounterType, Integer> counters) {
         return new FlickerEffect(Subjects.exiledThisResolution(), null, ReturnTiming.AT_STEP,
                 TurnStep.END_STEP, false, null, null, 0, false, false,
-                false, false, 0, false, Set.of(), false, false, false,
+                false, false, 0, false, Set.of(), false, false,
                 null, 0, Set.of(), false, false, false, counters);
     }
 
@@ -428,7 +433,7 @@ public record FlickerEffect(
     public static FlickerEffect flickerTargetReturningTapped() {
         return new FlickerEffect(Subjects.target(), null, ReturnTiming.IMMEDIATE,
                 TurnStep.END_STEP, false, null, null, 0, false, false,
-                false, false, 0, false, Set.of(), false, false, false, null, 0, Set.of(), false, false, true, false, Map.of());
+                false, false, 0, false, Set.of(), false, false, null, 0, Set.of(), false, false, true, false, Map.of());
     }
 
     /** Exile a target permanent matching {@code filter}, immediately return it under its owner's control. */
@@ -441,14 +446,13 @@ public record FlickerEffect(
     public static FlickerEffect flickerTargetWithAdditionalEndStep() {
         return new FlickerEffect(Subjects.target(), null, ReturnTiming.IMMEDIATE,
                 TurnStep.END_STEP, false, null, null, 0, false, false,
-                false, false, 0, false, Set.of(), false, false, true);
+                false, false, 0, false, Set.of(), false, true);
     }
 
     /** Exile any number of creatures you control, then return them under their owner's control (Another Round). */
-    public static FlickerEffect flickerControllersAnyNumberCreatures() {
-        return new FlickerEffect(Subjects.controlledBy(Subjects.you(), new PermanentIsCreaturePredicate()), null, ReturnTiming.IMMEDIATE,
-                TurnStep.END_STEP, false, null, null, 0, false, false,
-                false, false, 0, false, Set.of(), true, false);
+    public static SequenceEffect flickerControllersAnyNumberCreatures() {
+        return anyNumberYouControl(new PermanentIsCreaturePredicate(), "creatures you control",
+                flickerTarget().withSubject(Subjects.thisWay(StepKind.CHOOSE)));
     }
 
     /**
@@ -470,7 +474,7 @@ public record FlickerEffect(
     public static FlickerEffect flickerTargetUnderYourControlTappedAndAttacking() {
         return new FlickerEffect(Subjects.target(), null, ReturnTiming.IMMEDIATE,
                 TurnStep.END_STEP, true, null, null, 0, true, false,
-                false, false, 0, false, Set.of(), false, false, false, null, 0, Set.of(), false, true, false, false, Map.of());
+                false, false, 0, false, Set.of(), false, false, null, 0, Set.of(), false, true, false, false, Map.of());
     }
 
     /** Immediate flicker that returns the permanent with {@code counters} +1/+1 counters (Daydream). */
@@ -488,7 +492,7 @@ public record FlickerEffect(
     public static FlickerEffect flickerTargetWithBonus(Set<CardSubtype> bonusSubtypes, CardEffect bonusEffect) {
         return new FlickerEffect(Subjects.target(), null, ReturnTiming.IMMEDIATE,
                 TurnStep.END_STEP, false, null, bonusEffect, 0, false, false,
-                false, false, 0, false, Set.of(), false, false, false,
+                false, false, 0, false, Set.of(), false, false,
                 null, 0, bonusSubtypes, false, false);
     }
 
@@ -511,7 +515,7 @@ public record FlickerEffect(
     public static FlickerEffect flickerTargetWithKeywords(Set<Keyword> keywords) {
         return new FlickerEffect(Subjects.target(), null, ReturnTiming.IMMEDIATE,
                 TurnStep.END_STEP, false, null, null, 0, false, false,
-                false, false, 0, false, keywords, false, false);
+                false, false, 0, false, keywords, false);
     }
 
     /** This flicker with a different subject and every other component unchanged. */
@@ -519,7 +523,7 @@ public record FlickerEffect(
         return new FlickerEffect(newSubject, filter, timing, returnStep, returnTapped, bonusSubtype, bonusEffect,
                 plusOnePlusOneCountersOnReturn, returnUnderController, grantHaste, returnAtOwnerNextEndStep,
                 plusOnePlusOneCountersOnlyOnCreatures, loyaltyCountersOnPlaneswalkersOnReturn,
-                addCounterIfReturnedUnderControllerOtherwiseTap, grantedKeywordsOnReturn, chooseAnyNumber,
+                addCounterIfReturnedUnderControllerOtherwiseTap, grantedKeywordsOnReturn,
                 returnAtControllerNextStep, addAdditionalEndStepIfFirst, counterTypeOnReturn,
                 counterAmountOnReturn, bonusSubtypes, returnFaceDown, returnAttacking, tapOnImmediateReturn,
                 returnLandsTapped, countersOnReturn);

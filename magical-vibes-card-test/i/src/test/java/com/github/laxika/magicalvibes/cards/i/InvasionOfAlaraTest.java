@@ -412,6 +412,33 @@ class InvasionOfAlaraTest extends BaseCardTest {
         assertThat(gd.spellManaValueOf(copy)).isZero();
     }
 
+    @Test
+    @CardUsed({MaelstromNexus.class})
+    @DisplayName("Awaken the Maelstrom copies the one of its controller's permanents they choose")
+    void awakenTheMaelstromCopiesTheChosenPermanent() {
+        Permanent plains = harness.addToBattlefieldAndReturn(player1, new Plains());
+        Permanent nexus = harness.addToBattlefieldAndReturn(player1, new MaelstromNexus());
+        harness.setHand(player1, List.of());
+        setLibrary(List.of(new Plains(), new Plains(), new Plains(), new Plains()));
+        defeatAndCastAwakenTheMaelstrom();
+        // Maelstrom Nexus gives the spell cascade, whose trigger resolves first and finds only lands.
+        for (int i = 0; i < 10 && !(gd.interaction.activeInteraction() instanceof PendingInteraction.PermanentChoice); i++) {
+            if (gd.interaction.activeInteraction() == null) {
+                harness.passBothPriorities();
+            } else {
+                harness.handleMayAbilityChosen(player1, false);
+            }
+        }
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .containsExactlyInAnyOrder(plains.getId(), nexus.getId());
+        harness.handlePermanentChosen(player1, nexus.getId());
+
+        assertThat(findPermanents(player1, "Maelstrom Nexus")).hasSize(2)
+                .anyMatch(permanent -> permanent.getCard().isToken());
+        assertThat(findPermanents(player1, "Plains")).containsExactly(plains);
+    }
+
     /** Defeats an Invasion of Alara put onto the battlefield and casts Awaken the Maelstrom, the first spell this turn. */
     private void defeatAndCastAwakenTheMaelstrom() {
         Permanent plains = harness.addToBattlefieldAndReturn(player2, new Plains());

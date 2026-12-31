@@ -12,14 +12,17 @@ import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.CantBeEnchantedByOtherAurasEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTetraviteTokensToPutCountersOnSelfEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.LinkCreatedTokensToSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveUpToCountersFromAllPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentCreatedBySourcePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -54,6 +57,11 @@ public class Tetravus extends Card {
 
         // "At the beginning of your upkeep, you may exile any number of tokens created with this
         //  creature. If you do, put that many +1/+1 counters on this creature."
-        addTrigger(Triggers.upkeep(ActivePlayer.YOU), new ExileTetraviteTokensToPutCountersOnSelfEffect());
+        addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
+                ChoosePermanentsEffect.anyNumber(Subjects.controlledBy(Subjects.eachPlayer(),
+                        new PermanentCreatedBySourcePredicate()),
+                        "any number of tokens created with Tetravus to exile").toExile(),
+                new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)),
+                PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE, new AmountThisWay(StepKind.EXILE))));
     }
 }

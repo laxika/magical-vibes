@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -104,10 +103,6 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (FlickerEffect) effect;
-        if (e.chooseAnyNumber()) {
-            beginControllersPermanentsChoice(gameData, entry, e);
-            return;
-        }
         if (e.timing() == ReturnTiming.NONE) {
             exileTargetOnly(gameData, entry, e);
             return;
@@ -126,7 +121,8 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
             resolveTargetAtStep(gameData, entry, e);
         } else if (e.subject() instanceof PermanentSubject.OneOf oneOf) {
             resolveOneOfAtStep(gameData, entry, e, oneOf);
-        } else if (e.subject().isSet() || e.subject() instanceof PermanentSubject.ReturnedThisResolution) {
+        } else if (e.subject().isSet() || e.subject() instanceof PermanentSubject.ReturnedThisResolution
+                || e.subject() instanceof PermanentSubject.ThisWay) {
             resolveSetAtStep(gameData, entry, e);
         } else {
             resolvePermanentAtStep(gameData, entry, e,
@@ -348,17 +344,6 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
         }
     }
 
-    private void resolveChosenPermanentsAtStep(
-            GameData gameData, StackEntry entry, FlickerEffect e, List<UUID> permanentIds) {
-        List<UUID> stillMatching = subjectResolutionService.permanentIds(gameData, entry, e, e.subject());
-        List<Permanent> toExile = permanentIds.stream()
-                .filter(stillMatching::contains)
-                .map(id -> gameQueryService.findPermanentById(gameData, id))
-                .filter(java.util.Objects::nonNull)
-                .toList();
-        exileSetAtStep(gameData, entry, e, toExile);
-    }
-
     private void exileSetAtStep(GameData gameData, StackEntry entry, FlickerEffect e, List<Permanent> toExile) {
         if (toExile.isEmpty()) {
             return;
@@ -493,43 +478,6 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
                     }
                 }));
         return exiled;
-    }
-
-    private void beginControllersPermanentsChoice(GameData gameData, StackEntry entry, FlickerEffect effect) {
-        UUID controllerId = entry.getControllerId();
-        List<UUID> validIds = gameQueryService.choosablePermanentIds(gameData,
-                subjectResolutionService.permanentIds(gameData, entry, effect, effect.subject()));
-        if (validIds.isEmpty()) return;
-        playerInputService.beginMultiPermanentChoice(gameData, controllerId, validIds, validIds.size(),
-                new MultiPermanentChoiceContext.FlickerAnyNumber(entry, effect),
-                entry.getCard().getName() + " — Choose any number of permanents you control to exile.");
-    }
-
-    /** The permanents an "any number of permanents you control" flicker may still exile, as its subject names them. */
-    public List<UUID> eligibleChoices(GameData gameData, MultiPermanentChoiceContext.FlickerAnyNumber context) {
-        return subjectResolutionService.permanentIds(gameData, context.resolvingEntry(), context.effect(),
-                context.effect().subject());
-    }
-
-    /**
-     * Flickers the chosen permanents. What a returning permanent asks as it enters (a Clone's copy choice, an Aura's
-     * host) is then the active prompt, and the parked resolution goes on once it is answered.
-     */
-    public void completeAnyNumberChoice(GameData gameData, List<UUID> permanentIds,
-                                        MultiPermanentChoiceContext.FlickerAnyNumber context) {
-        if (context.effect().timing() == ReturnTiming.AT_STEP) {
-            resolveChosenPermanentsAtStep(
-                    gameData, context.resolvingEntry(), context.effect(), permanentIds);
-            return;
-        }
-        List<Permanent> chosen = permanentIds.stream()
-                .distinct()
-                .map(id -> gameQueryService.findPermanentById(gameData, id))
-                .filter(java.util.Objects::nonNull)
-                .toList();
-        if (!chosen.isEmpty()) {
-            exileThenReturn(gameData, context.resolvingEntry(), FlickerEffect.flickerTarget(), chosen);
-        }
     }
 
     /**

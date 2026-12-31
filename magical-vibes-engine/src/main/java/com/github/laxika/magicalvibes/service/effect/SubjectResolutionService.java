@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueParityPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostControlledCreatureCountersPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentSharesColorWithPermanentsPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerCastSpellThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerIdPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
@@ -567,7 +568,8 @@ public class SubjectResolutionService {
      * those creature types", which matches nothing when they have none ("destroy all creatures that share a creature
      * type with the sacrificed creature", Endemic Plague); each
      * {@link com.github.laxika.magicalvibes.model.filter.PermanentSharesCardTypeWithPermanentsPredicate} likewise to their
-     * card types ({@link #cardTypes}). A filter without the predicates is returned as it is.
+     * card types ({@link #cardTypes}), and each {@link PermanentSharesColorWithPermanentsPredicate} to their colors
+     * ({@link #colors}). A filter without the predicates is returned as it is.
      */
     public PermanentPredicate bindPermanentSubjects(GameData gameData, StackEntry entry, CardEffect effect,
                                                     PermanentPredicate filter) {
@@ -582,6 +584,9 @@ public class SubjectResolutionService {
                             .<PermanentPredicate>map(
                                     com.github.laxika.magicalvibes.model.filter.PermanentHasCardTypePredicate::new)
                             .toList());
+            case PermanentSharesColorWithPermanentsPredicate shares -> new PermanentAnyOfPredicate(
+                    colors(gameData, entry, effect, shares.permanents()).stream()
+                            .<PermanentPredicate>map(color -> new PermanentColorInPredicate(Set.of(color))).toList());
             case PermanentAllOfPredicate all -> new PermanentAllOfPredicate(all.predicates().stream()
                     .map(part -> bindPermanentSubjects(gameData, entry, effect, part)).toList());
             case PermanentAnyOfPredicate any -> new PermanentAnyOfPredicate(any.predicates().stream()

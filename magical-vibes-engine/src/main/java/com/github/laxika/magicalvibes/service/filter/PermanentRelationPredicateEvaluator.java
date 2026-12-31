@@ -48,6 +48,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentSharesCardTypeWithTr
 import com.github.laxika.magicalvibes.model.filter.PermanentSharesColorWithActivationManaPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentSharesColorWithEquippedCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentSharesColorWithImprintedCardPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentSharesColorWithPermanentsPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentSharesColorWithProducedManaPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentSharesCreatureTypeWithEnchantedCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentSharesCreatureTypeWithEquippedCreaturePredicate;
@@ -233,12 +234,13 @@ final class PermanentRelationPredicateEvaluator {
                     || permanent.getCard().getId().equals(sourceCardId));
             case PermanentIsTargetCardPredicate ignored -> filterContext.targetCardId() != null
                     && permanent.getOriginalCard().getId().equals(filterContext.targetCardId());
-            // Bound to the named permanents' creature types by the handler that has the resolving entry
+            // Bound to the named permanents' creature types, card types or colors by the handler that has the resolving entry
             // (SubjectResolutionService.bindPermanentSubjects).
             case com.github.laxika.magicalvibes.model.filter.PermanentSharesCreatureTypeWithPermanentsPredicate ignored ->
                     false;
             case com.github.laxika.magicalvibes.model.filter.PermanentSharesCardTypeWithPermanentsPredicate ignored ->
                     false;
+            case PermanentSharesColorWithPermanentsPredicate ignored -> false;
             case PermanentIsSpecificPermanentPredicate specific ->
                     specific.permanentId() != null && specific.permanentId().equals(permanent.getId());
             case PermanentControlledBySourceControllerPredicate ignored -> {

@@ -364,6 +364,7 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.IntSummaryStatistics;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -1355,7 +1356,8 @@ public class AmountEvaluationService {
      * how many of its choices were of the permanent the amount is evaluated against. A choice, search or put-into-library
      * step's stat reads each card it recorded, as the step recorded it (a card put from a graveyard into a library) or as
      * it is now. A cast step's mana value totals the spells it cast as they are on the stack. A {@code GREATEST} amount
-     * reads the greatest of the values a total would add up.
+     * reads the greatest of the values a total would add up, a {@code DIFFERENCE} one how far a choice's greatest and
+     * least are apart.
      */
     private int amountThisWay(GameData gameData, AmountContext ctx, AmountThisWay thisWay) {
         StackEntry entry = ctx.stackEntry();
@@ -1423,6 +1425,12 @@ public class AmountEvaluationService {
         if (thisWay.kind() == StepKind.REVEAL) {
             return revealedStat(gameData, entry, results.outcome(StepKind.REVEAL), thisWay, ctx.controllerId());
         }
+        if (thisWay.kind() == StepKind.TAP && thisWay.yours()) {
+            return (int) results.outcome(StepKind.TAP).objectIds().stream()
+                    .filter(id -> ctx.controllerId() != null
+                            && ctx.controllerId().equals(gameQueryService.findPermanentController(gameData, id)))
+                    .count();
+        }
         if (thisWay.kind() == StepKind.CAST) {
             List<UUID> castIds = results.outcome(StepKind.CAST).objectIds();
             return gameData.stack.stream()
@@ -1457,6 +1465,16 @@ public class AmountEvaluationService {
             // A chosen permanent as it is on the battlefield now ("the total power of those creatures"); a chosen card
             // as it is wherever it went.
             boolean choice = thisWay.kind() == StepKind.CHOOSE || thisWay.kind() == StepKind.CHOOSE_APART;
+            if (thisWay.aggregate() == AmountThisWay.Aggregate.DIFFERENCE) {
+                IntSummaryStatistics values = chosen.objectIds().stream()
+                        .map(id -> {
+                            Permanent permanent = gameQueryService.findPermanentById(gameData, id);
+                            return permanent != null ? enteredStat(gameData, permanent, thisWay.stat())
+                                    : exiledStat(gameData, entry, chosen, thisWay.stat(), List.of(id), false);
+                        })
+                        .mapToInt(Integer::intValue).summaryStatistics();
+                return values.getCount() == 0 ? 0 : SaturatingMath.subtract(values.getMax(), values.getMin());
+            }
             int total = 0;
             List<UUID> cards = new ArrayList<>();
             for (UUID id : chosen.objectIds()) {

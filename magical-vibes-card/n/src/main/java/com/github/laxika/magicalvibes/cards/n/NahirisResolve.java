@@ -36,6 +36,6 @@ public class NahirisResolve extends Card {
                                 new PermanentAnyOfPredicate(List.of(
                                         new PermanentIsArtifactPredicate(),
                                         new PermanentIsCreaturePredicate())))),
-                        TurnStep.UPKEEP, true));
+                        "nontoken artifacts and/or creatures you control", TurnStep.UPKEEP, true));
     }
 }

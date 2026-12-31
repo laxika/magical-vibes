@@ -101,12 +101,7 @@ class GloriousProtectorTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, protectorId);
         harness.passBothPriorities();
 
-        PendingInteraction.MultiPermanentChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-        if (choice != null) {
-            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
-        }
-
+        assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInHand(player1, "Glorious Protector");
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.findExiledCard(bears.getCard().getId())).isNull();

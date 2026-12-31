@@ -10,10 +10,8 @@ import com.github.laxika.magicalvibes.model.effect.AdjustChosenCounterOnTargetEf
 import com.github.laxika.magicalvibes.model.effect.AllLandsProduceChosenColorUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCounterForEachControlledCounterKindEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseUpToThreeNonlandPermanentsThenOpponentChoosesOneEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerChoosesPlanarModeEffect;
 import com.github.laxika.magicalvibes.model.effect.MoveCounterFromSourceToTargetCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.RaidingPartyEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveUpToCountersFromAllPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerChoosesOneEffect;
@@ -49,10 +47,8 @@ class GrantedAbilitySourceNameInvariantTest {
             AdjustChosenCounterOnTargetEffect.class,
             AllLandsProduceChosenColorUntilEndOfTurnEffect.class,
             ChooseCounterForEachControlledCounterKindEffect.class,
-            ChooseUpToThreeNonlandPermanentsThenOpponentChoosesOneEffect.class,
             EachPlayerChoosesPlanarModeEffect.class,
             MoveCounterFromSourceToTargetCreatureEffect.class,
-            RaidingPartyEffect.class,
             RemoveUpToCountersFromAllPermanentsEffect.class,
             TargetPlayerChoosesOneEffect.class,
             TimeTravelEffect.class);
@@ -77,7 +73,8 @@ class GrantedAbilitySourceNameInvariantTest {
             }
         }
 
-        assertThat(found).as("sanity: cards have these effects themselves").hasSizeGreaterThan(10);
+        assertThat(found).as("sanity: cards have these effects themselves")
+                .containsExactlyInAnyOrderElementsOf(EFFECTS_NAMING_THEIR_SOURCE);
         assertThat(violations).as("abilities given to another object that name their source as plain text").isEmpty();
     }
 

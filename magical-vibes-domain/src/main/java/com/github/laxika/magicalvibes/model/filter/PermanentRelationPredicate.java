@@ -35,6 +35,7 @@ public sealed interface PermanentRelationPredicate extends PermanentPredicate pe
         PermanentProtectedByDefendingPlayerPredicate,
         PermanentProtectedByOpponentOfSourceControllerPredicate,
         PermanentSharesCardTypeWithPermanentsPredicate,
+        PermanentSharesColorWithPermanentsPredicate,
         PermanentSharesCardTypeWithSourcePermanentPredicate,
         PermanentSharesCardTypeWithTargetCardPredicate,
         PermanentSharesCardTypeWithTriggeringPermanentPredicate,

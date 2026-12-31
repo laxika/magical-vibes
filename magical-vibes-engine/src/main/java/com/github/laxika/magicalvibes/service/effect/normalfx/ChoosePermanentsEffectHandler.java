@@ -98,6 +98,11 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var choose = (ChoosePermanentsEffect) effect;
+        boolean untilSourceLeaves = choose.purpose() == ChoosePermanentsEffect.Purpose.EXILE_UNTIL_SOURCE_LEAVES;
+        if (untilSourceLeaves && sourceHasLeft(gameData, entry)) {
+            recordStep(entry, choose, StepOutcome.NONE);
+            return;
+        }
         // "For each [object] … unless they pay" asks about every one; it chooses none of them among permanents. A
         // tie-break leaves out the ones that can't be chosen or destroyed only for a player who has several.
         boolean eachAskedAbout = choose.paidFor() != null && choose.paidFor().eachAskedAbout();
@@ -106,7 +111,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                 subjectResolutionService.permanents(gameData, entry, effect, choose.candidates()).stream()
                         .filter(permanent -> eachAskedAbout || tieBreak
                                 || !gameQueryService.cantBeChosen(gameData, permanent))
-                        .filter(permanent -> choose.purpose() != ChoosePermanentsEffect.Purpose.EXILE
+                        .filter(permanent -> choose.purpose() != ChoosePermanentsEffect.Purpose.EXILE && !untilSourceLeaves
                                 || !gameQueryService.cantBeExiledByResolvingEffect(gameData, permanent))
                         .filter(permanent -> tieBreak || canBeDestroyedIfToBe(gameData, choose, permanent))
                         .toList());
@@ -875,6 +880,13 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         return attachFits(gameData, entry, choose,
                 subjectResolutionService.permanents(gameData, entry, choose, choose.candidates())).stream()
                 .allMatch(permanent -> gameQueryService.cantBeChosen(gameData, permanent));
+    }
+
+    /** Whether the source has left the battlefield; one that phased out hasn't (CR 702.26d). */
+    private boolean sourceHasLeft(GameData gameData, StackEntry entry) {
+        UUID sourceId = entry.getSourcePermanentId();
+        return sourceId == null || gameQueryService.findPermanentById(gameData, sourceId) == null
+                && gameData.findPhasedOutPermanent(sourceId) == null;
     }
 
     /**

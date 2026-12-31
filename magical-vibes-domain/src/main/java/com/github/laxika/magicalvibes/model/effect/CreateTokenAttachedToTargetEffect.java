@@ -1,12 +1,16 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Creates the supplied token profile attached to a permanent named by {@link #subject()} that matches
@@ -56,6 +60,14 @@ public record CreateTokenAttachedToTargetEffect(CreateTokenEffect token,
         this(token, PlayerRelation.ANY, new PermanentIsCreaturePredicate(), subject);
     }
 
+    /** The steps that attach the token to one of {@code candidates}, which the creating player chooses. */
+    public List<CardEffect> attachedToOneOf(Collection<UUID> candidates) {
+        return List.of(ChoosePermanentsEffect.exactly(1, Subjects.anyOf(candidates),
+                        "one of those creatures to attach the token to"),
+                new CreateTokenAttachedToTargetEffect(token, targetControllerRelation, targetFilter,
+                        Subjects.thisWay(StepKind.CHOOSE)));
+    }
+
     /** {@code token} attached to one of the creatures whose event made the ability trigger, chosen as it resolves. */
     public static CreateTokenAttachedToTargetEffect attachedToOneOfTriggeringCreatures(CreateTokenEffect token) {
         return new CreateTokenAttachedToTargetEffect(token, Subjects.triggering());
@@ -82,10 +94,11 @@ public record CreateTokenAttachedToTargetEffect(CreateTokenEffect token,
         subject = subject == null && playerHost == null ? Subjects.target() : subject;
         if (playerHost == null && !(subject instanceof PermanentSubject.Target) && !(subject instanceof PermanentSubject.Source)
                 && !(subject instanceof PermanentSubject.Triggering)
+                && !Subjects.thisWay(StepKind.CHOOSE).equals(subject)
                 && !(subject instanceof PermanentSubject.Returned)
                 && !(subject instanceof PermanentSubject.ReturnedThisResolution)) {
-            throw new IllegalArgumentException("A token is attached to target(), source(), triggering(), returned() or "
-                    + "returnedThisResolution(): " + subject);
+            throw new IllegalArgumentException("A token is attached to target(), source(), triggering(), returned(), "
+                    + "returnedThisResolution() or what an earlier step chose: " + subject);
         }
     }
 

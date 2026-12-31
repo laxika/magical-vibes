@@ -1,14 +1,12 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -17,9 +15,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.combat.attack.AttackLegalityService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PopulateSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SoulbondSupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,10 +48,7 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final CloneService cloneService;
-    private final ExileSupport exileSupport;
-    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final PermanentRemovalService permanentRemovalService;
-    private final PopulateSupport populateSupport;
     private final SoulbondSupport soulbondSupport;
     private final AttackLegalityService attackLegalityService;
     private final DestructionSupport destructionSupport;
@@ -64,9 +56,7 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
     @Override
     public Set<Class<? extends PermanentChoiceContext>> contextTypes() {
         return Set.of(PermanentChoiceContext.CloneCopy.class,
-                PermanentChoiceContext.CannibalizeChoice.class,
                 PermanentChoiceContext.ChampionCreature.class,
-                PermanentChoiceContext.Populate.class,
                 PermanentChoiceContext.PutControlledCreatureOnTopOfLibrary.class,
                 PermanentChoiceContext.SoulbondChoosePartner.class,
                 PermanentChoiceContext.ChosenPermanentAttackTarget.class,
@@ -80,11 +70,9 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
         }
         String gone = switch (context) {
             case PermanentChoiceContext.CloneCopy ignored -> "Target creature no longer exists";
-            case PermanentChoiceContext.CannibalizeChoice ignored -> "Chosen creature no longer exists";
             case PermanentChoiceContext.ChampionCreature ignored -> "Chosen creature no longer exists";
             case PermanentChoiceContext.PutControlledCreatureOnTopOfLibrary ignored ->
                     "Chosen creature no longer exists";
-            case PermanentChoiceContext.Populate ignored -> "Chosen creature token no longer exists";
             default -> null;
         };
         if (gone != null && gameQueryService.findPermanentById(gameData, chosenId) == null) {
@@ -104,12 +92,8 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
             case PermanentChoiceContext.CloneCopy ignored -> {
                 return cloneCopy(gameData, chosenId);
             }
-            case PermanentChoiceContext.CannibalizeChoice ctx -> cannibalize(gameData, chosenId, ctx);
             case PermanentChoiceContext.ChampionCreature ctx when chosenId == null -> championDeclined(gameData, ctx);
             case PermanentChoiceContext.ChampionCreature ctx -> champion(gameData, chosenId, ctx);
-            case PermanentChoiceContext.Populate ctx -> populateSupport.createCopy(gameData, ctx.controllerId(),
-                    gameQueryService.findPermanentById(gameData, chosenId), gameData.pendingEffectResolutionEntry,
-                    ctx.tappedAndAttacking());
             case PermanentChoiceContext.PutControlledCreatureOnTopOfLibrary ignored -> putOnTop(gameData, chosenId);
             case PermanentChoiceContext.SoulbondChoosePartner ctx -> soulbond(gameData, chosenId, ctx);
             case PermanentChoiceContext.ChosenPermanentAttackTarget ctx -> attackChosenTarget(gameData, chosenId, ctx);
@@ -128,23 +112,6 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
         // A clone choice can also arise mid-resolution (token-copy effects), so the canonical
         // epilogue must run to resume the parked entry.
         return Epilogue.FINISH;
-    }
-
-    /** Cannibalize: the spell's controller chose which target to exile; the other gets two +1/+1 counters. */
-    private void cannibalize(GameData gameData, UUID permanentId, PermanentChoiceContext.CannibalizeChoice context) {
-        Permanent exiled = gameQueryService.findPermanentById(gameData, permanentId);
-        UUID otherId = permanentId.equals(context.firstPermanentId())
-                ? context.secondPermanentId()
-                : context.firstPermanentId();
-
-        exileSupport.exilePermanentAndLog(gameData, exiled, context.sourceCard().getName());
-
-        Permanent other = gameQueryService.findPermanentById(gameData, otherId);
-        if (other != null) {
-            simultaneousCounterSupport.putOn(gameData,
-                    new StackEntry(context.sourceCard(), context.controllerId()), other,
-                    CounterType.PLUS_ONE_PLUS_ONE, 2);
-        }
     }
 
     /** Exiles the creature the champion ability chose (CR 702.72a); it returns when the champion leaves. */

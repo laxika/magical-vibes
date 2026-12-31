@@ -291,10 +291,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record DemonstrateOpponentChoice(StackEntry spellSnapshot, UUID controllerId)
             implements PermanentChoiceContext {}
 
-    /** Resolution-time choice of a permanent controlled by the ability's controller to copy. */
-    record ChosenPermanentCopyChoice(UUID controllerId, Card sourceCard, PermanentPredicate filter)
-            implements PermanentChoiceContext {}
-
     /**
      * Several permanents are instructed to explore at the same time (Hakbal of the Surging Soul): the
      * controller chooses which of {@code candidateIds} explores next (CR 701.44d).
@@ -309,10 +305,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             UUID sourcePermanentId,
             String sourceCardName
     ) implements PermanentChoiceContext {}
-
-    /** Cannibalize: the spell's controller picks which target to exile; the other gets two +1/+1 counters. */
-    record CannibalizeChoice(Card sourceCard, UUID controllerId,
-                             UUID firstPermanentId, UUID secondPermanentId) implements PermanentChoiceContext {}
 
     /**
      * A player who chose to pay a "[any player] may sacrifice / tap a [permanent]" ransom paid together
@@ -352,9 +344,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
     /** Resolution-time choice of the randomly selected opponent or one of their planeswalkers. */
     record RandomOpponentDamageChoice(Card sourceCard, UUID controllerId) implements PermanentChoiceContext {}
-
-    /** Guard Dogs: choose a permanent you control to compare with the targeted creature's colors. */
-    record GuardDogsPermanentChoice(UUID controllerId) implements PermanentChoiceContext {}
 
     /**
      * {@code ChooseDamageSourceEffect}: the chosen source of damage (a permanent, a spell or another object CR 609.7a
@@ -434,12 +423,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /** "Put a creature you control on top of its owner's library." The controller chooses one of their
      *  creatures (the source itself is a legal choice) as the effect resolves. (Nulltread Gargantuan.) */
     record PutControlledCreatureOnTopOfLibrary(UUID controllerId) implements PermanentChoiceContext {}
-
-    /**
-     * Populate (CR 701.36a): the controller chooses which creature token they control is copied; the copy enters {@code
-     * tappedAndAttacking} when the effect says so.
-     */
-    record Populate(UUID controllerId, boolean tappedAndAttacking) implements PermanentChoiceContext {}
 
     /**
      * Esix: choose the creature whose copiable characteristics the replacement creates; the copies get the replaced
@@ -640,8 +623,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                              boolean artifactPhase, boolean controllerChosen,
                              UUID controllerPermanentId) implements PermanentChoiceContext {}
 
-    record ChooseOwnCreatureGrantKeyword(Keyword keyword) implements PermanentChoiceContext {}
-
     /** Kathril: choose a controlled creature for the current graveyard keyword counter. */
     record KathrilKeywordCounterChoice(UUID controllerId,
                                        CounterType counterType, List<CounterType> remainingCounterTypes,
@@ -656,14 +637,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
     /** Twilight Diviner: choose which of the creatures that entered together a token copy is made of. */
     record CreateTokenCopyOfOneOfTriggeringPermanents() implements PermanentChoiceContext {}
-
-    /**
-     * Choose which of the creatures that entered together {@code effect}'s token is attached to ("create a Wicked Role
-     * token attached to one of them").
-     */
-    record CreateTokenAttachedToOneOfTriggeringPermanents(
-            com.github.laxika.magicalvibes.model.effect.CreateTokenAttachedToTargetEffect effect)
-            implements PermanentChoiceContext {}
 
     /**
      * {@code EachFightsADifferentOneEffect}'s pairing: the controller chooses which of {@code candidates} fights

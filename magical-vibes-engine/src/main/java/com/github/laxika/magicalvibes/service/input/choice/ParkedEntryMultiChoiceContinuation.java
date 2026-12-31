@@ -8,9 +8,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChoosePermanentsEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseTwoCreaturesByPowerDifferenceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopiesOfChosenDistinctControlledTokensEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PhaseOutUpToNControlledPermanentsEffectHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -22,14 +20,12 @@ import java.util.UUID;
 /**
  * The permanents chosen for the effect parked in {@code pendingEffectResolutionEntry}, which goes on with them:
  * <ul>
- *   <li>two creatures whose power difference decides the effect (exactly two);</li>
  *   <li>artifact or creature tokens the controller controls to copy, each with a different name;</li>
- *   <li>up to N matching permanents the controller controls to phase out;</li>
  *   <li>the permanents a {@code ChoosePermanentsEffect} chooses, checked by its handler (minimum, different
  *       qualities, total power, mana to pay for them); when the next player's choice follows, it ends with that
  *       prompt.</li>
  * </ul>
- * An answer is refused while nothing is parked (the first four) and each ends with
+ * An answer is refused while nothing is parked and each ends with
  * {@link Epilogue#FINISH}.
  */
 @Component
@@ -38,16 +34,12 @@ public class ParkedEntryMultiChoiceContinuation
         implements MultiPermanentChoiceContinuation<MultiPermanentChoiceContext> {
 
     private final GameQueryService gameQueryService;
-    private final ChooseTwoCreaturesByPowerDifferenceEffectHandler chooseTwoCreaturesByPowerDifferenceEffectHandler;
     private final CreateTokenCopiesOfChosenDistinctControlledTokensEffectHandler distinctTokenCopyHandler;
-    private final PhaseOutUpToNControlledPermanentsEffectHandler phaseOutUpToNControlledPermanentsEffectHandler;
     private final ChoosePermanentsEffectHandler choosePermanentsEffectHandler;
 
     @Override
     public Set<Class<? extends MultiPermanentChoiceContext>> contextTypes() {
-        return Set.of(MultiPermanentChoiceContext.ChooseTwoCreaturesByPowerDifference.class,
-                MultiPermanentChoiceContext.CreateTokenCopiesOfChosenDistinctControlledTokens.class,
-                MultiPermanentChoiceContext.PhaseOutUpToNControlledPermanents.class,
+        return Set.of(MultiPermanentChoiceContext.CreateTokenCopiesOfChosenDistinctControlledTokens.class,
                 MultiPermanentChoiceContext.ChoosePermanents.class);
     }
 
@@ -78,12 +70,8 @@ public class ParkedEntryMultiChoiceContinuation
                           List<UUID> permanentIds) {
         StackEntry entry = gameData.pendingEffectResolutionEntry;
         switch (context) {
-            case MultiPermanentChoiceContext.ChooseTwoCreaturesByPowerDifference ignored ->
-                    chooseTwoCreaturesByPowerDifferenceEffectHandler.completeChoice(gameData, permanentIds, entry);
             case MultiPermanentChoiceContext.CreateTokenCopiesOfChosenDistinctControlledTokens ignored ->
                     distinctTokenCopyHandler.completeChoice(gameData, permanentIds, entry);
-            case MultiPermanentChoiceContext.PhaseOutUpToNControlledPermanents ctx ->
-                    phaseOutUpToNControlledPermanentsEffectHandler.completeChoice(gameData, permanentIds, ctx, entry);
             case MultiPermanentChoiceContext.ChoosePermanents ctx -> {
                 if (choosePermanentsEffectHandler.completeMultiChoice(gameData, permanentIds, ctx)) {
                     return Epilogue.NONE;

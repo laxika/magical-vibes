@@ -1544,11 +1544,11 @@ class StepResultsTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("Only a return step's count is read as the cards returned to your hand")
+        @DisplayName("Not every step's count can be narrowed to your own, a return step's only as a count")
         void returnedToYourHandIsACountOfAReturnStep() {
             assertThatThrownBy(() -> new AmountThisWay(StepKind.RETURN, AmountThisWay.Stat.TOUGHNESS, null, true))
                     .isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> new AmountThisWay(StepKind.TAP, AmountThisWay.Stat.AMOUNT, null, true))
+            assertThatThrownBy(() -> new AmountThisWay(StepKind.TRANSFORM, AmountThisWay.Stat.AMOUNT, null, true))
                     .isInstanceOf(IllegalArgumentException.class);
         }
     }

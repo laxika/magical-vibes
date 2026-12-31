@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.m.Maro;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.t.ThoughtweftImbuer;
@@ -12,6 +13,7 @@ import com.github.laxika.magicalvibes.cards.g.GlimpseTheUnthinkablePlaytest;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.TestCards;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -70,8 +72,7 @@ class SpryAndMightyTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player1, new SizzlingChangeling());
         castSpryAndMighty();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
-
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         for (Permanent creature : List.of(first, second)) {
             assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
@@ -87,8 +88,6 @@ class SpryAndMightyTest extends BaseCardTest {
         PermanentGrants.setPowerBoost(gd, smaller, -2);
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
         castSpryAndMighty();
-
-        harness.handleMultiplePermanentsChosen(player1, List.of(larger.getId(), smaller.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(5);
         assertThat(gqs.getEffectivePower(gd, smaller)).isEqualTo(3);
@@ -114,6 +113,7 @@ class SpryAndMightyTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player1, new SizzlingChangeling());
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new SizzlingChangeling());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.addToBattlefield(player1, new SizzlingChangeling());
         castSpryAndMighty();
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(first.getId())))
@@ -134,6 +134,26 @@ class SpryAndMightyTest extends BaseCardTest {
     }
 
     @Test
+    @CardUsed({Maro.class})
+    @DisplayName("X stays the difference as the cards were drawn when a chosen creature's power counts the cards in hand")
+    void differenceIsDeterminedOnce() {
+        Permanent maro = harness.addToBattlefieldAndReturn(player1, new Maro());
+        Permanent changeling = harness.addToBattlefieldAndReturn(player1, new SizzlingChangeling());
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
+
+        harness.setHand(player1, List.of(new SpryAndMighty(), new Forest()));
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+
+        // With one card in hand Maro is 1/1 and the Changeling 3/2: X is 2, and three cards make Maro 3/3 before the boost.
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
+        assertThat(gqs.getEffectivePower(gd, maro)).isEqualTo(5);
+        assertThat(gqs.getEffectivePower(gd, changeling)).isEqualTo(5);
+    }
+
+    @Test
     void doesNothingWithNoControlledCreatures() {
         harness.addToBattlefield(player2, new SizzlingChangeling());
         castSpryAndMighty();
@@ -143,7 +163,7 @@ class SpryAndMightyTest extends BaseCardTest {
     }
 
     @Test
-    @org.junit.jupiter.api.DisplayName("A creature that can't be chosen doesn't make up the two creatures to choose")
+    @DisplayName("A creature that can't be chosen doesn't make up the two creatures to choose")
     void creatureThatCantBeChosenIsNotOneOfTheTwo() {
         Permanent only = addCreature(2);
         harness.addToBattlefield(player1, new GlimpseTheUnthinkablePlaytest());

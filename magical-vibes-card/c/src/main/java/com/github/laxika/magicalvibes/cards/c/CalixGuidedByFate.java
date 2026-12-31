@@ -5,13 +5,16 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfChosenPermanentYouControlEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
@@ -35,7 +38,6 @@ import java.util.List;
 public class CalixGuidedByFate extends Card {
 
     private static final PermanentPredicate NONLEGENDARY_ENCHANTMENT = new PermanentAllOfPredicate(List.of(
-            new PermanentControlledBySourceControllerPredicate(),
             new PermanentIsEnchantmentPredicate(),
             new PermanentNotPredicate(new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY))));
 
@@ -55,7 +57,10 @@ public class CalixGuidedByFate extends Card {
         addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer().withFilter(CALIX_OR_ENCHANTED_CREATURE),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.DO_ONLY_ONCE_EACH_TURN),
                 new MayEffect(
-                        new CreateTokenCopyOfChosenPermanentYouControlEffect(NONLEGENDARY_ENCHANTMENT),
+                        SequenceEffect.of(
+                                ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(), NONLEGENDARY_ENCHANTMENT),
+                                        "a nonlegendary enchantment you control to copy"),
+                                new CreateTokenCopyOfTargetPermanentEffect().withSubject(Subjects.thisWay(StepKind.CHOOSE))),
                         "Create a token copy of a nonlegendary enchantment you control?"));
     }
 }

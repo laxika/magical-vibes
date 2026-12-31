@@ -8,27 +8,18 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.effect.ExileFaceDownPileEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachAnyNumberOfControlledEquipmentToTargetCreatureEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseEquipmentToUnattachEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChoosePermanentsEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseTwoCreaturesByPowerDifferenceEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseUpToThreeNonlandPermanentsThenOpponentChoosesOneEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopiesOfChosenDistinctControlledTokensEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopiesOfSaddledCreatureEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileAnyNumberOfPermanentsUntilSourceLeavesEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFaceDownPileEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileForEachLifeLostEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.FlickerEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.InventoryManagementEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PhaseOutUpToNControlledPermanentsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnAurasAttachedToDyingCreatureAndAttachEquipmentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.VotingSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
@@ -208,24 +199,20 @@ class MultiPermanentChoiceContinuationsTest {
     class ParkedEntry {
 
         private ChoosePermanentsEffectHandler choosePermanentsHandler;
-        private ChooseTwoCreaturesByPowerDifferenceEffectHandler chooseTwoHandler;
         private ParkedEntryMultiChoiceContinuation continuation;
 
         @BeforeEach
         void setUp() {
             choosePermanentsHandler = mock(ChoosePermanentsEffectHandler.class);
-            chooseTwoHandler = mock(ChooseTwoCreaturesByPowerDifferenceEffectHandler.class);
-            continuation = new ParkedEntryMultiChoiceContinuation(gameQueryService, chooseTwoHandler,
-                    mock(CreateTokenCopiesOfChosenDistinctControlledTokensEffectHandler.class),
-                    mock(PhaseOutUpToNControlledPermanentsEffectHandler.class), choosePermanentsHandler);
+            continuation = new ParkedEntryMultiChoiceContinuation(gameQueryService,
+                    mock(CreateTokenCopiesOfChosenDistinctControlledTokensEffectHandler.class), choosePermanentsHandler);
         }
 
         @Test
         @DisplayName("An answer is refused while no effect is parked")
         void refusedWithoutParkedEntry() {
             assertThatThrownBy(() -> continuation.validate(gameData, alice,
-                    new MultiPermanentChoiceContext.ChooseTwoCreaturesByPowerDifference(),
-                    List.of(UUID.randomUUID(), UUID.randomUUID())))
+                    new MultiPermanentChoiceContext.CreateTokenCopiesOfChosenDistinctControlledTokens(), List.of()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("No pending effect resolution entry");
         }
@@ -243,41 +230,12 @@ class MultiPermanentChoiceContinuationsTest {
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Chosen tokens must have different names");
         }
-
-        @Test
-        @DisplayName("Two creatures go to the parked effect and the game goes on")
-        void chooseTwoGoesToTheParkedEffect() {
-            StackEntry entry = new StackEntry(new Card(), alice.getId());
-            gameData.pendingEffectResolutionEntry = entry;
-            List<UUID> chosen = List.of(UUID.randomUUID(), UUID.randomUUID());
-
-            Epilogue epilogue = continuation.apply(gameData, alice,
-                    new MultiPermanentChoiceContext.ChooseTwoCreaturesByPowerDifference(), chosen);
-
-            verify(chooseTwoHandler).completeChoice(gameData, chosen, entry);
-            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
-        }
-
-        @Test
-        @DisplayName("Two creatures must be chosen")
-        void chooseTwoNeedsTwo() {
-            var choice = new PendingInteraction.MultiPermanentChoice(alice.getId(),
-                    List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()), 3,
-                    new MultiPermanentChoiceContext.ChooseTwoCreaturesByPowerDifference(), "Choose");
-
-            assertThatThrownBy(() -> ChoiceContinuationRegistry.requireMultiPermanentShape(choice,
-                    List.of(choice.validIds().getFirst())))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Must select exactly 2 permanents");
-        }
     }
 
     @Nested
     @DisplayName("Objects chosen for what an effect does with them")
     class ChosenObjects {
 
-        private ExileFaceDownPileEffectHandler faceDownPileHandler;
-        private FlickerEffectHandler flickerHandler;
         private CreateTokenCopiesOfSaddledCreatureEffectHandler saddleHandler;
         private ResolutionCostPaymentService resolutionCostPaymentService;
         private PermanentChoiceBattlefieldHandlerService battlefieldHandler;
@@ -285,30 +243,12 @@ class MultiPermanentChoiceContinuationsTest {
 
         @BeforeEach
         void setUp() {
-            faceDownPileHandler = mock(ExileFaceDownPileEffectHandler.class);
-            flickerHandler = mock(FlickerEffectHandler.class);
             saddleHandler = mock(CreateTokenCopiesOfSaddledCreatureEffectHandler.class);
             resolutionCostPaymentService = mock(ResolutionCostPaymentService.class);
             battlefieldHandler = mock(PermanentChoiceBattlefieldHandlerService.class);
-            continuation = new ChosenObjectsEffectContinuation(gameQueryService, mock(AmountEvaluationService.class),
-                    mock(DamageSupport.class), resolutionCostPaymentService, faceDownPileHandler,
-                    mock(ExileAnyNumberOfPermanentsUntilSourceLeavesEffectHandler.class),
-                    mock(ExileForEachLifeLostEffectHandler.class), flickerHandler, saddleHandler,
-                    mock(ChooseUpToThreeNonlandPermanentsThenOpponentChoosesOneEffectHandler.class),
+            continuation = new ChosenObjectsEffectContinuation(gameQueryService, resolutionCostPaymentService,
+                    mock(ExileForEachLifeLostEffectHandler.class), saddleHandler,
                     battlefieldHandler);
-        }
-
-        @Test
-        @DisplayName("A permanent that can no longer go into the face-down pile is refused")
-        void faceDownPileRefusesUnchoosable() {
-            var context = new MultiPermanentChoiceContext.ExileInFaceDownPile(
-                    new StackEntry(new Card(), alice.getId()), mock(ExileFaceDownPileEffect.class));
-            List<UUID> chosen = List.of(UUID.randomUUID());
-            when(faceDownPileHandler.canChoose(gameData, chosen, context)).thenReturn(false);
-
-            assertThatThrownBy(() -> continuation.validate(gameData, alice, context, chosen))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("face-down pile");
         }
 
         @Test
@@ -323,29 +263,6 @@ class MultiPermanentChoiceContinuationsTest {
 
             assertThat(continuation.apply(gameData, alice, context, List.of(UUID.randomUUID())))
                     .isEqualTo(Epilogue.NONE);
-        }
-
-        @Test
-        @DisplayName("A flicker whose returning permanent asks a choice ends with that prompt")
-        void flickerAskingAnEntryChoiceEndsWithIt() {
-            var context = new MultiPermanentChoiceContext.FlickerAnyNumber(new StackEntry(new Card(), alice.getId()),
-                    null);
-            org.mockito.Mockito.doAnswer(invocation -> {
-                awaitSomething();
-                return null;
-            }).when(flickerHandler).completeAnyNumberChoice(eq(gameData), any(), eq(context));
-
-            assertThat(continuation.apply(gameData, alice, context, List.of())).isEqualTo(Epilogue.NONE);
-        }
-
-        @Test
-        @DisplayName("A flicker that asks nothing goes on with the resolution")
-        void finishedFlickerKeepsPasses() {
-            var context = new MultiPermanentChoiceContext.FlickerAnyNumber(new StackEntry(new Card(), alice.getId()),
-                    null);
-
-            assertThat(continuation.apply(gameData, alice, context, List.of()))
-                    .isEqualTo(Epilogue.FINISH);
         }
 
         @Test
@@ -397,24 +314,6 @@ class MultiPermanentChoiceContinuationsTest {
 
             verify(battlefieldHandler).recordChosenPlayersAsEnter(gameData, chosen, null);
             assertThat(epilogue).isEqualTo(Epilogue.FINISH);
-        }
-    }
-
-    @Nested
-    @DisplayName("The counts the records declare")
-    class Counts {
-
-        @Test
-        @DisplayName("Only the opponent's pick of My Will Is Irresistible must be exactly one")
-        void chooseUpToThreeOpponentPicksOne() {
-            var controllerPick = new MultiPermanentChoiceContext.ChooseUpToThreeNonlandPermanentsThenOpponentChoosesOne(
-                    alice.getId(), bob.getId(), List.of(), "Source", false);
-            var opponentPick = new MultiPermanentChoiceContext.ChooseUpToThreeNonlandPermanentsThenOpponentChoosesOne(
-                    alice.getId(), bob.getId(), List.of(), "Source", true);
-
-            assertThat(controllerPick.selectionCount(3).allows(0)).isTrue();
-            assertThat(opponentPick.selectionCount(3).allows(0)).isFalse();
-            assertThat(opponentPick.selectionCount(3).allows(1)).isTrue();
         }
     }
 }

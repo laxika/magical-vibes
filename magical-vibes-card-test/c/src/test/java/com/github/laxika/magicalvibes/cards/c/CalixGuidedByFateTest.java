@@ -131,6 +131,19 @@ class CalixGuidedByFateTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage with no nonlegendary enchantment to copy offers nothing")
+    void nothingToCopyOffersNothing() {
+        Permanent calix = addReadyCalix();
+        calix.setAttacking(true);
+
+        declareAndResolveCombat();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
     @DisplayName("Copying an Aura lets its controller choose a creature for the copy to enchant")
     void auraCopyChoosesWhatToEnchant() {
         Permanent calix = addReadyCalix();

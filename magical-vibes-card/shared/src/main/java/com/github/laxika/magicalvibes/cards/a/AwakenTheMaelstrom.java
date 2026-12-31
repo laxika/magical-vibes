@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfChosenPermanentYouControlEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongControlledCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -35,7 +37,8 @@ public class AwakenTheMaelstrom extends Card {
         addSpellEffect(new MayEffect(
                 PutCardsOntoBattlefieldEffect.fromYourHand(new CardTypePredicate(CardType.ARTIFACT), "an artifact card"),
                 "Put an artifact card from your hand onto the battlefield?"));
-        addSpellEffect(new CreateTokenCopyOfChosenPermanentYouControlEffect());
+        addSpellEffect(ChoosePermanentsEffect.exactly(1, Subjects.permanentsYouControl(), "a permanent you control to copy"));
+        addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect().withSubject(Subjects.thisWay(StepKind.CHOOSE)));
         addSpellEffect(new DistributeCountersAmongControlledCreaturesEffect(CounterType.PLUS_ONE_PLUS_ONE, 3));
         target(opponentPermanent).addSpellEffect(new DestroyTargetPermanentEffect());
     }

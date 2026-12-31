@@ -13,7 +13,6 @@ import java.util.Optional;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PlannedCounterReplacementSupport;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Destination;
@@ -44,9 +43,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSu
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutAttackingCreaturesOnTopOrBottomOfLibraryEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutMatchingPermanentsOnTopOfOwnersLibrariesEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RagingRiverEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RaidingPartyEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SeparateIntoPilesEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SimultaneousCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.VoteEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.WhimsOfTheFatesEffectHandler;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -665,22 +662,19 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
     }
 
     @Nested
-    @DisplayName("Untap step and upkeep choices")
+    @DisplayName("Untap step choices")
     class TurnSteps {
 
         private PredicateEvaluationService predicateEvaluationService;
-        private SimultaneousCounterSupport simultaneousCounterSupport;
         private TurnProgressionService turnProgressionService;
         private TurnStepMultiChoiceContinuation continuation;
 
         @BeforeEach
         void setUp() {
             predicateEvaluationService = mock(PredicateEvaluationService.class);
-            simultaneousCounterSupport = mock(SimultaneousCounterSupport.class);
             turnProgressionService = mock(TurnProgressionService.class);
             continuation = new TurnStepMultiChoiceContinuation(gameQueryService, gameLogService,
-                    predicateEvaluationService, permanentRemovalService, departureService, simultaneousCounterSupport,
-                    turnProgressionService);
+                    predicateEvaluationService, turnProgressionService);
         }
 
         @Test
@@ -709,26 +703,6 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
                     new HashSet<>(List.of(forest.getId())), null, List.of(), List.of());
             assertThat(epilogue).isEqualTo(Epilogue.NONE);
         }
-
-        @Test
-        @DisplayName("Tetravus exiles the chosen tokens and gets that many +1/+1 counters")
-        void tetravusExilesTokensForCounters() {
-            Permanent tetravus = permanent("Tetravus", alice.getId());
-            Permanent token = permanent("Tetravite", alice.getId());
-            gameData.playerBattlefields.put(alice.getId(), new ArrayList<>(List.of(token)));
-            gameData.sourceCreatedTokens.put(tetravus.getId(), new HashSet<>(Set.of(token.getId())));
-
-            Epilogue epilogue = continuation.apply(gameData, alice,
-                    new MultiPermanentChoiceContext.ExileTetraviteTokensPutCountersOnSource(tetravus.getId()),
-                    List.of(token.getId()));
-
-            verify(departureService).departNow(eq(gameData),
-                    eq(DepartureBatch.moving(List.of(token), Destination.exile())), any());
-            verify(simultaneousCounterSupport).putOn(gameData, null, tetravus, CounterType.PLUS_ONE_PLUS_ONE, 1,
-                    alice.getId());
-            assertThat(gameData.sourceCreatedTokens.get(tetravus.getId())).isEmpty();
-            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
-        }
     }
 
     @Nested
@@ -736,7 +710,6 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
     class ResolvingEffects {
 
         private VoteEffectHandler voteEffectHandler;
-        private RaidingPartyEffectHandler raidingPartyEffectHandler;
         private EquipoiseSupport equipoiseSupport;
         private CulturalExchangeSupport culturalExchangeSupport;
         private PutMatchingPermanentsOnTopOfOwnersLibrariesEffectHandler putOnTopHandler;
@@ -745,13 +718,11 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
         @BeforeEach
         void setUp() {
             voteEffectHandler = mock(VoteEffectHandler.class);
-            raidingPartyEffectHandler = mock(RaidingPartyEffectHandler.class);
             equipoiseSupport = mock(EquipoiseSupport.class);
             culturalExchangeSupport = mock(CulturalExchangeSupport.class);
             putOnTopHandler = mock(PutMatchingPermanentsOnTopOfOwnersLibrariesEffectHandler.class);
-            continuation = new ResolvingEffectMultiChoiceContinuation(gameQueryService, permanentRemovalService,
-                    putOnTopHandler, voteEffectHandler, culturalExchangeSupport, equipoiseSupport,
-                    raidingPartyEffectHandler);
+            continuation = new ResolvingEffectMultiChoiceContinuation(putOnTopHandler, voteEffectHandler,
+                    culturalExchangeSupport, equipoiseSupport);
         }
 
         private MultiPermanentChoiceContext.ObjectVoteChoice vote() {
@@ -790,47 +761,6 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
             assertThatThrownBy(() -> ChoiceContinuationRegistry.requireMultiPermanentShape(choice, List.of()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("Must select exactly 1 permanent");
-        }
-
-        @Test
-        @DisplayName("Raiding Party refuses a creature that has become tapped")
-        void raidingPartyRefusesATappedCreature() {
-            Permanent knight = permanent("Knight", alice.getId());
-            knight.tap();
-            when(gameQueryService.isCreature(gameData, knight)).thenReturn(true);
-            when(gameQueryService.hasColor(gameData, knight, CardColor.WHITE)).thenReturn(true);
-
-            assertThatThrownBy(() -> continuation.validate(gameData, alice,
-                    new MultiPermanentChoiceContext.RaidingPartyTapChoice(List.of(alice.getId()), 0, List.of(),
-                            "Raiding Party"), List.of(knight.getId())))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("A selected permanent is no longer an untapped white creature you control");
-        }
-
-        @Test
-        @DisplayName("Raiding Party, once nothing more is asked, removes unattached Auras and the game goes on")
-        void raidingPartyEnds() {
-            var context = new MultiPermanentChoiceContext.RaidingPartyPlainsChoice(List.of(alice.getId()), 0,
-                    List.of(), List.of(), "Raiding Party");
-
-            Epilogue epilogue = continuation.apply(gameData, alice, context, List.of());
-
-            verify(raidingPartyEffectHandler).completePlainsChoice(gameData, List.of(), context);
-            verify(permanentRemovalService).removeOrphanedAuras(gameData);
-            assertThat(epilogue).isEqualTo(Epilogue.FINISH);
-        }
-
-        @Test
-        @DisplayName("Raiding Party asking the next player goes no further")
-        void raidingPartyAskingMoreStops() {
-            awaitSomething();
-
-            Epilogue epilogue = continuation.apply(gameData, alice,
-                    new MultiPermanentChoiceContext.RaidingPartyTapChoice(List.of(alice.getId()), 0, List.of(),
-                            "Raiding Party"), List.of());
-
-            verify(permanentRemovalService, never()).removeOrphanedAuras(gameData);
-            assertThat(epilogue).isEqualTo(Epilogue.NONE);
         }
 
         @Test

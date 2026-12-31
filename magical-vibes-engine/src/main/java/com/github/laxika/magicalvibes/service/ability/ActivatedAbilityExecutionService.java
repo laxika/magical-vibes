@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.ability;
 
 import com.github.laxika.magicalvibes.model.ScopedChoices;
-import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfTypeLandsCouldProduceEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
@@ -65,7 +64,6 @@ import com.github.laxika.magicalvibes.model.effect.DestroyNonlandPermanentsWithM
 import com.github.laxika.magicalvibes.model.effect.DoubleManaPoolEffect;
 import com.github.laxika.magicalvibes.model.effect.EmpowerNextCreatureSpellThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantKeywordToChosenCreatureUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.ManaColorLandScope;
@@ -785,9 +783,6 @@ public class ActivatedAbilityExecutionService {
                 // Bind the granting Equipment before the ability resolves: the equipped creature is
                 // the ability's source, but the Equipment is the permanent that returns to hand.
                 snapshotEffects.add(bounce.withSubject(Subjects.granter(ability.getGrantSourcePermanentId())));
-            } else if (effect instanceof GrantKeywordToChosenCreatureUntilEndOfTurnEffect gk) {
-                snapshotEffects.add(new GrantKeywordToChosenCreatureUntilEndOfTurnEffect(gk.keyword(),
-                        permanent.getLinkedChoice(LinkedChoice.CHOSEN_PERMANENT, ability.getGainLink())));
             } else if (effect instanceof DealDamageEffect damage
                     && damage.damage() instanceof CountersOnGrantingPermanent counters) {
                 // Archery Training: the granted "{T}: … deals X damage … where X is the number of

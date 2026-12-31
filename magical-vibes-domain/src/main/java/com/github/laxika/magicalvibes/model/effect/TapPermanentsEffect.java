@@ -47,7 +47,10 @@ public record TapPermanentsEffect(PermanentSubject subject, PermanentPredicate f
         this(subject, filter, null);
     }
 
-    /** The same, tapped by {@code player} ("that player taps ..."). */
+    /**
+     * The same, tapped by {@code player} ("that player taps ..."); with several, each taps those they control ("each
+     * player taps ...": {@code controllerOf} the permanents).
+     */
     public TapPermanentsEffect tappedBy(PlayerSubject player) {
         return new TapPermanentsEffect(subject, filter, Objects.requireNonNull(player, "player"));
     }

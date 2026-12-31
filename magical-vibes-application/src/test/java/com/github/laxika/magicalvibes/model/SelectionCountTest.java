@@ -127,7 +127,7 @@ class SelectionCountTest {
         void exactlyOneAmongSeveralOffersOnlySinglePicks() {
             List<UUID> offered = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
             var choice = new PendingInteraction.MultiPermanentChoice(UUID.randomUUID(), offered, 3,
-                    new MultiPermanentChoiceContext.DealDamageToDamagedPlayerControls(null, 2), "Choose one");
+                    new MultiPermanentChoiceContext.SacrificeAttackCost(1), "Choose one");
 
             assertThat(choice.legalOptions()).isEqualTo(new InteractionOptions.MultiPermanentPick(offered, 1, 1));
         }

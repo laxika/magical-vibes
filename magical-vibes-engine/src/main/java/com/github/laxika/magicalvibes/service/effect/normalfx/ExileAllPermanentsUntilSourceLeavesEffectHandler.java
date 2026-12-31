@@ -11,13 +11,11 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileAllPermanentsUntilSourceLeavesEffect;
-import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
-import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import java.util.ArrayList;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +33,7 @@ import org.springframework.stereotype.Component;
 public class ExileAllPermanentsUntilSourceLeavesEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PredicateEvaluationService predicateEvaluationService;
+    private final SubjectResolutionService subjectResolutionService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
     private final DepartureService departureService;
@@ -62,20 +60,7 @@ public class ExileAllPermanentsUntilSourceLeavesEffectHandler implements NormalE
                     gameData.id, entry.getCard().getName());
         }
 
-        FilterContext filterContext = FilterContext.of(gameData)
-                .withSourceCardId(entry.getCard().getId())
-                .withSourceControllerId(entry.getControllerId())
-                .withSourcePermanentSnapshot(entry.getSourcePermanentSnapshot())
-                .withSourcePermanentId(entry.getSourcePermanentId());
-
-        List<Permanent> toExile = new ArrayList<>();
-        gameData.forEachBattlefield((playerId, battlefield) -> {
-            for (Permanent perm : battlefield) {
-                if (predicateEvaluationService.matchesPermanentPredicate(perm, e.filter(), filterContext)) {
-                    toExile.add(perm);
-                }
-            }
-        });
+        List<Permanent> toExile = subjectResolutionService.permanents(gameData, entry, e, e.subject());
 
         departureService.departNow(gameData, DepartureBatch.moving(toExile, Destination.exiledWith(sourcePermanentId)),
                 DepartureService.Hooks.afterEach((intent, permanent, snapshot, leftFor) -> {

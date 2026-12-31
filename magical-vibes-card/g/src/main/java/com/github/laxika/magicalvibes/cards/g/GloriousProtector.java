@@ -4,9 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ForetellCast;
-import com.github.laxika.magicalvibes.model.effect.ExileAnyNumberOfPermanentsUntilSourceLeavesEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileAllPermanentsUntilSourceLeavesEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
@@ -21,12 +22,12 @@ public class GloriousProtector extends Card {
 
     public GloriousProtector() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new ExileAnyNumberOfPermanentsUntilSourceLeavesEffect(
-                        new PermanentAllOfPredicate(List.of(
-                                new PermanentControlledBySourceControllerPredicate(),
-                                new PermanentIsCreaturePredicate(),
-                                new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.ANGEL))
-                        ))));
+                ChoosePermanentsEffect.anyNumber(Subjects.controlledBy(Subjects.you(),
+                                new PermanentAllOfPredicate(List.of(
+                                        new PermanentIsCreaturePredicate(),
+                                        new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.ANGEL))))),
+                        "any number of non-Angel creatures you control to exile").toExileUntilThisLeaves(),
+                ExileAllPermanentsUntilSourceLeavesEffect.chosen());
         addCastingOption(new ForetellCast("{2}{W}"));
     }
 }

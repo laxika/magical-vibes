@@ -16,6 +16,10 @@ import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTarget
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileAllPermanentsUntilSourceLeavesEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileFaceDownPileEffect;
+import com.github.laxika.magicalvibes.model.effect.FlickerEffect;
+import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
@@ -80,14 +84,15 @@ final class ChosenPermanentsAiChoice {
             maximum = Math.min(maximum, timesPoolPays(gameData.playerManaPools.get(ctx.aiPlayerId()),
                     ((PayManaCost) choice.paidFor().ransom()).manaCost(), maximum));
         }
-        boolean favorsChosen = paysForChosen || !choice.sacrificing()
-                && favorsChosen(gameData, ctx.gameQueryService(), gameData.pendingEffectResolutionEntry, ctx.aiPlayerId());
         List<Permanent> own = new ArrayList<>();
         List<Permanent> others = new ArrayList<>();
         gameData.forEachBattlefield((playerId, battlefield) -> {
             List<Permanent> side = playerId.equals(ctx.aiPlayerId()) ? own : others;
             battlefield.stream().filter(permanent -> validIds.contains(permanent.getId())).forEach(side::add);
         });
+        boolean favorsChosen = paysForChosen || !choice.sacrificing()
+                && favorsChosen(gameData, ctx.gameQueryService(), gameData.pendingEffectResolutionEntry,
+                        ctx.aiPlayerId(), others.isEmpty());
         // By power, then by mana value among those without any (an artifact, a land); a face-down one's is 0.
         Comparator<Permanent> byStrength = Comparator
                 .<Permanent>comparingInt(permanent -> ctx.gameQueryService().getEffectivePower(gameData, permanent))
@@ -188,7 +193,8 @@ final class ChosenPermanentsAiChoice {
                         && Subjects.thisWay(StepKind.CHOOSE).equals(untap.subject()));
     }
 
-    private static boolean favorsChosen(GameData gameData, GameQueryService gameQueryService, StackEntry resolving, UUID aiPlayerId) {
+    private static boolean favorsChosen(GameData gameData, GameQueryService gameQueryService, StackEntry resolving,
+                                        UUID aiPlayerId, boolean onlyOwnOffered) {
         if (resolving == null) {
             return false;
         }
@@ -199,9 +205,19 @@ final class ChosenPermanentsAiChoice {
                 case DestroyTargetPermanentEffect wipe -> spares(wipe.subject(), chosen);
                 case SacrificeSelfEffect sacrifice -> spares(sacrifice.subject(), chosen);
                 case ReturnToHandEffect bounce -> spares(bounce.subject(), chosen);
-                case PhaseOutEffect phaseOut -> spares(phaseOut.subject(), chosen);
+                case PhaseOutEffect phaseOut -> spares(phaseOut.subject(), chosen)
+                        || onlyOwnOffered && chosen.equals(phaseOut.subject());
+                // "Exile any number of permanents you control", which come back.
+                case FlickerEffect flicker -> onlyOwnOffered && chosen.equals(flicker.subject());
+                case ExileAllPermanentsUntilSourceLeavesEffect exile -> onlyOwnOffered && chosen.equals(exile.subject());
+                case ExileFaceDownPileEffect cloaked -> onlyOwnOffered
+                        && cloaked.pile() instanceof ExileFaceDownPileEffect.PermanentsAndTopCards pile
+                        && chosen.equals(pile.permanents());
                 case ApplyRuleToPermanentEffect ignored -> spares(SpellEvaluator.keptFromBlocking(effect), chosen);
                 case GrantStaticEffectToPlayerEffect ignored -> spares(SpellEvaluator.keptFromBlocking(effect), chosen);
+                // "An opponent chooses one of them. You gain control of the rest": that opponent keeps their best.
+                case GainControlOfTargetEffect rest -> spares(rest.subject(), chosen)
+                        && !aiPlayerId.equals(resolving.getControllerId());
                 case GrantKeywordEffect grant -> chosen.equals(grant.subject());
                 case CreateTokenCopyOfTargetPermanentEffect copy -> chosen.equals(copy.subject());
                 case PutCountersEffect counters -> chosen.equals(counters.subject())
