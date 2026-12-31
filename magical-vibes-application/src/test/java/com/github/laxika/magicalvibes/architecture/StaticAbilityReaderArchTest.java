@@ -97,6 +97,7 @@ class StaticAbilityReaderArchTest {
                     "UncastEnteringCreatureExileSupport#hasSelfEntryReplacement")),
             Map.entry("assembles the bonus the layers and the reader take their answers from, or gates it", Set.of(
                     "EnchantedPermanentToughnessBecomesLoyaltyEffectHandler#isFirstAttachedSource",
+                    "PermanentFinisher#abilitiesOf",
                     "PermanentFinisher#assembleStaticBonusUnguarded",
                     "PermanentFinisher#hasStaticEffectsToApply",
                     "PermanentCharacteristicPredicateEvaluator#hasRecursionSafeProtectionFrom",

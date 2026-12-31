@@ -270,7 +270,8 @@ public class LayerSystemService {
                                     Map<UUID, List<ModifierLine>> provenance,
                                     Map<UUID, List<GrantedEffectAttribution>> grantedEffectProvenance,
                                     Map<UUID, Integer> devotionModifiers,
-                                    Set<UUID> selfInflictedLoseAll) {
+                                    Set<UUID> selfInflictedLoseAll,
+                                    PermanentFinisher.BoardWork finish) {
 
         /** Records one display-only attribution line for the given permanent — which source
          *  contributed which keyword/base-P/T/switch during this pass. Written at the layer
@@ -328,7 +329,6 @@ public class LayerSystemService {
         private final Map<UUID, GameQueryService.StaticBonus> preliminaryBonusMemo = new HashMap<>();
         private final Map<Permanent, ControlledStaticEffects> activeStaticEffectsMemo = new IdentityHashMap<>();
         private final Map<Object, Boolean> boardScanMemo = new HashMap<>();
-        private PermanentFinisher.StaticSources staticSources;
         private StaticEffectTypes staticEffectTypes;
         private Map<Long, LayeredBoardState> nestedBoards;
         private ControllerIndex controllerIndex;
@@ -436,33 +436,6 @@ public class LayerSystemService {
                 staticEffectTypes = compute.get();
             }
             return staticEffectTypes;
-        }
-
-        /**
-         * The static-ability sources every static-bonus assembly of this pass reads, collected by {@code compute} the
-         * first time an assembly asks and handed to every later one: what they are does not depend on the permanent
-         * being assembled, so a pass that assembles for every permanent collects them once instead of walking the
-         * battlefields and graveyards per permanent. Memoized only once the board is finished, like {@link #bonusMemo},
-         * and on the same terms: the queries of a pass change nothing the collection reads. When {@code verify} is set
-         * (test JVMs run with {@code -DverifyStaticSourceCache=true}) every hit collects again and throws if the two
-         * differ, so a scope that changes the game state under a cached collection fails instead of reading stale sources.
-         */
-        public PermanentFinisher.StaticSources staticSources(
-                java.util.function.Supplier<PermanentFinisher.StaticSources> compute, boolean verify) {
-            if (!boardReady) {
-                return compute.get();
-            }
-            if (staticSources == null) {
-                staticSources = compute.get();
-            } else if (verify) {
-                PermanentFinisher.StaticSources fresh = compute.get();
-                if (!fresh.equals(staticSources)) {
-                    throw new IllegalStateException("The static-ability sources changed inside one layered pass:"
-                            + " a query scope changed the game state an assembly reads (cached "
-                            + staticSources.entries().size() + " sources, now " + fresh.entries().size() + ")");
-                }
-            }
-            return staticSources;
         }
 
         /**
@@ -990,16 +963,6 @@ public class LayerSystemService {
         h = mix(h, gameData.playersWhoLostGameThisMatch.size());
         h = mix(h, gameData.matchCreatureTypeErrata.hashCode());
         h = mix(h, gameData.currentStep == null ? -1 : gameData.currentStep.ordinal());
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Card> commanders = gameData.playerCommanders.get(playerId);
-            h = mix(h, playerId.hashCode());
-            h = mix(h, commanders == null ? 0 : commanders.size());
-            if (commanders != null) {
-                for (Card commander : commanders) {
-                    h = mix(h, commander.getId().hashCode());
-                }
-            }
-        }
         if (gameData.planechase != null) {
             h = mix(h, java.util.Objects.hashCode(gameData.planechase.controllerId));
             for (var planar : gameData.planechase.faceUp) {
@@ -1384,7 +1347,7 @@ public class LayerSystemService {
         LayeredBoardState board = new LayeredBoardState(states, new HashMap<>(), new IdentityHashMap<>(),
                 new IdentityHashMap<>(),
                 new HashSet<>(), new HashMap<>(), new HashSet<>(), new HashMap<>(), new HashMap<>(),
-                new HashMap<>(), new HashSet<>());
+                new HashMap<>(), new HashSet<>(), new PermanentFinisher.BoardWork());
         // Publish the in-flight board immediately: nested queries made by handlers during the
         // layer 5/6 passes read the states as of the layers applied so far.
         pass.board = board;
@@ -2239,7 +2202,8 @@ public class LayerSystemService {
                 trialVerdicts,
                 new HashSet<>(board.l56Touched()), new HashMap<>(board.basePt7b()),
                 new HashSet<>(board.switchedPt7d()), new HashMap<>(), new HashMap<>(),
-                new HashMap<>(board.devotionModifiers()), new HashSet<>(board.selfInflictedLoseAll()));
+                new HashMap<>(board.devotionModifiers()), new HashSet<>(board.selfInflictedLoseAll()),
+                new PermanentFinisher.BoardWork());
         LayeredBoardState trialBoard = footprint == null ? trialTables : readTracking(trialTables, footprint);
         LayeredBoardState saved = pass.board;
         pass.board = trialBoard;
@@ -2272,7 +2236,7 @@ public class LayerSystemService {
                 tables.provenance(), tables.grantedEffectProvenance(),
                 new ReadTrackingMap<>(tables.devotionModifiers(), BoardTable.DEVOTION_MODIFIERS, footprint),
                 new ReadTrackingSet<>(tables.selfInflictedLoseAll(), BoardTable.SELF_INFLICTED_LOSE_ALL,
-                        footprint));
+                        footprint), tables.finish());
     }
 
     /**

@@ -8,19 +8,25 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Behavior tests for the static-ability sources a layered pass collects once and shares with every static-bonus
- * assembly in it ({@code LayerSystemService.Pass#staticSources}): what depends on the permanent being assembled — its
+ * Behavior tests for the static-ability sources collected once for a finished layered board and shared by every
+ * permanent finished on it ({@code PermanentFinisher}): what depends on the permanent being assembled — its
  * controller, and so whether a "creatures you control" source applies to it — is still judged per permanent, and a
  * scope that changes the game state under a cached collection fails in test JVMs instead of reading stale sources.
  */
@@ -90,6 +96,35 @@ class StaticSourceCacheTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A source that left the battlefield no longer applies to the permanents it boosted")
+    void aSourceThatLeftNoLongerApplies() {
+        Permanent anthem = add(player1, new GloriousAnthem());
+        Permanent bear = add(player1, new GrizzlyBears());
+        assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(3);
+
+        gd.playerBattlefields.get(player1.getId()).remove(anthem);
+
+        assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A source that lost its abilities applies again once the effect that took them ended")
+    void aSourceAppliesAgainOnceItHasItsAbilitiesBack() {
+        Permanent anthem = add(player1, new GloriousAnthem());
+        Permanent bear = add(player1, new GrizzlyBears());
+        FloatingContinuousEffect loss = new FloatingContinuousEffect(UUID.randomUUID(), "Humble", null,
+                player2.getId(), new LosesAllAbilitiesEffect(Subjects.target()), anthem.getId(), null, null,
+                Duration.UNTIL_END_OF_TURN, 0);
+        assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(3);
+
+        gd.addFloatingEffect(loss);
+        assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(2);
+
+        gd.floatingEffects.clear();
+        assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(3);
+    }
+
+    @Test
     void changingTheBoardInsideOneScopeFailsTheVerification() {
         assumeTrue(Boolean.getBoolean("verifyStaticSourceCache"), "test JVMs run with -DverifyStaticSourceCache=true");
         Permanent bear = add(player1, new GrizzlyBears());
@@ -100,6 +135,6 @@ class StaticSourceCacheTest extends BaseCardTest {
             add(player1, new GloriousAnthem());
             return gqs.getEffectivePower(gd, otherBear);
         })).isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("static-ability sources changed inside one layered pass");
+                .hasMessageContaining("static-ability sources changed on one layered board");
     }
 }

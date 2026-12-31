@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.TextReplacement;
 import com.github.laxika.magicalvibes.model.effect.BoostCreaturesOfChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DynamicStaticBoostEffect;
-import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentBecomesCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.GainActivatedAbilitiesOfOwnCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAllCreatureTypesToOwnCreaturesEffect;
@@ -60,6 +59,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
+import java.util.function.Predicate;
+import java.util.stream.IntStream;
 import java.util.ArrayList;
 import java.util.Comparator;
 
@@ -97,8 +98,7 @@ public class PermanentFinisher {
     private static final ThreadLocal<Set<UUID>> PT_LEAF_FROM_BOARD =
             ThreadLocal.withInitial(HashSet::new);
 
-    /** Test JVMs set {@code -DverifyStaticSourceCache=true}: every reuse of a pass's {@link StaticSources} is checked
-     *  against a fresh collection (see {@link LayerSystemService.Pass#staticSources}). */
+    /** Test JVMs set {@code -DverifyStaticSourceCache=true}: see {@link #staticSources}. */
     private static final boolean STATIC_SOURCE_CACHE_VERIFIED = Boolean.getBoolean("verifyStaticSourceCache");
 
     int ptForStaticFilter(Permanent permanent, boolean wantPower) {
@@ -294,54 +294,94 @@ public class PermanentFinisher {
         }
     }
 
-    /** A static-effect source with the CR 613.7 ordering key used by {@link #assembleStaticBonus}. */
-    private record StaticSource(Permanent permanent, UUID controllerId, boolean sameBattlefieldAsTarget,
-                                long timestamp, boolean fromGraveyard, boolean fromStack) {
+    /**
+     * What a board's static abilities do, the same whichever permanent is finished: every source with something to
+     * apply, in CR 613.7 order. Collected once per finished board ({@link BoardWork}).
+     */
+    public record StaticSources(List<StaticSource> entries) {
 
-        StaticSource(Permanent permanent, UUID controllerId, boolean sameBattlefieldAsTarget,
-                     long timestamp, boolean fromGraveyard) {
-            this(permanent, controllerId, sameBattlefieldAsTarget, timestamp, fromGraveyard, false);
+        /** Whether {@code other}, collected later, holds the same abilities of the same objects. */
+        public boolean sameAs(StaticSources other) {
+            if (entries.size() != other.entries.size()) {
+                return false;
+            }
+            for (int i = 0; i < entries.size(); i++) {
+                if (!entries.get(i).sameAs(other.entries.get(i))) {
+                    return false;
+                }
+            }
+            return true;
         }
     }
 
     /**
-     * The part of a static-bonus assembly that is the same whichever permanent it assembles for: every source with
-     * something to apply, already in CR 613.7 order, and the permanents a floating effect grants a static ability of
-     * their own. Collected once per layered pass ({@link LayerSystemService.Pass#staticSources}). Built only by
-     * {@code PermanentFinisher}; its entries compare their objects by identity.
+     * One source of static abilities and what they do. {@code permanent} is the source itself, or stands for the
+     * graveyard card, face-up scheme or spell on the stack that {@code object} is.
      */
-    public record StaticSources(List<StaticSourceEntry> entries, Set<UUID> selfStaticGrantSourceIds) {
-    }
+    public record StaticSource(Permanent permanent, Object object, UUID controllerId, long timestamp, int position,
+                               List<AppliedAbility> abilities) {
 
-    /**
-     * One static-ability source as it is collected, not yet wrapped for a target: a battlefield permanent, or the
-     * graveyard card, face-up scheme or spell on the stack that each assembly wraps in a {@code Permanent} of its own,
-     * as it did before the collection was shared.
-     */
-    public record StaticSourceEntry(Permanent permanent, Card card, StackEntry spell, UUID controllerId,
-                                    long timestamp, int position, boolean fromGraveyard) {
-
-        private StaticSource forTarget(UUID targetControllerId) {
-            boolean sameBattlefield = controllerId.equals(targetControllerId);
-            if (permanent != null) {
-                return new StaticSource(permanent, controllerId, sameBattlefield, timestamp, false);
-            }
-            if (spell != null) {
-                return new StaticSource(Permanent.forSpellOnStack(spell), controllerId, sameBattlefield,
-                        timestamp, false, true);
-            }
-            return new StaticSource(new Permanent(card), controllerId, sameBattlefield, timestamp,
-                    fromGraveyard);
+        private boolean sameAs(StaticSource other) {
+            return object == other.object && controllerId.equals(other.controllerId) && timestamp == other.timestamp
+                    && position == other.position && abilities.size() == other.abilities.size()
+                    && IntStream.range(0, abilities.size())
+                    .allMatch(i -> abilities.get(i).sameAs(other.abilities.get(i)));
         }
     }
 
-    /** The pass's static-ability sources for {@code board}, collected on the first assembly of a finished board. */
+    /**
+     * One static ability in force, in the words the text changes of its source leave it (CR 613.1c).
+     *
+     * @param handler      applies it to another permanent
+     * @param ownHandler   applies it to its source, {@code null} for an ability {@link #finish} applies there itself
+     * @param afterThePass whether it does anything the pass left to be done; the rest counts only for an object the
+     *                     pass has no state for
+     */
+    public record AppliedAbility(CardEffect effect, StaticEffectHandler handler, StaticEffectHandler ownHandler,
+                                 boolean afterThePass) {
+
+        /** Handlers count by class: two engines over one game, as in the AI's tests, have instances of their own. */
+        private boolean sameAs(AppliedAbility other) {
+            return effect.equals(other.effect) && afterThePass == other.afterThePass
+                    && typeOf(handler) == typeOf(other.handler) && typeOf(ownHandler) == typeOf(other.ownHandler);
+        }
+
+        private static Class<?> typeOf(StaticEffectHandler handler) {
+            return handler == null ? null : handler.getClass();
+        }
+    }
+
+    /**
+     * What this class keeps on a board: it lives as long as the board does, and a changed game state computes another
+     * board ({@link LayerSystemService#beginPass}).
+     */
+    public static final class BoardWork {
+        private StaticSources sources;
+    }
+
+    /**
+     * The static-ability sources for {@code board}, collected once it is finished and a permanent on it asks. Nothing
+     * the collection reads changes without the board's fingerprint. Test JVMs collect again on every reuse and throw
+     * when the two differ.
+     */
     private StaticSources staticSources(GameData gameData, LayerSystemService.LayeredBoardState board) {
         LayerSystemService.Pass pass = layerSystemService.activePass(gameData);
-        if (pass == null || pass.board() != board) {
+        if (pass == null || pass.board() != board || !pass.isBoardReady()) {
             return collectStaticSources(gameData, board);
         }
-        return pass.staticSources(() -> collectStaticSources(gameData, board), STATIC_SOURCE_CACHE_VERIFIED);
+        StaticSources known = board.finish().sources;
+        if (known == null) {
+            known = collectStaticSources(gameData, board);
+            board.finish().sources = known;
+        } else if (STATIC_SOURCE_CACHE_VERIFIED) {
+            StaticSources fresh = collectStaticSources(gameData, board);
+            if (!fresh.sameAs(known)) {
+                throw new IllegalStateException("The static-ability sources changed on one layered board: the game"
+                        + " state changed inside a query scope, or the fingerprint misses what they read (known "
+                        + known.entries().size() + " sources, now " + fresh.entries().size() + ")");
+            }
+        }
+        return known;
     }
 
     /**
@@ -349,7 +389,8 @@ public class PermanentFinisher {
      * position: battlefield order, then each player's graveyard and command-zone sources, then spells on the stack).
      */
     private StaticSources collectStaticSources(GameData gameData, LayerSystemService.LayeredBoardState board) {
-        List<StaticSourceEntry> entries = new ArrayList<>();
+        List<StaticSource> entries = new ArrayList<>();
+        List<TextReplacement> globalWordChange = TextChangeTransformer.globalColorWordReplacements(gameData);
         int position = 0;
         // Board-wide, so read at most once per collection, and only once a graveyard holds a static source.
         Boolean graveyardAbilitiesLost = null;
@@ -362,8 +403,12 @@ public class PermanentFinisher {
                 if (!hasStaticEffectsToApply(board, source, selfStaticGrantSourceIds)) {
                     continue;
                 }
-                entries.add(new StaticSourceEntry(
-                        source, null, null, playerId, source.getTimestamp(), sourcePosition, false));
+                List<AppliedAbility> abilities = abilitiesOf(gameData, board, source,
+                        selfStaticGrantSourceIds.contains(source.getId()), globalWordChange);
+                if (!abilities.isEmpty()) {
+                    entries.add(new StaticSource(source, source, playerId, source.getTimestamp(), sourcePosition,
+                            abilities));
+                }
             }
             List<Card> graveyard = gameData.playerGraveyards.get(playerId);
             if (graveyard != null) {
@@ -378,23 +423,99 @@ public class PermanentFinisher {
                     if (graveyardAbilitiesLost) {
                         break;
                     }
-                    entries.add(new StaticSourceEntry(null, card, null, playerId,
-                            gameData.graveyardTimestamp(card.getId()), position++, true));
+                    entries.add(new StaticSource(new Permanent(card), card, playerId,
+                            gameData.graveyardTimestamp(card.getId()), position++,
+                            abilitiesOutside(card, GraveyardStaticEffect.class::isInstance, globalWordChange)));
                 }
             }
             // CR 314.4: a face-up scheme's static abilities affect the game from the command zone.
             for (Card scheme : gameData.faceUpSchemes(playerId)) {
-                entries.add(new StaticSourceEntry(null, scheme, null, playerId, 0, position++, false));
+                entries.add(new StaticSource(new Permanent(scheme), scheme, playerId, 0, position++,
+                        abilitiesOutside(scheme, effect -> !(effect instanceof GraveyardStaticEffect)
+                                && !(effect instanceof WrappedStackStaticEffect), globalWordChange)));
             }
         }
         // CR 113.6: an instant or sorcery's abilities function while it is on the stack.
         for (StackEntry spell : LayerSystemService.stackStaticSources(gameData)) {
-            entries.add(new StaticSourceEntry(null, null, spell, spell.getControllerId(),
-                    spell.getStackTimestamp(), position++, false));
+            entries.add(new StaticSource(Permanent.forSpellOnStack(spell), spell, spell.getControllerId(),
+                    spell.getStackTimestamp(), position++, abilitiesOutside(spell.getCard(),
+                    WrappedStackStaticEffect.class::isInstance, globalWordChange)));
         }
-        entries.sort(Comparator.comparingLong(StaticSourceEntry::timestamp)
-                .thenComparingInt(StaticSourceEntry::position));
-        return new StaticSources(List.copyOf(entries), selfStaticGrantSourceIds);
+        entries.sort(Comparator.comparingLong(StaticSource::timestamp).thenComparingInt(StaticSource::position));
+        return new StaticSources(List.copyOf(entries));
+    }
+
+    /**
+     * What the static abilities of a permanent on the battlefield do: those it gained from an effect of its own, its
+     * printed ones and those the pass gave it. A permanent that lost its abilities, or a land whose printed ones a new
+     * land type removed (CR 305.7), has none of the first two in layer 7 either (CR 613.8a).
+     */
+    private List<AppliedAbility> abilitiesOf(GameData gameData, LayerSystemService.LayeredBoardState board,
+                                             Permanent source, boolean gainedFromItself,
+                                             List<TextReplacement> globalWordChange) {
+        List<AppliedAbility> abilities = new ArrayList<>();
+        CharacteristicState state = board.states().get(source.getId());
+        boolean abilitiesGone = state != null && (state.isLosesAllAbilities() || state.isLosesAllNonManaAbilities()
+                || state.isPrintedAbilitiesRemoved());
+        List<TextReplacement> textChanges = gameData.textReplacements(source.getId());
+        if (!abilitiesGone && gainedFromItself && !source.isAttached()) {
+            synchronized (gameData.floatingEffects) {
+                for (FloatingContinuousEffect floating : gameData.floatingEffects) {
+                    if (floating.effect() instanceof GrantStaticEffectToSourceEffect grant
+                            && source.getId().equals(floating.sourcePermanentId())
+                            && source.getId().equals(floating.affectedPermanentId())) {
+                        StaticEffectHandler handler = staticEffectRegistry.getHandler(grant.staticEffect());
+                        StaticEffectHandler own = staticEffectRegistry.getSelfHandler(grant.staticEffect());
+                        addAbility(abilities, TextChangeTransformer.transform(grant.staticEffect(), textChanges,
+                                globalWordChange), handler, own != null ? own : handler);
+                    }
+                }
+            }
+        }
+        if (!abilitiesGone && !source.isFaceDown()) {
+            for (CardEffect effect : source.getCard().getStaticEffects()) {
+                if (effect instanceof GraveyardStaticEffect || effect instanceof WrappedStackStaticEffect
+                        || layerSystemService.isExcludedProtectionGrant(gameData, source.getId(), effect)) {
+                    continue;
+                }
+                StaticEffectHandler handler = staticEffectRegistry.getHandler(effect);
+                addAbility(abilities, TextChangeTransformer.transform(effect, textChanges, globalWordChange), handler,
+                        appliesToItsOwnSourceInStaticPass(board, source, effect) ? handler : null);
+            }
+        }
+        if (state != null) {
+            for (CardEffect effect : state.getGrantedStaticEffects()) {
+                // The wrapper marks a triggered ability the source has now; it grants nothing onward.
+                if (effect instanceof GrantTriggeredAbilityEffect) {
+                    continue;
+                }
+                StaticEffectHandler handler = staticEffectRegistry.getHandler(effect);
+                // A boost the source was given is applied to the source with its own abilities.
+                addAbility(abilities, effect, handler, effect instanceof StaticBoostEffect ? null : handler);
+            }
+        }
+        return List.copyOf(abilities);
+    }
+
+    /** The static abilities of an object that isn't a permanent, those that {@code function} where it is. */
+    private List<AppliedAbility> abilitiesOutside(Card card, Predicate<CardEffect> function,
+                                                  List<TextReplacement> globalWordChange) {
+        List<AppliedAbility> abilities = new ArrayList<>();
+        for (CardEffect effect : card.getStaticEffects()) {
+            if (function.test(effect)) {
+                addAbility(abilities, TextChangeTransformer.transform(effect, List.of(), globalWordChange),
+                        staticEffectRegistry.getHandler(effect), null);
+            }
+        }
+        return List.copyOf(abilities);
+    }
+
+    private static void addAbility(List<AppliedAbility> abilities, CardEffect effect, StaticEffectHandler handler,
+                                   StaticEffectHandler ownHandler) {
+        if (handler != null || ownHandler != null) {
+            abilities.add(new AppliedAbility(effect, handler, ownHandler,
+                    LayerSystemService.appliesAfterThePass(effect)));
+        }
     }
 
     StaticBonus finish(
@@ -451,77 +572,22 @@ public class PermanentFinisher {
                         (playerId, entering) -> playerId);
             }
         }
-        StaticSources collected = staticSources(gameData, board);
-        Set<UUID> selfStaticGrantSourceIds = collected.selfStaticGrantSourceIds();
-        List<StaticSource> sources = new ArrayList<>(collected.entries().size());
-        for (StaticSourceEntry entry : collected.entries()) {
-            sources.add(entry.forTarget(resolvedTargetControllerId));
-        }
-        List<TextReplacement> globalWordChange = TextChangeTransformer.globalColorWordReplacements(gameData);
-        for (StaticSource sourceSlot : sources) {
-            Permanent source = sourceSlot.permanent();
-            // CR 613.8a(1)/CR 305.7: a source whose abilities are gone — "loses all abilities"
-            // applied in layer 6, or a land whose type was set (removing its printed abilities
-            // in layer 4) — contributes nothing in layer 7 either: a lose-all'd lord grants
-            // neither its keyword (suppressed by the pass) nor its 7c boost. Managed layer-4
-            // replays below still run: the pass already decided existence with correct
-            // ordering, and a skipped instance simply recorded no contributions.
-            CharacteristicState sourceState = board.states().get(source.getId());
-            boolean sourceAbilitiesGone = sourceState != null
-                    && (sourceState.isLosesAllAbilities() || sourceState.isLosesAllNonManaAbilities()
-                    || sourceState.isPrintedAbilitiesRemoved());
-            if (!sourceAbilitiesGone && !source.isAttached() && selfStaticGrantSourceIds.contains(source.getId())) {
-                applyFloatingStaticGrantsFromSource(gameData, sourceSlot, target, accumulator, globalWordChange);
-            }
-            StaticEffectContext context = new StaticEffectContext(
-                    source, target, sourceSlot.controllerId(), sourceSlot.sameBattlefieldAsTarget(), gameData);
-            AccumulatorSnapshot beforeSource = explain != null ? AccumulatorSnapshot.of(accumulator) : null;
-            // A permanent's own granted boost is applied to it by its self pass (StaticBoostSelfEffectHandler) below.
-            if (sourceState != null && !source.getId().equals(target.getId())) {
-                for (CardEffect grantedEffect : sourceState.getGrantedStaticEffects()) {
-                    if (!(grantedEffect instanceof com.github.laxika.magicalvibes.model.effect.StaticBoostEffect)) {
-                        continue;
-                    }
-                    StaticEffectHandler grantedHandler = staticEffectRegistry.getHandler(grantedEffect);
-                    if (grantedHandler != null) {
-                        grantedHandler.apply(context, grantedEffect, accumulator);
-                    }
-                }
-            }
-            for (CardEffect effect : source.getCard().getStaticEffects()) {
-                if (source.isFaceDown()) {
+        for (StaticSource entry : staticSources(gameData, board).entries()) {
+            Permanent source = entry.permanent();
+            boolean itself = source.getId().equals(target.getId());
+            StaticEffectContext context = null;
+            AccumulatorSnapshot beforeSource = null;
+            for (AppliedAbility ability : entry.abilities()) {
+                StaticEffectHandler handler = itself ? ability.ownHandler() : ability.handler();
+                if (handler == null || onBoard && !ability.afterThePass()) {
                     continue;
                 }
-                if (onBoard && !LayerSystemService.appliesAfterThePass(effect)) {
-                    continue;
+                if (context == null) {
+                    context = new StaticEffectContext(source, target, entry.controllerId(),
+                            entry.controllerId().equals(resolvedTargetControllerId), gameData);
+                    beforeSource = explain != null ? AccumulatorSnapshot.of(accumulator) : null;
                 }
-                if (layerSystemService.isExcludedProtectionGrant(gameData, source.getId(), effect)) {
-                    continue;
-                }
-                if (source == target && !appliesToItsOwnSourceInStaticPass(board, source, effect)) {
-                    continue;
-                }
-                if (sourceSlot.fromGraveyard() != (effect instanceof GraveyardStaticEffect)
-                        || sourceSlot.fromStack() != (effect instanceof WrappedStackStaticEffect)) {
-                    continue;
-                }
-                if (effect instanceof EnchantedPermanentBecomesCreatureEffect becomes
-                        && becomes.powerToughnessEqualsManaValue()
-                        && !board.earlyTargets(effect).contains(target.getId())) {
-                    continue;
-                }
-                if (sourceAbilitiesGone) {
-                    continue;
-                }
-                StaticEffectHandler handler = staticEffectRegistry.getHandler(effect);
-                if (handler != null) {
-                    // The handler sees the layer-3 view of the ability — the source's text
-                    // changes applied — matching what the layered pass applied.
-                    handler.apply(context,
-                            TextChangeTransformer.transform(effect, gameData.textReplacements(source.getId()),
-                                    globalWordChange),
-                            accumulator);
-                }
+                handler.apply(context, ability.effect(), accumulator);
             }
             if (beforeSource != null) {
                 GameText sourceText = GameText.of(FaceDownVisibility.ref(gameData, source));
@@ -531,22 +597,8 @@ public class PermanentFinisher {
                 }
                 recordGrantedEffectDiff(beforeSource, sourceText, accumulator, explainEffects);
             }
-            if (sourceState != null) {
-                for (CardEffect effect : sourceState.getGrantedStaticEffects()) {
-                    // This wrapper marks the triggered ability now possessed by the source;
-                    // it is not another static ability that can grant itself onward.
-                    if (effect instanceof GrantTriggeredAbilityEffect
-                            || effect instanceof StaticBoostEffect
-                            || onBoard && !LayerSystemService.appliesAfterThePass(effect)) {
-                        continue;
-                    }
-                    StaticEffectHandler handler = staticEffectRegistry.getHandler(effect);
-                    if (handler != null) {
-                        handler.apply(context, effect, accumulator);
-                    }
-                }
-            }
         }
+        List<TextReplacement> globalWordChange = TextChangeTransformer.globalColorWordReplacements(gameData);
         if (gameData.planechase != null) {
             UUID controller = gameData.planechase.controllerId;
             for (var planar : gameData.planechase.faceUp) {
@@ -987,7 +1039,7 @@ public class PermanentFinisher {
 
     /**
      * The permanents a floating effect grants a static ability of their own, the grants
-     * {@link #applyFloatingStaticGrantsFromSource} applies.
+     * {@link #abilitiesOf} collects.
      */
     private static Set<UUID> floatingSelfStaticGrantSourceIds(GameData gameData) {
         Set<UUID> sourceIds = null;
@@ -1004,35 +1056,6 @@ public class PermanentFinisher {
             }
         }
         return sourceIds == null ? Set.of() : sourceIds;
-    }
-
-    private void applyFloatingStaticGrantsFromSource(GameData gameData, StaticSource sourceSlot,
-                                                       Permanent target, StaticBonusAccumulator accumulator,
-                                                       List<TextReplacement> globalWordChange) {
-        Permanent source = sourceSlot.permanent();
-        StaticEffectContext context = new StaticEffectContext(
-                source, target, sourceSlot.controllerId(), sourceSlot.sameBattlefieldAsTarget(), gameData);
-        synchronized (gameData.floatingEffects) {
-            for (FloatingContinuousEffect floating : gameData.floatingEffects) {
-                if (!(floating.effect() instanceof GrantStaticEffectToSourceEffect grant)
-                        || !source.getId().equals(floating.sourcePermanentId())
-                        || !source.getId().equals(floating.affectedPermanentId())) {
-                    continue;
-                }
-                StaticEffectHandler handler = source.getId().equals(target.getId())
-                        ? staticEffectRegistry.getSelfHandler(grant.staticEffect())
-                        : staticEffectRegistry.getHandler(grant.staticEffect());
-                if (handler == null) {
-                    handler = staticEffectRegistry.getHandler(grant.staticEffect());
-                }
-                if (handler != null) {
-                    handler.apply(context,
-                            TextChangeTransformer.transform(grant.staticEffect(), gameData.textReplacements(source.getId()),
-                                    globalWordChange),
-                            accumulator);
-                }
-            }
-        }
     }
 
     /**
