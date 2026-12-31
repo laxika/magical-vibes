@@ -65,6 +65,27 @@ A list, permanent, multi-permanent, yes/no (`YesNoPick`), hand card (`HandCardPi
 Owner: `ChoiceContinuationRegistry`; options declared on the records (`acceptsUnlistedKey`, `disabledOptionsAreIllegal`, `selectionCount`). Every `ChoiceContext` record has exactly one list continuation and every `PermanentChoiceContext` record but the queue-only ones exactly one permanent continuation, every `MultiPermanentChoiceContext` record exactly one multi-permanent continuation, and so for `YesNoContext`, `CardChoiceContext` and `CardOrderContext` (`ChoiceContinuationCoverageArchTest`); a killing continuation declares `killsBeforeChangingAnything` and the registry asks death replacements first (CR 616.1) and stores a `ContinuationReplay`; a vote answer is held for an additional-vote offer by the registry, before the clear. An effect that asks its controller for cards needs no record or context of its own: it begins a `PendingInteraction.CardPick` with `new CardChoiceContext.ForEffect(effect)` and its handler implements `ChosenCardsEffectHandlerBean.completeCards(...)`, which gets the resolving entry, the effect and the chosen cards in the order chosen. Cards that may not be chosen together (two of the same name) are refused by its `validate`, which leaves the prompt open. Several choices in a row, or a choice asked outside a resolving step, take a `CardChoiceContext` with its state and a `CardChoiceContinuation`.
 Why: a check after the clear leaves the game awaiting nothing; per-branch copies of the checks drift.
 
+### A prompt for permanents only asks; a following step acts
+"Choose permanents, then do this to them" is a `ChoosePermanentsEffect`, which records the chosen ones as the entry's `CHOOSE` step, and the general verb over `thisWay(CHOOSE)`. Don't add a context record that names what happens to the answer.
+Owner: `ChoosePermanentsEffectHandler`. These records still act on their answer, each for a reason of its own:
+- `ForcedSacrifice` (Dralnu, Lich Lord): asked inside a damage replacement, where no step can follow.
+- `ChampionCreature` (CR 702.72a), `SoulbondChoosePartner` (CR 702.95a), `CipherEncode` (CR 702.99a), `MeldPartnerChoice` (CR 701.42a): the act is the keyword's own and has no other user.
+- `InventoryManagementAttachment`, `InventoryManagementAttachmentSelection`: each chosen attachment gets a host of its own.
+- `ReturnAurasAndAttachEquipmentToTargetCreature`: Auras and Equipment captured as a creature died, chosen in two linked passes.
+- `CulturalExchange`: the second choice must be as many as the first.
+- `FightPairing`: pairs are chosen, not a set.
+- `PutPermanentsOnTopOfOwnersLibraries`: an order is chosen, not a set. `PutAttackingCreaturesOnLibrary`: each owner decides top or bottom for each creature.
+- `KathrilKeywordCounterChoice`: one choice for each kind of counter, with progress between them.
+- `CyclopeanTombUpkeepLandChoice`: reads the lands this one source put counters on.
+- `EquipoisePhaseOut`: one round for each kind of permanent.
+- `JuxtaposeTieBreak`: breaks a tie inside an exchange, twice.
+- `ZndrsplatsJudgmentCreatureChoice`: friends and foes choose for different acts.
+- `ExileForEachLifeLost` (Lich's Mastery): one choice over the battlefield, a hand and a graveyard.
+- `WinnowingChoice`: what is spared shares no creature type with the one chosen for its controller.
+- `Teach`, `CopyPermanentTargetedBySpell`, `RedHerringExchange`: an act only that card has.
+- `CreateTokenCopyOfOneOfTriggeringPermanents` (Twilight Diviner): a creature that has left can still be copied as it last existed (CR 608.2h), and `ChoosePermanentsEffect` offers only what is on the battlefield.
+Why: a copy of a verb behind a prompt drifts from it in its replacements, its triggers and how it goes on.
+
 ### Each time a villainous choice is faced is a step of its own (CR 701.55c, 701.55d)
 `TargetPlayerChoosesOneEffect` becomes one step for each player who faces it and, as a player reaches theirs, one for each time they face it (a replacement that repeats it applies then); the option chosen is spliced in before the next one, so it reads its own steps' results and sees what the one before did.
 Owner: `TargetPlayerChoosesOneEffectHandler`, `GameQueryService.countAdditionalVillainousChoices`.

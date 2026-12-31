@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 
 /**
  * The attach verb (CR 701.3a): attaches each Aura, Equipment or Fortification {@link #equipment()} names to one
@@ -192,6 +193,19 @@ public record AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect,
                 ChoosePermanentsEffect.exactly(1, Subjects.creaturesYouControl(), "a creature you control")
                         .thatCanHost(equipment),
                 new AttachSourceEquipmentToTargetCreatureEffect(equipment, Subjects.thisWay(StepKind.CHOOSE)));
+    }
+
+    /**
+     * "Attach target Aura attached to a creature to another creature" (Crown of the Ages; the target filter says what it
+     * is attached to): the controller chooses one of {@code hosts} the target isn't attached to and could be attached to,
+     * unasked when only one could, and the target is attached to it. Only the attachment is targeted.
+     */
+    public static SequenceEffect targetToAnother(PermanentSubject hosts, String label) {
+        return SequenceEffect.of(
+                ChoosePermanentsEffect.exactly(1, Subjects.except(hosts,
+                                Subjects.attachedTo(Subjects.targetDeclaredElsewhere(), new PermanentTruePredicate())), label)
+                        .thatCanHost(Subjects.targetDeclaredElsewhere()),
+                new AttachSourceEquipmentToTargetCreatureEffect(Subjects.target(), Subjects.thisWay(StepKind.CHOOSE)));
     }
 
     /**

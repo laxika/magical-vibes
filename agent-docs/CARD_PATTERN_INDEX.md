@@ -537,7 +537,7 @@ This index has been split into smaller files for faster lookup. Each file is und
 | artifact, charge counter, spellbomb | CARD_PATTERNS_PERMANENTS_ARTIFACTS.md |
 | create a token this turn, conditional draw artifact ability | `i/IdolOfOblivion.java` |
 | vehicle, crew | CARD_PATTERNS_PERMANENTS_ARTIFACTS.md |
-| vehicle animation, choose a Dwarf you control, attach any number of Equipment | `a/ArmedAndArmored.java` + `GrantStaticEffectToPermanentsEffect.untilEndOfTurn(GrantCardTypeEffect.adds(CREATURE), controlledBy(you(), Vehicle))` + `ChoosePermanentsEffect.exactly(1, controlledBy(you(), Dwarf creature), label) + AttachAnyNumberOfControlledEquipmentToTargetCreatureEffect(thisWay(CHOOSE))` |
+| vehicle animation, choose a Dwarf you control, attach any number of Equipment | `a/ArmedAndArmored.java` + `GrantStaticEffectToPermanentsEffect.untilEndOfTurn(GrantCardTypeEffect.adds(CREATURE), controlledBy(you(), Vehicle))` + `ChoosePermanentsEffect.exactly(1, controlledBy(you(), Dwarf creature), label).keptApart() + ChoosePermanentsEffect.anyNumber(controlledBy(you(), Equipment), label).thatCanBeAttachedTo(thisWay(CHOOSE_APART)) + AttachSourceEquipmentToTargetCreatureEffect(thisWay(CHOOSE), thisWay(CHOOSE_APART))` |
 | equipment, equip, living weapon | CARD_PATTERNS_PERMANENTS_ARTIFACTS.md |
 | Equipment attack trigger with a conditional perpetual boost based on a shared creature name or graveyard creature card | `m/MaceOfDisruption.java` + `PerpetuallyBoostEquippedCreatureIfNameSharedEffect` |
 | activated ability, tap ability, sacrifice ability | CARD_PATTERNS_ABILITIES_WALKERS_SAGAS.md |

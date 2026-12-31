@@ -51,7 +51,7 @@ import java.util.UUID;
 public class TurnFaceUpService {
 
     /** What a permanent an effect turns face up must be: a creature now, a creature card, or anything. */
-    public enum TypeCheck { EFFECTIVE_CREATURE, ORIGINAL_CREATURE, NONE }
+    public enum TypeCheck { ORIGINAL_CREATURE, NONE }
 
     private final GameQueryService gameQueryService;
     private final CastingCostService castingCostService;
@@ -290,7 +290,6 @@ public class TurnFaceUpService {
 
     private boolean typeCheckPasses(GameData gameData, Permanent permanent, TypeCheck typeCheck) {
         return switch (typeCheck) {
-            case EFFECTIVE_CREATURE -> gameQueryService.isCreature(gameData, permanent);
             case ORIGINAL_CREATURE -> permanent.getOriginalCard().hasType(CardType.CREATURE);
             case NONE -> true;
         };

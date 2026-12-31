@@ -2332,12 +2332,13 @@ class GameDataDeepCopyTest {
     void deepCopyCopiesTheEntryOfAMultiPermanentChoice() {
         StackEntry resolving = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Damage ability", List.of());
         gd.interaction.beginInteraction(new PendingInteraction.MultiPermanentChoice(player1.getId(), List.of(),
-                List.of(), List.of(), 1, new MultiPermanentChoiceContext.CreateTokenCopiesOfSaddledCreature(resolving, 1),
+                List.of(), List.of(), 1, new MultiPermanentChoiceContext.TriggerTargets(
+                        new PermanentChoiceContext.TriggerTargetChoice(resolving), 1),
                 "Damage"));
 
-        var copied = (MultiPermanentChoiceContext.CreateTokenCopiesOfSaddledCreature) gd.simulationCopy().interaction
+        var copied = (MultiPermanentChoiceContext.TriggerTargets) gd.simulationCopy().interaction
                 .activeInteraction(PendingInteraction.MultiPermanentChoice.class).context();
-        copied.resolvingEntry().setXValue(3);
+        copied.triggerRecord().setXValue(3);
 
         assertThat(resolving.getXValue()).isZero();
     }

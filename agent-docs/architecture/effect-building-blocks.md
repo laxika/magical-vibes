@@ -657,6 +657,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   kind" `CounterType.CHOSEN`); `ChooseCardEffect.Each.when(condition)`: a quality the game names as the step resolves ("for each
   card type among noncreature spells you've cast this turn", "for each of those colors").
 - Step kinds beyond Design's list, each with its readers: TAP (`TapPermanentsEffect`), GOAD (`GoadTargetCreatureUntilNextTurnEffect.of`),
+  UNATTACH (`UnattachEquipmentFromTargetPermanentsEffect`: what the Equipment came off, Akiri, Fearless Voyager),
   TURN_FACE_UP (`TurnSourceFaceUpEffect` over any `PermanentSubject`; "if you can't" is `NotCondition(HappenedThisWay.turnedFaceUp())`,
   Etrata, Deadly Fugitive; "return it face down, then turn it face up" names `returnedThisResolution()`, Yarus; entry 16 C82),
   SUSPECT (`SuspectEffect`, never prompting; one already suspected can't become suspected again and isn't counted, CR 701.60d:

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
@@ -332,6 +333,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         String quality = switch (choose.different()) {
             case POWER -> "power";
             case MANA_VALUE -> "mana value";
+            case NAME -> throw new IllegalStateException("Nothing is chosen for each name");
         };
         List<Offer> offers = new ArrayList<>();
         byValue.forEach((value, ids) -> offers.add(new Offer(chooserId, ids, GameText.builder().append(sourceName)
@@ -343,6 +345,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         return switch (quality) {
             case POWER -> gameQueryService.getEffectivePower(gameData, permanent);
             case MANA_VALUE -> gameQueryService.getPermanentManaValue(gameData, permanent);
+            case NAME -> throw new IllegalArgumentException("Names are compared, not measured");
         };
     }
 
@@ -693,6 +696,15 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         }
         ChoosePermanentsEffect.Different different = context.effect().different();
         if (different == null) {
+            return;
+        }
+        if (different == ChoosePermanentsEffect.Different.NAME) {
+            List<Permanent> chosen = present(gameData, chosenIds);
+            // One alone has no other to differ from; of several, each needs a name (CR 201.2b).
+            if (chosen.size() > 1 && !CardNames.allDifferent(chosen.stream()
+                    .map(permanent -> gameQueryService.namesOf(gameData, permanent)).toList())) {
+                throw new IllegalStateException("The selected permanents must have different " + different.plural());
+            }
             return;
         }
         Set<Integer> values = new HashSet<>();

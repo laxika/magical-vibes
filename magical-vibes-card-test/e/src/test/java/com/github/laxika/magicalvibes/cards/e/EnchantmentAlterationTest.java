@@ -3,8 +3,10 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.a.ArgothianEnchantress;
 import com.github.laxika.magicalvibes.cards.c.Confiscate;
 import com.github.laxika.magicalvibes.cards.f.FertileGround;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GorillaWarrior;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.l.LivingLands;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.s.SpreadingAlgae;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
@@ -204,4 +206,17 @@ class EnchantmentAlterationTest extends BaseCardTest {
         return aura;
     }
 
+    @Test
+    @DisplayName("Moves an Aura on a land that is also a creature to a land that isn't one")
+    void movesAuraFromCreatureLandToNoncreatureLand() {
+        harness.addToBattlefield(player1, new LivingLands());
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        Permanent island = addLand(player1);
+        addCreature(player1);
+        Permanent aura = addAuraAttachedTo(player1, new FertileGround(), forest);
+
+        castAndResolve(aura);
+
+        assertThat(aura.getAttachedTo()).isEqualTo(island.getId());
+    }
 }

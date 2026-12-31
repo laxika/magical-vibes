@@ -7,15 +7,12 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BalduvianWarlordEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseDamageSourceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChoosePlayerEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CipherSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopyOfChosenCreatureEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.GainControlOfDefendingPlayerCreatureAndAttackEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.MeldWithNamedCreatureEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TeachSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TokenCopySupport;
 import com.github.laxika.magicalvibes.service.outcome.LossReason;
@@ -41,11 +38,8 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
     private final GameOutcomeService gameOutcomeService;
     private final CipherSupport cipherSupport;
     private final TeachSupport teachSupport;
-    private final PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler sacrificedEquipmentSupport;
-    private final AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler attachTargetAuraHandler;
     private final MeldWithNamedCreatureEffectHandler meldWithNamedCreatureEffectHandler;
     private final BalduvianWarlordEffectHandler balduvianWarlordEffectHandler;
-    private final GainControlOfDefendingPlayerCreatureAndAttackEffectHandler gainControlAndAttackHandler;
     private final ChooseDamageSourceEffectHandler chooseDamageSourceEffectHandler;
     private final ChoosePlayerEffectHandler choosePlayerEffectHandler;
     private final CreateTokenCopyOfChosenCreatureEffectHandler esixCreatureCopyHandler;
@@ -56,11 +50,8 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
     public EffectCompletionChoiceContinuation(
             GameQueryService gameQueryService, GameOutcomeService gameOutcomeService, CipherSupport cipherSupport,
             TeachSupport teachSupport,
-            PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler sacrificedEquipmentSupport,
-            AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler attachTargetAuraHandler,
             MeldWithNamedCreatureEffectHandler meldWithNamedCreatureEffectHandler,
             BalduvianWarlordEffectHandler balduvianWarlordEffectHandler,
-            GainControlOfDefendingPlayerCreatureAndAttackEffectHandler gainControlAndAttackHandler,
             ChooseDamageSourceEffectHandler chooseDamageSourceEffectHandler,
             ChoosePlayerEffectHandler choosePlayerEffectHandler,
             CreateTokenCopyOfChosenCreatureEffectHandler esixCreatureCopyHandler,
@@ -70,11 +61,8 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
         this.gameOutcomeService = gameOutcomeService;
         this.cipherSupport = cipherSupport;
         this.teachSupport = teachSupport;
-        this.sacrificedEquipmentSupport = sacrificedEquipmentSupport;
-        this.attachTargetAuraHandler = attachTargetAuraHandler;
         this.meldWithNamedCreatureEffectHandler = meldWithNamedCreatureEffectHandler;
         this.balduvianWarlordEffectHandler = balduvianWarlordEffectHandler;
-        this.gainControlAndAttackHandler = gainControlAndAttackHandler;
         this.chooseDamageSourceEffectHandler = chooseDamageSourceEffectHandler;
         this.choosePlayerEffectHandler = choosePlayerEffectHandler;
         this.esixCreatureCopyHandler = esixCreatureCopyHandler;
@@ -86,13 +74,10 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
     public Set<Class<? extends PermanentChoiceContext>> contextTypes() {
         return Set.of(PermanentChoiceContext.CipherEncode.class,
                 PermanentChoiceContext.Teach.class,
-                PermanentChoiceContext.AttachSacrificedEquipmentToTarget.class,
-                PermanentChoiceContext.AttachTargetAuraToAnotherPermanentOfSameType.class,
                 PermanentChoiceContext.PlayersAskedPermanent.class,
                 PermanentChoiceContext.LossReplacementChoice.class,
                 PermanentChoiceContext.MeldPartnerChoice.class,
                 PermanentChoiceContext.BalduvianWarlordChoosesAttacker.class,
-                PermanentChoiceContext.GainControlOfDefendingPlayerCreatureAndAttack.class,
                 PermanentChoiceContext.RecordChosenDamageSource.class,
                 PermanentChoiceContext.RecordChosenPlayer.class,
                 PermanentChoiceContext.ChosenWithTargetsPlayer.class,
@@ -129,10 +114,6 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
         switch (context) {
             case PermanentChoiceContext.CipherEncode ignored -> cipherSupport.encode(gameData, chosenId);
             case PermanentChoiceContext.Teach ignored -> teachSupport.teach(gameData, chosenId);
-            case PermanentChoiceContext.AttachSacrificedEquipmentToTarget ctx ->
-                    sacrificedEquipmentSupport.attachChosenEquipment(gameData, chosenId, ctx);
-            case PermanentChoiceContext.AttachTargetAuraToAnotherPermanentOfSameType ctx ->
-                    attachTargetAuraHandler.attachChosen(gameData, chosenId, ctx);
             case PermanentChoiceContext.PlayersAskedPermanent ctx ->
                     gameData.answerPlayersAsked(new PlayersAsked.Permanents(ctx.playerId(), List.of(chosenId)));
             // The losing player picked which loss replacement applies (CR 616.1).
@@ -142,8 +123,6 @@ public class EffectCompletionChoiceContinuation implements PermanentChoiceContin
                     meldWithNamedCreatureEffectHandler.completeMeldPartnerChoice(gameData, chosenId, ctx);
             case PermanentChoiceContext.BalduvianWarlordChoosesAttacker ctx ->
                     balduvianWarlordEffectHandler.completeChoice(gameData, chosenId, ctx);
-            case PermanentChoiceContext.GainControlOfDefendingPlayerCreatureAndAttack ctx ->
-                    gainControlAndAttackHandler.completeChoice(gameData, chosenId, ctx);
             case PermanentChoiceContext.RecordChosenDamageSource ignored ->
                     chooseDamageSourceEffectHandler.completeChoice(gameData, chosenId);
             case PermanentChoiceContext.RecordChosenPlayer ctx ->

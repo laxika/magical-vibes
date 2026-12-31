@@ -385,6 +385,7 @@ public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate fil
             case SEARCH -> "found";
             case BID -> "bid";
             case ATTACH -> "attached";
+            case UNATTACH -> "unattached";
             case FLIP -> "won in a flip";
             case CAST -> "cast";
             case BEHOLD -> "beheld";

@@ -143,15 +143,13 @@ class BeatrixLoyalGeneralTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("The ability resolves without an Equipment choice when no Equipment is controlled")
+    @DisplayName("The ability resolves without asking anything when no Equipment is controlled")
     void resolvesWithNoEquipment() {
         Permanent beatrix = addCreatureReady(player1, new BeatrixLoyalGeneral());
 
         advanceToCombat(player1);
         harness.handlePermanentChosen(player1, beatrix.getId());
-        harness.passBothPriorities();
-        harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT,
-                () -> harness.handleMayAbilityChosen(player1, true));
+        harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, harness::passBothPriorities);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();

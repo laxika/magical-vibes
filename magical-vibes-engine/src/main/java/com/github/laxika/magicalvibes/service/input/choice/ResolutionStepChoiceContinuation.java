@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.PutKeywordCounters
 import com.github.laxika.magicalvibes.service.effect.normalfx.RedHerringExchangeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveAllMireCountersFromChosenLandEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RingTemptsYouEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TurnOwnCreatureFaceUpEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ZndrsplatsJudgmentEffectHandler;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +28,7 @@ import java.util.UUID;
  * <ul>
  *   <li>which creature explores (CR 701.44d) or connives next, the spell retargeted to the source, the creature that
  *       gains a keyword or a keyword counter, the Ring-bearer, the entered creature a token copies,
- *       the next fight pairing, the face-down permanent turned face up, the permanent a counter is removed from and
+ *       the next fight pairing, the permanent a counter is removed from and
  *       Cyclopean Tomb's land; these end with {@link Epilogue#FINISH} (nothing, when
  *       the counter removal asked which kind of counter: {@link Epilogue#NONE});</li>
  *   <li>Red Herring's exchange, Zndrsplt's Judgment's creature, the attack target of a creature revealed onto the
@@ -51,7 +50,6 @@ public class ResolutionStepChoiceContinuation implements PermanentChoiceContinua
     private final RingTemptsYouEffectHandler ringTemptsYouEffectHandler;
     private final CreateTokenCopyOfTargetPermanentEffectHandler createTokenCopyOfTargetPermanentEffectHandler;
     private final EachFightsADifferentOneEffectHandler eachFightsADifferentOneEffectHandler;
-    private final TurnOwnCreatureFaceUpEffectHandler turnOwnCreatureFaceUpEffectHandler;
     private final RemoveAllMireCountersFromChosenLandEffectHandler removeAllMireCountersFromChosenLandEffectHandler;
     private final RedHerringExchangeEffectHandler redHerringExchangeEffectHandler;
     private final ZndrsplatsJudgmentEffectHandler zndrsplatsJudgmentEffectHandler;
@@ -67,7 +65,6 @@ public class ResolutionStepChoiceContinuation implements PermanentChoiceContinua
                 PermanentChoiceContext.RingBearerChoice.class,
                 PermanentChoiceContext.CreateTokenCopyOfOneOfTriggeringPermanents.class,
                 PermanentChoiceContext.FightPairing.class,
-                PermanentChoiceContext.TurnOwnCreatureFaceUp.class,
                 PermanentChoiceContext.CyclopeanTombUpkeepLandChoice.class,
                 PermanentChoiceContext.RedHerringExchange.class,
                 PermanentChoiceContext.ZndrsplatsJudgmentCreatureChoice.class,
@@ -85,8 +82,6 @@ public class ResolutionStepChoiceContinuation implements PermanentChoiceContinua
                     throw new IllegalStateException("No effect is waiting for a fight pairing");
                 }
             }
-            case PermanentChoiceContext.TurnOwnCreatureFaceUp ctx ->
-                    turnOwnCreatureFaceUpEffectHandler.checkChoice(gameData, chosenId, ctx.creaturesOnly());
             default -> {
             }
         }
@@ -112,8 +107,6 @@ public class ResolutionStepChoiceContinuation implements PermanentChoiceContinua
                     createTokenCopyOfTargetPermanentEffectHandler.completeTriggeringPermanentChoice(gameData, chosenId);
             case PermanentChoiceContext.FightPairing ctx ->
                     eachFightsADifferentOneEffectHandler.completePairing(gameData, chosenId, ctx);
-            case PermanentChoiceContext.TurnOwnCreatureFaceUp ctx ->
-                    turnOwnCreatureFaceUpEffectHandler.completeChoice(gameData, chosenId, ctx.creaturesOnly());
             case PermanentChoiceContext.CyclopeanTombUpkeepLandChoice ctx ->
                     removeAllMireCountersFromChosenLandEffectHandler.completeChoice(gameData, chosenId, ctx);
             case PermanentChoiceContext.RedHerringExchange ctx -> {

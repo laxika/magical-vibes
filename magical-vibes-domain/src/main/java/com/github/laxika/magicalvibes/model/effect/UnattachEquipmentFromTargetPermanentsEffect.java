@@ -7,6 +7,9 @@ package com.github.laxika.magicalvibes.model.effect;
  * Only a permanent that is an Equipment as the effect resolves and is attached to something becomes unattached; it
  * stays on the battlefield, and its "becomes unattached" event occurs.
  *
+ * <p>It is a {@code StepKind.UNATTACH} step: the permanents the Equipment came off ("if you do, tap that creature",
+ * Akiri, Fearless Voyager).
+ *
  * @param equipment the Equipment to unattach; {@code null} for every Equipment attached to the targets
  */
 public record UnattachEquipmentFromTargetPermanentsEffect(PermanentSubject equipment) implements CardEffect {

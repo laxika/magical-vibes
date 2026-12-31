@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.service.battlefield.CloneService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.combat.attack.AttackLegalityService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BalduvianWarlordEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChangeTargetOfTargetSpellToSourceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseDamageSourceEffectHandler;
@@ -28,10 +27,8 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.DrawDiscardAndConn
 import com.github.laxika.magicalvibes.service.effect.normalfx.EachFightsADifferentOneEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExploreEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.GainControlOfDefendingPlayerCreatureAndAttackEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.MeldWithNamedCreatureEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSourceEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RedHerringExchangeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveAllMireCountersFromChosenLandEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RingTemptsYouEffectHandler;
@@ -39,7 +36,6 @@ import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SoulbondSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TeachSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TokenCopySupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TurnOwnCreatureFaceUpEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ZndrsplatsJudgmentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.turnup.TurnFaceUpCopyService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -203,10 +199,7 @@ class PermanentChoiceContinuationsTest {
             cipherSupport = mock(CipherSupport.class);
             continuation = new EffectCompletionChoiceContinuation(gameQueryService, gameOutcomeService,
                     cipherSupport, mock(TeachSupport.class),
-                    mock(PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler.class),
-                    mock(AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler.class),
                     mock(MeldWithNamedCreatureEffectHandler.class), mock(BalduvianWarlordEffectHandler.class),
-                    mock(GainControlOfDefendingPlayerCreatureAndAttackEffectHandler.class),
                     mock(ChooseDamageSourceEffectHandler.class), mock(ChoosePlayerEffectHandler.class),
                     mock(CreateTokenCopyOfChosenCreatureEffectHandler.class),
                     mock(TokenCopySupport.class), mock(ObjectProvider.class));
@@ -281,7 +274,6 @@ class PermanentChoiceContinuationsTest {
     class ResolutionSteps {
 
         private RedHerringExchangeEffectHandler redHerringHandler;
-        private TurnOwnCreatureFaceUpEffectHandler turnFaceUpHandler;
         private ExploreEffectHandler exploreEffectHandler;
         private RingTemptsYouEffectHandler ringTemptsYouEffectHandler;
         private InputCompletionService inputCompletionService;
@@ -295,7 +287,6 @@ class PermanentChoiceContinuationsTest {
             ObjectProvider<InputCompletionService> completion = mock(ObjectProvider.class);
             when(completion.getObject()).thenReturn(inputCompletionService);
             redHerringHandler = mock(RedHerringExchangeEffectHandler.class);
-            turnFaceUpHandler = mock(TurnOwnCreatureFaceUpEffectHandler.class);
             exploreEffectHandler = mock(ExploreEffectHandler.class);
             continuation = new ResolutionStepChoiceContinuation(exploreEffectHandler,
                     mock(ChangeTargetOfTargetSpellToSourceEffectHandler.class),
@@ -303,7 +294,6 @@ class PermanentChoiceContinuationsTest {
                     mock(PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSourceEffectHandler.class),
                     ringTemptsYouEffectHandler, mock(CreateTokenCopyOfTargetPermanentEffectHandler.class),
                     mock(EachFightsADifferentOneEffectHandler.class),
-                    turnFaceUpHandler,
                     mock(RemoveAllMireCountersFromChosenLandEffectHandler.class), redHerringHandler,
                     mock(ZndrsplatsJudgmentEffectHandler.class),
                     mock(DemonstrateEffectHandler.class), completion);
@@ -332,16 +322,6 @@ class PermanentChoiceContinuationsTest {
             assertThatThrownBy(() -> continuation.validate(gameData, alice, pairing, UUID.randomUUID()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("No effect is waiting for a fight pairing");
-        }
-
-        @Test
-        @DisplayName("Turning a face-down permanent up checks the creature-only restriction before the answer")
-        void turnFaceUpChecked() {
-            UUID chosenId = UUID.randomUUID();
-
-            continuation.validate(gameData, alice, new PermanentChoiceContext.TurnOwnCreatureFaceUp(true), chosenId);
-
-            verify(turnFaceUpHandler).checkChoice(gameData, chosenId, true);
         }
 
         @Test

@@ -240,6 +240,37 @@ class ChoosePermanentsEffectHandlerTest {
     }
 
     @Test
+    @DisplayName("A choice with different names refuses two with a name in common, and one without a name beside another")
+    void differentNamesRefusesCommonAndMissingNames() {
+        Permanent bear = land("Bear");
+        Permanent otherBear = land("Bear");
+        Permanent elf = land("Elf");
+        Permanent nameless = land("Face-down");
+        Permanent otherNameless = land("Face-down");
+        List<Permanent> all = List.of(bear, otherBear, elf, nameless, otherNameless);
+        when(gameQueryService.findPermanentById(eq(gd), any())).thenAnswer(invocation -> all.stream()
+                .filter(permanent -> permanent.getId().equals(invocation.getArgument(1))).findFirst().orElse(null));
+        when(gameQueryService.namesOf(eq(gd), any(Permanent.class))).thenAnswer(invocation -> {
+            Permanent permanent = invocation.getArgument(1);
+            return permanent == nameless || permanent == otherNameless ? List.of()
+                    : List.of(permanent.getCard().getName());
+        });
+        var context = new MultiPermanentChoiceContext.ChoosePermanents(
+                ChoosePermanentsEffect.anyNumber(Subjects.allCreatures(), "any number of creatures")
+                        .withDifferent(ChoosePermanentsEffect.Different.NAME), 0);
+
+        for (List<Permanent> refused : List.of(List.of(bear, otherBear), List.of(bear, nameless),
+                List.of(nameless, otherNameless))) {
+            assertThatThrownBy(() -> handler.validateChoice(gd, controllerId,
+                    refused.stream().map(Permanent::getId).toList(), context))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("different names");
+        }
+        handler.validateChoice(gd, controllerId, List.of(bear.getId(), elf.getId()), context);
+        handler.validateChoice(gd, controllerId, List.of(nameless.getId()), context);
+    }
+
+    @Test
     @DisplayName("A choice kept apart is also its CHOOSE_APART outcome, which a later CHOOSE step doesn't replace")
     void keptApartChoiceSurvivesALaterChoice() {
         Permanent creature = land("Grizzly Bears");

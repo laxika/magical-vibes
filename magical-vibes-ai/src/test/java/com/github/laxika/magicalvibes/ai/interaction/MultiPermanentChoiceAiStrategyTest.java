@@ -13,11 +13,11 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.effect.AttachAnyNumberOfControlledEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.AttachCreatedTokensToHostsEffect;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
@@ -270,6 +270,26 @@ class MultiPermanentChoiceAiStrategyTest {
     }
 
     @Test
+    @DisplayName("Choosing any number with different names to copy, the AI leaves out a second one of a name")
+    void choosesOnlyOneOfEachName() throws Exception {
+        Permanent soldier = creature("Soldier", 2);
+        Permanent secondSoldier = creature("Soldier", 1);
+        Permanent elf = creature("Elf", 1);
+        gameData.playerBattlefields.get(aiPlayerId).addAll(List.of(soldier, secondSoldier, elf));
+        for (Permanent token : List.of(soldier, secondSoldier, elf)) {
+            when(gameQueryService.getEffectivePower(gameData, token)).thenReturn(token == soldier ? 2 : 1);
+            when(gameQueryService.namesOf(gameData, token)).thenReturn(List.of(token.getCard().getName()));
+        }
+        ChoosePermanentsEffect choose = ChoosePermanentsEffect.anyNumber(Subjects.creaturesYouControl(), "any number")
+                .withDifferent(ChoosePermanentsEffect.Different.NAME);
+
+        answerChoice(choose, List.of(soldier, secondSoldier, elf), 3,
+                new CreateTokenCopyOfTargetPermanentEffect().withSubject(Subjects.thisWay(StepKind.CHOOSE)));
+
+        assertChosen(List.of(soldier.getId(), elf.getId()));
+    }
+
+    @Test
     @DisplayName("A choice of what Equipment is then attached to takes the AI's own strongest creature")
     void attachesToItsOwnStrongest() throws Exception {
         Permanent weak = creature("Weak", 1);
@@ -280,7 +300,7 @@ class MultiPermanentChoiceAiStrategyTest {
 
         ChoosePermanentsEffect choose = ChoosePermanentsEffect.upTo(1, Subjects.creaturesYouControl(), "up to one");
         answerChoice(choose, List.of(weak, strong), 1,
-                new AttachAnyNumberOfControlledEquipmentToTargetCreatureEffect(Subjects.thisWay(StepKind.CHOOSE)));
+                new AttachSourceEquipmentToTargetCreatureEffect(Subjects.source(), Subjects.thisWay(StepKind.CHOOSE)));
 
         assertChosen(List.of(strong.getId()));
     }

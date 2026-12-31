@@ -200,4 +200,21 @@ class ArmedAndArmoredTest extends BaseCardTest {
         // The Dwarf's protection from red then unattached the red Embercleave (CR 704.5n).
         assertThat(embercleave.getAttachedTo()).isNull();
     }
+
+    @Test
+    @DisplayName("Equipment already attached to the chosen Dwarf isn't offered")
+    void doesNotOfferEquipmentAlreadyOnTheDwarf() {
+        Permanent dwarf = addCreatureReady(player1, new FearlessLiberator());
+        Permanent attached = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
+        attached.setAttachedTo(dwarf.getId());
+        Permanent loose = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
+
+        cast();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .containsExactly(loose.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(loose.getId()));
+        assertThat(attached.getAttachedTo()).isEqualTo(dwarf.getId());
+        assertThat(loose.getAttachedTo()).isEqualTo(dwarf.getId());
+    }
 }

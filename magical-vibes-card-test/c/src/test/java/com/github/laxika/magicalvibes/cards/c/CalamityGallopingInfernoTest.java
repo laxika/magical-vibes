@@ -42,15 +42,6 @@ class CalamityGallopingInfernoTest extends BaseCardTest {
         declareAttackers(List.of(0));
         resolveAllTriggers();
 
-        PendingInteraction.MultiPermanentChoice firstChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(firstChoice).isNotNull();
-        assertThat(firstChoice.validIds()).containsExactly(saddler.getId());
-
-        harness.handleMultiplePermanentsChosen(player1, List.of(saddler.getId()));
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
-        harness.handleMultiplePermanentsChosen(player1, List.of(saddler.getId()));
-
         List<Permanent> tokens = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().isToken())
                 .toList();
@@ -123,10 +114,10 @@ class CalamityGallopingInfernoTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactlyInAnyOrder(first.getId(), second.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
-        harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
+        harness.handlePermanentChosen(player1, first.getId());
+        harness.handlePermanentChosen(player1, second.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().isToken())
@@ -135,18 +126,22 @@ class CalamityGallopingInfernoTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Choosing a saddler is mandatory when an eligible creature exists")
-    void cannotDeclineCopyChoice() {
+    @DisplayName("The only eligible saddler is copied without being asked about")
+    void copiesALoneSaddlerUnasked() {
         addCreatureReady(player1, new CalamityGallopingInferno());
-        addCreatureReady(player1, new BristlepackSentry());
+        Permanent saddler = addCreatureReady(player1, new BristlepackSentry());
         addCreatureReady(player2, new BristlepackSentry());
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         declareAttackers(List.of(0));
         resolveAllTriggers();
 
-        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of()))
-                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().isToken())
+                .hasSize(2)
+                .allSatisfy(token -> assertThat(token.getCard().getName()).isEqualTo(saddler.getCard().getName()));
     }
 
     @Test
@@ -161,13 +156,11 @@ class CalamityGallopingInfernoTest extends BaseCardTest {
         declareAttackers(List.of(0));
         resolveAllTriggers();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(saddler.getId()));
         PendingInteraction.PermanentChoice attackChoice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(attackChoice).isNotNull();
         assertThat(attackChoice.validIds()).contains(jace.getId(), player2.getId());
         harness.handlePermanentChosen(player1, jace.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(saddler.getId()));
         harness.handlePermanentChosen(player1, player2.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
@@ -189,8 +182,6 @@ class CalamityGallopingInfernoTest extends BaseCardTest {
         assertThat(saddler.isTapped()).isTrue();
         declareAttackers(List.of(0));
         resolveAllTriggers();
-        harness.handleMultiplePermanentsChosen(player1, List.of(saddler.getId()));
-        harness.handleMultiplePermanentsChosen(player1, List.of(saddler.getId()));
 
         List<Permanent> tokens = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().isToken()).toList();
@@ -216,7 +207,6 @@ class CalamityGallopingInfernoTest extends BaseCardTest {
     void asksToOrderTokenReplacementsBeforeTheRepeat() {
         Permanent saddler = saddleThenAddQueenAndParallelLivesAndAttack();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(saddler.getId()));
 
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice).isNotNull();
@@ -231,7 +221,6 @@ class CalamityGallopingInfernoTest extends BaseCardTest {
     void queenFirstDoublesCopyAndSoldierThenRepeats() {
         Permanent saddler = saddleThenAddQueenAndParallelLivesAndAttack();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(saddler.getId()));
         chooseReplacement("Queen Allenal of Ruadach");
 
         assertThat(sentryTokens()).hasSize(2).allSatisfy(token -> {
@@ -244,11 +233,6 @@ class CalamityGallopingInfernoTest extends BaseCardTest {
             assertThat(token.getAttackTarget()).isEqualTo(player2.getId());
         });
 
-        PendingInteraction.MultiPermanentChoice repeat =
-                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-        assertThat(repeat).isNotNull();
-        assertThat(repeat.validIds()).containsExactly(saddler.getId());
-        harness.handleMultiplePermanentsChosen(player1, List.of(saddler.getId()));
         chooseReplacement("Parallel Lives");
 
         assertThat(sentryTokens()).hasSize(4);
@@ -261,9 +245,7 @@ class CalamityGallopingInfernoTest extends BaseCardTest {
     @DisplayName("Every token of both copy events, added Soldiers included, is sacrificed at the next end step")
     void everyCreatedTokenIsSacrificedAtEndStep() {
         Permanent saddler = saddleThenAddQueenAndParallelLivesAndAttack();
-        harness.handleMultiplePermanentsChosen(player1, List.of(saddler.getId()));
         chooseReplacement("Queen Allenal of Ruadach");
-        harness.handleMultiplePermanentsChosen(player1, List.of(saddler.getId()));
         chooseReplacement("Queen Allenal of Ruadach");
         assertThat(sentryTokens()).hasSize(4);
         assertThat(findPermanents(player1, "Soldier")).hasSize(4);
@@ -290,7 +272,6 @@ class CalamityGallopingInfernoTest extends BaseCardTest {
         declareAttackers(List.of(0));
         resolveAllTriggers();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(saddler.getId()));
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .contains(jace.getId(), player2.getId());
         harness.handlePermanentChosen(player1, jace.getId());
@@ -300,7 +281,7 @@ class CalamityGallopingInfernoTest extends BaseCardTest {
         assertThat(sentryTokens()).hasSize(2).allSatisfy(token -> assertThat(token.isAttacking()).isTrue());
         assertThat(sentryTokens().stream().map(Permanent::getAttackTarget))
                 .containsExactlyInAnyOrder(jace.getId(), player2.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
     }
 
     private Permanent saddleThenAddQueenAndParallelLivesAndAttack() {

@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -32,7 +31,7 @@ import java.util.UUID;
  *   <li>the creature an Equipment attaches to; the Cannibalize target exiled (the other gets two +1/+1 counters); the
  *       creature returned to its owner's hand; the creature exiled by a champion ability (CR 702.72a), or none, the
  *       champion then sacrificed with its competing death replacements asked first (CR 616.1); the creature
- *       token populate copies (CR 701.36a); the creature put on top of its owner's library; the soulbond partner
+ *       token populate copies (CR 701.36a); the soulbond partner
  *       (CR 702.95a, nothing paired when either is no longer an unpaired creature its controller controls); the
  *       attack target of a creature put onto the battlefield attacking or of an attacking creature that may choose
  *       again.</li>
@@ -57,7 +56,6 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
     public Set<Class<? extends PermanentChoiceContext>> contextTypes() {
         return Set.of(PermanentChoiceContext.CloneCopy.class,
                 PermanentChoiceContext.ChampionCreature.class,
-                PermanentChoiceContext.PutControlledCreatureOnTopOfLibrary.class,
                 PermanentChoiceContext.SoulbondChoosePartner.class,
                 PermanentChoiceContext.ChosenPermanentAttackTarget.class,
                 PermanentChoiceContext.ReselectAttackingCreatureTarget.class);
@@ -71,8 +69,6 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
         String gone = switch (context) {
             case PermanentChoiceContext.CloneCopy ignored -> "Target creature no longer exists";
             case PermanentChoiceContext.ChampionCreature ignored -> "Chosen creature no longer exists";
-            case PermanentChoiceContext.PutControlledCreatureOnTopOfLibrary ignored ->
-                    "Chosen creature no longer exists";
             default -> null;
         };
         if (gone != null && gameQueryService.findPermanentById(gameData, chosenId) == null) {
@@ -94,7 +90,6 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
             }
             case PermanentChoiceContext.ChampionCreature ctx when chosenId == null -> championDeclined(gameData, ctx);
             case PermanentChoiceContext.ChampionCreature ctx -> champion(gameData, chosenId, ctx);
-            case PermanentChoiceContext.PutControlledCreatureOnTopOfLibrary ignored -> putOnTop(gameData, chosenId);
             case PermanentChoiceContext.SoulbondChoosePartner ctx -> soulbond(gameData, chosenId, ctx);
             case PermanentChoiceContext.ChosenPermanentAttackTarget ctx -> attackChosenTarget(gameData, chosenId, ctx);
             case PermanentChoiceContext.ReselectAttackingCreatureTarget ctx ->
@@ -155,17 +150,6 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
         } else {
             gameData.deathReplacementsCanRerunEffect = false;
         }
-    }
-
-    private void putOnTop(GameData gameData, UUID chosenPermanentId) {
-        Permanent chosen = gameQueryService.findPermanentById(gameData, chosenPermanentId);
-        if (permanentRemovalService.removePermanentTo(gameData, chosen, Destination.libraryTop())) {
-            gameLogService.append(gameData,
-                    GameLog.cardThen(chosen.getCard(), " is put on top of its owner's library."));
-            log.info("Game {} - {} put on top of library (chosen)", gameData.id, chosen.getCard().getName());
-        }
-
-        permanentRemovalService.removeOrphanedAuras(gameData);
     }
 
     private void soulbond(GameData gameData, UUID partnerPermanentId,

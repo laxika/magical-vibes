@@ -126,11 +126,6 @@ public sealed interface MultiPermanentChoiceContext {
         }
     }
 
-    /** The controller selected Equipment they control to attach to the targeted creature. */
-    record AttachAnyNumberOfControlledEquipmentToTargetCreature(UUID targetCreatureId)
-            implements MultiPermanentChoiceContext {
-    }
-
     /** Inventory Management: select the controlled Auras and Equipment to reattach individually. */
     record InventoryManagementAttachmentSelection()
             implements MultiPermanentChoiceContext {
@@ -146,11 +141,6 @@ public sealed interface MultiPermanentChoiceContext {
             auraCardIds = List.copyOf(auraCardIds);
             equipmentPermanentIds = List.copyOf(equipmentPermanentIds);
         }
-    }
-
-    /** The controller may choose an Equipment attached to a creature they control to unattach. */
-    record UnattachEquipmentFromControlledCreature(StackEntry resolvingEntry)
-            implements MultiPermanentChoiceContext {
     }
 
     /** The attacking player chooses permanents to sacrifice as an additional attack cost. */
@@ -275,16 +265,6 @@ public sealed interface MultiPermanentChoiceContext {
     record ResolutionCostPayment(com.github.laxika.magicalvibes.model.effect.CostEffect cost, UUID payerId,
                                  Card sourceCard, UUID sourceControllerId, int minimum)
             implements MultiPermanentChoiceContext {
-    }
-
-    /** Choose a saddler, create its tapped and attacking token copy, and repeat as needed. */
-    record CreateTokenCopiesOfSaddledCreature(StackEntry resolvingEntry, int remainingIterations)
-            implements MultiPermanentChoiceContext {
-
-        @Override
-        public SelectionCount selectionCount(int maxCount) {
-            return SelectionCount.exactly(1);
-        }
     }
 
     /**
@@ -420,10 +400,6 @@ public sealed interface MultiPermanentChoiceContext {
             boostPowers = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(boostPowers));
             enlistedSupporters = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(enlistedSupporters));
         }
-    }
-
-    /** The controller chose distinct artifact and/or creature tokens to copy. */
-    record CreateTokenCopiesOfChosenDistinctControlledTokens() implements MultiPermanentChoiceContext {
     }
 
     /**

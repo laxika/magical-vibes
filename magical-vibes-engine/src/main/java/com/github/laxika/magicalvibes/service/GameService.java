@@ -817,15 +817,8 @@ public class GameService {
         return ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool, paidFor);
     }
 
-    /** Turns a targeted face-down creature face up without using its morph or disguise action. */
+    /** Turns a face-down permanent face up without paying for it, whatever it is now and whatever its card is. */
     public void turnPermanentFaceUpWithoutPayingManaCost(GameData gameData, Permanent permanent) {
-        act(gameData, null, NO_GUARDS, ignored ->
-                turnFaceUpService.turnFaceUpWithoutPaying(gameData, permanent,
-                        TurnFaceUpService.TypeCheck.EFFECTIVE_CREATURE));
-    }
-
-    /** Turns a face-down permanent face up without paying its mana cost, whatever its printed card type. */
-    public void turnPermanentFaceUpWithoutPayingManaCostOfAnyType(GameData gameData, Permanent permanent) {
         act(gameData, null, NO_GUARDS, ignored ->
                 turnFaceUpService.turnFaceUpWithoutPaying(gameData, permanent,
                         TurnFaceUpService.TypeCheck.NONE));

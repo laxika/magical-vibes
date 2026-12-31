@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutOnTopOfLibraryScope;
@@ -67,10 +68,13 @@ public class PutTargetOnTopOfLibraryEffectHandler implements NormalEffectHandler
 
         Set<UUID> ownersToShuffle = new LinkedHashSet<>();
         List<UUID> tuckedIds = new ArrayList<>();
-        if (e.scope() != PutOnTopOfLibraryScope.SELF) {
+        if (e.scope() == PutOnTopOfLibraryScope.CHOSEN) {
+            tuckedIds.addAll(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds());
+        }
+        if (e.scope() == PutOnTopOfLibraryScope.TARGET || bothAndShuffle) {
             tuckedIds.add(entry.targetsForEffect(e).stream().findFirst().orElse(entry.getTargetId()));
         }
-        if (e.scope() != PutOnTopOfLibraryScope.TARGET) {
+        if (e.scope() == PutOnTopOfLibraryScope.SELF || bothAndShuffle) {
             tuckedIds.add(entry.getSourcePermanentId());
         }
         List<Permanent> tucked = tuckedIds.stream()

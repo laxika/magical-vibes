@@ -261,4 +261,25 @@ class BattleForBretagardTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().isToken())).hasSize(3);
     }
+
+    @Test
+    @DisplayName("Chapter III can't copy two tokens that have no name, and goes on asking")
+    void chapterIIIRefusesTwoNamelessTokens() {
+        harness.addToBattlefield(player1, new BattleForBretagard());
+        Permanent first = harness.addToBattlefieldAndReturn(player1, token("Bear", CardType.CREATURE, 2, 2));
+        Permanent second = harness.addToBattlefieldAndReturn(player1, token("Elf Warrior", CardType.CREATURE, 1, 1));
+        first.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+        second.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+        saga().setCounterCount(CounterType.LORE, 2);
+        advanceToNextChapter();
+
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(
+                player1, List.of(first.getId(), second.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("different names");
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().isToken())).hasSize(2);
+    }
 }

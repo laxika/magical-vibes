@@ -7,16 +7,11 @@ import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.AttachAnyNumberOfControlledEquipmentToTargetCreatureEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseEquipmentToUnattachEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChoosePermanentsEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopiesOfChosenDistinctControlledTokensEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopiesOfSaddledCreatureEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileForEachLifeLostEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.InventoryManagementEffectHandler;
@@ -128,14 +123,12 @@ class MultiPermanentChoiceContinuationsTest {
 
         private InputCompletionService inputCompletionService;
         private PlayerInputService playerInputService;
-        private ChooseEquipmentToUnattachEffectHandler unattachHandler;
         private ChoiceContinuationRegistry registry;
 
         @BeforeEach
         void setUp() {
             inputCompletionService = mock(InputCompletionService.class);
             playerInputService = mock(PlayerInputService.class);
-            unattachHandler = mock(ChooseEquipmentToUnattachEffectHandler.class);
             InventoryManagementEffectHandler inventoryManagement = new InventoryManagementEffectHandler(
                     gameQueryService, playerInputService, mock(AuraAttachmentService.class),
                     mock(EquipSupport.class), gameLogService, inputCompletionService);
@@ -143,9 +136,8 @@ class MultiPermanentChoiceContinuationsTest {
                     () -> mock(PermanentChoiceHandlerService.class),
                     () -> mock(PermanentChoiceTriggerHandlerService.class), () -> mock(VotingSupport.class));
             registry.register(new AttachmentChoiceContinuation(
-                    mock(AttachAnyNumberOfControlledEquipmentToTargetCreatureEffectHandler.class),
                     inventoryManagement,
-                    mock(ReturnAurasAttachedToDyingCreatureAndAttachEquipmentEffectHandler.class), unattachHandler));
+                    mock(ReturnAurasAttachedToDyingCreatureAndAttachEquipmentEffectHandler.class)));
         }
 
         private void answerInventoryManagement(List<UUID> offered, List<UUID> chosen) {
@@ -176,22 +168,6 @@ class MultiPermanentChoiceContinuationsTest {
             verify(inputCompletionService, never()).finish(any());
             verify(inputCompletionService, times(1)).end(gameData, Epilogue.FINISH);
         }
-
-        @Test
-        @DisplayName("Unattaching an Equipment ends by going on with the game")
-        void unattachKeepsPasses() {
-            var context = new MultiPermanentChoiceContext.UnattachEquipmentFromControlledCreature(
-                    new StackEntry(new Card(), alice.getId()));
-            UUID equipment = UUID.randomUUID();
-            var choice = new PendingInteraction.MultiPermanentChoice(alice.getId(), List.of(equipment), 1, context,
-                    "Choose");
-            gameData.interaction.beginInteraction(choice);
-
-            registry.completeMultiPermanent(gameData, alice, choice, List.of(equipment));
-
-            verify(unattachHandler).completeChoice(gameData, List.of(equipment), context);
-            verify(inputCompletionService).end(gameData, Epilogue.FINISH);
-        }
     }
 
     @Nested
@@ -204,31 +180,7 @@ class MultiPermanentChoiceContinuationsTest {
         @BeforeEach
         void setUp() {
             choosePermanentsHandler = mock(ChoosePermanentsEffectHandler.class);
-            continuation = new ParkedEntryMultiChoiceContinuation(gameQueryService,
-                    mock(CreateTokenCopiesOfChosenDistinctControlledTokensEffectHandler.class), choosePermanentsHandler);
-        }
-
-        @Test
-        @DisplayName("An answer is refused while no effect is parked")
-        void refusedWithoutParkedEntry() {
-            assertThatThrownBy(() -> continuation.validate(gameData, alice,
-                    new MultiPermanentChoiceContext.CreateTokenCopiesOfChosenDistinctControlledTokens(), List.of()))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("No pending effect resolution entry");
-        }
-
-        @Test
-        @DisplayName("Two tokens with the same name can't both be copied")
-        void sameNamedTokensAreRefused() {
-            Permanent first = permanent("Soldier");
-            Permanent second = permanent("Soldier");
-            gameData.pendingEffectResolutionEntry = new StackEntry(new Card(), alice.getId());
-
-            assertThatThrownBy(() -> continuation.validate(gameData, alice,
-                    new MultiPermanentChoiceContext.CreateTokenCopiesOfChosenDistinctControlledTokens(),
-                    List.of(first.getId(), second.getId())))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Chosen tokens must have different names");
+            continuation = new ParkedEntryMultiChoiceContinuation(choosePermanentsHandler);
         }
     }
 
@@ -236,33 +188,16 @@ class MultiPermanentChoiceContinuationsTest {
     @DisplayName("Objects chosen for what an effect does with them")
     class ChosenObjects {
 
-        private CreateTokenCopiesOfSaddledCreatureEffectHandler saddleHandler;
         private ResolutionCostPaymentService resolutionCostPaymentService;
         private PermanentChoiceBattlefieldHandlerService battlefieldHandler;
         private ChosenObjectsEffectContinuation continuation;
 
         @BeforeEach
         void setUp() {
-            saddleHandler = mock(CreateTokenCopiesOfSaddledCreatureEffectHandler.class);
             resolutionCostPaymentService = mock(ResolutionCostPaymentService.class);
             battlefieldHandler = mock(PermanentChoiceBattlefieldHandlerService.class);
-            continuation = new ChosenObjectsEffectContinuation(gameQueryService, resolutionCostPaymentService,
-                    mock(ExileForEachLifeLostEffectHandler.class), saddleHandler,
-                    battlefieldHandler);
-        }
-
-        @Test
-        @DisplayName("A saddled-creature copy that asks the next iteration ends with that prompt")
-        void saddleCopyAskingNextEndsWithIt() {
-            var context = new MultiPermanentChoiceContext.CreateTokenCopiesOfSaddledCreature(
-                    new StackEntry(new Card(), alice.getId()), 2);
-            org.mockito.Mockito.doAnswer(invocation -> {
-                awaitSomething();
-                return null;
-            }).when(saddleHandler).completeChoice(eq(gameData), any(), eq(context));
-
-            assertThat(continuation.apply(gameData, alice, context, List.of(UUID.randomUUID())))
-                    .isEqualTo(Epilogue.NONE);
+            continuation = new ChosenObjectsEffectContinuation(resolutionCostPaymentService,
+                    mock(ExileForEachLifeLostEffectHandler.class), battlefieldHandler);
         }
 
         @Test

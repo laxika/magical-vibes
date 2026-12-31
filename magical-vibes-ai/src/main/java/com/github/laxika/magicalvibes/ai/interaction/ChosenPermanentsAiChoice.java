@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
+import com.github.laxika.magicalvibes.model.CardNames;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -10,7 +11,6 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.ai.GrantSubjectShapes;
 import com.github.laxika.magicalvibes.ai.SpellEvaluator;
 import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.AttachAnyNumberOfControlledEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.AttachCreatedTokensToHostsEffect;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -34,6 +34,7 @@ import com.github.laxika.magicalvibes.model.effect.StaticCreatureBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.TurnSourceFaceUpEffect;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -113,14 +114,23 @@ final class ChosenPermanentsAiChoice {
 
         List<UUID> chosen = new ArrayList<>();
         Set<Integer> values = new HashSet<>();
+        List<List<String>> names = new ArrayList<>();
         int totalPower = 0;
         for (Permanent permanent : preferred) {
             int power = ctx.gameQueryService().getEffectivePower(gameData, permanent);
             if (chosen.size() < maximum && (powerLimit == null || totalPower + power <= powerLimit)
-                    && (choice.different() == null || values.add(switch (choice.different()) {
-                case POWER -> power;
-                case MANA_VALUE -> ctx.gameQueryService().getPermanentManaValue(gameData, permanent);
-            }))) {
+                    && (choice.different() == null || switch (choice.different()) {
+                case POWER -> values.add(power);
+                case MANA_VALUE -> values.add(ctx.gameQueryService().getPermanentManaValue(gameData, permanent));
+                case NAME -> {
+                    names.add(ctx.gameQueryService().namesOf(gameData, permanent));
+                    boolean different = names.size() == 1 || CardNames.allDifferent(names);
+                    if (!different) {
+                        names.removeLast();
+                    }
+                    yield different;
+                }
+            })) {
                 chosen.add(permanent.getId());
                 totalPower += power;
             }
@@ -222,11 +232,12 @@ final class ChosenPermanentsAiChoice {
                 case CreateTokenCopyOfTargetPermanentEffect copy -> chosen.equals(copy.subject());
                 case PutCountersEffect counters -> chosen.equals(counters.subject())
                         && !HARMFUL_COUNTERS.contains(counters.counterType());
-                case AttachAnyNumberOfControlledEquipmentToTargetCreatureEffect attach ->
-                        chosen.equals(attach.subject());
-                // "For each of those tokens, you may attach an Equipment you control to it": each one chosen is equipped.
-                case AttachSourceEquipmentToTargetCreatureEffect attach -> attach.eachToItsHost()
-                        && aiPlayerId.equals(resolving.getControllerId());
+                // What it attaches to its own ("attach any number of Equipment you control to it", each chosen for a
+                // token), and which of its own creatures gets the attachment.
+                case AttachSourceEquipmentToTargetCreatureEffect attach -> aiPlayerId.equals(resolving.getControllerId())
+                        && (attach.eachToItsHost() || chosen.equals(attach.equipment())
+                        || onlyOwnOffered && chosen.equals(attach.host()));
+                case TurnSourceFaceUpEffect faceUp -> chosen.equals(faceUp.subject());
                 case BoostEffect boost -> chosen.equals(boost.subject())
                         && !(boost.powerBoost() instanceof Fixed fixed && fixed.value() < 0);
                 // "Tap any number of untapped creatures you control. [Something] for each creature tapped this way."

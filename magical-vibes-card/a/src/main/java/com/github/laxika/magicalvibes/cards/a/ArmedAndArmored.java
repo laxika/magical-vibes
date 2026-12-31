@@ -5,10 +5,11 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.effect.AttachAnyNumberOfControlledEquipmentToTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -25,8 +26,11 @@ public class ArmedAndArmored extends Card {
         addSpellEffect(ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(),
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
-                        new PermanentHasSubtypePredicate(CardSubtype.DWARF)))), "a Dwarf you control"));
-        addSpellEffect(new AttachAnyNumberOfControlledEquipmentToTargetCreatureEffect(
-                Subjects.thisWay(StepKind.CHOOSE)));
+                        new PermanentHasSubtypePredicate(CardSubtype.DWARF)))), "a Dwarf you control").keptApart());
+        PermanentSubject dwarf = Subjects.thisWay(StepKind.CHOOSE_APART);
+        addSpellEffect(ChoosePermanentsEffect.anyNumber(Subjects.controlledBy(Subjects.you(),
+                        new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT)), "any number of Equipment you control")
+                .thatCanBeAttachedTo(dwarf));
+        addSpellEffect(new AttachSourceEquipmentToTargetCreatureEffect(Subjects.thisWay(StepKind.CHOOSE), dwarf));
     }
 }

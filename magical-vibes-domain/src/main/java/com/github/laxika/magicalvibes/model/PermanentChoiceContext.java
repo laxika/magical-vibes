@@ -149,13 +149,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
     record Teach() implements PermanentChoiceContext {}
 
-    record AttachSacrificedEquipmentToTarget(UUID targetCreatureId, List<UUID> equipmentPermanentIds)
-            implements PermanentChoiceContext {
-        public AttachSacrificedEquipmentToTarget {
-            equipmentPermanentIds = List.copyOf(equipmentPermanentIds);
-        }
-    }
-
     /**
      * Inventory Management: choose the creature for one selected Aura or Equipment. {@code placedAttachmentIds} and
      * {@code placedCreatureIds} are the pairs already chosen, attached together once every creature is chosen.
@@ -170,11 +163,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             placedCreatureIds = List.copyOf(placedCreatureIds);
         }
     }
-
-    /** Enchantment Alteration: move the targeted Aura to another permanent of the same type. */
-    record AttachTargetAuraToAnotherPermanentOfSameType(UUID auraPermanentId, boolean creaturesOnly)
-            implements PermanentChoiceContext {
-            }
 
     /** Legend rule: {@code candidateIds} are the non-exempt same-named legends; all but the kept one leave. */
     record LegendRule(List<UUID> candidateIds) implements PermanentChoiceContext {
@@ -298,14 +286,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record ExploreOrderChoice(StackEntry resolvingEntry, java.util.List<UUID> candidateIds)
             implements PermanentChoiceContext {}
 
-    /** The attacking player chooses a defending player's creature to gain control of until end of turn. */
-    record GainControlOfDefendingPlayerCreatureAndAttack(
-            UUID controllerId,
-            UUID defendingPlayerId,
-            UUID sourcePermanentId,
-            String sourceCardName
-    ) implements PermanentChoiceContext {}
-
     /**
      * A player who chose to pay a "[any player] may sacrifice / tap a [permanent]" ransom paid together
      * ({@code UnlessPaysEffect.payingTogether()}) picks which one; the pick waits on the resolving entry's
@@ -419,10 +399,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
     /** Champion a creature: exile the chosen creature until the source permanent leaves the battlefield. */
     record ChampionCreature(UUID sourcePermanentId, UUID controllerId) implements PermanentChoiceContext {}
-
-    /** "Put a creature you control on top of its owner's library." The controller chooses one of their
-     *  creatures (the source itself is a legal choice) as the effect resolves. (Nulltread Gargantuan.) */
-    record PutControlledCreatureOnTopOfLibrary(UUID controllerId) implements PermanentChoiceContext {}
 
     /**
      * Esix: choose the creature whose copiable characteristics the replacement creates; the copies get the replaced
@@ -654,8 +630,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             pairedOpponents = List.copyOf(pairedOpponents);
         }
     }
-
-    record TurnOwnCreatureFaceUp(boolean creaturesOnly) implements PermanentChoiceContext {}
 
     /**
      * Several permanents are instructed to connive at the same time (Change of Plans, Lethal Scheme): the player

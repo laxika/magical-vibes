@@ -481,6 +481,11 @@ public record CreateTokenCopyOfTargetPermanentEffect(
         return rebuilt(parts -> parts.exileAtEndStep = true);
     }
 
+    /** This copy effect, each token sacrificed at the beginning of the next end step. */
+    public CreateTokenCopyOfTargetPermanentEffect sacrificedAtNextEndStep() {
+        return rebuilt(parts -> parts.sacrificeAtEndStep = true);
+    }
+
     /** This copy effect, "except it has no mana cost" (embalm, eternalize). */
     public CreateTokenCopyOfTargetPermanentEffect withoutManaCost() {
         return withExceptions(new CopyExceptions(true, exceptions.startingLoyalty(), exceptions.withoutEffects(),
@@ -617,6 +622,7 @@ public record CreateTokenCopyOfTargetPermanentEffect(
         private Integer toughnessOverride;
         private Map<CounterType, Integer> initialCounters;
         private boolean exileAtEndStep;
+        private boolean sacrificeAtEndStep;
         private Set<Keyword> additionalKeywords;
         private boolean removeLegendary;
         private DynamicAmount amount;
@@ -636,6 +642,7 @@ public record CreateTokenCopyOfTargetPermanentEffect(
             toughnessOverride = from.toughnessOverride;
             initialCounters = from.initialCounters;
             exileAtEndStep = from.exileAtEndStep;
+            sacrificeAtEndStep = from.sacrificeAtEndStep;
             additionalKeywords = from.additionalKeywords;
             removeLegendary = from.removeLegendary;
             amount = from.amount;
@@ -651,7 +658,7 @@ public record CreateTokenCopyOfTargetPermanentEffect(
         private CreateTokenCopyOfTargetPermanentEffect build() {
             return new CreateTokenCopyOfTargetPermanentEffect(from.additionalSubtypes, additionalTypes,
                     powerOverride, toughnessOverride, initialCounters, from.grantHaste, exileAtEndStep,
-                    from.sacrificeAtEndStep, from.tappedAndAttacking, from.trackWithSource,
+                    sacrificeAtEndStep, from.tappedAndAttacking, from.trackWithSource,
                     from.createForTargetController, from.colorOverride, additionalKeywords,
                     from.sacrificeAtNextUpkeep, from.additionalAbilities, creatureSubtypeOverride, from.tapped,
                     removeLegendary, amount, from.exileAtEndOfCombat, from.additionalSupertypes,

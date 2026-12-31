@@ -375,10 +375,14 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         OWNS
     }
 
-    /** "With different powers", "with different mana values". */
+    /**
+     * "With different powers", "with different mana values", "with different names": of several with different names each
+     * has a name (CR 201.2b).
+     */
     public enum Different {
         POWER("powers"),
-        MANA_VALUE("mana values");
+        MANA_VALUE("mana values"),
+        NAME("names");
 
         private final String plural;
 
@@ -749,6 +753,9 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
      */
     public static ChoosePermanentsEffect oneForEachDifferent(Different quality, PermanentSubject candidates,
                                                              String label) {
+        if (quality == Different.NAME) {
+            throw new IllegalArgumentException("A name has no order to go through");
+        }
         return new ChoosePermanentsEffect(candidates, new Fixed(1), new Fixed(1),
                 Objects.requireNonNull(quality, "quality"), label);
     }

@@ -43,7 +43,6 @@ import com.github.laxika.magicalvibes.model.effect.AttachTargetToSourcePermanent
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersFromTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.AttachTargetAuraToAnotherPermanentOfSameTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostTargetCreaturesByPositionEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyCreaturesBlockedByTargetWallThenReturnFromGraveyardEffect;
@@ -282,7 +281,8 @@ class TargetPolarityGuardTest {
                 gd, new TapCombatOpponentsOfTargetAtEndOfCombatEffect(), aiPlayerId))
                 .isEqualTo(TargetPolarity.BENEFICIAL);
         assertThat(classifier.classify(
-                gd, new AttachTargetAuraToAnotherPermanentOfSameTypeEffect(), aiPlayerId))
+                gd, AttachSourceEquipmentToTargetCreatureEffect.targetToAnother(
+                        Subjects.allCreatures(), "another creature"), aiPlayerId))
                 .isEqualTo(TargetPolarity.NEUTRAL);
         assertThat(classifier.classify(gd,
                 new MayEffect(FightEffect.fightsTarget(Subjects.triggeringOrSource()), "Fight?"), aiPlayerId))

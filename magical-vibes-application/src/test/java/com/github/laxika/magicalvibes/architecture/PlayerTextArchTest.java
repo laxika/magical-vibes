@@ -124,8 +124,7 @@ class PlayerTextArchTest {
             entry("ManaAbilityAddToChosenPlayer#sourceCardName", PUBLIC),
             entry("GraveyardChoice#prompt", PUBLIC + " where another player chooses; otherwise " + TO_CONTROLLER),
             entry("LibraryRevealChoice#prompt", PUBLIC + " or fixed text"),
-            entry("GainControlOfPermanents#sourceCardName", NEVER_SHOWN),
-            entry("GainControlOfDefendingPlayerCreatureAndAttack#sourceCardName", NEVER_SHOWN));
+            entry("GainControlOfPermanents#sourceCardName", NEVER_SHOWN));
 
     /** The sealed contexts a prompt carries to say what its answer does. */
     private static final Set<Class<?>> CONTEXTS = Set.of(

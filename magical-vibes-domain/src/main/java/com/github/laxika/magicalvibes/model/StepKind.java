@@ -155,6 +155,10 @@ package com.github.laxika.magicalvibes.model;
  *       player ({@code AttachSourceEquipmentToTargetCreatureEffect}, never prompting), those attachments, their
  *       controllers: "if you do" after "you may attach". One it couldn't attach, or one already attached to that
  *       object or player, is not attached this way (CR 701.3b).</li>
+ *   <li>{@link #UNATTACH}: the number of permanents the step took Equipment off
+ *       ({@code UnattachEquipmentFromTargetPermanentsEffect}, never prompting), those permanents rather than the
+ *       Equipment, their controllers: "if you do, tap that creature" after "you may unattach an Equipment from a creature
+ *       you control", whatever the permanent is once the Equipment is off it.</li>
  *   <li>{@link #FLIP}: the number of flips the flipping player won, or of coins that came up heads where no player
  *       wins or loses the flips (CR 705.2) ({@code FlipUntilLoseEffect}), nothing, the flipping players: "put a +1/+1
  *       counter on this creature for each flip you won", "if you won five flips this way"; for coins flipped for each
@@ -269,6 +273,7 @@ public enum StepKind {
     SEARCH,
     BID,
     ATTACH,
+    UNATTACH,
     FLIP,
     CAST,
     BEHOLD,

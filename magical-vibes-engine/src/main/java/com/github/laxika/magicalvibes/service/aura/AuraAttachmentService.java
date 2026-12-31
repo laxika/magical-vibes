@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.service.aura;
 
 import com.github.laxika.magicalvibes.model.LinkedChoice;
+import com.github.laxika.magicalvibes.model.effect.BecomeAuraReanimateFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.ReanimateEnchantedCreatureCardEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.ProtectionRules;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -473,7 +475,8 @@ public class AuraAttachmentService {
                 : sourceAura.getLinkedChoice(LinkedChoice.PUT_ONTO_BATTLEFIELD);
         if (returnedCreatureId != null
                 && auraCard.getOwnEntryEffects().stream()
-                .anyMatch(com.github.laxika.magicalvibes.model.effect.ReanimateEnchantedCreatureCardEffect.class::isInstance)
+                .anyMatch(effect -> effect instanceof ReanimateEnchantedCreatureCardEffect
+                        || effect instanceof BecomeAuraReanimateFromGraveyardEffect)
                 && !returnedCreatureId.equals(host.getId())) {
             return false;
         }

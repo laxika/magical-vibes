@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.UnattachEquipmentFromTargetPermanentsEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -12,7 +14,10 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,7 +27,7 @@ import org.springframework.stereotype.Component;
  * Unattaches the effect's Equipment (CR 701.3d): every Equipment attached to its targets, or the Equipment its subject
  * names. A permanent that isn't an Equipment as the effect resolves, or is attached to nothing, is left alone; an
  * unattached one stays on the battlefield, the effects lasting while it stays attached end and its "becomes
- * unattached" event occurs.
+ * unattached" event occurs. The permanents the Equipment came off are the effect's {@link StepKind#UNATTACH} step.
  */
 @Slf4j
 @Component
@@ -46,19 +51,26 @@ public class UnattachEquipmentFromTargetPermanentsEffectHandler implements Norma
         List<Permanent> equipment = unattach.equipment() == null
                 ? attachedToTargets(gameData, entry, effect)
                 : subjectResolutionService.permanents(gameData, entry, effect, unattach.equipment());
+        Set<UUID> hostIds = new LinkedHashSet<>();
         for (Permanent p : equipment) {
-            unattach(gameData, entry, p);
+            UUID hostId = unattach(gameData, entry, p);
+            if (hostId != null) {
+                hostIds.add(hostId);
+            }
         }
+        entry.recordStep(StepKind.UNATTACH, hostIds.isEmpty() ? StepOutcome.NONE : StepOutcome.ofObjects(
+                List.copyOf(hostIds),
+                hostIds.stream().map(id -> gameQueryService.findPermanentController(gameData, id)).filter(Objects::nonNull).toList()));
     }
 
     /**
-     * Unattaches {@code p} for {@code entry}'s ability when it is an Equipment attached to something (CR 701.3d); a
-     * step that chose the Equipment itself (Akiri, Fearless Voyager) calls it directly.
+     * Unattaches {@code p} for {@code entry}'s ability when it is an Equipment attached to something (CR 701.3d),
+     * and returns the id of what it came off; {@code null} when it wasn't unattached.
      */
-    public void unattach(GameData gameData, StackEntry entry, Permanent p) {
+    private UUID unattach(GameData gameData, StackEntry entry, Permanent p) {
         UUID attachedTo = p.getAttachedTo();
         if (attachedTo == null || !gameQueryService.hasEffectiveSubtype(gameData, p, CardSubtype.EQUIPMENT)) {
-            return;
+            return null;
         }
         Permanent host = gameQueryService.findPermanentById(gameData, attachedTo);
         unattachTriggerSupport.triggerDestroyOnUnattachIfNeeded(gameData, p, attachedTo);
@@ -70,6 +82,7 @@ public class UnattachEquipmentFromTargetPermanentsEffectHandler implements Norma
         }
         gameLogService.append(gameData, line.text(".").build());
         log.info("Game {} - {} unattaches {}", gameData.id, entry.getCard().getName(), p.getCard().getName());
+        return attachedTo;
     }
 
     /** Every Equipment attached to one of the effect's targets still on the battlefield. */

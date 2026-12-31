@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.MakeChosenPermanentAttackingE
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -24,6 +25,7 @@ public class MakeChosenPermanentAttackingEffectHandler implements NormalEffectHa
 
     private final GameQueryService gameQueryService;
     private final PlayerInputService playerInputService;
+    private final SubjectResolutionService subjectResolutionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -32,6 +34,20 @@ public class MakeChosenPermanentAttackingEffectHandler implements NormalEffectHa
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
+        var attack = (MakeChosenPermanentAttackingEffect) effect;
+        if (attack.attacked() != null) {
+            UUID attackedId = subjectResolutionService.player(gameData, entry, effect, attack.attacked());
+            if (attackedId == null) {
+                return;
+            }
+            for (Permanent creature : subjectResolutionService.permanents(gameData, entry, effect, attack.permanents())) {
+                if (gameQueryService.isCreature(gameData, creature)) {
+                    creature.enterAttacking(true);
+                    creature.setAttackTarget(attackedId);
+                }
+            }
+            return;
+        }
         Permanent permanent = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         if (permanent == null || !gameQueryService.isCreature(gameData, permanent)) {
             return;

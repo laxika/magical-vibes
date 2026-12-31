@@ -345,6 +345,10 @@ public class TargetPolarityClassifier {
         // Attaching an Equipment helps the creature it lands on; the absorbed "attach that Equipment to target creature"
         // form (an Equipment that triggered) had no polarity.
         if (effect instanceof AttachSourceEquipmentToTargetCreatureEffect attach) {
+            // "Attach target Aura to another creature" moves a boon or a bane, whosever creature it is on now.
+            if (attach.equipment() instanceof PermanentSubject.Target && attach.host() instanceof PermanentSubject.ThisWay) {
+                return TargetPolarity.NEUTRAL;
+            }
             return attach.equipment() instanceof PermanentSubject.Triggering ? null : TargetPolarity.BENEFICIAL;
         }
         // A token copy of an Aura's or Equipment's host or of a replacement's creature (formerly their own records) had no
@@ -892,7 +896,6 @@ public class TargetPolarityClassifier {
             entry("AdjustChosenCounterOnTargetEffect", TargetPolarity.NEUTRAL),
             // Quarry Hauler chooses add-or-remove per counter kind at resolution — no fixed direction.
             entry("AdjustEachCounterKindOnTargetEffect", TargetPolarity.NEUTRAL),
-            entry("AttachTargetAuraToAnotherPermanentOfSameTypeEffect", TargetPolarity.NEUTRAL),
             entry("BalduvianWarlordEffect", TargetPolarity.NEUTRAL),
             entry("ReselectAttackingCreatureAttackTargetEffect", TargetPolarity.NEUTRAL),
             entry("TargetLandBecomesBasicLandTypeUntilSourceLeavesEffect", TargetPolarity.NEUTRAL),

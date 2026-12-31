@@ -221,4 +221,27 @@ class HustleBustleTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, faceDown)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, faceDown, Keyword.TRAMPLE)).isTrue();
     }
+
+    @Test
+    @DisplayName("A face-down instant or sorcery card may be the creature chosen for Bustle, and stays face down")
+    void bustleOffersACloakedInstantOrSorceryBesideACreature() {
+        Permanent sorcery = harness.addToBattlefieldAndReturn(player1, new HustleBustle());
+        sorcery.setFaceDownAsCloaked();
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        creature.setFaceDownAsCloaked();
+        harness.setHand(player1, List.of(new HustleBustle()));
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castModalSorcery(player1, 0, 1, List.of());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                .containsExactlyInAnyOrder(sorcery.getId(), creature.getId());
+        harness.handlePermanentChosen(player1, sorcery.getId());
+
+        assertThat(sorcery.isFaceDown()).isTrue();
+        assertThat(creature.isFaceDown()).isTrue();
+    }
 }

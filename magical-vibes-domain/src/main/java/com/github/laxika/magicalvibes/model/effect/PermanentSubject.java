@@ -713,6 +713,7 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
      * {@link StepKind#MANIFEST}: "put a +1/+1 counter on it" after a manifest, {@link StepKind#CHOOSE}: "those
      * creatures" after {@code ChoosePermanentsEffect}, {@link StepKind#CHOOSE_APART}: the first of two choices, {@link StepKind#TAP}: "each of those Vampires" after a tap, {@link StepKind#GOAD}, {@link StepKind#TURN_FACE_UP},
      * {@link StepKind#ATTACH}: "unattach it" after "attach an Equipment you control to that creature";
+     * {@link StepKind#UNATTACH}: "tap that creature" after an Equipment was unattached from it;
      * {@link StepKind#GAIN_CONTROL}: "those permanents" after an exchange of control;
      * {@link StepKind#CONJURE}: "an Equipment enters this way" after a card was drafted onto the battlefield);
      * tokens created
@@ -732,7 +733,7 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
             Objects.requireNonNull(kind, "kind");
             switch (kind) {
                 case PUT_COUNTERS, REMOVE_COUNTERS, DEAL_DAMAGE, MANIFEST, CHOOSE, CHOOSE_APART, TAP, GOAD, ATTACH,
-                     GAIN_CONTROL, TURN_FACE_UP, CONJURE -> {
+                     UNATTACH, GAIN_CONTROL, TURN_FACE_UP, CONJURE -> {
                 }
                 case CREATE_TOKEN -> throw new IllegalArgumentException(
                         "Tokens created this way are Subjects.createdThisResolution()");
@@ -909,7 +910,9 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
             /** At least one creature type. */
             CREATURE_TYPE,
             /** The mana value (a face-down permanent's is 0; a transformed permanent's is its front face's). */
-            MANA_VALUE
+            MANA_VALUE,
+            /** At least one card type. */
+            CARD_TYPE
         }
 
         public OtherPermanentsSharing {

@@ -7,5 +7,7 @@ public enum PutOnTopOfLibraryScope {
     TARGET,
     SELF,
     /** Both the source permanent and the chosen target permanent (Void Stalker). */
-    SELF_AND_TARGET
+    SELF_AND_TARGET,
+    /** Every permanent an earlier {@code ChoosePermanentsEffect} of the same resolution chose. */
+    CHOSEN
 }

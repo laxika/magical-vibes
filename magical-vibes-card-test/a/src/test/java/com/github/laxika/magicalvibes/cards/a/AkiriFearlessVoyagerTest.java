@@ -286,6 +286,25 @@ class AkiriFearlessVoyagerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Akiri taps and protects a creature that can't be chosen, as only the Equipment is chosen")
+    void affectsAHostThatCantBeChosen() {
+        addCreatureReady(player1, new AkiriFearlessVoyager());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        TestCards.mutableCard(creature).addStaticEffect(new CantBeChosenEffect());
+        Permanent scimitar = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
+        scimitar.setAttachedTo(creature.getId());
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMultiplePermanentsChosen(player1, List.of(scimitar.getId()));
+
+        assertThat(scimitar.getAttachedTo()).isNull();
+        assertThat(creature.isTapped()).isTrue();
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.INDESTRUCTIBLE)).isTrue();
+    }
+
+    @Test
     @DisplayName("Akiri can unattach an artifact that became an Equipment")
     void unattachesArtifactThatBecameEquipment() {
         addCreatureReady(player1, new AkiriFearlessVoyager());

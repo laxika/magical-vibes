@@ -358,6 +358,22 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Names the Equipment that was attached to the permanent sacrificed for the cost")
+        void attachmentsOfTheSacrificedPermanent() {
+            Permanent sacrificed = addCreatureReady(player1, new GrizzlyBears());
+            Permanent equipment = attach(player2, new Bonesplitter(), sacrificed);
+            addCreatureReady(player1, new Bonesplitter());
+            StackEntry entry = entry(player1, null, null);
+            entry.setSacrificedPermanentSnapshot(new Permanent(sacrificed));
+            entry.setSacrificedAttachedEquipmentIds(List.of(equipment.getId()));
+            leaveBattlefield(sacrificed);
+            equipment.setAttachedTo(null);
+
+            assertThat(permanents(entry, Subjects.attachmentsOf(Subjects.paidAsCost(),
+                    new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT)))).containsExactly(equipment);
+        }
+
+        @Test
         @DisplayName("Names nothing for a named permanent that left with no departure recorded by this resolution")
         void nothingForAHostThatLeftBeforeTheResolution() {
             Permanent host = addCreatureReady(player2, new GrizzlyBears());
@@ -1873,6 +1889,19 @@ class SubjectResolutionServiceTest extends BaseCardTest {
             assertThat(permanents(entry(player1, bears.getId(), null), otherPermanentsSharing(target(),
                     SharedQuality.MANA_VALUE, new PermanentNotPredicate(new PermanentIsLandPredicate()))))
                     .containsExactly(runeclaw);
+        }
+
+        @Test
+        @DisplayName("A card type: the other permanents matching the filter that have one of the target's card types")
+        void cardType() {
+            Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+            Permanent giant = addCreatureReady(player1, new HillGiant());
+            addCreatureReady(player1, new Forest());
+            addCreatureReady(player1, new Bonesplitter());
+
+            assertThat(permanents(entry(player1, bears.getId(), null),
+                    otherPermanentsSharing(target(), SharedQuality.CARD_TYPE, new PermanentTruePredicate())))
+                    .containsExactly(giant);
         }
 
         @Test

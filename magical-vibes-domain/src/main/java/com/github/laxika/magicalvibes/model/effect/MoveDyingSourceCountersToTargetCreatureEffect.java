@@ -15,11 +15,16 @@ import java.util.List;
  * ({@code Triggers.dies(new PermanentHasCountersPredicate(CounterType.ANY), ObjectRelation.THIS)}); without one the
  * ability triggers and places no counters. Resolution places each counter on the named creature.
  *
+ * <p>
+ * {@link #ofPaidAsCost()} puts the counters of the permanent sacrificed for the ability's cost instead ("put CARDNAME's
+ * counters on that creature", Zack Fair), as it last existed on the battlefield.
+ *
  * @param controllerOnly whether the target must be a creature controlled by the trigger controller
  * @param subject        {@link Subjects#target()} or {@link Subjects#source()}
+ * @param from           whose counters: {@link Subjects#triggering()} or {@link Subjects#paidAsCost()}
  */
-public record MoveDyingSourceCountersToTargetCreatureEffect(boolean controllerOnly, PermanentSubject subject)
-        implements CardEffect {
+public record MoveDyingSourceCountersToTargetCreatureEffect(boolean controllerOnly, PermanentSubject subject,
+                                                            PermanentSubject from) implements CardEffect {
 
     public MoveDyingSourceCountersToTargetCreatureEffect {
         if (subject == null) {
@@ -28,9 +33,16 @@ public record MoveDyingSourceCountersToTargetCreatureEffect(boolean controllerOn
         if (!(subject instanceof PermanentSubject.Target) && !(subject instanceof PermanentSubject.Source)) {
             throw new IllegalArgumentException("Moves the counters to the target or the source: " + subject);
         }
+        if (!(from instanceof PermanentSubject.Triggering) && !(from instanceof PermanentSubject.PaidAsCost)) {
+            throw new IllegalArgumentException("The counters of what died or was sacrificed for the cost: " + from);
+        }
         if (controllerOnly && !subject.declaresTarget()) {
             throw new IllegalArgumentException("Only a target is restricted to creatures you control");
         }
+    }
+
+    public MoveDyingSourceCountersToTargetCreatureEffect(boolean controllerOnly, PermanentSubject subject) {
+        this(controllerOnly, subject, Subjects.triggering());
     }
 
     public MoveDyingSourceCountersToTargetCreatureEffect(boolean controllerOnly) {
@@ -44,6 +56,11 @@ public record MoveDyingSourceCountersToTargetCreatureEffect(boolean controllerOn
     /** "Put its counters on this creature." */
     public static MoveDyingSourceCountersToTargetCreatureEffect toSource() {
         return new MoveDyingSourceCountersToTargetCreatureEffect(false, Subjects.source());
+    }
+
+    /** "Put CARDNAME's counters on that creature", the target, after it was sacrificed for the ability's cost. */
+    public static MoveDyingSourceCountersToTargetCreatureEffect ofPaidAsCost() {
+        return new MoveDyingSourceCountersToTargetCreatureEffect(false, Subjects.target(), Subjects.paidAsCost());
     }
 
     @Override

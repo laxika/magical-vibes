@@ -2980,6 +2980,11 @@ public class SubjectResolutionService {
                 int manaValue = gameQueryService.getPermanentManaValue(gameData, shared);
                 yield candidate -> gameQueryService.getPermanentManaValue(gameData, candidate) == manaValue;
             }
+            case CARD_TYPE -> {
+                Set<CardType> types = gameQueryService.getEffectiveCardTypes(gameData, shared);
+                yield candidate -> gameQueryService.getEffectiveCardTypes(gameData, candidate).stream()
+                        .anyMatch(types::contains);
+            }
         };
         List<UUID> others = new ArrayList<>();
         gameData.forEachPermanent((playerId, candidate) -> {
@@ -3234,7 +3239,8 @@ public class SubjectResolutionService {
     /**
      * The Equipment permanent ids and Aura card ids attached to each permanent {@code permanents} names that isn't
      * among {@code liveHosts} and that a removal step of this resolution recorded leaving (its
-     * {@link DepartureResult#lastKnownAttachments()}); empty outside a resolution.
+     * {@link DepartureResult#lastKnownAttachments()}), or that was sacrificed for the entry's cost (the Equipment
+     * recorded with it); empty outside a resolution.
      */
     private Set<UUID> departedHostAttachmentIds(Context ctx, PermanentSubject permanents, Set<UUID> liveHosts) {
         if (ctx.entry() == null) {
@@ -3244,6 +3250,10 @@ public class SubjectResolutionService {
         for (UUID hostId : ids(ctx, permanents)) {
             if (liveHosts.contains(hostId)) {
                 continue;
+            }
+            Permanent sacrificed = ctx.entry().getSacrificedPermanentSnapshot();
+            if (sacrificed != null && hostId.equals(sacrificed.getId())) {
+                attachmentIds.addAll(ctx.entry().getSacrificedAttachedEquipmentIds());
             }
             ctx.entry().getResolutionResults().departureOf(hostId)
                     .filter(DepartureResult::left)
