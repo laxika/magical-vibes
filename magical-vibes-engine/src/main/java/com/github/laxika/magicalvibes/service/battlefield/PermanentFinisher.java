@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.TextReplacement;
 import com.github.laxika.magicalvibes.model.effect.BoostCreaturesOfChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DynamicStaticBoostEffect;
+import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentBecomesCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.GainActivatedAbilitiesOfOwnCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAllCreatureTypesToOwnCreaturesEffect;
@@ -580,6 +581,13 @@ public class PermanentFinisher {
             for (AppliedAbility ability : entry.abilities()) {
                 StaticEffectHandler handler = itself ? ability.ownHandler() : ability.handler();
                 if (handler == null || onBoard && !ability.afterThePass()) {
+                    continue;
+                }
+                // "As long as enchanted artifact isn't a creature" is judged as the pass applies it: an artifact that
+                // isn't on the board was never found not to be one.
+                if (!onBoard && ability.effect() instanceof EnchantedPermanentBecomesCreatureEffect becomes
+                        && becomes.powerToughnessEqualsManaValue()
+                        && !board.earlyTargets(becomes).contains(target.getId())) {
                     continue;
                 }
                 if (context == null) {

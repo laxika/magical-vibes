@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.layers;
 
 import com.github.laxika.magicalvibes.cards.a.Anger;
+import com.github.laxika.magicalvibes.cards.a.AnimateArtifact;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -122,6 +124,19 @@ class StaticSourceCacheTest extends BaseCardTest {
 
         gd.floatingEffects.clear();
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("An artifact creature that left keeps its own power and toughness while Animate Artifact still names it")
+    void animateArtifactDoesNotResizeAnArtifactCreatureThatLeft() {
+        Permanent ornithopter = add(player1, new Ornithopter());
+        Permanent aura = add(player1, new AnimateArtifact());
+        aura.setAttachedTo(ornithopter.getId());
+        assertThat(gqs.getEffectiveToughness(gd, ornithopter)).isEqualTo(2);
+
+        gd.playerBattlefields.get(player1.getId()).remove(ornithopter);
+
+        assertThat(gqs.getEffectiveToughness(gd, ornithopter)).isEqualTo(2);
     }
 
     @Test
