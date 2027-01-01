@@ -294,6 +294,25 @@ printed animations miss. Show me the plan. Don't commit.
 
 ---
 
+## 166. A number question and a "you may" still run their effect again from the start
+
+**Status:** open · **Found:** 2027-01-01, while planning entry 154
+
+**Problem.** `EffectResolutionService` resolves the effect that asked again when the open question is a `PendingInteraction.XValueChoice` that isn't a cast's,
+or when `GameData.resolvingMayEffectFromStack` is set. No handler asks for it: the loop decides from the kind of question. Seven handlers read their number from
+`GameData.chosenXValue` in the second run (CollectEvidence, DiscardAnyNumber, EnchantedControllerMayPayToPreventDamage,
+PayAnyAmountOfColorManaToDealDamageToAnyTarget, PayManaAnyNumberOfTimesPutCountersOnSelf, PayManaUpToNTimes, TargetPlayerChoosesNumber), and `CreateTokenEffect`
+is run again after the "you may" of Esix, Mirrormind Crown or Moonlit Meditation, which it finds in `GameData.pendingTokenCreationReplacement`.
+
+**Why it matters.** A new handler that asks for a number is run twice without saying so, and repeats what it did before it asked. The number is global, so a
+question of a nested resolution could answer the outer one's.
+
+**Proposed direction.** As entry 154 did for the other questions: the number is an answer kept on the resolving entry and the payment, discard or damage is the next
+step; a "you may" puts the branch chosen next in the entry, as `UnlessPaysEffect` does; the token replacement offers finish the parked creation themselves, as
+token copies do. Then the loop's two special cases and `chosenXValue` go.
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

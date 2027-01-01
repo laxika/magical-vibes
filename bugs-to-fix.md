@@ -816,3 +816,52 @@ behavior to show that the scope's memo isn't used; it needs another way to show 
 **Found:** 2026-12-31, while putting the perpetual changes into one value (refactor 141); by reading, not proven by a test.
 
 `PerpetuallySetTargetCreatureCardTypeEffectHandler` (Reezug, the Bonecobbler) marks the card's printed creature types as replaced (`PerpetualChanges.creatureTypesReplaced`), but leaves the creature types it perpetually gained before (`PerpetualChanges.subtypes`). They apply after the printed ones are dropped, so a card that perpetually became a Zombie and is then only an artifact is still a Zombie. An object that loses a card type loses the subtypes of that type (CR 205.1a). `PerpetualChanges.loseCreatureTypes()` drops both; what a creature type gained later should do needs a look first.
+
+---
+
+## 763. Case of the Uneaten Feast lets creature cards be cast that reached the graveyard after its ability resolved
+
+**Found:** 2027-01-01, moving the card tests' end step helpers to the harness
+
+MKM 10: "Solved — Sacrifice this Case: Creature cards in your graveyard gain 'You may cast this card from your graveyard' until end of turn." The cards gain an
+ability, so which cards have it is fixed when the ability resolves (CR 611.2c), and a card put there later is not among them. The card uses
+`AllowCastMatchingCardsFromGraveyardThisTurnEffect`, a permission of the player that covers every matching card for the rest of the turn. That is right for cards that
+say "you may cast ... from your graveyard this turn", not for this one.
+
+`CaseOfTheUneatenFeastTest.creatureEnteringGraveyardAfterResolutionDoesNotGainCastingAbility` is meant to prove the right behaviour, but passes only because its
+private `resolveEndStepTriggers` runs on into the other player's turn, where the cast is refused anyway. With `advanceToEndStepAndResolve()` (the trigger resolves and
+the game stays in the end step) it fails. Its class keeps the private helper until this is fixed.
+
+**Likely fix:** grant the permission to each creature card in the graveyard as it resolves (a floating effect on the card, like `GraveyardCardCastPermission`), then use
+`advanceToEndStepAndResolve()` in the test. Check the other users of the effect for the same wording.
+
+---
+
+## 764. A card that goes "second from the top or on the bottom" moves before its owner chooses
+
+**Found:** 2027-01-01, while implementing entry 154 (read from the code, not tested)
+
+CR 608.2d: the owner announces the choice while the effect is applied, before the permanent moves. `PutTargetPermanentIntoLibraryNFromTopOrBottomEffectHandler`
+(19 card files name its effect) first puts the permanent into the library and then asks with `ChoiceContext.LibraryEndChoice`. A face-down permanent is so
+revealed (CR 708.9) before its owner chooses, and nobody is asked when a replacement sends it elsewhere. The two cards of a melded permanent are not arranged
+by their owner when they go to the same end (CR 401.4). Hinder (`CounterSpellEffectHandler.counterOntoChosenLibraryEnd`) also asks after the card has moved.
+Likely fix: as the top-or-bottom cards now do, ask with `ObjectLibraryEndChoice` and let `PutOnLibraryEndsEffect` move the permanent, with a position for the upper end.
+
+---
+
+## 765. Replacements of counters don't apply to the Clockwork creatures' "put up to X counters"
+
+**Found:** 2027-01-01, while implementing entry 154 (read from the code, not tested)
+
+`CappedCounterAmountContinuation` (before: the handler of `PutCappedCountersOnSourceEffect`) adds the chosen number to the permanent directly, so Doubling Season
+and the like don't change it (CR 614.1a, 616.1). Going through `SimultaneousCounterSupport` alone would be wrong too: the ability "can't cause the total number
+of +1/+0 counters to be greater than" its cap, so the result after the replacements needs the cap. Cards: Clockwork Beast, Avian, Steed, Swarm.
+
+---
+
+## 766. Phantom Steed's copy always attacks what the Steed attacks
+
+**Found:** 2027-01-01, while implementing entry 154 (read from the code, not tested)
+
+CR 508.4 and the card's ruling of 2021-07-23: its controller chooses which player or planeswalker the token attacks. The card's
+`CreateTokenCopyOfTargetPermanentEffect` leaves `chooseAttackTarget` false. Likely fix: set it. Check other copies that enter tapped and attacking with the flag false.
