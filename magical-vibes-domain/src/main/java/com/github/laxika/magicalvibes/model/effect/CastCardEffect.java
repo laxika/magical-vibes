@@ -352,6 +352,14 @@ public record CastCardEffect(
                 lifeEqualToManaValue, alternativeGenericCost, filterJudgesSpell);
     }
 
+    /** Engine-built: this offer of the cards {@code named} names, the card the player chose in the graveyards. */
+    public CastCardEffect offering(CardSubject named) {
+        return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure, withoutPayingManaCost,
+                afterSuccessfulCastEffect, anyManaType, Objects.requireNonNull(named, "named"), choiceGroupId, nextOffers,
+                maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable, lifeEqualToManaValue,
+                alternativeGenericCost, filterJudgesSpell);
+    }
+
     /** "… without paying its mana cost." */
     public CastCardEffect withoutPayingItsManaCost() {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure, true,

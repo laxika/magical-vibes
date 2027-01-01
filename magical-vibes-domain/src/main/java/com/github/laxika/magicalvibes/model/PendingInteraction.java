@@ -1035,9 +1035,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     record GraveyardChoice(UUID playerId, java.util.List<Integer> validIndices,
                            GraveyardChoiceDestination destination, java.util.List<Card> cardPool,
                            int exileRemainingCount,
-                           UUID trackWithSourcePermanentId, Card mayAbilitySourceCard,
-                           UUID mayAbilityControllerId, java.util.List<CardEffect> mayAbilityEffects,
-                           UUID mayAbilitySourcePermanentId,
+                           UUID trackWithSourcePermanentId, java.util.List<CardEffect> afterExileEffects,
                            UUID destinationControllerId, boolean mandatory, String prompt,
                            PermanentChoiceContext auraHostContext, DrawEvent draw)
             implements PendingInteraction {
@@ -1054,10 +1052,8 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
 
         @Override
         public InteractionOptions legalOptions() {
-            // Mirrors the answer handler's decline rule: exile and may-ability targeting are
-            // forced, as is anything explicitly marked mandatory.
-                    boolean declinable = destination != GraveyardChoiceDestination.EXILE
-                    && destination != GraveyardChoiceDestination.MAY_ABILITY_TARGET
+            // Mirrors the answer handler's decline rule: an exile is forced, as is anything explicitly marked mandatory.
+            boolean declinable = destination != GraveyardChoiceDestination.EXILE
                     && !mandatory;
             return new InteractionOptions.GraveyardIndexPick(validIndices, declinable);
         }
@@ -1071,10 +1067,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             private java.util.List<Card> cardPool;
             private int exileRemainingCount;
             private UUID trackWithSourcePermanentId;
-            private Card mayAbilitySourceCard;
-            private UUID mayAbilityControllerId;
-            private java.util.List<CardEffect> mayAbilityEffects;
-            private UUID mayAbilitySourcePermanentId;
+            private java.util.List<CardEffect> afterExileEffects;
             private UUID destinationControllerId;
             private boolean mandatory;
             private PermanentChoiceContext auraHostContext;
@@ -1115,12 +1108,9 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                 return this;
             }
 
-            public Builder mayAbilityContext(Card sourceCard, UUID controllerId,
-                                             java.util.List<CardEffect> effects, UUID sourcePermanentId) {
-                this.mayAbilitySourceCard = sourceCard;
-                this.mayAbilityControllerId = controllerId;
-                this.mayAbilityEffects = effects;
-                this.mayAbilitySourcePermanentId = sourcePermanentId;
+            /** "If you do": the steps that follow once a card has been exiled. */
+            public Builder afterExileEffects(java.util.List<CardEffect> effects) {
+                this.afterExileEffects = effects;
                 return this;
             }
 
@@ -1136,8 +1126,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
 
             public GraveyardChoice build() {
                 return new GraveyardChoice(playerId, validIndices, destination, cardPool,
-                        exileRemainingCount, trackWithSourcePermanentId, mayAbilitySourceCard, mayAbilityControllerId,
-                        mayAbilityEffects, mayAbilitySourcePermanentId,
+                        exileRemainingCount, trackWithSourcePermanentId, afterExileEffects,
                         destinationControllerId, mandatory, prompt,
                         auraHostContext, draw);
             }

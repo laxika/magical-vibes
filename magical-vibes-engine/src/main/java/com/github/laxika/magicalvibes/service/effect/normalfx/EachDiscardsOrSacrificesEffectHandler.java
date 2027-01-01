@@ -139,7 +139,6 @@ public class EachDiscardsOrSacrificesEffectHandler implements NormalEffectHandle
             }
         }
         entry.endProgress(index);
-        gameData.rerunCurrentEffectAfterInteraction = false;
         entry.recordStep(StepKind.CHOOSE, cardsInHands(asked.answers(PlayersAsked.Cards.class)));
         entry.insertEffectsToResolve(index + 1, List.of(
                 new DiscardCardsEffect(Subjects.cardsThisWay(StepKind.CHOOSE)),

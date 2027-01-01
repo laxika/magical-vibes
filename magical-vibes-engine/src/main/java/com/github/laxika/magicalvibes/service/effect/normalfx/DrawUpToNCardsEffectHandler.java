@@ -61,7 +61,6 @@ public class DrawUpToNCardsEffectHandler implements NormalEffectHandlerBean {
             asked = asked.skipped();
         }
         entry.endProgress(effectIndex);
-        gameData.rerunCurrentEffectAfterInteraction = false;
         Map<UUID, Integer> numbers = new LinkedHashMap<>();
         asked.answers(PlayersAsked.Number.class).forEach(given -> numbers.put(given.playerId(), given.value()));
         entry.recordStep(StepKind.CHOOSE_NUMBER, StepOutcome.ofAmount(numbers.size(), List.copyOf(numbers.keySet()))

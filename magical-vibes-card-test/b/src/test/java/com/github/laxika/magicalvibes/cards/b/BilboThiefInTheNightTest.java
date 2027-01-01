@@ -72,12 +72,12 @@ class BilboThiefInTheNightTest extends BaseCardTest {
         declareAttack();
         harness.passBothPriorities();
 
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.cardPool()).containsExactly(counsel, mindStone);
+        assertThat(choice.cards()).containsExactly(counsel, mindStone);
 
-        harness.handleGraveyardCardChosen(player1, 1);
+        harness.handleMultipleCardsChosen(player1, List.of(mindStone.getId()));
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(counsel, mindStone, creature);
     }

@@ -40,7 +40,7 @@ class CounterpointTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castAndResolveInstant(player1, 0, gd.stack.getFirst().getCard().getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
@@ -121,13 +121,13 @@ class CounterpointTest extends BaseCardTest {
 
     @Test
     void choosesOnlyOneOfMultipleEligibleGraveyardCards() {
-        harness.setGraveyard(player1, List.of(new Shock(), new GrizzlyBears()));
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(new Shock(), bears));
         harness.forceActivePlayer(player2);
         harness.castFromHand(player2, new CounselOfTheSoratami(), "{2}{U}");
 
         counterSpell(gd.stack.getFirst().getCard().getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNotNull();
-        harness.handleGraveyardCardChosen(player1, 1);
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 

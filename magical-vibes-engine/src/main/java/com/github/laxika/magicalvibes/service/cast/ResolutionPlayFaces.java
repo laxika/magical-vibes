@@ -50,30 +50,48 @@ public class ResolutionPlayFaces {
      * Adventure can be cast. A nonland adventurer card that can be cast normally is its front face here, as its cast
      * asks whether it is an Adventure. With no face to play it is the card itself, for the caller to refuse.
      *
-     * @param offer the offer to carry out again with the answer, or {@code null} when the resolving effect runs again
-     *              itself and reads {@link GameData#resolutionPlayFace}
+     * @param offer the offer to carry out again with the answer, in {@link GameData#resolutionPlayFace}
      * @return the face's card, or {@code null} when the player is asked first
      */
     public Card choose(GameData gameData, Player player, PendingMayAbility offer, Card card, Zone zone,
                        Predicate<Card> spellPlayable) {
+        Map<String, SpellFace> faces = playableFaces(gameData, player.getId(), card, zone, spellPlayable);
+        if (faces.isEmpty()) {
+            return card;
+        }
+        SpellFace chosen = faces.size() == 1 ? faces.values().iterator().next() : gameData.resolutionPlayFace;
+        if (chosen != null && faces.containsValue(chosen)) {
+            return cardOf(card, chosen);
+        }
+        ask(gameData, player, card, faces, new ChoiceContext.ResolutionPlayFaceChoice(offer, faces));
+        return null;
+    }
+
+    /** {@code card} as {@code face}. */
+    public static Card cardOf(Card card, SpellFace face) {
+        return face == SpellFace.CARD ? card : card.getBackFaceCard();
+    }
+
+    /** Asks {@code player} which of {@code faces} they play {@code card} as; {@code context} goes on with the answer. */
+    public void ask(GameData gameData, Player player, Card card, Map<String, SpellFace> faces, ChoiceContext context) {
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(player.getId(), null, null,
+                context, new ArrayList<>(faces.keySet()), "Choose which face of " + card.getName() + " to play."));
+    }
+
+    /**
+     * The faces {@code playerId} may now play {@code card} from {@code zone} as, by their option keys: the one it can be
+     * cast as by {@code spellPlayable}, its front before its Adventure, then its land faces.
+     */
+    public Map<String, SpellFace> playableFaces(GameData gameData, UUID playerId, Card card, Zone zone,
+                                                Predicate<Card> spellPlayable) {
         Map<String, SpellFace> faces = new LinkedHashMap<>();
         if (!card.hasType(CardType.LAND) && spellPlayable.test(card)) {
             faces.put("Cast " + card.getName(), SpellFace.CARD);
         } else if (adventureOf(card) != null && spellPlayable.test(adventureOf(card))) {
             faces.put("Cast " + adventureOf(card).getName(), SpellFace.ADVENTURE);
         }
-        faces.putAll(landFaces(gameData, player.getId(), card, zone));
-        if (faces.isEmpty()) {
-            return card;
-        }
-        SpellFace chosen = faces.size() == 1 ? faces.values().iterator().next() : gameData.resolutionPlayFace;
-        if (chosen != null && faces.containsValue(chosen)) {
-            return chosen == SpellFace.CARD ? card : card.getBackFaceCard();
-        }
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(player.getId(), null, null,
-                new ChoiceContext.ResolutionPlayFaceChoice(offer, faces), new ArrayList<>(faces.keySet()),
-                "Choose which face of " + card.getName() + " to play."));
-        return null;
+        faces.putAll(landFaces(gameData, playerId, card, zone));
+        return faces;
     }
 
     /** The faces {@code playerId} may now play {@code card} from {@code zone} as a land with, by their option keys. */

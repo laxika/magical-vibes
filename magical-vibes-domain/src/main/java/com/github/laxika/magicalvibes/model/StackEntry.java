@@ -1365,13 +1365,6 @@ public class StackEntry {
     private final List<UUID> unreplacedDrawnCardIdsThisResolution = new ArrayList<>();
 
     /**
-     * Of a draw instruction of this entry that stopped for an answer before its draws were done (an optional
-     * replacement, a dredge, a draw from anywhere in the library): each drawer's hand, library and draw count as it
-     * began, so the instruction, run again once they are, records the cards it drew as its step; empty otherwise.
-     */
-    @Setter private List<DrawnThisWay> drawsAwaitingAnswer = List.of();
-
-    /**
      * Records a card this entry drew while resolving.
      *
      * @param unreplaced whether its draw is the one the instruction asked for, unchanged by any replacement effect

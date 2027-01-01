@@ -1985,35 +1985,6 @@ class GameDataDeepCopyTest {
     }
 
     @Test
-    @DisplayName("Deep copy preserves the aliasing between the may-targeting entry and the suspended resolution entry")
-    void deepCopyPreservesMayTargetingAliasing() {
-        // CR 603.5 resolution-time targeting: the chosen target is set through
-        // resolvedMayTargetingEntry and resolution resumes through
-        // pendingEffectResolutionEntry — both must reference the same object.
-        StackEntry suspended = TestStackDoor.triggered(new GrizzlyBears(), player1.getId(), "Test trigger", List.of());
-        gd.pendingEffectResolutionEntry = suspended;
-        gd.resolvedMayTargetingEntry = suspended;
-
-        GameData copy = gd.simulationCopy();
-
-        assertThat(copy.pendingEffectResolutionEntry).isNotSameAs(suspended);
-        assertThat(copy.resolvedMayTargetingEntry).isSameAs(copy.pendingEffectResolutionEntry);
-    }
-
-    @Test
-    @DisplayName("Deep copy keeps distinct may-targeting and suspended resolution entries independent")
-    void deepCopyKeepsDistinctResolutionEntriesIndependent() {
-        gd.pendingEffectResolutionEntry = TestStackDoor.triggered(new GrizzlyBears(), player1.getId(), "Suspended", List.of());
-        gd.resolvedMayTargetingEntry = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Targeting", List.of());
-
-        GameData copy = gd.simulationCopy();
-
-        assertThat(copy.pendingEffectResolutionEntry).isNotSameAs(gd.pendingEffectResolutionEntry);
-        assertThat(copy.resolvedMayTargetingEntry).isNotSameAs(gd.resolvedMayTargetingEntry);
-        assertThat(copy.resolvedMayTargetingEntry).isNotSameAs(copy.pendingEffectResolutionEntry);
-    }
-
-    @Test
     @DisplayName("Deep copy keeps a parked resolution, its nested resolution, its set-aside flags and a parked spell's stack object linked")
     void deepCopyKeepsParkedResolutionsLinked() {
         // A sorcery that asked a question is parked, still on the stack, behind the nested resolution of the accepted

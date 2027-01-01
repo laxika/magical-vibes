@@ -4,8 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -25,11 +24,13 @@ import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.ResolutionPlayFaces;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -37,10 +38,10 @@ import org.springframework.stereotype.Component;
 
 import com.github.laxika.magicalvibes.service.spell.FreeCastChecks;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.IntStream;
 
 /**
  * Resolves {@link CastCardEffect}: offers the cards its subject names, in a graveyard or (a free cast, maybe exiled
@@ -56,7 +57,6 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PredicateEvaluationService predicateEvaluationService;
-    private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final SubjectResolutionService subjectResolutionService;
     private final AmountEvaluationService amountEvaluationService;
     private final HandFreeCastOfferSupport handFreeCastOfferSupport;
@@ -89,47 +89,38 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        // A card chosen as the ability went on the stack; a player there is the trigger event's ("that player", the
-        // player dealt damage), not a chosen card.
-        if (entry.getTargetId() != null && !gameData.playerIds.contains(entry.getTargetId())) {
-            Card selectedCard = gameQueryService.findCardInGraveyardById(gameData, entry.getTargetId());
-            if (selectedCard == null || !isLegal(gameData, entry, castEffect, selectedCard)) {
-                gameLogService.append(gameData, GameLog.text(entry.getDescription()
-                        + " fizzles (the chosen card is no longer legal)."));
-                return;
-            }
-            offerCast(gameData, entry, castEffect, selectedCard, controllerId);
-            return;
-        }
-
-        List<Card> matchingCards = new ArrayList<>();
-        for (UUID graveyardOwnerId : castEffect.scope().graveyardOwners(gameData.orderedPlayerIds, controllerId)) {
-            List<Card> graveyard = gameData.playerGraveyards.get(graveyardOwnerId);
-            if (graveyard != null) {
-                matchingCards.addAll(graveyard.stream()
-                        .filter(card -> isLegal(gameData, entry, castEffect, card))
-                        .toList());
+        CastCardEffect bound = bound(gameData, entry, castEffect);
+        Set<UUID> castable = new LinkedHashSet<>();
+        Card onlyOne = null;
+        for (UUID graveyardOwnerId : bound.scope().graveyardOwners(gameData.orderedPlayerIds, controllerId)) {
+            for (Card card : gameData.playerGraveyards.getOrDefault(graveyardOwnerId, List.of())) {
+                if (isLegal(gameData, entry, bound, card)) {
+                    castable.add(card.getId());
+                    onlyOne = card;
+                }
             }
         }
 
-        if (matchingCards.isEmpty()) {
+        if (castable.isEmpty()) {
             gameLogService.append(gameData, GameLog.text(entry.getDescription()
                     + " — no matching card in the graveyard."));
-        } else if (matchingCards.size() == 1) {
-            offerCast(gameData, entry, castEffect, matchingCards.getFirst(), controllerId);
+        } else if (castable.size() == 1) {
+            offerCast(gameData, entry, bound, onlyOne, controllerId);
         } else {
-            entry.setNonTargeting(true);
-            gameData.resolvedMayTargetingEntry = entry;
-            gameData.rerunCurrentEffectAfterInteraction = true;
-            interactionHandlerRegistry.begin(gameData, PendingInteraction.GraveyardChoice.builder(
-                            controllerId,
-                            IntStream.range(0, matchingCards.size()).boxed().toList(),
-                            GraveyardChoiceDestination.MAY_ABILITY_TARGET,
-                            "Choose a card from your graveyard to cast.")
-                    .cardPool(matchingCards)
-                    .mandatory(true)
-                    .build());
+            // Chosen as the ability resolves, so no target (CR 608.2d): the next step offers the chosen card.
+            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(
+                    ChooseCardEffect.oneOf(Subjects.cardsInGraveyards(Subjects.eachPlayer(),
+                            new CardIdSetPredicate(castable)), bound.scope() == GraveyardSearchScope.CONTROLLERS_GRAVEYARD
+                            ? "a card from your graveyard to cast" : "a card from a graveyard to cast"),
+                    bound.offering(Subjects.cardsThisWay(StepKind.CHOOSE))));
         }
+    }
+
+    /** {@code castEffect} with its filter bound once, as the effect resolves (CR 608.2h). */
+    private CastCardEffect bound(GameData gameData, StackEntry entry, CastCardEffect castEffect) {
+        return castEffect.withFilter(amountEvaluationService.bindAmounts(gameData,
+                subjectResolutionService.bindResolutionFilter(gameData, entry, castEffect, castEffect.filter()),
+                AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot())));
     }
 
     /**
@@ -145,9 +136,7 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
         if (casterId == null) {
             return;
         }
-        CastCardEffect bound = castEffect.withFilter(amountEvaluationService.bindAmounts(gameData,
-                subjectResolutionService.bindResolutionFilter(gameData, entry, castEffect, castEffect.filter()),
-                AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot())));
+        CastCardEffect bound = bound(gameData, entry, castEffect);
         if (bound.ifNotCastEffect() != null) {
             offerPaidCastFromExile(gameData, entry, bound, casterId);
             return;

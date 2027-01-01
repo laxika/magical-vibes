@@ -402,7 +402,7 @@ This index has been split into smaller files for faster lookup. Each file is und
 | opponent-owned exile count + subtype-gated ETB exile-until-land | `u/UmbrisFearManifest.java` |
 | double any effect that doubles, quadruple | EFFECTS_QUICK_REFERENCE.md and ORACLE_TEXT_EFFECT_MAP.md |
 | counter, counterspell, cancel | CARD_PATTERNS_LANDS_SPELLS.md |
-| counter a spell, then may free-cast one eligible own-graveyard spell at or below its mana value | `c/Counterpoint.java` + `CounterSpellAndMayCastCardFromGraveyardWithTargetSpellManaValueEffect` |
+| counter a spell, then may free-cast one eligible own-graveyard spell at or below its mana value | `c/Counterpoint.java` + `NoteAmountEffect` + `CounterSpellEffect` + `CastCardEffect` |
 | counter target spell; creature spells perpetually get -2/-0; counter unless pays | CARD_PATTERNS_LANDS_SPELLS.md |
 | remove any number of counters from among permanents | CARD_PATTERNS_LANDS_SPELLS.md |
 | proliferate, then phase out permanents that received counters | `r/RipplesOfPotential.java` (`ProliferateEffect` + `ChoosePermanentsEffect.anyNumber(thisWay(PUT_COUNTERS, …))` + `PhaseOutEffect(thisWay(CHOOSE))`) |

@@ -2,9 +2,11 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -19,10 +21,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
+import java.util.Map;
+
 /**
  * Casts an exiled card through the shared support during the surrounding effect's resolution. Suspend lets its owner play
  * the card (CR 702.62a), so a suspended card that can be played as a land with one of its faces up, or cast as another
- * face, asks which first ({@link ResolutionPlayFaces}) and the effect runs again with the answer.
+ * face, asks which ({@link ResolutionPlayFaces}), and the play of that face is the next step.
  */
 @Component
 @RequiredArgsConstructor
@@ -60,15 +64,17 @@ public class CastExiledCardWithoutPayingManaCostEffectHandler implements NormalE
         Player player = new Player(entry.getControllerId(), gameData.playerIdToName.get(entry.getControllerId()));
         ExiledCardEntry exiled = castEffect.suspendHaste() ? gameData.findExiledCard(castEffect.exiledCardId()) : null;
         if (exiled != null) {
-            gameData.rerunCurrentEffectAfterInteraction = false;
-            Card face = resolutionPlayFaces.choose(gameData, player, null, exiled.card(), Zone.EXILE, spell ->
-                    castingPermissionService.canCastDuringResolution(gameData, player.getId(), spell, Zone.EXILE)
+            Map<String, SpellFace> faces = resolutionPlayFaces.playableFaces(gameData, player.getId(), exiled.card(),
+                    Zone.EXILE, spell -> castingPermissionService.canCastDuringResolution(
+                            gameData, player.getId(), spell, Zone.EXILE)
                             && additionalSpellCostService.satisfiableWithoutManaCost(gameData, player.getId(), spell));
-            if (face == null) {
-                gameData.rerunCurrentEffectAfterInteraction = true;
+            if (faces.size() > 1 && !faces.containsValue(castEffect.face())) {
+                resolutionPlayFaces.ask(gameData, player, exiled.card(), faces,
+                        new ChoiceContext.SuspendedCardFaceChoice(castEffect, faces));
                 return;
             }
-            gameData.resolutionPlayFace = null;
+            Card face = ResolutionPlayFaces.cardOf(exiled.card(), faces.isEmpty() ? SpellFace.CARD
+                    : faces.size() == 1 ? faces.values().iterator().next() : castEffect.face());
             if (face.hasType(CardType.LAND) && landPlayService.playDuringResolution(
                     gameData, player, castEffect.exiledCardId(), face, Zone.EXILE, false)) {
                 return;

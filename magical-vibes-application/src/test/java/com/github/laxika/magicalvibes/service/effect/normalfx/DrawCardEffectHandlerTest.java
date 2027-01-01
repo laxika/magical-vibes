@@ -13,6 +13,9 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.RecordDrawnCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
@@ -189,38 +192,27 @@ class DrawCardEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
     }
 
     @Test
-    @DisplayName("A draw step waiting for an answer is run again and then records the card drawn after it")
-    void drawWaitingForAnAnswerRecordsTheCardWhenRunAgain() {
+    @DisplayName("A draw that waits for an answer has the step that records the card put right behind it")
+    void drawWaitingForAnAnswerIsRecordedByTheNextStep() {
         Card top = givenLibraryTop();
         DrawCardEffect effect = new DrawCardEffect(1);
-        StackEntry entry = createEntry(createCard("Sindbad"), player1Id, List.of(effect));
+        CardEffect reader = new GainLifeEffect(1);
+        StackEntry entry = createEntry(createCard("Sindbad"), player1Id, List.of(effect, reader));
+        entry.setResolvingEffectIndex(0);
         doAnswer(invocation -> {
             gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(player1Id, GameText.plain("Abundance"), null));
             return null;
         }).when(drawService).resolveDrawCards(gd, player1Id, 1);
-        gd.stepDepartureEffect = effect;
 
         resolveEffect(gd, entry, effect);
 
-        assertThat(gd.rerunCurrentEffectAfterInteraction).isTrue();
-        assertThat(entry.getDrawsAwaitingAnswer()).hasSize(1);
-        assertThat(entry.getResolutionResults().outcome(StepKind.DRAW)).isEqualTo(StepOutcome.NONE);
-
-        gd.interaction.clearAwaitingInput();
-        draw(top, true);
-        resolveEffect(gd, entry, effect);
-
-        verify(drawService, times(1)).resolveDrawCards(gd, player1Id, 1);
-        assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
-        assertThat(entry.getDrawsAwaitingAnswer()).isEmpty();
-        StepOutcome outcome = entry.getResolutionResults().outcome(StepKind.DRAW);
-        assertThat(outcome.objectIds()).containsExactly(top.getId());
-        assertThat(outcome.movedCards()).extracting(MovedCard::cardId).containsExactly(top.getId());
+        assertRecordedByTheNextStep(entry, top);
+        assertThat(entry.getEffectsToResolve()).last().isEqualTo(reader);
     }
 
     @Test
-    @DisplayName("A draw step whose replacement waits for an answer is the next instruction again, and records the card then")
-    void drawWaitingForAReplacementRecordsTheCardAfterIt() {
+    @DisplayName("A draw whose replacement waits for an answer has the step that records the card put right behind it")
+    void drawWaitingForAReplacementIsRecordedByTheNextStep() {
         Card top = givenLibraryTop();
         DrawCardEffect effect = new DrawCardEffect(1);
         StackEntry entry = createEntry(createCard("Truce"), player1Id, List.of(effect));
@@ -229,31 +221,33 @@ class DrawCardEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
         payload.setDrawReplacement(true);
         doAnswer(invocation -> {
             gd.pendingEffectResolutionEntry = payload;
-            gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(player1Id, GameText.plain("Pay 2 life?"), null));
             return null;
         }).when(drawService).resolveDrawCards(gd, player1Id, 1);
-        gd.stepDepartureEffect = effect;
 
         resolveEffect(gd, entry, effect);
 
-        assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
-        assertThat(entry.getEffectsToResolve()).containsExactly(effect, effect);
+        gd.pendingEffectResolutionEntry = null;
+        assertRecordedByTheNextStep(entry, top);
+    }
+
+    private void assertRecordedByTheNextStep(StackEntry entry, Card drawn) {
         assertThat(entry.getResolutionResults().outcome(StepKind.DRAW)).isEqualTo(StepOutcome.NONE);
+        CardEffect next = entry.getEffectsToResolve().get(1);
+        assertThat(next).isInstanceOf(RecordDrawnCardsEffect.class);
 
         gd.interaction.clearAwaitingInput();
-        gd.pendingEffectResolutionEntry = null;
-        draw(top, true);
+        draw(drawn, true);
         entry.setResolvingEffectIndex(1);
-        resolveEffect(gd, entry, effect);
+        new RecordDrawnCardsEffectHandler().resolve(gd, entry, next);
 
-        verify(drawService, times(1)).resolveDrawCards(gd, player1Id, 1);
-        assertThat(entry.getDrawsAwaitingAnswer()).isEmpty();
-        assertThat(entry.getResolutionResults().outcome(StepKind.DRAW).objectIds()).containsExactly(top.getId());
+        StepOutcome outcome = entry.getResolutionResults().outcome(StepKind.DRAW);
+        assertThat(outcome.objectIds()).containsExactly(drawn.getId());
+        assertThat(outcome.movedCards()).extracting(MovedCard::cardId).containsExactly(drawn.getId());
     }
 
     @Test
-    @DisplayName("A draw a wrapper runs that waits for an answer records what was drawn so far and is not run again")
-    void drawNotAStepIsNotRunAgain() {
+    @DisplayName("A draw that waits outside any resolution records what was drawn so far")
+    void drawOutsideAResolutionRecordsAtOnce() {
         givenLibraryTop();
         DrawCardEffect effect = new DrawCardEffect(1);
         StackEntry entry = createEntry(createCard("Sindbad"), player1Id, List.of(effect));
@@ -264,8 +258,7 @@ class DrawCardEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
 
         resolveEffect(gd, entry, effect);
 
-        assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
-        assertThat(entry.getDrawsAwaitingAnswer()).isEmpty();
+        assertThat(entry.getEffectsToResolve()).containsExactly(effect);
         assertThat(entry.getResolutionResults().outcome(StepKind.DRAW).amount()).isZero();
     }
 

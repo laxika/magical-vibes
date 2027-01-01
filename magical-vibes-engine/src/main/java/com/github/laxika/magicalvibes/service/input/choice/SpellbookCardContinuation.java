@@ -197,7 +197,6 @@ public class SpellbookCardContinuation implements CardChoiceContinuation<CardCho
         gameData.addToExile(playerId, chosen, context.sourcePermanentId(), context.faceDown());
         if (context.asEnters() == CardChoiceContext.ExileSpellbookCard.AsEnters.NONE) {
             gameData.pendingEffectResolutionEntry.setTargetId(chosen.getId());
-            gameData.rerunCurrentEffectAfterInteraction = false;
             return;
         }
         // "As this enters, draft ..." was made while the permanent entered, not by a resolving ability, so the

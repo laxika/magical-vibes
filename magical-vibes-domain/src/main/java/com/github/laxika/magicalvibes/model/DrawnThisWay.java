@@ -9,8 +9,8 @@ import java.util.UUID;
 /**
  * A player's hand, library and draw history as a draw instruction begins, to tell afterwards which cards it drew: a
  * card a replacement returned (Words of Wind) or put into the hand from the library (Sages of the Anima) is a new
- * hand card but was not drawn (CR 614.6). A draw instruction that waits for an answer keeps these on its stack entry
- * ({@link StackEntry#getDrawsAwaitingAnswer()}) until the draws are done.
+ * hand card but was not drawn (CR 614.6). A draw instruction that waits for an answer hands these to the next
+ * step ({@code RecordDrawnCardsEffect}), which comes once the draws are done.
  */
 public record DrawnThisWay(UUID playerId, Set<UUID> hand, Set<UUID> library, int drawsBefore) {
 

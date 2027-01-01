@@ -36,9 +36,9 @@ class DivinerOfMistTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        var choice = gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        var choice = gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.cardPool()).containsExactlyInAnyOrder(shock, secondShock);
+        assertThat(choice.cards()).containsExactlyInAnyOrder(shock, secondShock);
     }
 
     @Test
@@ -97,9 +97,9 @@ class DivinerOfMistTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        var choice = gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+        var choice = gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.cardPool()).containsExactlyInAnyOrder(shock, concentrate);
+        assertThat(choice.cards()).containsExactlyInAnyOrder(shock, concentrate);
     }
 
     @Test
@@ -131,9 +131,17 @@ class DivinerOfMistTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.pendingMayAbilities).isEmpty();
-        assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock, concentrate);
+    }
+
+    @Test
+    @DisplayName("Picking the card to cast among several as the ability resolves targets nothing")
+    void pickingAmongSeveralTargetsNothing() {
+        Shock shock = new Shock();
+        attackAndPick(List.of(shock, new Concentrate()), shock);
+
+        assertThat(gameLogContains("targets")).isFalse();
     }
 
     @Test
@@ -175,7 +183,6 @@ class DivinerOfMistTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(diviner)));
         resolveAllTriggers();
-        var choice = gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, choice.cardPool().indexOf(picked));
+        harness.handleMultipleCardsChosen(player1, List.of(picked.getId()));
     }
 }

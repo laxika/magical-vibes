@@ -277,13 +277,12 @@ class DiscardEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
         }
 
         @Test
-        @DisplayName("After the last choice every chosen card is discarded, the progress is gone and nothing is resolved again")
+        @DisplayName("After the last choice every chosen card is discarded, the progress is gone")
         void discardsTogetherAfterTheLastChoice() {
             Card first = createCard("Mountain");
             Card second = createCard("Forest");
             gd.playerHands.get(player1Id).add(first);
             gd.playerHands.get(player2Id).add(second);
-            gd.rerunCurrentEffectAfterInteraction = true;
             resolveEffect(gd, entry, effect);
             answer(player1Id, first);
             resolveEffect(gd, entry, effect);
@@ -296,7 +295,6 @@ class DiscardEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
             assertThat(gd.playerHands.get(player1Id)).isEmpty();
             assertThat(gd.playerHands.get(player2Id)).isEmpty();
             assertThat(entry.playersAsked(entry.getResolvingEffectIndex())).isNull();
-            assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
         }
 
         @Test

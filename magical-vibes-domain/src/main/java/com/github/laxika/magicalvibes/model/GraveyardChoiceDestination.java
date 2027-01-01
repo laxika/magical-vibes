@@ -6,6 +6,5 @@ public enum GraveyardChoiceDestination {
     HAND,
     EXILE,
     DREDGE,
-    MAY_ABILITY_TARGET,
     ENCHANT_GRAVEYARD_CARD
 }

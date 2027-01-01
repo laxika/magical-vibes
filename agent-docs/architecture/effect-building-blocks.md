@@ -469,7 +469,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   card" is `cardsThisWay(DRAW)`, only the cards of draws no replacement changed (CR 121.6c), then ordinary steps over it:
   `RevealCardsFromHandEffect.cards(you(), cardsThisWay(DRAW))`, `revealedManaValue()`, `DiscardCardsEffect(revealedThisWay(nonland))`
   (Pact Weapon, Jace, Mirror Mage, Sindbad; entry 16 C37). A draw step that waits for an answer (an optional replacement, a
-  dredge) keeps its drawers' snapshots on `StackEntry.drawsAwaitingAnswer` and is run again (or, after a replacement whose payload waits, is the next step again) to record the cards once drawn.
+  dredge) puts `RecordDrawnCardsEffect` with its drawers' snapshots next in the entry, which records the cards once drawn; also when a wrapper runs the draw.
 - `BoostEffect` (run Boost B1): "[permanent] gets +X/+Y [and gains K] [for a duration]", a layer-7c floating effect per permanent
   (CR 613.4c, 611.2a). Factories `self`, `of(subject, …[, keywords])` (amounts read the boosted permanent, `AmountsRead.BOOSTED`),
   `target`, `targetInGroup`, `withCastTimeXValue`, `targetPermanent` (creature or Vehicle, harmful spec), `each(subject, …)` (only creatures,

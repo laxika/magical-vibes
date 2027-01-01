@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model;
 import com.github.laxika.magicalvibes.model.replacement.MoveOutcome;
 import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeForSourceEffect;
@@ -741,12 +742,23 @@ public sealed interface ChoiceContext {
     /**
      * The player picks the face of a double-faced card a resolving effect lets them play (CR 712.9): one of its land
      * faces to play, or its nonland front face to cast; or of a land card with an Adventure, to play or to cast as that
-     * Adventure (CR 716.3). {@code offer} is the accepted offer, carried out again with the face, {@code null} when the
-     * paused resolution runs its effect again with it instead; {@code faces} are the faces by their option keys.
+     * Adventure (CR 716.3). {@code offer} is the accepted offer, carried out again with the face; {@code faces} are
+     * the faces by their option keys.
      */
     record ResolutionPlayFaceChoice(PendingMayAbility offer, java.util.Map<String, SpellFace> faces)
             implements ChoiceContext {
         public ResolutionPlayFaceChoice {
+            faces = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(faces));
+        }
+    }
+
+    /**
+     * The owner of a suspended card picks the face they play it as (CR 702.62a), by the same options as a {@link
+     * ResolutionPlayFaceChoice}: {@code play} with that face is the next step of the paused resolution.
+     */
+    record SuspendedCardFaceChoice(CastExiledCardWithoutPayingManaCostEffect play,
+                                   java.util.Map<String, SpellFace> faces) implements ChoiceContext {
+        public SuspendedCardFaceChoice {
             faces = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(faces));
         }
     }

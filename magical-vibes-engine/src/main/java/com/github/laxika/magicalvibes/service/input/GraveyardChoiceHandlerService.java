@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
 import com.github.laxika.magicalvibes.service.effect.DredgeSupport;
 import lombok.RequiredArgsConstructor;
@@ -60,7 +59,6 @@ public class GraveyardChoiceHandlerService {
     private final GameLogService gameLogService;
     private final OpponentsExiledCardsSupport opponentsExiledCardsSupport;
     private final PermanentRemovalService permanentRemovalService;
-    private final TargetTriggers targetTriggers;
     private final PlayerInputService playerInputService;
     private final ExileService exileService;
     private final GraveyardService graveyardService;
@@ -98,7 +96,6 @@ public class GraveyardChoiceHandlerService {
         // parked in pendingEffectResolutionEntry, wedging the game on a stale client answer.
         if (cardIndex == -1) {
             if (destination == GraveyardChoiceDestination.EXILE
-                    || destination == GraveyardChoiceDestination.MAY_ABILITY_TARGET
                     || graveyardChoice.mandatory()) {
                 throw new IllegalStateException("Cannot decline forced graveyard choice");
             }
@@ -125,15 +122,10 @@ public class GraveyardChoiceHandlerService {
         int exileRemainingCount = graveyardChoice.exileRemainingCount();
         UUID trackWithSourcePermanentId = graveyardChoice.trackWithSourcePermanentId();
         UUID destinationControllerId = graveyardChoice.destinationControllerId();
-        // May ability graveyard targeting context
-        Card mayAbilitySourceCard = graveyardChoice.mayAbilitySourceCard();
-        UUID mayAbilityControllerId = graveyardChoice.mayAbilityControllerId();
-        java.util.List<CardEffect> mayAbilityEffects = graveyardChoice.mayAbilityEffects();
-        UUID mayAbilitySourcePermanentId = graveyardChoice.mayAbilitySourcePermanentId();
+        List<CardEffect> afterExileEffects = graveyardChoice.afterExileEffects();
 
         if (cardIndex == -1) {
             if (destination == GraveyardChoiceDestination.EXILE
-                    || destination == GraveyardChoiceDestination.MAY_ABILITY_TARGET
                     || graveyardChoice.mandatory()) {
                 throw new IllegalStateException("Cannot decline forced graveyard choice");
             }
@@ -168,14 +160,7 @@ public class GraveyardChoiceHandlerService {
             UUID cardGraveyardOwnerId = null;
             // A card that can't enter the battlefield (Grafdigger's Cage) never leaves the graveyard.
             boolean blockedFromEntering = false;
-            if (destination == GraveyardChoiceDestination.MAY_ABILITY_TARGET) {
-                // MAY_ABILITY_TARGET: get reference without removal — the effect handler will exile it
-                if (cardPool != null) {
-                    card = cardPool.get(cardIndex);
-                } else {
-                    card = gameData.playerGraveyards.get(playerId).get(cardIndex);
-                }
-            } else if (cardPool != null) {
+            if (cardPool != null) {
                 // Cross-graveyard choice: card pool contains cards from any graveyard
                 card = cardPool.get(cardIndex);
                 cardGraveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, card.getId());
@@ -268,10 +253,10 @@ public class GraveyardChoiceHandlerService {
 
                     // "If you do" riders of the exile are queued into the paused resolution now that
                     // a card has actually been exiled.
-                    if (mayAbilityEffects != null && !mayAbilityEffects.isEmpty()
+                    if (afterExileEffects != null && !afterExileEffects.isEmpty()
                             && gameData.pendingEffectResolutionEntry != null) {
                         gameData.pendingEffectResolutionEntry.insertEffectsToResolve(
-                                gameData.pendingEffectResolutionIndex, mayAbilityEffects);
+                                gameData.pendingEffectResolutionIndex, afterExileEffects);
                     }
 
                     // Check if more exiles are needed
@@ -296,27 +281,6 @@ public class GraveyardChoiceHandlerService {
                         gameData.graveyardExileChoiceLeaveBatchOpen = false;
                         graveyardService.endGraveyardLeaveBatch(gameData);
                     }
-                }
-                case MAY_ABILITY_TARGET -> {
-                    // The card a resolving effect had its controller choose (not a target): record it on the
-                    // waiting entry and resume its resolution.
-                    if (gameData.resolvedMayTargetingEntry != null) {
-                        StackEntry pendingEntry = gameData.resolvedMayTargetingEntry;
-                        gameData.resolvedMayTargetingEntry = null;
-                        // The index the resolution resumes at already says the effect runs again. Left set, the
-                        // effect would repeat its cast offer each time the offer is answered.
-                        gameData.rerunCurrentEffectAfterInteraction = false;
-
-                        gameLogService.append(gameData, GameLog.builder().text(player.getUsername() + " targets ").card(card).text(" in graveyard with ").card(pendingEntry.getCard()).text("'s ability.").build());
-                        log.info("Game {} - {} targets {} in graveyard for may ability", gameData.id,
-                                player.getUsername(), card.getName());
-                        pendingEntry.setTargetId(card.getId());
-                        targetTriggers.checkTargetChoiceTriggers(gameData, pendingEntry);
-                        // The choosing effect parked this entry as it began the choice.
-                        inputCompletionService.finish(gameData);
-                        return;
-                    }
-                    throw new IllegalStateException("A may ability's graveyard target is chosen as it resolves");
                 }
             }
         }

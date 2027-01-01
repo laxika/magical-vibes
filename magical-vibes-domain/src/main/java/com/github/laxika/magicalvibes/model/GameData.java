@@ -769,14 +769,6 @@ public class GameData {
     /** CR 603.5 — stores the player's response to a resolution-time MayEffect (true=accepted, false=declined, null=no pending choice). */
     @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
     public Boolean resolvedMayAccepted;
-    /**
-     * The resolving entry that waits for a card its effect has its controller choose from a graveyard as it resolves
-     * (CR 608.2d: "choose an instant or sorcery card in your graveyard", "you may cast a spell from your graveyard");
-     * the choice's handler records the card on it and resumes it. Never a target: an ability's targets are chosen as
-     * it is put on the stack (CR 603.3d).
-     */
-    @Survives(value = TURN, why = "The effect that restarts it is still resolving.")
-    public StackEntry resolvedMayTargetingEntry;
     public Integer chosenXValue;
 
     /**
@@ -6451,8 +6443,7 @@ public class GameData {
     /**
      * The face its player chose for the card a resolving effect lets them play ({@link SpellFace#CARD},
      * {@link SpellFace#BACK_FACE}, CR 712.9, or {@link SpellFace#ADVENTURE}, CR 716.3), or {@code null} when it wasn't
-     * asked. Set only while the accepted offer, or the effect of the paused resolution, is carried out again with that
-     * answer.
+     * asked. Set only while the accepted offer is carried out again with that answer.
      */
     public SpellFace resolutionPlayFace;
     /**

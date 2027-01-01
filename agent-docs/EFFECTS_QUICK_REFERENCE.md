@@ -2109,7 +2109,6 @@ See EFFECTS_INDEX.md "Sacrifice costs" for additional cost effects.
 
 - `CounterSpellEffect()` — counter target spell (countered card → graveyard)
 - `CounterSpellEffect.triggeringSpell()` — a cast trigger's untargeted "counter that spell" / "counter [this spell]"; nothing if the spell left the stack
-- `CounterSpellAndMayCastCardFromGraveyardWithTargetSpellManaValueEffect(CardPredicate)` — counter target spell when possible, then independently offer one matching card from the controller's graveyard for a free cast when its mana value is at most the target spell's effective mana value; reuses `CastCardEffect` for resolution-time selection and may-cast handling
 - `RegisterDelayedStepTriggerEffect.atNextMainPhase(ActivePlayer.YOU, effects)` — "at the beginning of your next main phase", precombat or postcombat, no stated duration; Mana Sculpt: `NoteAmountEffect(new TargetSpellManaSpent())` first, then `AwardManaEffect(C, AmountThisWay.noted())` in it
 - `CounterSpellEffect(CounteredSpellDestination.EXILE)` — counter + exile instead of graveyard (Dissipate, Faerie Trickery)
 - `CounterSpellAndExileWithSuspendCountersEffect(int counters)` — counter target spell and exile it

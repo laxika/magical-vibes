@@ -420,7 +420,7 @@ public class GraveyardReturnSupport {
                         "Choose a card to exile from your graveyard.")
                 .exileRemainingCount(remainingCount);
         if (!afterExileEffects.isEmpty()) {
-            choice.mayAbilityContext(null, playerId, afterExileEffects, null);
+            choice.afterExileEffects(afterExileEffects);
         }
         interactionHandlerRegistry.begin(gameData, choice.build());
     }
