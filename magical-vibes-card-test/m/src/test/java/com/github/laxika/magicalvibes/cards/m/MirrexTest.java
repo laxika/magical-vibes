@@ -40,8 +40,9 @@ class MirrexTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
 
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -126,11 +127,5 @@ class MirrexTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

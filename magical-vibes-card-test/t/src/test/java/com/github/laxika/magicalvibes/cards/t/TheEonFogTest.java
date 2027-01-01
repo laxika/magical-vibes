@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.cards.c.CityOfSolitude;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
 import com.github.laxika.magicalvibes.service.planar.PlanechaseService;
@@ -15,7 +13,6 @@ import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -39,10 +36,11 @@ class TheEonFogTest extends BaseCardTest {
         playerOnePermanent.tap();
         playerTwoPermanent.tap();
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
         assertThat(playerTwoPermanent.isTapped()).isTrue();
 
-        advanceToNextTurn(player2);
+        advanceToNextTurnMain(player2);
         assertThat(playerOnePermanent.isTapped()).isTrue();
     }
 
@@ -71,12 +69,13 @@ class TheEonFogTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
         land.tap();
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
         assertThat(land.isTapped()).isTrue();
 
         gd.planechase.faceUp.clear();
-        advanceToNextTurn(player2);
-        advanceToNextTurn(player1);
+        advanceToNextTurnMain(player2);
+        advanceToNextTurnMain(player1);
 
         assertThat(land.isTapped()).isFalse();
     }
@@ -96,14 +95,5 @@ class TheEonFogTest extends BaseCardTest {
 
         assertThat(firstPlayersLand.isTapped()).isTrue();
         assertThat(secondPlayersLand.isTapped()).isFalse();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        Player nextActivePlayer = currentActivePlayer.getId().equals(player1.getId()) ? player2 : player1;
-        harness.passUntil(nextActivePlayer, TurnStep.PRECOMBAT_MAIN);
     }
 }

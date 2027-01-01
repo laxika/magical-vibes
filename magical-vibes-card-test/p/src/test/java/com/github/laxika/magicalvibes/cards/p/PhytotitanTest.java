@@ -27,7 +27,7 @@ class PhytotitanTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Phytotitan");
 
-        runUpkeepOf(player1);
+        advanceToUpkeepAndResolve();
 
         Permanent returned = findPermanent(player1, "Phytotitan");
         assertThat(returned.isTapped()).isTrue();
@@ -39,12 +39,12 @@ class PhytotitanTest extends BaseCardTest {
     void doesNotReturnAtOpponentUpkeep() {
         killPhytotitan(player1);
 
-        runUpkeepOf(player2);
+        advanceToUpkeepAndResolve(player2);
 
         harness.assertNotOnBattlefield(player1, "Phytotitan");
         harness.assertInGraveyard(player1, "Phytotitan");
 
-        runUpkeepOf(player1);
+        advanceToUpkeepAndResolve();
 
         harness.assertOnBattlefield(player1, "Phytotitan");
     }
@@ -54,13 +54,13 @@ class PhytotitanTest extends BaseCardTest {
     void returnsOnlyOncePerDeath() {
         killPhytotitan(player1);
 
-        runUpkeepOf(player1);
+        advanceToUpkeepAndResolve();
         harness.assertOnBattlefield(player1, "Phytotitan");
 
         gd.playerBattlefields.get(player1.getId()).removeIf(
                 permanent -> permanent.getCard().getName().equals("Phytotitan"));
 
-        runUpkeepOf(player1);
+        advanceToUpkeepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Phytotitan");
     }
@@ -70,7 +70,7 @@ class PhytotitanTest extends BaseCardTest {
     void stolenTitanReturnsAtOwnersUpkeep() {
         killStolenPhytotitan();
 
-        runUpkeepOf(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(findPermanent(player1, "Phytotitan").isTapped()).isTrue();
         harness.assertNotOnBattlefield(player2, "Phytotitan");
@@ -82,13 +82,13 @@ class PhytotitanTest extends BaseCardTest {
     void stolenTitanWaitsThroughFormerControllersUpkeep() {
         killStolenPhytotitan();
 
-        runUpkeepOf(player2);
+        advanceToUpkeepAndResolve(player2);
 
         harness.assertNotOnBattlefield(player1, "Phytotitan");
         harness.assertNotOnBattlefield(player2, "Phytotitan");
         harness.assertInGraveyard(player1, "Phytotitan");
 
-        runUpkeepOf(player1);
+        advanceToUpkeepAndResolve();
         assertThat(findPermanent(player1, "Phytotitan").isTapped()).isTrue();
     }
 
@@ -120,7 +120,7 @@ class PhytotitanTest extends BaseCardTest {
 
         harness.activateAbility(player2, 0, null, player1.getId());
         resolveAllTriggers();
-        runUpkeepOf(player1);
+        advanceToUpkeepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Phytotitan");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -135,9 +135,9 @@ class PhytotitanTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Phytotitan");
         harness.assertNotOnBattlefield(player1, "Phytotitan");
 
-        runUpkeepOf(player2);
+        advanceToUpkeepAndResolve(player2);
         harness.assertInGraveyard(player1, "Phytotitan");
-        runUpkeepOf(player1);
+        advanceToUpkeepAndResolve();
         assertThat(findPermanent(player1, "Phytotitan").isTapped()).isTrue();
     }
 
@@ -145,7 +145,7 @@ class PhytotitanTest extends BaseCardTest {
     @DisplayName("Phytotitan can return again after a second death")
     void returnsAfterSecondDeath() {
         killPhytotitan(player1);
-        runUpkeepOf(player1);
+        advanceToUpkeepAndResolve();
 
         Permanent titan = findPermanent(player1, "Phytotitan");
         titan.setMarkedDamage(2);
@@ -153,7 +153,7 @@ class PhytotitanTest extends BaseCardTest {
         resolveAllTriggers();
         harness.assertInGraveyard(player1, "Phytotitan");
 
-        runUpkeepOf(player1);
+        advanceToUpkeepAndResolve();
         assertThat(findPermanent(player1, "Phytotitan").isTapped()).isTrue();
         assertThat(countPermanents(player1, "Phytotitan")).isEqualTo(1);
         harness.assertNotInGraveyard(player1, "Phytotitan");
@@ -166,11 +166,6 @@ class PhytotitanTest extends BaseCardTest {
         harness.runStateBasedActions();
         resolveAllTriggers();
         harness.assertInGraveyard(player1, "Phytotitan");
-    }
-
-    private void runUpkeepOf(Player player) {
-        advanceToUpkeep(player);
-        resolveAllTriggers();
     }
 
     private void killPhytotitan(Player player) {

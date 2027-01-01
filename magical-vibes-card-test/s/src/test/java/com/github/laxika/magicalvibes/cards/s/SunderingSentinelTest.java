@@ -38,7 +38,7 @@ class SunderingSentinelTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Sundering Sentinel");
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(sentinel);
 
-        advanceToControllerUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
@@ -62,7 +62,7 @@ class SunderingSentinelTest extends BaseCardTest {
         advanceToEndStepAndResolve();
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(sentinel);
 
-        advanceToControllerUpkeep(player2);
+        advanceToUpkeep(player2);
 
         harness.assertNotOnBattlefield(player2, "Sundering Sentinel");
         assertThat(gd.stack).isEmpty();
@@ -77,7 +77,7 @@ class SunderingSentinelTest extends BaseCardTest {
         harness.addToBattlefield(player1, sentinel);
 
         advanceToEndStepAndResolve();
-        advanceToControllerUpkeep(player1);
+        advanceToUpkeep(player1);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
@@ -127,13 +127,6 @@ class SunderingSentinelTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.WHITE, 2);
-    }
-
-    private void advanceToControllerUpkeep(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.UNTAP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private Permanent findSentinel(Player player) {

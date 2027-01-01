@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.r.RendSpirit;
 import com.github.laxika.magicalvibes.cards.y.YoseiTheMorningStar;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -19,11 +18,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({SavorTheMoment.class, SafeholdSentry.class, YoseiTheMorningStar.class, RendSpirit.class,
         SphinxOfTheSecondSun.class})
 class SavorTheMomentTest extends BaseCardTest {
-
-    private void advanceTurn(Player activePlayer) {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(activePlayer, TurnStep.PRECOMBAT_MAIN);
-    }
 
     private void cast() {
         harness.forceActivePlayer(player1);
@@ -47,7 +41,7 @@ class SavorTheMomentTest extends BaseCardTest {
         int turnBefore = gd.turnNumber;
         cast();
 
-        advanceTurn(player1);
+        advanceToNextTurnMain();
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
@@ -61,7 +55,7 @@ class SavorTheMomentTest extends BaseCardTest {
         sentry.tap();
         cast();
 
-        advanceTurn(player1); // into the extra turn
+        advanceToNextTurnMain(); // into the extra turn
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(sentry.isTapped()).isTrue();
@@ -74,7 +68,7 @@ class SavorTheMomentTest extends BaseCardTest {
         sentry.setSummoningSick(true);
         cast();
 
-        advanceTurn(player1); // into the extra turn
+        advanceToNextTurnMain(); // into the extra turn
 
         assertThat(sentry.isSummoningSick()).isFalse();
     }
@@ -87,9 +81,10 @@ class SavorTheMomentTest extends BaseCardTest {
         int turnBefore = gd.turnNumber;
         cast();
 
-        advanceTurn(player1); // extra turn (untap skipped)
-        advanceTurn(player2); // opponent's normal turn
-        advanceTurn(player1); // player's next normal turn
+        emptyBothHands();
+        advanceToNextTurnMain(); // extra turn (untap skipped)
+        advanceToNextTurnMain(); // opponent's normal turn
+        advanceToNextTurnMain(); // player's next normal turn
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 3);
@@ -105,16 +100,17 @@ class SavorTheMomentTest extends BaseCardTest {
         cast();
         int turnBefore = gd.turnNumber;
 
-        advanceTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain();
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
         assertThat(sentry.isTapped()).isTrue();
 
-        advanceTurn(player1);
+        advanceToNextTurnMain();
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 2);
         assertThat(sentry.isTapped()).isTrue();
 
-        advanceTurn(player2);
-        advanceTurn(player1);
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 4);
         assertThat(sentry.isTapped()).isFalse();
     }
@@ -126,7 +122,7 @@ class SavorTheMomentTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawnCard));
         cast();
 
-        advanceTurn(player1);
+        advanceToNextTurnMain();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -150,15 +146,16 @@ class SavorTheMomentTest extends BaseCardTest {
         assertThat(sentry.isTapped()).isTrue();
         cast();
 
-        advanceTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain();
         assertThat(sentry.isTapped()).isTrue();
 
-        advanceTurn(player2);
-        advanceTurn(player1);
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
         assertThat(sentry.isTapped()).isTrue();
 
-        advanceTurn(player2);
-        advanceTurn(player1);
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
         assertThat(sentry.isTapped()).isFalse();
     }
 
@@ -171,7 +168,7 @@ class SavorTheMomentTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new SafeholdSentry(), new SafeholdSentry()));
         cast();
 
-        advanceTurn(player1);
+        advanceToNextTurnMain();
         assertThat(sentry.isTapped()).isTrue();
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
 

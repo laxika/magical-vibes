@@ -99,7 +99,7 @@ class BasriDevotedPaladinTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
         assertThat(gqs.hasKeyword(gd, creature, Keyword.VIGILANCE)).isTrue();
 
-        passToOpponentsUpkeep();
+        advanceToNextTurnUpkeep();
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.VIGILANCE)).isFalse();
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -131,7 +131,7 @@ class BasriDevotedPaladinTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
-        passToOpponentsUpkeep();
+        advanceToNextTurnUpkeep();
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(player2,
                 List.of(gd.playerBattlefields.get(player2.getId()).indexOf(attacker))));
 
@@ -154,7 +154,7 @@ class BasriDevotedPaladinTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, lateCreature)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, lateCreature, Keyword.FLYING)).isFalse();
 
-        passToOpponentsUpkeep();
+        advanceToNextTurnUpkeep();
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(2);
@@ -176,12 +176,6 @@ class BasriDevotedPaladinTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, basri)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, basri)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, basri, Keyword.FLYING)).isTrue();
-    }
-
-    private void passToOpponentsUpkeep() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player2, TurnStep.UPKEEP);
     }
 
     private Permanent addReadyBasri(int loyalty) {

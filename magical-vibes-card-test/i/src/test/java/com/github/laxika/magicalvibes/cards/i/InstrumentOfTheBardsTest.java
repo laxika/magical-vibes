@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -26,7 +24,7 @@ class InstrumentOfTheBardsTest extends BaseCardTest {
     void upkeepMayAddHarmonyCounter() {
         Permanent instrument = addInstrument(0);
 
-        runUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, true);
@@ -91,7 +89,7 @@ class InstrumentOfTheBardsTest extends BaseCardTest {
     void upkeepCounterCanBeDeclined() {
         Permanent instrument = addInstrument(2);
 
-        runUpkeep(player1);
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(instrument.getCounterCount(CounterType.HARMONY)).isEqualTo(2);
@@ -101,7 +99,7 @@ class InstrumentOfTheBardsTest extends BaseCardTest {
     void opponentUpkeepDoesNotAddCounter() {
         Permanent instrument = addInstrument(2);
 
-        runUpkeep(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(instrument.getCounterCount(CounterType.HARMONY)).isEqualTo(2);
@@ -183,15 +181,6 @@ class InstrumentOfTheBardsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 4);
         int permanentIndex = gd.playerBattlefields.get(player1.getId()).indexOf(instrument);
         harness.activateAbility(player1, permanentIndex, 0, null, null);
-        harness.passBothPriorities();
-    }
-
-    private void runUpkeep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UNTAP);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.UPKEEP);
         harness.passBothPriorities();
     }
 }

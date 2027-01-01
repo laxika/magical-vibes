@@ -21,11 +21,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({TimeSieve.class, Spellbook.class, LeoninScimitar.class, SilverMyr.class, GoldMyr.class})
 class TimeSieveTest extends BaseCardTest {
 
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passBothPriorities();
-    }
-
     /** Battlefield: Time Sieve + exactly four other artifacts (five artifacts total). */
     private void setupFiveArtifacts() {
         harness.addToBattlefield(player1, new TimeSieve());
@@ -70,7 +65,7 @@ class TimeSieveTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
             harness.activateAbility(player1, 0, null, null);
             harness.passBothPriorities();
-            advanceTurn();
+            advanceToNextTurnMain();
 
             assertThat(gd.activePlayerId).isEqualTo(player1.getId());
             assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
@@ -165,16 +160,17 @@ class TimeSieveTest extends BaseCardTest {
             assertThat(gd.activePlayerId).isEqualTo(player2.getId());
             assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
 
-            advanceTurn();
+            emptyBothHands();
+            advanceToNextTurnMain();
             assertThat(gd.activePlayerId).isEqualTo(player1.getId());
             assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
             assertThat(gd.extraTurns).isEmpty();
 
-            advanceTurn();
+            advanceToNextTurnMain();
             assertThat(gd.activePlayerId).isEqualTo(player1.getId());
             assertThat(gd.turnNumber).isEqualTo(turnBefore + 2);
 
-            advanceTurn();
+            advanceToNextTurnMain();
             assertThat(gd.activePlayerId).isEqualTo(player2.getId());
             assertThat(gd.turnNumber).isEqualTo(turnBefore + 3);
         });

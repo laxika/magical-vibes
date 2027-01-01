@@ -3,13 +3,11 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.a.AnabaBodyguard;
 import com.github.laxika.magicalvibes.cards.w.WillowFaerie;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -77,7 +75,8 @@ class FaerieNobleTest extends BaseCardTest {
         Permanent faerie = findPermanent(player1, "Willow Faerie");
         assertThat(gqs.getEffectivePower(gd, faerie)).isEqualTo(2);
 
-        advanceToNextTurn();
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
 
         assertThat(gqs.getEffectivePower(gd, faerie)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, faerie)).isEqualTo(3);
@@ -154,15 +153,8 @@ class FaerieNobleTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, faerie)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, faerie)).isEqualTo(2);
-        advanceToNextTurn();
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
         assertThat(gqs.getEffectivePower(gd, faerie)).isEqualTo(1);
-    }
-    private void advanceToNextTurn() {
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.CLEANUP);
-        harness.passUntil(player2, TurnStep.UPKEEP);
     }
 }

@@ -53,9 +53,9 @@ class DuskriderPeregrineTest extends BaseCardTest {
     void lastCounterOffersFreeCastWithHaste() {
         DuskriderPeregrine card = suspendCard();
 
-        removeOneTimeCounter();
+        advanceToUpkeepAndResolve();
         assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 2);
-        removeOneTimeCounter();
+        advanceToUpkeepAndResolve();
         assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 1);
 
         advanceToUpkeep(player1);
@@ -76,8 +76,8 @@ class DuskriderPeregrineTest extends BaseCardTest {
     @DisplayName("Declining the suspend cast leaves the card in exile")
     void decliningCastLeavesCardInExile() {
         DuskriderPeregrine card = suspendCard();
-        removeOneTimeCounter();
-        removeOneTimeCounter();
+        advanceToUpkeepAndResolve();
+        advanceToUpkeepAndResolve();
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
@@ -166,9 +166,9 @@ class DuskriderPeregrineTest extends BaseCardTest {
     @DisplayName("Declining suspend does not offer another cast on the next upkeep")
     void declinedCastIsNotOfferedOnLaterUpkeep() {
         DuskriderPeregrine card = suspendCard();
-        removeOneTimeCounter();
-        removeOneTimeCounter();
-        removeOneTimeCounter();
+        advanceToUpkeepAndResolve();
+        advanceToUpkeepAndResolve();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         advanceToUpkeep(player1);
@@ -202,11 +202,5 @@ class DuskriderPeregrineTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateHandAbility(player1, 0, null);
         return card;
-    }
-
-    private void removeOneTimeCounter() {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
-        resolveAllTriggers();
     }
 }

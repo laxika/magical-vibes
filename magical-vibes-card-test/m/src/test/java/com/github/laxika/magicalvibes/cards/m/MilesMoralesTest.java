@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -69,7 +68,7 @@ class MilesMoralesTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, ultimateSpiderMan, Keyword.HEXPROOF)).isTrue();
         assertThat(gqs.getEffectiveColors(gd, ultimateSpiderMan)).isEmpty();
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.hasKeyword(gd, ultimateSpiderMan, Keyword.HEXPROOF)).isFalse();
         assertThat(gqs.getEffectiveColors(gd, ultimateSpiderMan)).isNotEmpty();
@@ -190,11 +189,5 @@ class MilesMoralesTest extends BaseCardTest {
         permanent.setCard(card.getBackFaceCard());
         permanent.setTransformed(true);
         return permanent;
-    }
-
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

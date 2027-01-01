@@ -228,8 +228,7 @@ class AfflictedDeserterTest extends BaseCardTest {
     private void transformAndChooseArtifact(Permanent artifact) {
         harness.addToBattlefield(player1, new AfflictedDeserter());
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
 
         // The target is chosen when the trigger goes on the stack, before its optional effect resolves.
         harness.handlePermanentChosen(player1, artifact.getId());

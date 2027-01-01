@@ -95,10 +95,11 @@ class DeepSpawnTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
 
-        advanceTurn();
+        advanceToNextTurnUpkeep();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
 
         assertThat(spawn.isTapped()).isTrue();
@@ -215,10 +216,5 @@ class DeepSpawnTest extends BaseCardTest {
         harness.performUntapStep(player2);
 
         assertThat(spawn.isTapped()).isFalse();
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passBothPriorities();
     }
 }

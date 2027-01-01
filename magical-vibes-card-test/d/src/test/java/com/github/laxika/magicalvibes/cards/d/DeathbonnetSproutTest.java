@@ -198,8 +198,7 @@ class DeathbonnetSproutTest extends BaseCardTest {
         assertThat(sprout.isTransformed()).isTrue();
     }
     private void chooseGraveyardCard(Card card) {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
 
         harness.handleMultipleCardsChosen(player1, List.of(card.getId()));

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.m.MazeOfIth;
 import com.github.laxika.magicalvibes.cards.s.Squire;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -43,7 +42,8 @@ class TangleKelpTest extends BaseCardTest {
         LastTurnFixtures.attacked(gd, player2.getId(), player1.getId(), creature);
         attachTangleKelp(creature);
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(creature.isTapped()).isTrue();
     }
@@ -55,7 +55,8 @@ class TangleKelpTest extends BaseCardTest {
         creature.tap();
         attachTangleKelp(creature);
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(creature.isTapped()).isFalse();
     }
@@ -68,11 +69,12 @@ class TangleKelpTest extends BaseCardTest {
         LastTurnFixtures.attacked(gd, player2.getId(), player1.getId(), creature);
         attachTangleKelp(creature);
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(creature.isTapped()).isTrue();
 
-        advanceToNextTurn(player2);
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player2);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(creature.isTapped()).isFalse();
     }
@@ -115,7 +117,8 @@ class TangleKelpTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new Squire());
         attachTangleKelp(creature);
         declareAttackers(player2, List.of(0));
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player2);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
 
         harness.setHand(player1, List.of(new Confiscate()));
@@ -125,8 +128,8 @@ class TangleKelpTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
         assertThat(creature.isTapped()).isTrue();
 
-        advanceToNextTurn(player1);
-        advanceToNextTurn(player2);
+        advanceToNextTurnUpkeep(player1);
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(creature.isTapped()).isFalse();
     }
@@ -145,9 +148,10 @@ class TangleKelpTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(creature.isTapped()).isFalse();
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player2);
         creature.tap();
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
         assertThat(creature.isTapped()).isTrue();
     }
 
@@ -162,7 +166,8 @@ class TangleKelpTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(aura);
         gd.playerGraveyards.get(player1.getId()).add(aura.getCard());
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(creature.isTapped()).isFalse();
     }
@@ -191,8 +196,9 @@ class TangleKelpTest extends BaseCardTest {
 
         declareAttackers(player2, List.of(0));
         idleCreature.tap();
-        advanceToNextTurn(player2);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player2);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(attacker.isTapped()).isTrue();
         assertThat(idleCreature.isTapped()).isFalse();
@@ -201,15 +207,5 @@ class TangleKelpTest extends BaseCardTest {
     private void attachTangleKelp(Permanent creature) {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new TangleKelp());
         aura.setAttachedTo(creature.getId());
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player nextActivePlayer = currentActivePlayer.getId().equals(player1.getId()) ? player2 : player1;
-        harness.passUntilWithNoAttackers(nextActivePlayer, TurnStep.UPKEEP);
     }
 }

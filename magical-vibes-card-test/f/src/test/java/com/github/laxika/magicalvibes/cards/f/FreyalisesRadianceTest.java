@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.s.SnowCoveredForest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -13,7 +12,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -33,7 +31,8 @@ class FreyalisesRadianceTest extends BaseCardTest {
         Permanent snowLand = addCreatureReady(player2, new SnowCoveredForest());
         snowLand.tap();
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(snowLand.isTapped()).isTrue();
     }
@@ -45,7 +44,8 @@ class FreyalisesRadianceTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new RonomUnicorn());
         creature.tap();
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(creature.isTapped()).isFalse();
     }
@@ -119,8 +119,9 @@ class FreyalisesRadianceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.handleMayAbilityChosen(player1, true);
 
-        advanceToNextTurn(player1);
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.handleMayAbilityChosen(player1, true);
@@ -140,15 +141,5 @@ class FreyalisesRadianceTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(radiance);
         harness.assertInGraveyard(player1, "Freyalise's Radiance");
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player nextActivePlayer = currentActivePlayer.equals(player1) ? player2 : player1;
-        harness.passUntilWithNoAttackers(nextActivePlayer, TurnStep.UPKEEP);
     }
 }

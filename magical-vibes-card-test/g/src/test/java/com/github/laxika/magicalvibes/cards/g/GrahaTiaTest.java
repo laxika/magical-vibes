@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.t.TreetopVillage;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -98,11 +97,12 @@ class GrahaTiaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrahaTia());
         Permanent firstCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         seedLibrary(2);
+        emptyBothHands();
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         putIntoGraveyard(firstCreature);
-        advanceTurn();
-        advanceTurn();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
 
         Permanent secondCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         putIntoGraveyard(secondCreature);
@@ -191,11 +191,6 @@ class GrahaTiaTest extends BaseCardTest {
         putIntoGraveyard(village);
 
         assertThat(gd.playerHands.get(player1.getId()).size()).isEqualTo(handBefore + 1);
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passBothPriorities();
     }
 
     private void seedLibrary(int count) {

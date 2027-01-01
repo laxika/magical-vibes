@@ -175,8 +175,7 @@ class GoblinBombTest extends BaseCardTest {
     }
 
     private void flipAtUpkeep(boolean accept) {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, accept);
     }
 

@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,14 +31,6 @@ class EnergyStormTest extends BaseCardTest {
     void giveBothPlayersAManaSource() {
         giveManaSource(player1);
         giveManaSource(player2);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        Player nextActivePlayer = currentActivePlayer.equals(player1) ? player2 : player1;
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(nextActivePlayer, TurnStep.UPKEEP);
     }
 
     @Test
@@ -180,7 +170,7 @@ class EnergyStormTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.handleMayAbilityChosen(player1, true);
 
-        advanceToNextTurn(player2);
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);

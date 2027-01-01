@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.WaitingEffects;
@@ -86,8 +84,9 @@ class OketrasLastMercyTest extends BaseCardTest {
 
             cast();
 
-            advanceToNextTurn(player1);
-            advanceToNextTurn(player2);
+            emptyBothHands();
+            advanceToNextTurnUpkeep(player1);
+            advanceToNextTurnUpkeep(player2);
 
             assertThat(plains.isTapped()).isTrue();
             assertThat(island.isTapped()).isTrue();
@@ -101,13 +100,14 @@ class OketrasLastMercyTest extends BaseCardTest {
             Permanent plains = harness.addToBattlefieldAndReturn(player1, new Plains());
             plains.tap();
 
-            advanceToNextTurn(player1);
-            advanceToNextTurn(player2);
+            emptyBothHands();
+            advanceToNextTurnUpkeep(player1);
+            advanceToNextTurnUpkeep(player2);
 
             assertThat(plains.isTapped()).isTrue();
 
-            advanceToNextTurn(player1);
-            advanceToNextTurn(player2);
+            advanceToNextTurnUpkeep(player1);
+            advanceToNextTurnUpkeep(player2);
 
             assertThat(plains.isTapped()).isFalse();
         }
@@ -120,8 +120,9 @@ class OketrasLastMercyTest extends BaseCardTest {
             cast();
             plains.tap();
 
-            advanceToNextTurn(player1);
-            advanceToNextTurn(player2);
+            emptyBothHands();
+            advanceToNextTurnUpkeep(player1);
+            advanceToNextTurnUpkeep(player2);
 
             assertThat(plains.isTapped()).isTrue();
         }
@@ -135,12 +136,13 @@ class OketrasLastMercyTest extends BaseCardTest {
             cast();
             cast();
 
-            advanceToNextTurn(player1);
-            advanceToNextTurn(player2);
+            emptyBothHands();
+            advanceToNextTurnUpkeep(player1);
+            advanceToNextTurnUpkeep(player2);
             assertThat(plains.isTapped()).isTrue();
 
-            advanceToNextTurn(player1);
-            advanceToNextTurn(player2);
+            advanceToNextTurnUpkeep(player1);
+            advanceToNextTurnUpkeep(player2);
             assertThat(plains.isTapped()).isFalse();
         }
 
@@ -159,8 +161,9 @@ class OketrasLastMercyTest extends BaseCardTest {
             assertThat(plains.isTapped()).isFalse();
 
             plains.tap();
-            advanceToNextTurn(player1);
-            advanceToNextTurn(player2);
+            emptyBothHands();
+            advanceToNextTurnUpkeep(player1);
+            advanceToNextTurnUpkeep(player2);
 
             assertThat(plains.isTapped()).isTrue();
         }
@@ -174,8 +177,9 @@ class OketrasLastMercyTest extends BaseCardTest {
             cast();
 
             // player1's turn -> player2's untap -> player1's next untap
-            advanceToNextTurn(player1);
-            advanceToNextTurn(player2);
+            emptyBothHands();
+            advanceToNextTurnUpkeep(player1);
+            advanceToNextTurnUpkeep(player2);
 
             assertThat(plains.isTapped()).isTrue();
         }
@@ -189,13 +193,14 @@ class OketrasLastMercyTest extends BaseCardTest {
             cast();
 
             // Reach player1's next untap step (skip consumed, still tapped)
-            advanceToNextTurn(player1);
-            advanceToNextTurn(player2);
+            emptyBothHands();
+            advanceToNextTurnUpkeep(player1);
+            advanceToNextTurnUpkeep(player2);
             assertThat(plains.isTapped()).isTrue();
 
             // Reach the untap step after that — untaps normally now
-            advanceToNextTurn(player1);
-            advanceToNextTurn(player2);
+            advanceToNextTurnUpkeep(player1);
+            advanceToNextTurnUpkeep(player2);
             assertThat(plains.isTapped()).isFalse();
         }
 
@@ -212,8 +217,9 @@ class OketrasLastMercyTest extends BaseCardTest {
 
             assertThat(WaitingEffects.nextUntapStepsSkipped(gd, tender.getId())).isZero();
 
-            advanceToNextTurn(player1);
-            advanceToNextTurn(player2);
+            emptyBothHands();
+            advanceToNextTurnUpkeep(player1);
+            advanceToNextTurnUpkeep(player2);
 
             // Land stays tapped, creature untaps
             assertThat(plains.isTapped()).isTrue();
@@ -230,7 +236,8 @@ class OketrasLastMercyTest extends BaseCardTest {
             gd.playerBattlefields.get(player1.getId()).remove(plains);
             gd.playerBattlefields.get(player2.getId()).add(plains);
 
-            advanceToNextTurn(player1);
+            emptyBothHands();
+            advanceToNextTurnUpkeep(player1);
 
             assertThat(plains.isTapped()).isFalse();
         }
@@ -246,7 +253,8 @@ class OketrasLastMercyTest extends BaseCardTest {
             assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentPlains.getId())).isZero();
 
             // Reach player2's untap step — opponent's land untaps normally
-            advanceToNextTurn(player1);
+            emptyBothHands();
+            advanceToNextTurnUpkeep(player1);
 
             assertThat(opponentPlains.isTapped()).isFalse();
         }
@@ -256,13 +264,5 @@ class OketrasLastMercyTest extends BaseCardTest {
         harness.setHand(player1, List.of(new OketrasLastMercy()));
         harness.addMana(player1, ManaColor.WHITE, 3);
         harness.castAndResolveSorcery(player1, 0, 0);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(currentActivePlayer.equals(player1) ? player2 : player1, TurnStep.UPKEEP);
     }
 }

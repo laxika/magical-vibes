@@ -82,7 +82,7 @@ class SummonersPactTest extends BaseCardTest {
         giveManaSource(player1);
         harness.setLibrary(player1, List.of());
         castPact();
-        reachNextUpkeepPrompt();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -99,7 +99,7 @@ class SummonersPactTest extends BaseCardTest {
         giveManaSource(player1);
         harness.setLibrary(player1, List.of());
         castPact();
-        reachNextUpkeepPrompt();
+        advanceToUpkeepAndResolve();
 
         harness.handleMayAbilityChosen(player1, true);
 
@@ -112,7 +112,7 @@ class SummonersPactTest extends BaseCardTest {
         giveManaSource(player1);
         harness.setLibrary(player1, List.of());
         castPact();
-        reachNextUpkeepPrompt();
+        advanceToUpkeepAndResolve();
 
         harness.handleMayAbilityChosen(player1, false);
 
@@ -131,7 +131,7 @@ class SummonersPactTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(greenCreature);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(greenCreature);
-        reachNextUpkeepPrompt();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
@@ -143,7 +143,7 @@ class SummonersPactTest extends BaseCardTest {
         giveManaSource(player1);
         harness.setLibrary(player1, List.of());
         castPact();
-        reachNextUpkeepPrompt();
+        advanceToUpkeepAndResolve();
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
@@ -158,7 +158,7 @@ class SummonersPactTest extends BaseCardTest {
         giveManaSource(player1);
         harness.setLibrary(player1, List.of());
         castPact();
-        reachNextUpkeepPrompt();
+        advanceToUpkeepAndResolve();
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.handleMayAbilityChosen(player1, true);
 
@@ -174,11 +174,6 @@ class SummonersPactTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.castFromHand(player1, new SummonersPact(), "{0}");
-        harness.passBothPriorities();
-    }
-
-    private void reachNextUpkeepPrompt() {
-        advanceToUpkeep(player1);
         harness.passBothPriorities();
     }
 }

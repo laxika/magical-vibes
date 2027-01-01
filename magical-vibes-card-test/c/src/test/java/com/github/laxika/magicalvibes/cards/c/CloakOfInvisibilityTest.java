@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.w.WallOfResistance;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -78,10 +77,11 @@ class CloakOfInvisibilityTest extends BaseCardTest {
         Permanent cloak = enchant(bears);
 
         harness.forceActivePlayer(player1);
-        advanceTurn(); // opponent's untap step — nothing of player1's phases
+        emptyBothHands();
+        advanceToNextTurnMain(); // opponent's untap step — nothing of player1's phases
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears, cloak);
 
-        advanceTurn(); // player1's untap step
+        advanceToNextTurnMain(); // player1's untap step
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(bears, cloak);
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(bears, cloak);
@@ -96,12 +96,13 @@ class CloakOfInvisibilityTest extends BaseCardTest {
         Permanent cloak = enchant(bears);
 
         harness.forceActivePlayer(player1);
-        advanceTurn();
-        advanceTurn(); // phases out
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain(); // phases out
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(bears);
 
-        advanceTurn();
-        advanceTurn(); // player1's next untap step
+        advanceToNextTurnMain();
+        advanceToNextTurnMain(); // player1's next untap step
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears, cloak);
         assertThat(gd.phasedOutPermanents.get(player1.getId())).isEmpty();
@@ -116,8 +117,9 @@ class CloakOfInvisibilityTest extends BaseCardTest {
         enchant(bears);
 
         harness.forceActivePlayer(player1);
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
 
         assertThat(gqs.findPermanentById(gd, bears.getId())).isNull();
         assertThat(gd.anyPermanentMatches(permanent -> permanent.getId().equals(bears.getId()))).isFalse();
@@ -201,11 +203,6 @@ class CloakOfInvisibilityTest extends BaseCardTest {
         Permanent cloak = harness.addToBattlefieldAndReturn(player1, new CloakOfInvisibility());
         cloak.setAttachedTo(host.getId());
         return cloak;
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passBothPriorities();
     }
 
 }

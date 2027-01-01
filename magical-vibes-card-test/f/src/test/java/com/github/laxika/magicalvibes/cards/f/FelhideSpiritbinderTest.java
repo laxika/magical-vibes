@@ -29,7 +29,7 @@ class FelhideSpiritbinderTest extends BaseCardTest {
         Permanent spiritbinder = addTappedSpiritbinder();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new EliteSkirmisher());
 
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.passBothPriorities();
@@ -59,7 +59,7 @@ class FelhideSpiritbinderTest extends BaseCardTest {
         addTappedSpiritbinder();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new EliteSkirmisher());
 
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
         PendingInteraction.PermanentChoice targetChoice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -78,7 +78,7 @@ class FelhideSpiritbinderTest extends BaseCardTest {
         addTappedSpiritbinder();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new EliteSkirmisher());
 
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.passBothPriorities();
@@ -152,7 +152,7 @@ class FelhideSpiritbinderTest extends BaseCardTest {
     void departedTargetPreventsPaymentAndCopy() {
         addTappedSpiritbinder();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new EliteSkirmisher());
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player2.getId()).remove(target);
@@ -170,7 +170,7 @@ class FelhideSpiritbinderTest extends BaseCardTest {
     void inspiredAbilitySurvivesSourceLeaving() {
         Permanent spiritbinder = addTappedSpiritbinder();
         Permanent target = harness.addToBattlefieldAndReturn(player1, new EliteSkirmisher());
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(spiritbinder);
@@ -186,7 +186,7 @@ class FelhideSpiritbinderTest extends BaseCardTest {
     private Permanent createToken() {
         addTappedSpiritbinder();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new EliteSkirmisher());
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.passBothPriorities();
@@ -202,11 +202,5 @@ class FelhideSpiritbinderTest extends BaseCardTest {
         Permanent spiritbinder = addCreatureReady(player1, new FelhideSpiritbinder());
         spiritbinder.tap();
         return spiritbinder;
-    }
-
-    private void advanceToUntapStep() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntilWithNoAttackers(player1, TurnStep.UPKEEP);
     }
 }

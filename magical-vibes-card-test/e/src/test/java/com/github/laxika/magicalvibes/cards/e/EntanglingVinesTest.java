@@ -2,10 +2,8 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.d.DragonsClaw;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -113,7 +111,8 @@ class EntanglingVinesTest extends BaseCardTest {
         Permanent vinesPerm = harness.addToBattlefieldAndReturn(player1, new EntanglingVines());
         vinesPerm.setAttachedTo(bearsPerm.getId());
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
 
         assertThat(bearsPerm.isTapped()).isTrue();
     }
@@ -130,7 +129,8 @@ class EntanglingVinesTest extends BaseCardTest {
         Permanent vinesPerm = harness.addToBattlefieldAndReturn(player1, new EntanglingVines());
         vinesPerm.setAttachedTo(enchantedBears.getId());
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
 
         assertThat(enchantedBears.isTapped()).isTrue();
         assertThat(freeBears.isTapped()).isFalse();
@@ -147,7 +147,8 @@ class EntanglingVinesTest extends BaseCardTest {
 
         gd.playerBattlefields.get(player1.getId()).remove(vinesPerm);
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
 
         assertThat(bearsPerm.isTapped()).isFalse();
     }
@@ -169,7 +170,8 @@ class EntanglingVinesTest extends BaseCardTest {
                         && p.isAttached()
                         && p.getAttachedTo().equals(bearsPerm.getId()));
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
 
         assertThat(bearsPerm.isTapped()).isTrue();
     }
@@ -226,16 +228,5 @@ class EntanglingVinesTest extends BaseCardTest {
         harness.performUntapStep(player1);
 
         assertThat(creature.isTapped()).isTrue();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -27,7 +26,7 @@ class DeepwaterHypnotistTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         hypnotist.tap();
 
-        runUntapStep(player1);
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         assertThat(gd.interaction.permanentChoiceContext())
@@ -43,7 +42,7 @@ class DeepwaterHypnotistTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         hypnotist.tap();
 
-        runUntapStep(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.handlePermanentChosen(player1, bears.getId());
         harness.passBothPriorities();
 
@@ -62,7 +61,7 @@ class DeepwaterHypnotistTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
 
-        runUntapStep(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.handlePermanentChosen(player1, bears.getId());
         harness.passBothPriorities();
 
@@ -82,7 +81,7 @@ class DeepwaterHypnotistTest extends BaseCardTest {
         Permanent opponentBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         hypnotist.tap();
 
-        runUntapStep(player1);
+        advanceToNextTurnUpkeep(player2);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ownBears.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -97,7 +96,7 @@ class DeepwaterHypnotistTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         hypnotist.tap();
 
-        runUntapStep(player1);
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(gd.hasPendingInteraction(PermanentChoiceContext.TriggerTargetChoice.class)).isFalse();
     }
@@ -108,7 +107,7 @@ class DeepwaterHypnotistTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DeepwaterHypnotist());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new DeepwaterHypnotist());
 
-        runUntapStep(player1);
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -122,7 +121,7 @@ class DeepwaterHypnotistTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new DeepwaterHypnotist());
         hypnotist.tap();
 
-        runUntapStep(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(hypnotist);
         harness.passBothPriorities();
@@ -138,7 +137,7 @@ class DeepwaterHypnotistTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new DeepwaterHypnotist());
         hypnotist.tap();
 
-        runUntapStep(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player2.getId()).remove(target);
         harness.passBothPriorities();
@@ -146,12 +145,5 @@ class DeepwaterHypnotistTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(PermanentGrants.powerBoostOf(gd, target)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, target)).isZero();
-    }
-
-    private void runUntapStep(Player untappingPlayer) {
-        Player opponent = untappingPlayer.equals(player1) ? player2 : player1;
-        harness.forceActivePlayer(opponent);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(untappingPlayer, TurnStep.UPKEEP);
     }
 }

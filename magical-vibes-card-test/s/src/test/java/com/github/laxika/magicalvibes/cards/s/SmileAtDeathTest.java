@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.cards.e.ElementalBond;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -32,7 +30,7 @@ class SmileAtDeathTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bears, elves, new HillGiant(), noncreature));
         harness.addToBattlefield(player1, new SmileAtDeath());
 
-        advanceToSmileAtDeathUpkeep(player1);
+        advanceToUpkeep(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), elves.getId()));
@@ -52,7 +50,7 @@ class SmileAtDeathTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new HillGiant()));
         harness.addToBattlefield(player1, new SmileAtDeath());
 
-        advanceToSmileAtDeathUpkeep(player1);
+        advanceToUpkeep(player1);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(countPermanents(player1, "Hill Giant")).isZero();
@@ -65,7 +63,7 @@ class SmileAtDeathTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
         harness.addToBattlefield(player1, new SmileAtDeath());
 
-        advanceToSmileAtDeathUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -80,7 +78,7 @@ class SmileAtDeathTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bears, new LlanowarElves()));
         harness.addToBattlefield(player1, new SmileAtDeath());
 
-        advanceToSmileAtDeathUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
@@ -96,7 +94,7 @@ class SmileAtDeathTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
         harness.addToBattlefield(player1, new SmileAtDeath());
 
-        advanceToSmileAtDeathUpkeep(player2);
+        advanceToUpkeep(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -110,7 +108,7 @@ class SmileAtDeathTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new GrizzlyBears()));
         harness.addToBattlefield(player1, new SmileAtDeath());
 
-        advanceToSmileAtDeathUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -127,7 +125,7 @@ class SmileAtDeathTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bears, elves));
         harness.addToBattlefield(player1, new SmileAtDeath());
 
-        advanceToSmileAtDeathUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), elves.getId()));
         harness.setGraveyard(player1, List.of(elves));
         harness.passBothPriorities();
@@ -145,18 +143,12 @@ class SmileAtDeathTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SmileAtDeath());
         harness.addToBattlefield(player1, new ElementalBond());
 
-        advanceToSmileAtDeathUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Grizzly Bears")
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void advanceToSmileAtDeathUpkeep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.UNTAP);
-        harness.passUntil(activePlayer, TurnStep.UPKEEP);
     }
 }

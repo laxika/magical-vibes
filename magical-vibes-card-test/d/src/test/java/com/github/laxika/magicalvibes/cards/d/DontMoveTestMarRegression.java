@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -53,8 +52,9 @@ class DontMoveTestMarRegression extends BaseCardTest {
         castDontMove();
         Permanent creature = addCreature(player2);
 
-        advanceToNextTurn(player1);
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
+        advanceToNextTurnUpkeep(player2);
         tapAndCheck(creature);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
@@ -79,14 +79,5 @@ class DontMoveTestMarRegression extends BaseCardTest {
         permanent.tap();
         harness.inMutationScope(
                 () -> gd.rulesEvents.occur(new TapEvent.BecameTapped(permanent, null, true)));
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.setHand(player1, java.util.List.of());
-        harness.setHand(player2, java.util.List.of());
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntilWithNoAttackers(currentActivePlayer == player1 ? player2 : player1, TurnStep.UPKEEP);
     }
 }

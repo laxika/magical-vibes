@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.m.MishrasFactory;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -75,7 +74,8 @@ class OldManOfTheSeaTest extends BaseCardTest {
 
         harness.activateAbility(player1, battlefieldIndex(player1, oldMan), null, target.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(player2, true);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(oldMan.isTapped()).isFalse();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
@@ -89,7 +89,8 @@ class OldManOfTheSeaTest extends BaseCardTest {
 
         harness.activateAbility(player1, battlefieldIndex(player1, oldMan), null, target.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(player2, false);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(oldMan.isTapped()).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);
@@ -126,7 +127,8 @@ class OldManOfTheSeaTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(factory);
 
-        advanceToNextTurnWithMayChoice(player2, false);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(gqs.isCreature(gd, factory)).isFalse();
         assertThat(oldMan.isTapped()).isTrue();
@@ -164,22 +166,11 @@ class OldManOfTheSeaTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, target.getId());
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
 
-        advanceToNextTurnWithMayChoice(player2, false);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(oldMan.isTapped()).isTrue();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(target);
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

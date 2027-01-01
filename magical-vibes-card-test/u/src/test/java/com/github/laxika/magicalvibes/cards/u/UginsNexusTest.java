@@ -20,11 +20,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({UginsNexus.class, CaptureOfJingzhou.class, KuldothaRebirth.class, OkoThiefOfCrowns.class})
 class UginsNexusTest extends BaseCardTest {
 
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
-    }
-
     @Test
     @DisplayName("An extra turn is skipped while Ugin's Nexus remains on the battlefield")
     void skipsExtraTurnWhileOnBattlefield() {
@@ -37,7 +32,7 @@ class UginsNexusTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
 
         int turnBefore = gd.turnNumber;
-        advanceTurn();
+        advanceToNextTurnMain();
 
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
@@ -62,7 +57,7 @@ class UginsNexusTest extends BaseCardTest {
                 .anyMatch(card -> card.getId().equals(nexus.getCard().getId()));
         assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
 
-        advanceTurn();
+        advanceToNextTurnMain();
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.extraTurns).isEmpty();
@@ -78,7 +73,7 @@ class UginsNexusTest extends BaseCardTest {
         harness.castAndResolveSorcery(player2, 0, 0);
 
         assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
-        advanceTurn();
+        advanceToNextTurnMain();
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.extraTurns).isEmpty();
@@ -99,13 +94,13 @@ class UginsNexusTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId(), player1.getId());
 
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.extraTurns).isEmpty();
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
     }
 
@@ -121,7 +116,7 @@ class UginsNexusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 5);
         harness.castAndResolveSorcery(player1, 0, 0);
 
-        advanceTurn();
+        advanceToNextTurnMain();
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.extraTurns).isEmpty();

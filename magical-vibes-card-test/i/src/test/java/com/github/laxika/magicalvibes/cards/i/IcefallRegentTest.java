@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -47,12 +46,13 @@ class IcefallRegentTest extends BaseCardTest {
         castAndResolveRegent(bears);
         Permanent regent = findPermanent(player1, "Icefall Regent");
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
         assertThat(bears.isTapped()).isTrue();
 
         gd.playerBattlefields.get(player1.getId()).remove(regent);
-        advanceToNextTurn(player2);
-        advanceToNextTurn(player1);
+        advanceToNextTurnMain(player2);
+        advanceToNextTurnMain(player1);
 
         assertThat(bears.isTapped()).isFalse();
     }
@@ -103,7 +103,8 @@ class IcefallRegentTest extends BaseCardTest {
         Permanent regent = findPermanent(player1, "Icefall Regent");
 
         stealRegent(regent);
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnMain(player2);
         harness.assertOnBattlefield(player1, "Icefall Regent");
         harness.performUntapStep(player2);
 
@@ -337,17 +338,6 @@ class IcefallRegentTest extends BaseCardTest {
     private void addRegentMana() {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     @Test

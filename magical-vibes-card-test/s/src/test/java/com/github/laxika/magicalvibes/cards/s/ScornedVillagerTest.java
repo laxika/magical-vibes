@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -35,7 +34,7 @@ class ScornedVillagerTest extends BaseCardTest {
     @DisplayName("Tapping Moonscarred Werewolf produces two green mana")
     void tappingBackFaceProducesTwoGreenMana() {
         Permanent perm = addCreatureReady(player1, new ScornedVillager());
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         gs.tapPermanent(gd, player1, 0, null);
 
@@ -50,7 +49,7 @@ class ScornedVillagerTest extends BaseCardTest {
         Permanent villager = findPermanent(player1, "Scorned Villager");
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(villager.isTransformed()).isTrue();
         assertThat(villager.getCard().getName()).isEqualTo("Moonscarred Werewolf");
@@ -79,13 +78,13 @@ class ScornedVillagerTest extends BaseCardTest {
         Permanent villager = findPermanent(player1, "Scorned Villager");
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
         assertThat(villager.isTransformed()).isTrue();
 
         LastTurnFixtures.noSpellsCast(gd);
         LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
-        advanceFromUntapToResolveUpkeepTrigger(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(villager.isTransformed()).isFalse();
         assertThat(villager.getCard().getName()).isEqualTo("Scorned Villager");
@@ -100,7 +99,7 @@ class ScornedVillagerTest extends BaseCardTest {
         Permanent villager = findPermanent(player1, "Scorned Villager");
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
         assertThat(villager.isTransformed()).isTrue();
 
         LastTurnFixtures.noSpellsCast(gd);
@@ -120,7 +119,7 @@ class ScornedVillagerTest extends BaseCardTest {
         Permanent villager = findPermanent(player1, "Scorned Villager");
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(villager.isTransformed()).isTrue();
         assertThat(villager.getCard().getName()).isEqualTo("Moonscarred Werewolf");
@@ -133,7 +132,7 @@ class ScornedVillagerTest extends BaseCardTest {
         Permanent villager = findPermanent(player1, "Scorned Villager");
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(villager.isTransformed()).isTrue();
         declareAttackersAndPrepareBlockers(List.of(0));
@@ -150,7 +149,7 @@ class ScornedVillagerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        advanceFromUntapToResolveUpkeepTrigger(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(villager.isTransformed()).isTrue();
         assertThatThrownBy(() -> harness.tapPermanent(player1, 0))
@@ -164,7 +163,7 @@ class ScornedVillagerTest extends BaseCardTest {
         Permanent villager = addCreatureReady(player1, new ScornedVillager());
         harness.tapPermanent(player1, 0);
 
-        advanceFromUntapToResolveUpkeepTrigger(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(villager.isTransformed()).isTrue();
         assertThat(villager.isTapped()).isTrue();
@@ -176,16 +175,11 @@ class ScornedVillagerTest extends BaseCardTest {
     @DisplayName("Werewolf stays transformed when no spells were cast last turn")
     void backFaceRemainsWithNoSpellsCast() {
         Permanent villager = harness.addToBattlefieldAndReturn(player1, new ScornedVillager());
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
-        advanceFromUntapToResolveUpkeepTrigger(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(villager.isTransformed()).isTrue();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void advanceFromUntapToResolveUpkeepTrigger(Player activePlayer) {
-        advanceToUpkeep(activePlayer);
-        resolveAllTriggers();
     }
 }

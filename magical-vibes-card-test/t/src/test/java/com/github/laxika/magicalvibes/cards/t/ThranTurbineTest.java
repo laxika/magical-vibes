@@ -241,8 +241,7 @@ class ThranTurbineTest extends BaseCardTest {
     }
 
     private void acceptTurbineMana() {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.SpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
     }

@@ -31,7 +31,7 @@ class PainSeerTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLife(player1, 20);
 
-        resolveUntapTrigger(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).anyMatch(card -> card.getId().equals(topCard.getId()));
@@ -48,7 +48,7 @@ class PainSeerTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLife(player1, 20);
 
-        resolveUntapTrigger(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).anyMatch(card -> card.getId().equals(topCard.getId()));
@@ -63,7 +63,7 @@ class PainSeerTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLife(player1, 20);
 
-        resolveUntapTrigger(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -79,7 +79,7 @@ class PainSeerTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLife(player1, 20);
 
-        resolveUntapTrigger(player1);
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -97,7 +97,7 @@ class PainSeerTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        resolveUntapTrigger(player2);
+        advanceToNextTurnUpkeep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(topCard);
@@ -115,7 +115,7 @@ class PainSeerTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLife(player1, 20);
 
-        resolveUntapTrigger(player1);
+        advanceToNextTurnUpkeep(player2);
         assertThat(gd.stack).hasSize(1);
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, seer));
         harness.passBothPriorities();
@@ -178,14 +178,6 @@ class PainSeerTest extends BaseCardTest {
         Permanent painSeer = addCreatureReady(player, new PainSeer());
         painSeer.tap();
         return painSeer;
-    }
-
-    private void resolveUntapTrigger(Player activePlayer) {
-        Player opponent = activePlayer.equals(player1) ? player2 : player1;
-        harness.forceActivePlayer(opponent);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(activePlayer, TurnStep.UPKEEP);
     }
 
     private List<Card> deckOf(Card... cards) {

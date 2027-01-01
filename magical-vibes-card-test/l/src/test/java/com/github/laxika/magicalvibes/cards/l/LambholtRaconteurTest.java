@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.model.DayNight;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -78,14 +77,15 @@ class LambholtRaconteurTest extends BaseCardTest {
         Permanent raconteur = harness.addToBattlefieldAndReturn(player1, new LambholtRaconteur());
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
         assertThat(raconteur.getCard()).isInstanceOf(LambholtRavager.class);
 
         castEarlierThisTurn(gd, player2.getId(), new Opt());
         castEarlierThisTurn(gd, player2.getId(), new Opt());
-        advanceToNextTurn(player2);
+        advanceToNextTurnMain(player2);
 
         assertThat(raconteur.getCard()).isInstanceOf(LambholtRaconteur.class);
     }
@@ -162,12 +162,5 @@ class LambholtRaconteurTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 18);
-    }
-
-    private void advanceToNextTurn(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

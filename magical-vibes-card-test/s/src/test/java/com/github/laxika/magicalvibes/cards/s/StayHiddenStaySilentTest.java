@@ -41,7 +41,8 @@ class StayHiddenStaySilentTest extends BaseCardTest {
         creature.tap();
         attachAura(player1, creature);
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(creature.isTapped()).isTrue();
     }
@@ -189,13 +190,5 @@ class StayHiddenStaySilentTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(controller, new StayHiddenStaySilent());
         aura.setAttachedTo(creature.getId());
         return aura;
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(player2, TurnStep.UPKEEP);
     }
 }

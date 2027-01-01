@@ -31,11 +31,6 @@ class SlaughterPactTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, creature.getId());
     }
 
-    private void reachPactUpkeepPrompt() {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Destroys a target nonblack creature and schedules its upkeep payment")
     void destroysCreatureAndSchedulesPayment() {
@@ -77,7 +72,7 @@ class SlaughterPactTest extends BaseCardTest {
     void payingAvoidsLoss() {
         giveManaSource(player1);
         castPact();
-        reachPactUpkeepPrompt();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -95,7 +90,7 @@ class SlaughterPactTest extends BaseCardTest {
     void decliningCausesLoss() {
         giveManaSource(player1);
         castPact();
-        reachPactUpkeepPrompt();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, false);
@@ -108,7 +103,7 @@ class SlaughterPactTest extends BaseCardTest {
     void beingUnableToPayCausesLoss() {
         giveManaSource(player1);
         castPact();
-        reachPactUpkeepPrompt();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
@@ -176,7 +171,7 @@ class SlaughterPactTest extends BaseCardTest {
     void paymentRequiresBlackMana() {
         giveManaSource(player1);
         castPact();
-        reachPactUpkeepPrompt();
+        advanceToUpkeepAndResolve();
         harness.addMana(player1, ManaColor.BLUE, 3);
 
         harness.handleMayAbilityChosen(player1, true);
@@ -189,7 +184,7 @@ class SlaughterPactTest extends BaseCardTest {
     void paymentOccursOnlyOnce() {
         giveManaSource(player1);
         castPact();
-        reachPactUpkeepPrompt();
+        advanceToUpkeepAndResolve();
         harness.addMana(player1, ManaColor.BLACK, 3);
         harness.handleMayAbilityChosen(player1, true);
 
@@ -239,7 +234,7 @@ class SlaughterPactTest extends BaseCardTest {
     @DisplayName("A controller with no way at all to make mana isn't asked at the next upkeep and loses (CR 118.3)")
     void controllerWithNoManaSourceIsNotAskedAndLoses() {
         castPact();
-        reachPactUpkeepPrompt();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.status).isEqualTo(GameStatus.FINISHED);

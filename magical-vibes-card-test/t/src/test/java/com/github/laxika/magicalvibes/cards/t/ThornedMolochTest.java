@@ -28,12 +28,6 @@ class ThornedMolochTest extends BaseCardTest {
         return moloch;
     }
 
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Casting a noncreature spell gives +1/+1 until end of turn (prowess)")
     void noncreatureSpellPumps() {
@@ -91,7 +85,7 @@ class ThornedMolochTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, moloch)).isEqualTo(3);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, moloch)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, moloch)).isEqualTo(2);
@@ -145,7 +139,7 @@ class ThornedMolochTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, moloch)).isEqualTo(4);
         harness.assertLife(player2, 16);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, moloch)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, moloch)).isEqualTo(2);

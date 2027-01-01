@@ -37,12 +37,6 @@ class ShipwreckDowserTest extends BaseCardTest {
         return dowser;
     }
 
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("ETB returns a targeted instant card from graveyard to hand")
     void etbReturnsInstantToHand() {
@@ -105,7 +99,7 @@ class ShipwreckDowserTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, dowser)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, dowser)).isEqualTo(4);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, dowser)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, dowser)).isEqualTo(3);
@@ -205,7 +199,7 @@ class ShipwreckDowserTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, dowser)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, dowser)).isEqualTo(5);
 
-        endTurn();
+        advanceToNextTurnMain();
         assertThat(gqs.getEffectivePower(gd, dowser)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, dowser)).isEqualTo(3);
     }

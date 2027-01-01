@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DayNight;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -65,7 +64,7 @@ class VadrikAstralArchmageTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent vadrik = harness.addToBattlefieldAndReturn(player1, new VadrikAstralArchmage());
 
-        finishTurnAndResolveTrigger();
+        advanceToNextTurnMain(player1);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
 
@@ -79,7 +78,7 @@ class VadrikAstralArchmageTest extends BaseCardTest {
         castEarlierThisTurn(gd, player1.getId(), new SecretsOfTheKey());
         Permanent vadrik = harness.addToBattlefieldAndReturn(player1, new VadrikAstralArchmage());
 
-        finishTurnAndResolveTrigger();
+        advanceToNextTurnMain(player1);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.DAY);
 
@@ -190,12 +189,5 @@ class VadrikAstralArchmageTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
-    }
-    private void finishTurnAndResolveTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

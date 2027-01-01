@@ -30,7 +30,7 @@ class TouchOfTheEternalTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        runUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         harness.assertLife(player1, 3); // the enchantment itself plus two Lions
         harness.assertLife(player2, 20);
@@ -45,7 +45,7 @@ class TouchOfTheEternalTest extends BaseCardTest {
         addLion(player2);
         harness.setLife(player1, 20);
 
-        runUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         harness.assertLife(player1, 1);
     }
@@ -59,7 +59,7 @@ class TouchOfTheEternalTest extends BaseCardTest {
         }
         harness.setLife(player1, 4);
 
-        runUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         harness.assertLife(player1, 10);
     }
@@ -71,7 +71,7 @@ class TouchOfTheEternalTest extends BaseCardTest {
         addLion(player1);
         harness.setLife(player1, 20);
 
-        runUpkeep(player2);
+        advanceToUpkeepAndResolve(player2);
 
         harness.assertLife(player1, 20);
     }
@@ -84,7 +84,7 @@ class TouchOfTheEternalTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Plains());
         harness.setLife(player1, 20);
 
-        runUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         harness.assertLife(player1, 3);
     }
@@ -130,7 +130,7 @@ class TouchOfTheEternalTest extends BaseCardTest {
         addLion(player1);
         harness.setLife(player1, 1);
 
-        runUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         harness.assertLife(player1, 5);
     }
@@ -142,7 +142,7 @@ class TouchOfTheEternalTest extends BaseCardTest {
         harness.addToBattlefield(player1, new RhoxFaithmender());
         harness.setLife(player1, 2);
 
-        runUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         harness.assertLife(player1, 2);
         assertThat(LifeHistory.lifeGained(gd.turnHistory(), player1.getId())).isZero();
@@ -161,10 +161,5 @@ class TouchOfTheEternalTest extends BaseCardTest {
 
     private void addLion(Player owner) {
         harness.addToBattlefield(owner, new SilvercoatLion());
-    }
-
-    private void runUpkeep(Player activePlayer) {
-        advanceToUpkeep(activePlayer);
-        harness.passBothPriorities(); // resolve it
     }
 }

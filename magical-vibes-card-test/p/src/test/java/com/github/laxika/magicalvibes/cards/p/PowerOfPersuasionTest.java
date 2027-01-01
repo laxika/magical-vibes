@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -67,10 +66,10 @@ class PowerOfPersuasionTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
 
-        passToCleanup(player2);
+        advanceToNextTurnMain(player2);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);
 
-        passToCleanup(player1);
+        advanceToNextTurnMain(player1);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
     }
 
@@ -130,11 +129,11 @@ class PowerOfPersuasionTest extends BaseCardTest {
         castPowerOfPersuasion(target);
 
         assertThat(target.isTapped()).isTrue();
-        passToCleanup(player1);
+        advanceToNextTurnMain(player1);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);
-        passToCleanup(player2);
+        advanceToNextTurnMain(player2);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);
-        passToCleanup(player1);
+        advanceToNextTurnMain(player1);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
     }
 
@@ -166,12 +165,5 @@ class PowerOfPersuasionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castAndResolveSorcery(player1, 0, target.getId());
-    }
-
-    private void passToCleanup(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

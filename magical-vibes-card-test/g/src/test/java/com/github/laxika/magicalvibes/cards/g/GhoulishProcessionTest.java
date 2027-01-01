@@ -24,11 +24,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({GhoulishProcession.class, GrizzlyBears.class, Shock.class, WrathOfGod.class})
 class GhoulishProcessionTest extends BaseCardTest {
 
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passBothPriorities();
-    }
-
     @Nested
     @DisplayName("Death trigger")
     @CardUsed({GhoulishProcession.class, GrizzlyBears.class, Shock.class, WrathOfGod.class})
@@ -182,8 +177,9 @@ class GhoulishProcessionTest extends BaseCardTest {
 
             assertThat(countPermanents(player1, "Zombie")).isEqualTo(1);
 
-            advanceTurn();
-            advanceTurn(); // back to a fresh turn where Procession can trigger again
+            emptyBothHands();
+            advanceToNextTurnMain();
+            advanceToNextTurnMain(); // back to a fresh turn where Procession can trigger again
 
             harness.addToBattlefield(player1, new GrizzlyBears());
             harness.forceActivePlayer(player2);

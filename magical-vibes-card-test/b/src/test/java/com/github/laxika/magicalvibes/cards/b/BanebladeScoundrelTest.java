@@ -309,8 +309,7 @@ class BanebladeScoundrelTest extends BaseCardTest {
     private void transformToBack(Permanent permanent) {
         gd.dayNight = DayNight.DAY;
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeep(player2);
-        resolveAllTriggers();
+        advanceToUpkeepAndResolve(player2);
         assertThat(permanent.isTransformed()).isTrue();
     }
 }

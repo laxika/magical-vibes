@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -67,7 +66,8 @@ class EvergloveCourierTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, courier.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(player2, true);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(courier.isTapped()).isFalse();
         assertThat(gqs.getEffectivePower(gd, courier)).isEqualTo(basePower);
@@ -85,7 +85,8 @@ class EvergloveCourierTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, courier.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(player2, false);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(courier.isTapped()).isTrue();
         assertThat(gqs.getEffectivePower(gd, courier)).isEqualTo(basePower + 2);
@@ -178,17 +179,5 @@ class EvergloveCourierTest extends BaseCardTest {
     private void addAbilityMana() {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntil(newActivePlayer, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

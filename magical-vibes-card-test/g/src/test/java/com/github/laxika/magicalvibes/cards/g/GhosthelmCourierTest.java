@@ -70,7 +70,7 @@ class GhosthelmCourierTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, wizard.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(true);
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(courier.isTapped()).isFalse();
         assertThat(gqs.getEffectivePower(gd, wizard)).isEqualTo(basePower);
@@ -90,7 +90,7 @@ class GhosthelmCourierTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, wizard.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(false);
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(courier.isTapped()).isTrue();
         assertThat(gqs.getEffectivePower(gd, wizard)).isEqualTo(basePower + 2);
@@ -128,14 +128,6 @@ class GhosthelmCourierTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, warrior.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be a Wizard creature");
-    }
-
-    private void advanceToNextTurnWithMayChoice(boolean acceptUntap) {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(player1, acceptUntap);
     }
 
     @Test

@@ -120,7 +120,6 @@ class FatespinnerTest extends BaseCardTest {
     private void beginChoice() {
         harness.addToBattlefield(player1, new Fatespinner());
         gd.gameLog.clear();
-        advanceToUpkeep(player2);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve(player2);
     }
 }

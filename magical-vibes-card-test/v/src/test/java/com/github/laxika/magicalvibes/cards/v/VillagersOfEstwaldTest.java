@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -21,7 +20,7 @@ class VillagersOfEstwaldTest extends BaseCardTest {
         Permanent villagers = findPermanent(player1, "Villagers of Estwald");
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(villagers.isTransformed()).isTrue();
         assertThat(villagers.getCard().getName()).isEqualTo("Howlpack of Estwald");
@@ -52,13 +51,13 @@ class VillagersOfEstwaldTest extends BaseCardTest {
         Permanent villagers = findPermanent(player1, "Villagers of Estwald");
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
         assertThat(villagers.isTransformed()).isTrue();
 
         LastTurnFixtures.noSpellsCast(gd);
         LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
-        advanceFromUntapToResolveUpkeepTrigger(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(villagers.isTransformed()).isFalse();
         assertThat(villagers.getCard().getName()).isEqualTo("Villagers of Estwald");
@@ -73,7 +72,7 @@ class VillagersOfEstwaldTest extends BaseCardTest {
         Permanent villagers = findPermanent(player1, "Villagers of Estwald");
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
         assertThat(villagers.isTransformed()).isTrue();
 
         LastTurnFixtures.noSpellsCast(gd);
@@ -95,7 +94,7 @@ class VillagersOfEstwaldTest extends BaseCardTest {
         Permanent villagers = findPermanent(player1, "Villagers of Estwald");
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(villagers.isTransformed()).isTrue();
         assertThat(villagers.getCard().getName()).isEqualTo("Howlpack of Estwald");
@@ -122,7 +121,7 @@ class VillagersOfEstwaldTest extends BaseCardTest {
         harness.addToBattlefield(player1, new VillagersOfEstwald());
         Permanent villagers = findPermanent(player1, "Villagers of Estwald");
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UNTAP);
@@ -138,20 +137,13 @@ class VillagersOfEstwaldTest extends BaseCardTest {
         harness.addToBattlefield(player1, new VillagersOfEstwald());
         Permanent villagers = findPermanent(player1, "Villagers of Estwald");
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player2);
+        advanceToUpkeepAndResolve(player2);
         assertThat(villagers.isTransformed()).isTrue();
 
         LastTurnFixtures.spellsCast(gd, player1.getId(), 3);
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(villagers.isTransformed()).isFalse();
         assertThat(villagers.getCard().getName()).isEqualTo("Villagers of Estwald");
-    }
-
-    private void advanceFromUntapToResolveUpkeepTrigger(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.UNTAP);
-        harness.passUntil(TurnStep.UPKEEP);
-        harness.passBothPriorities();
     }
 }

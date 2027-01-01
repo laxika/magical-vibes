@@ -44,7 +44,8 @@ class GavonyDawnguardTest extends BaseCardTest {
         Card eligibleCreature = new DawnhartMentor();
         Card otherLand = new Forest();
         harness.setLibrary(player1, List.of(land, expensiveCreature, eligibleCreature, otherLand));
-        makeItNight();
+        advanceToNextTurnUpkeep(player1);
+        resolveAllTriggersInStep();
 
         harness.handleCardChosen(player1, 0);
 
@@ -70,7 +71,8 @@ class GavonyDawnguardTest extends BaseCardTest {
         Card third = new Forest();
         Card fourth = new Forest();
         harness.setLibrary(player1, List.of(first, second, third, fourth));
-        makeItNight();
+        advanceToNextTurnUpkeep(player1);
+        resolveAllTriggersInStep();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
@@ -131,7 +133,8 @@ class GavonyDawnguardTest extends BaseCardTest {
         Card land = new Forest();
         Card untouched = new Forest();
         harness.setLibrary(player1, List.of(eligible, noncreature, expensive, land, untouched));
-        makeItNight();
+        advanceToNextTurnUpkeep(player1);
+        resolveAllTriggersInStep();
 
         harness.handleCardChosen(player1, -1);
         List<Card> remaining = gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class).cards();
@@ -181,7 +184,8 @@ class GavonyDawnguardTest extends BaseCardTest {
         Card fifth = new DawnhartMentor();
         harness.setLibrary(player1, List.of(first, second, third, fourth, fifth));
 
-        makeItNight();
+        advanceToNextTurnUpkeep(player1);
+        resolveAllTriggersInStep();
         List<Card> remaining = gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class).cards();
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(
                 remaining.indexOf(first), remaining.indexOf(second),
@@ -200,7 +204,8 @@ class GavonyDawnguardTest extends BaseCardTest {
         Card eligible = new DawnhartMentor();
         harness.setLibrary(player1, List.of(eligible));
 
-        makeItNight();
+        advanceToNextTurnUpkeep(player1);
+        resolveAllTriggersInStep();
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(eligible);
@@ -215,7 +220,8 @@ class GavonyDawnguardTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of());
 
-        makeItNight();
+        advanceToNextTurnUpkeep(player1);
+        resolveAllTriggersInStep();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -266,13 +272,5 @@ class GavonyDawnguardTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Gavony Dawnguard");
         assertThat(gd.interaction.activeInteraction()).isNull();
-    }
-
-    private void makeItNight() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player2, TurnStep.UPKEEP);
-        resolveAllTriggers();
     }
 }

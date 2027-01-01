@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.r.RiverMerfolk;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -69,13 +68,13 @@ class SporeCloudTest extends BaseCardTest {
         blocker.setBlocking(true);
 
         castAndResolve();
-        advanceToNextUpkeep(player2);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(attacker.isTapped()).isTrue();
         assertThat(blocker.isTapped()).isTrue();
 
-        advanceToNextUpkeep(player1);
-        advanceToNextUpkeep(player2);
+        advanceToNextTurnUpkeep(player2);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(attacker.isTapped()).isFalse();
         assertThat(blocker.isTapped()).isFalse();
@@ -94,9 +93,9 @@ class SporeCloudTest extends BaseCardTest {
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
         assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isZero();
 
-        advanceToNextUpkeep(player2);
+        advanceToNextTurnUpkeep(player1);
         assertThat(Prevention.allCombatDamagePrevented(gd)).isFalse();
-        advanceToNextUpkeep(player1);
+        advanceToNextTurnUpkeep(player2);
         assertThat(attacker.isTapped()).isFalse();
     }
 
@@ -112,17 +111,17 @@ class SporeCloudTest extends BaseCardTest {
         castAndResolve(player2);
         resolveCombat(player1);
 
-        advanceToNextUpkeep(player2);
+        advanceToNextTurnUpkeep(player1);
         assertThat(blocker.isTapped()).isTrue();
         assertThat(uninvolved.isTapped()).isFalse();
         assertThat(WaitingEffects.nextUntapStepsSkipped(gd, attacker.getId())).isEqualTo(1);
 
-        advanceToNextUpkeep(player1);
+        advanceToNextTurnUpkeep(player2);
         assertThat(attacker.isTapped()).isTrue();
 
-        advanceToNextUpkeep(player2);
+        advanceToNextTurnUpkeep(player1);
         assertThat(blocker.isTapped()).isFalse();
-        advanceToNextUpkeep(player1);
+        advanceToNextTurnUpkeep(player2);
         assertThat(attacker.isTapped()).isFalse();
     }
 
@@ -132,12 +131,12 @@ class SporeCloudTest extends BaseCardTest {
         attacker.setAttacking(true);
 
         castAndResolve();
-        advanceToNextUpkeep(player2);
+        advanceToNextTurnUpkeep(player1);
         assertThat(attacker.isTapped()).isFalse();
 
         attacker.tap();
-        advanceToNextUpkeep(player1);
-        advanceToNextUpkeep(player2);
+        advanceToNextTurnUpkeep(player2);
+        advanceToNextTurnUpkeep(player1);
         assertThat(attacker.isTapped()).isFalse();
     }
 
@@ -154,14 +153,6 @@ class SporeCloudTest extends BaseCardTest {
         harness.addMana(caster, ManaColor.GREEN, 3);
         harness.castInstant(caster, 0);
         harness.passBothPriorities();
-    }
-
-    private void advanceToNextUpkeep(Player activePlayer) {
-        Player previousActivePlayer = activePlayer == player1 ? player2 : player1;
-        harness.forceActivePlayer(previousActivePlayer);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.UPKEEP);
     }
 
 }

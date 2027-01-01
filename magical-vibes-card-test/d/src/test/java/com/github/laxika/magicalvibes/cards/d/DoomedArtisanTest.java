@@ -38,6 +38,8 @@ class DoomedArtisanTest extends BaseCardTest {
 
         advanceToEndStepAndResolve();
         Permanent first = findPermanent(player1, "Sculpture");
+        advanceToNextTurnUpkeep(player1);
+        advanceToNextTurnUpkeep(player2);
         advanceToEndStepAndResolve();
 
         assertThat(gqs.getEffectivePower(gd, first)).isEqualTo(2);
@@ -149,6 +151,8 @@ class DoomedArtisanTest extends BaseCardTest {
         addCreatureReady(player1, new DoomedArtisan());
         advanceToEndStepAndResolve();
         Permanent first = findPermanent(player1, "Sculpture");
+        advanceToNextTurnUpkeep(player1);
+        advanceToNextTurnUpkeep(player2);
         advanceToEndStepAndResolve();
         Permanent second = findPermanents(player1, "Sculpture").get(1);
 

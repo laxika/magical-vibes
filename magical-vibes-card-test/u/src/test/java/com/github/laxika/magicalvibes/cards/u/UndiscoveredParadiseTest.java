@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -45,10 +44,11 @@ class UndiscoveredParadiseTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLUE");
         assertThat(land.getReturnToHandAtNextUntapPlayerId() != null).isTrue();
 
-        advanceTurn(); // player2's untap — still on battlefield
+        emptyBothHands();
+        advanceToNextTurnMain(); // player2's untap — still on battlefield
         harness.assertOnBattlefield(player1, "Undiscovered Paradise");
 
-        advanceTurn(); // player1's untap — bounce
+        advanceToNextTurnMain(); // player1's untap — bounce
 
         harness.assertNotOnBattlefield(player1, "Undiscovered Paradise");
         harness.assertInHand(player1, "Undiscovered Paradise");
@@ -59,8 +59,9 @@ class UndiscoveredParadiseTest extends BaseCardTest {
     void staysWithoutActivation() {
         harness.addToBattlefield(player1, new UndiscoveredParadise());
 
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
 
         harness.assertOnBattlefield(player1, "Undiscovered Paradise");
     }
@@ -74,8 +75,9 @@ class UndiscoveredParadiseTest extends BaseCardTest {
         harness.handleListChoice(player1, "RED");
         gd.skipNextUntapSteps("Test", null, player1.getId(), land.getId(), 1, null);
 
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
 
         harness.assertInHand(player1, "Undiscovered Paradise");
         harness.assertNotOnBattlefield(player1, "Undiscovered Paradise");
@@ -89,7 +91,7 @@ class UndiscoveredParadiseTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.handleListChoice(player1, "WHITE");
 
-        advanceTurn(); // player2's untap
+        advanceToNextTurnMain(); // player2's untap
 
         harness.assertOnBattlefield(player1, "Undiscovered Paradise");
         assertThat(land.getReturnToHandAtNextUntapPlayerId() != null).isTrue();
@@ -112,7 +114,7 @@ class UndiscoveredParadiseTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, List.of(own.getId(), other.getId()));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(own);
-        advanceTurn();
+        advanceToNextTurnMain();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(own);
         harness.assertNotInHand(player1, "Undiscovered Paradise");
@@ -127,8 +129,9 @@ class UndiscoveredParadiseTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
         land.untap();
 
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
 
         harness.assertNotOnBattlefield(player1, "Undiscovered Paradise");
         harness.assertInHand(player1, "Undiscovered Paradise");
@@ -142,13 +145,14 @@ class UndiscoveredParadiseTest extends BaseCardTest {
         harness.handleListChoice(player1, "GREEN");
         FloatingCombatRules.skipNext(gd, player1.getId(), SkipKind.UNTAP_STEP, 1);
 
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
         harness.assertOnBattlefield(player1, "Undiscovered Paradise");
         harness.assertNotInHand(player1, "Undiscovered Paradise");
 
-        advanceTurn();
-        advanceTurn();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
         harness.assertNotOnBattlefield(player1, "Undiscovered Paradise");
         harness.assertInHand(player1, "Undiscovered Paradise");
     }
@@ -162,17 +166,12 @@ class UndiscoveredParadiseTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.handleListChoice(player1, "WHITE");
 
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
 
         harness.assertNotOnBattlefield(player1, "Undiscovered Paradise");
         harness.assertInHand(player2, "Undiscovered Paradise");
         harness.assertNotInHand(player1, "Undiscovered Paradise");
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

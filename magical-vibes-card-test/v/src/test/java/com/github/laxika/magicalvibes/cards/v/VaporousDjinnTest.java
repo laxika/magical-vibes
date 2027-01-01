@@ -92,10 +92,10 @@ class VaporousDjinnTest extends BaseCardTest {
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(djinn);
 
         harness.setHand(player2, List.of());
-        advanceTurn(); // player2's turn — still phased out
+        advanceToNextTurnUpkeep(); // player2's turn — still phased out
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(djinn);
 
-        advanceTurn(); // player1's untap step — the Djinn phases in
+        advanceToNextTurnUpkeep(); // player1's untap step — the Djinn phases in
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(djinn);
     }
 
@@ -152,11 +152,6 @@ class VaporousDjinnTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(djinn);
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(TurnStep.UPKEEP);
     }
 
     private Permanent addDjinn() {

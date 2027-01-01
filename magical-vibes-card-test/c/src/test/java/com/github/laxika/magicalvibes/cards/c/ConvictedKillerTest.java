@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
@@ -17,7 +16,7 @@ class ConvictedKillerTest extends BaseCardTest {
         Permanent permanent = addConvictedKiller();
         LastTurnFixtures.noSpellsCast(gd);
 
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(permanent.isTransformed()).isTrue();
     }
@@ -27,7 +26,7 @@ class ConvictedKillerTest extends BaseCardTest {
         Permanent permanent = addConvictedKiller();
         LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(permanent.isTransformed()).isFalse();
     }
@@ -36,12 +35,12 @@ class ConvictedKillerTest extends BaseCardTest {
     void transformsBackWhenAPlayerCastTwoSpellsLastTurn() {
         Permanent permanent = addConvictedKiller();
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
         assertThat(permanent.isTransformed()).isTrue();
 
         LastTurnFixtures.noSpellsCast(gd);
         LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
-        advanceFromUntapToResolveUpkeepTrigger(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(permanent.isTransformed()).isFalse();
     }
@@ -50,12 +49,12 @@ class ConvictedKillerTest extends BaseCardTest {
     void doesNotTransformBackWhenPlayersCastOneSpellEachLastTurn() {
         Permanent permanent = addConvictedKiller();
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
         assertThat(permanent.isTransformed()).isTrue();
 
         LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
         LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
-        advanceFromUntapToResolveUpkeepTrigger(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(permanent.isTransformed()).isTrue();
     }
@@ -89,7 +88,7 @@ class ConvictedKillerTest extends BaseCardTest {
     void remainsTransformedWhenNoSpellsWereCastLastTurn() {
         Permanent permanent = addConvictedKiller();
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
         assertThat(permanent.isTransformed()).isTrue();
 
         advanceToUpkeep(player2);
@@ -102,7 +101,7 @@ class ConvictedKillerTest extends BaseCardTest {
     void remainsTransformedWhenOnePlayerCastOnlyOneSpellLastTurn() {
         Permanent permanent = addConvictedKiller();
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
         assertThat(permanent.isTransformed()).isTrue();
         LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
@@ -116,7 +115,7 @@ class ConvictedKillerTest extends BaseCardTest {
     void transformsBackDuringControllersUpkeepWhenControllerCastThreeSpells() {
         Permanent permanent = addConvictedKiller();
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player2);
+        advanceToUpkeepAndResolve(player2);
         assertThat(permanent.isTransformed()).isTrue();
         LastTurnFixtures.spellsCast(gd, player1.getId(), 3);
 
@@ -130,10 +129,5 @@ class ConvictedKillerTest extends BaseCardTest {
 
     private Permanent addConvictedKiller() {
         return harness.addToBattlefieldAndReturn(player1, new ConvictedKiller());
-    }
-
-    private void advanceFromUntapToResolveUpkeepTrigger(Player activePlayer) {
-        advanceToUpkeep(activePlayer);
-        harness.passBothPriorities();
     }
 }

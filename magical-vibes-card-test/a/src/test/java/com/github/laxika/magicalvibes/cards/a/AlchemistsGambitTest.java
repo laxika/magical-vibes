@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.Prevention;
@@ -111,7 +110,7 @@ class AlchemistsGambitTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
 
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(player1, TurnStep.END_STEP);
@@ -129,7 +128,7 @@ class AlchemistsGambitTest extends BaseCardTest {
         castCleaved();
         assertThat(gd.damageCantBePreventedThisTurn()).isFalse();
 
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.damageCantBePreventedThisTurn()).isTrue();
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -137,7 +136,7 @@ class AlchemistsGambitTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
 
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.damageCantBePreventedThisTurn()).isFalse();
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
@@ -150,13 +149,13 @@ class AlchemistsGambitTest extends BaseCardTest {
         castNormally();
         castCleaved();
 
-        advanceTurn();
+        advanceToNextTurnMain();
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(player1, TurnStep.END_STEP);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
 
-        advanceTurn();
+        advanceToNextTurnMain();
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(player1, TurnStep.END_STEP);
         assertThat(gd.stack).hasSize(1);
@@ -213,20 +212,13 @@ class AlchemistsGambitTest extends BaseCardTest {
         harness.addToBattlefield(player1, new UginsNexus());
         castNormally();
 
-        advanceTurn();
+        advanceToNextTurnMain();
 
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.extraTurns).isEmpty();
         assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
         assertThat(gd.damageCantBePreventedThisTurn()).isFalse();
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private AlchemistsGambit castNormally() {

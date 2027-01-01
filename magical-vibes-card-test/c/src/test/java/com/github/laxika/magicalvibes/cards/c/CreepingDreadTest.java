@@ -176,8 +176,7 @@ class CreepingDreadTest extends BaseCardTest {
         harness.setHand(player1, controllerHand);
         harness.setHand(player2, opponentHand);
 
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class).playerId())
                 .isEqualTo(player1.getId());

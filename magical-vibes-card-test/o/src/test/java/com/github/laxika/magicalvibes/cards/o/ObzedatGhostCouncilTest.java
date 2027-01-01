@@ -69,10 +69,10 @@ class ObzedatGhostCouncilTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ObzedatGhostCouncil());
         exileAtEndStep(true);
 
-        runUpkeepOf(player2);
+        advanceToUpkeep(player2);
         assertThat(findObzedat(player1)).isNull();
 
-        runUpkeepOf(player1);
+        advanceToUpkeep(player1);
         assertThat(findObzedat(player1)).isNull();
         harness.passBothPriorities(); // resolve the delayed return trigger
 
@@ -91,7 +91,7 @@ class ObzedatGhostCouncilTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        runUpkeepOf(player1);
+        advanceToUpkeep(player1);
         harness.passBothPriorities(); // resolve the delayed return trigger
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities(); // resolve the ETB trigger
@@ -108,7 +108,7 @@ class ObzedatGhostCouncilTest extends BaseCardTest {
         harness.addToBattlefield(player1, card);
         exileAtEndStep(true);
 
-        runUpkeepOf(player1);
+        advanceToUpkeep(player1);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
@@ -130,7 +130,7 @@ class ObzedatGhostCouncilTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ObzedatGhostCouncil());
         exileAtEndStep(true);
 
-        runUpkeepOf(player1);
+        advanceToUpkeep(player1);
         harness.passBothPriorities(); // resolve the delayed return trigger
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities(); // resolve the ETB trigger
@@ -153,7 +153,7 @@ class ObzedatGhostCouncilTest extends BaseCardTest {
         harness.addToBattlefield(player1, card);
         exileAtEndStep(true);
 
-        runUpkeepOf(player2);
+        advanceToUpkeep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(findObzedat(player1)).isNull();
@@ -179,13 +179,6 @@ class ObzedatGhostCouncilTest extends BaseCardTest {
         advanceToEndStepAndResolve(); // resolve the trigger → may prompt
         harness.handleMayAbilityChosen(player1, accept);
         harness.clearPriorityPassed();
-    }
-
-    private void runUpkeepOf(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.UNTAP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // advance into the upkeep, firing its delayed returns
     }
 
     private Permanent findObzedat(Player player) {

@@ -22,7 +22,7 @@ class KragmaButcherTest extends BaseCardTest {
         int basePower = gqs.getEffectivePower(gd, butcher);
         int baseToughness = gqs.getEffectiveToughness(gd, butcher);
 
-        runUntapStep(player1);
+        advanceToNextTurnMain(player2);
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, butcher)).isEqualTo(basePower + 2);
@@ -89,16 +89,6 @@ class KragmaButcherTest extends BaseCardTest {
         Permanent butcher = addCreatureReady(player, new KragmaButcher());
         butcher.tap();
         return butcher;
-    }
-
-    private void runUntapStep(Player untappingPlayer) {
-        Player opponent = untappingPlayer.equals(player1) ? player2 : player1;
-        harness.forceActivePlayer(opponent);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
 }

@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.w.Wastes;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +27,7 @@ class EndbringerTest extends BaseCardTest {
         Permanent endbringer = addReadyEndbringer(player1);
         endbringer.tap();
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(endbringer.isTapped()).isFalse();
     }
@@ -157,7 +156,7 @@ class EndbringerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, target.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), CantAttackEffect.class)).isFalse();
         assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), CantBlockEffect.class)).isFalse();
@@ -166,12 +165,5 @@ class EndbringerTest extends BaseCardTest {
 
     private Permanent addReadyEndbringer(Player player) {
         return addCreatureReady(player, new Endbringer());
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(currentActivePlayer == player1 ? player2 : player1, TurnStep.UPKEEP);
     }
 }

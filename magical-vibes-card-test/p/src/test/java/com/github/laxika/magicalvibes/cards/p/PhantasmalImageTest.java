@@ -233,8 +233,7 @@ class PhantasmalImageTest extends BaseCardTest {
                 harness.addToBattlefieldAndReturn(player2, new HillGiant()).getId(),
                 harness.addToBattlefieldAndReturn(player2, new HillGiant()).getId());
         harness.setLibrary(player1, List.of(image, other, new Forest()));
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, 0);
         return giantIds;

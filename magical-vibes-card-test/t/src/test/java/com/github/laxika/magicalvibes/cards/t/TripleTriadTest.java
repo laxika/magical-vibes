@@ -26,7 +26,7 @@ class TripleTriadTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TripleTriad());
         CardRef cards = setTopCards(new HillGiant(), new GrizzlyBears());
 
-        resolveTripleTriadTrigger();
+        advanceToUpkeepAndResolve();
 
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -45,7 +45,7 @@ class TripleTriadTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TripleTriad());
         CardRef cards = setTopCards(new HillGiant(), new HillGiant());
 
-        resolveTripleTriadTrigger();
+        advanceToUpkeepAndResolve();
 
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -59,7 +59,7 @@ class TripleTriadTest extends BaseCardTest {
     void canPayMandatoryAdditionalManaCostForFreeSpell() {
         harness.addToBattlefield(player1, new TripleTriad());
         CardRef cards = setTopCards(new TripleTriad(), new LouisoixsSacrifice());
-        resolveTripleTriadTrigger();
+        advanceToUpkeepAndResolve();
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -78,7 +78,7 @@ class TripleTriadTest extends BaseCardTest {
     void rejectsGreaterManaValueCardButAllowsOwnCard() {
         harness.addToBattlefield(player1, new TripleTriad());
         CardRef cards = setTopCards(new GrizzlyBears(), new HillGiant());
-        resolveTripleTriadTrigger();
+        advanceToUpkeepAndResolve();
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
@@ -96,7 +96,7 @@ class TripleTriadTest extends BaseCardTest {
     void cannotCastCreatureDuringUpkeep() {
         harness.addToBattlefield(player1, new TripleTriad());
         CardRef cards = setTopCards(new HillGiant(), new GrizzlyBears());
-        resolveTripleTriadTrigger();
+        advanceToUpkeepAndResolve();
         // Auto-pass skips the rest of upkeep once the trigger resolves (nothing is castable at that
         // timing), so return to the step whose timing restriction this test exercises.
         harness.forceStep(TurnStep.UPKEEP);
@@ -113,7 +113,7 @@ class TripleTriadTest extends BaseCardTest {
     void ownLandIsPlayableButDoesNotGrantPermissionForAnotherZeroManaValueCard() {
         harness.addToBattlefield(player1, new TripleTriad());
         CardRef cards = setTopCards(new Island(), new Island());
-        resolveTripleTriadTrigger();
+        advanceToUpkeepAndResolve();
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
@@ -130,7 +130,7 @@ class TripleTriadTest extends BaseCardTest {
     void canPlayOpponentLandWithAvailableLandPlay() {
         harness.addToBattlefield(player1, new TripleTriad());
         CardRef cards = setTopCards(new TripleTriad(), new Island());
-        resolveTripleTriadTrigger();
+        advanceToUpkeepAndResolve();
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
@@ -144,7 +144,7 @@ class TripleTriadTest extends BaseCardTest {
     void cannotExceedLandPlayLimit() {
         harness.addToBattlefield(player1, new TripleTriad());
         CardRef cards = setTopCards(new TripleTriad(), new Island());
-        resolveTripleTriadTrigger();
+        advanceToUpkeepAndResolve();
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.setHand(player1, List.of(new Island()));
@@ -163,7 +163,7 @@ class TripleTriadTest extends BaseCardTest {
         Island opponentCard = new Island();
         harness.setLibrary(player1, List.of());
         harness.setLibrary(player2, List.of(opponentCard));
-        resolveTripleTriadTrigger();
+        advanceToUpkeepAndResolve();
         assertThat(gd.findExiledCard(opponentCard.getId())).isNotNull();
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -192,7 +192,7 @@ class TripleTriadTest extends BaseCardTest {
     void permissionsExpireAtEndOfTurnWhileCardsStayExiled() {
         harness.addToBattlefield(player1, new TripleTriad());
         CardRef cards = setTopCards(new Island(), new Island());
-        resolveTripleTriadTrigger();
+        advanceToUpkeepAndResolve();
         harness.setLibrary(player1, List.of(new Island(), new Island()));
         harness.setLibrary(player2, List.of(new Island(), new Island()));
         harness.forceStep(TurnStep.END_STEP);
@@ -209,11 +209,6 @@ class TripleTriadTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(ownCard));
         harness.setLibrary(player2, List.of(opponentCard));
         return new CardRef(ownCard, opponentCard);
-    }
-
-    private void resolveTripleTriadTrigger() {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
     }
 
     private record CardRef(Card ownCard, Card opponentCard) {

@@ -341,11 +341,7 @@ class DuskwatchRecruiterTest extends BaseCardTest {
     private Permanent transformRecruiter() {
         Permanent recruiter = harness.addToBattlefieldAndReturn(player1, new DuskwatchRecruiter());
         LastTurnFixtures.noSpellsCast(gd);
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.UNTAP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
         assertThat(recruiter.isTransformed()).isTrue();
         return recruiter;
     }

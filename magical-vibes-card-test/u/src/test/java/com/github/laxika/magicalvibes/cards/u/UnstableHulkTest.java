@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -55,11 +54,11 @@ class UnstableHulkTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
 
-        advanceTurn(player2);
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
 
-        advanceTurn(player2);
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
     }
@@ -86,7 +85,7 @@ class UnstableHulkTest extends BaseCardTest {
         Permanent hulk = castFaceDown();
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
-        advanceTurn(player2);
+        advanceToNextTurnMain();
         harness.ensurePriority(player1);
 
         turnFaceUp(hulk);
@@ -98,7 +97,7 @@ class UnstableHulkTest extends BaseCardTest {
         assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
         assertThat(FloatingCombatRules.skipNextCount(gd, player2.getId(), SkipKind.TURN)).isZero();
 
-        advanceTurn(player2);
+        advanceToNextTurnMain();
 
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
@@ -126,10 +125,5 @@ class UnstableHulkTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.RED, 2);
         harness.turnFaceUp(player1, gd.playerBattlefields.get(player1.getId()).indexOf(hulk));
-    }
-
-    private void advanceTurn(Player expectedActivePlayer) {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(expectedActivePlayer, TurnStep.PRECOMBAT_MAIN);
     }
 }

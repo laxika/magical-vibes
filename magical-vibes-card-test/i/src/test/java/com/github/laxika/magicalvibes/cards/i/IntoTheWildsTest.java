@@ -115,12 +115,9 @@ class IntoTheWildsTest extends BaseCardTest {
     }
 
     private void runUpkeep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
         gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UNTAP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // advance to upkeep, trigger goes on stack
-        harness.passBothPriorities(); // resolve the triggered ability
+        advanceToUpkeep(activePlayer);
+        harness.passBothPriorities();
     }
 
 }

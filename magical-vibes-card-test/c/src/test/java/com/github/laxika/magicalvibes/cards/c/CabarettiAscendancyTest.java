@@ -141,7 +141,6 @@ class CabarettiAscendancyTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CabarettiAscendancy());
         harness.setLibrary(player1, List.of(topCard, belowTop));
 
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
     }
 }

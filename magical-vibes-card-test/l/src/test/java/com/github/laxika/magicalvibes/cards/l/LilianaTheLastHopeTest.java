@@ -186,6 +186,7 @@ class LilianaTheLastHopeTest extends BaseCardTest {
 
         advanceToEndStepAndResolve(player2);
         assertThat(findPermanents(player1, "Zombie")).isEmpty();
+        advanceToNextTurnUpkeep(player2);
         advanceToEndStepAndResolve(player1);
         assertThat(findPermanents(player1, "Zombie")).hasSize(2);
     }

@@ -5,8 +5,6 @@ import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -46,7 +44,8 @@ class WaterknotTest extends BaseCardTest {
         creature.tap();
 
         attachWaterknot(creature);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(creature.isTapped()).isTrue();
     }
@@ -60,7 +59,8 @@ class WaterknotTest extends BaseCardTest {
         otherCreature.tap();
 
         attachWaterknot(enchantedCreature);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(enchantedCreature.isTapped()).isTrue();
         assertThat(otherCreature.isTapped()).isFalse();
@@ -74,7 +74,8 @@ class WaterknotTest extends BaseCardTest {
 
         Permanent aura = attachWaterknot(creature);
         gd.playerBattlefields.get(player1.getId()).remove(aura);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(creature.isTapped()).isFalse();
     }
@@ -137,13 +138,5 @@ class WaterknotTest extends BaseCardTest {
         aura.setAttachedTo(creature.getId());
         gd.playerBattlefields.get(player1.getId()).add(aura);
         return aura;
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(player2, TurnStep.UPKEEP);
     }
 }

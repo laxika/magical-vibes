@@ -2,8 +2,6 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -21,17 +19,17 @@ class MerfolkRaidersTest extends BaseCardTest {
     void phasesOutAndInOnControllersUntapSteps() {
         Permanent raiders = addCreatureReady(player1, new MerfolkRaiders());
 
-        advanceTurn(player2); // player2's untap step — nothing happens to player1's permanents
+        advanceToNextTurnUpkeep(); // player2's untap step — nothing happens to player1's permanents
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(raiders);
 
-        advanceTurn(player1); // player1's untap step — Merfolk Raiders phases out
+        advanceToNextTurnUpkeep(); // player1's untap step — Merfolk Raiders phases out
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(raiders);
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(raiders);
 
-        advanceTurn(player2); // player2's untap step — still phased out
+        advanceToNextTurnUpkeep(); // player2's untap step — still phased out
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(raiders);
 
-        advanceTurn(player1); // player1's untap step — phases back in
+        advanceToNextTurnUpkeep(); // player1's untap step — phases back in
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(raiders);
     }
 
@@ -102,10 +100,5 @@ class MerfolkRaidersTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new MerfolkRaiders());
         attacker.setAttacking(true);
         return attacker;
-    }
-
-    private void advanceTurn(Player activePlayer) {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(activePlayer, TurnStep.UPKEEP);
     }
 }

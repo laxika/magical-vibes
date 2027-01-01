@@ -77,8 +77,9 @@ class TheFrightfulFourTest extends BaseCardTest {
         castMindStone(player2);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
 
-        endTurn();
-        endTurn();
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
 
         castMindStone(player2);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
@@ -166,12 +167,5 @@ class TheFrightfulFourTest extends BaseCardTest {
         });
 
         harness.assertLife(player2, 14);
-    }
-
-    private void endTurn() {
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(TurnStep.UPKEEP);
     }
 }

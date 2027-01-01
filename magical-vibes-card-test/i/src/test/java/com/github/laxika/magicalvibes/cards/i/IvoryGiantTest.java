@@ -75,7 +75,7 @@ class IvoryGiantTest extends BaseCardTest {
         IvoryGiant card = suspendCard();
 
         for (int i = 0; i < 4; i++) {
-            removeOneTimeCounter();
+            advanceToUpkeepAndResolve();
         }
 
         advanceToUpkeep(player1);
@@ -99,7 +99,7 @@ class IvoryGiantTest extends BaseCardTest {
         IvoryGiant card = suspendCard();
 
         for (int i = 0; i < 4; i++) {
-            removeOneTimeCounter();
+            advanceToUpkeepAndResolve();
         }
 
         advanceToUpkeep(player1);
@@ -130,7 +130,7 @@ class IvoryGiantTest extends BaseCardTest {
     void suspendedGiantTriggersOnEntry() {
         suspendCard();
         for (int i = 0; i < 4; i++) {
-            removeOneTimeCounter();
+            advanceToUpkeepAndResolve();
         }
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new AshcoatBear());
         Permanent cavalry = harness.addToBattlefieldAndReturn(player2, new BenalishCavalry());
@@ -154,10 +154,5 @@ class IvoryGiantTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.activateHandAbility(player1, 0, null);
         return card;
-    }
-
-    private void removeOneTimeCounter() {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
     }
 }

@@ -60,7 +60,7 @@ class ZelyonSwordTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(4);
 
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(sword.isTapped()).isFalse();
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(2);
@@ -77,7 +77,7 @@ class ZelyonSwordTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, bear.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurnWithMayChoice(player2, false);
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(sword.isTapped()).isTrue();
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(4);
@@ -209,14 +209,5 @@ class ZelyonSwordTest extends BaseCardTest {
 
     private Permanent addReadyBear(Player player) {
         return addCreatureReady(player, new IcatianPhalanx());
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(newActivePlayer, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

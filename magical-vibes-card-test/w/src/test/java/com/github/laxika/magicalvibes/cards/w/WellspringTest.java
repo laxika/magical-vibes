@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -55,7 +54,7 @@ class WellspringTest extends BaseCardTest {
         castWellspring(land);
         assertThat(controls(player1, land.getId())).isTrue();
 
-        endTheTurn();
+        advanceToNextTurnMain();
 
         assertThat(controls(player2, land.getId())).isTrue();
         assertThat(controls(player1, land.getId())).isFalse();
@@ -75,7 +74,7 @@ class WellspringTest extends BaseCardTest {
         assertThat(land.isTapped()).isFalse();
         assertThat(controls(player1, land.getId())).isTrue();
 
-        endTheTurn();
+        advanceToNextTurnMain();
 
         assertThat(controls(player2, land.getId())).isTrue();
         assertThat(controls(player1, land.getId())).isFalse();
@@ -126,7 +125,7 @@ class WellspringTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Wellspring");
         assertThat(controls(player1, land.getId())).isTrue();
-        endTheTurn();
+        advanceToNextTurnMain();
         assertThat(controls(player2, land.getId())).isTrue();
     }
 
@@ -146,7 +145,7 @@ class WellspringTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Wellspring");
         assertThat(land.isTapped()).isFalse();
         assertThat(controls(player1, land.getId())).isTrue();
-        endTheTurn();
+        advanceToNextTurnMain();
         assertThat(controls(player2, land.getId())).isTrue();
     }
 
@@ -161,7 +160,7 @@ class WellspringTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Wellspring");
         assertThat(controls(player1, land.getId())).isTrue();
-        endTheTurn();
+        advanceToNextTurnMain();
         assertThat(controls(player2, land.getId())).isTrue();
     }
 
@@ -178,12 +177,6 @@ class WellspringTest extends BaseCardTest {
 
         harness.castEnchantment(player1, 0, land.getId());
         resolveAllTriggers();
-    }
-
-    private void endTheTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private Permanent addLand(Player player) {

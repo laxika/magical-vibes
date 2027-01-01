@@ -101,6 +101,8 @@ class OverlordOfTheMistmoorsTest extends BaseCardTest {
             advanceToEndStepAndResolve();
             assertThat(overlord.getCounterCount(CounterType.TIME)).isEqualTo(remaining);
             assertThat(gqs.isCreature(gd, overlord)).isEqualTo(remaining == 0);
+            advanceToNextTurnUpkeep(player1);
+            advanceToNextTurnUpkeep(player2);
         }
         advanceToEndStepAndResolve();
         assertThat(overlord.getCounterCount(CounterType.TIME)).isZero();

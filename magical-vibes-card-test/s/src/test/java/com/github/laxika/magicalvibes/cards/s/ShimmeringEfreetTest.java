@@ -21,13 +21,14 @@ class ShimmeringEfreetTest extends BaseCardTest {
         Permanent efreet = addCreatureReady(player1, new ShimmeringEfreet());
         Permanent walker = addCreatureReady(player2, new PhyrexianWalker());
 
-        advanceTurn(); // player2
-        advanceTurn(); // player1 untap — efreet phases out
+        emptyBothHands();
+        advanceToNextTurnUpkeep(); // player2
+        advanceToNextTurnUpkeep(); // player1 untap — efreet phases out
 
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(efreet);
 
-        advanceTurn(); // player2
-        advanceTurn(); // player1 untap — efreet phases in → upkeep target choice
+        advanceToNextTurnUpkeep(); // player2
+        advanceToNextTurnUpkeep(); // player1 untap — efreet phases in → upkeep target choice
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(efreet);
         assertThat(gd.interaction.activeInteraction())
@@ -48,10 +49,11 @@ class ShimmeringEfreetTest extends BaseCardTest {
     void canTargetSelf() {
         Permanent efreet = addCreatureReady(player1, new ShimmeringEfreet());
 
-        advanceTurn();
-        advanceTurn(); // phases out
-        advanceTurn();
-        advanceTurn(); // phases in
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep(); // phases out
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep(); // phases in
 
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.PermanentChoice.class);
@@ -69,10 +71,11 @@ class ShimmeringEfreetTest extends BaseCardTest {
         Permanent efreet = addCreatureReady(player1, new ShimmeringEfreet());
         Permanent walker = addCreatureReady(player2, new PhyrexianWalker());
 
-        advanceTurn();
-        advanceTurn();
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         walker.tap();
 
         harness.handlePermanentChosen(player1, walker.getId());
@@ -82,7 +85,7 @@ class ShimmeringEfreetTest extends BaseCardTest {
         assertThat(walker.isTapped()).isTrue();
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
 
-        advanceTurn();
+        advanceToNextTurnUpkeep();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(walker);
         assertThat(gd.phasedOutPermanents.get(player2.getId())).doesNotContain(walker);
@@ -113,10 +116,5 @@ class ShimmeringEfreetTest extends BaseCardTest {
 
         assertThat(gd.phasedOutPermanents.get(player2.getId())).contains(walker);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(efreet);
-    }
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

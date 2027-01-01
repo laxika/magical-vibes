@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -59,11 +57,12 @@ class FearOfFallingTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, elemental, Keyword.FLYING)).isFalse();
 
         resolveCombat();
-        endTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
         assertThat(gqs.getEffectivePower(gd, elemental)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, elemental, Keyword.FLYING)).isFalse();
 
-        endTurn(player2);
+        advanceToNextTurnMain(player2);
         assertThat(gqs.getEffectivePower(gd, elemental)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, elemental, Keyword.FLYING)).isTrue();
     }
@@ -98,16 +97,6 @@ class FearOfFallingTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, elemental)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, elemental)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, elemental, Keyword.FLYING)).isFalse();
-    }
-
-    private void endTurn(Player activePlayer) {
-        harness.setHand(activePlayer, List.of());
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        for (int step = 0; step < 10 && activePlayer.getId().equals(gd.activePlayerId); step++) {
-            harness.clearPriorityPassed();
-            harness.passBothPriorities();
-        }
     }
 
 }

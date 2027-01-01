@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -16,17 +15,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({MirrisGuile.class})
 class MirrisGuileTest extends BaseCardTest {
 
-    private void resolveUpkeepTrigger(Player activePlayer) {
-        advanceToUpkeep(activePlayer);
-        harness.passBothPriorities(); // resolve triggered ability → MayEffect prompts
-    }
-
     @Test
     @DisplayName("Accepting the upkeep trigger offers the top three cards for reorder")
     void acceptingOffersTopThreeForReorder() {
         harness.addToBattlefield(player1, new MirrisGuile());
 
-        resolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
@@ -45,7 +39,7 @@ class MirrisGuileTest extends BaseCardTest {
         Card top1 = deck.get(1);
         Card top2 = deck.get(2);
 
-        resolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(2, 1, 0)));
 
@@ -63,7 +57,7 @@ class MirrisGuileTest extends BaseCardTest {
         List<Card> deck = gd.playerDecks.get(player1.getId());
         Card top0 = deck.get(0);
 
-        resolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -75,7 +69,7 @@ class MirrisGuileTest extends BaseCardTest {
     void doesNotTriggerOnOpponentUpkeep() {
         harness.addToBattlefield(player1, new MirrisGuile());
 
-        resolveUpkeepTrigger(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
@@ -91,7 +85,7 @@ class MirrisGuileTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(cardA, cardB));
         deck = gd.playerDecks.get(player1.getId());
 
-        resolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class).cards()).hasSize(2);
@@ -110,7 +104,7 @@ class MirrisGuileTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         List<Card> deck = gd.playerDecks.get(player1.getId());
 
-        resolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -124,7 +118,7 @@ class MirrisGuileTest extends BaseCardTest {
         Card onlyCard = new MirrisGuile();
         harness.setLibrary(player1, List.of(onlyCard));
 
-        resolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction()).isNull();

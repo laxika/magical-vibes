@@ -35,11 +35,13 @@ class MuYanlingSkyDancerTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, elemental)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, elemental, Keyword.FLYING)).isFalse();
 
-        endTurn(player1);
+        harness.setHand(player1, List.of());
+        advanceToNextTurnUpkeep(player1);
         assertThat(gqs.getEffectivePower(gd, elemental)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, elemental, Keyword.FLYING)).isFalse();
 
-        endTurn(player2);
+        harness.setHand(player2, List.of());
+        advanceToNextTurnUpkeep(player2);
         assertThat(gqs.getEffectivePower(gd, elemental)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, elemental, Keyword.FLYING)).isTrue();
     }
@@ -148,13 +150,5 @@ class MuYanlingSkyDancerTest extends BaseCardTest {
 
     private Permanent addIsland(Player player) {
         return harness.addToBattlefieldAndReturn(player, new Island());
-    }
-
-    private void endTurn(Player activePlayer) {
-        harness.setHand(activePlayer, List.of());
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        Player nextPlayer = activePlayer == player1 ? player2 : player1;
-        harness.passUntil(nextPlayer, TurnStep.UPKEEP);
     }
 }

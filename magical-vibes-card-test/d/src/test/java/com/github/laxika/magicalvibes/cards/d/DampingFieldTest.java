@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.j.JourneyersKite;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.w.WinterOrb;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -30,7 +29,8 @@ class DampingFieldTest extends BaseCardTest {
         secondKite.tap();
         forest.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(firstKite.getId()));
 
         assertThat(firstKite.isTapped()).isFalse();
@@ -48,7 +48,8 @@ class DampingFieldTest extends BaseCardTest {
         firstKite.tap();
         secondKite.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(firstKite.getId()));
 
         assertThat(firstKite.isTapped()).isFalse();
@@ -65,7 +66,8 @@ class DampingFieldTest extends BaseCardTest {
         firstKite.tap();
         secondKite.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(firstKite.getId()));
 
         assertThat(firstKite.isTapped()).isFalse();
@@ -83,7 +85,8 @@ class DampingFieldTest extends BaseCardTest {
         second.tap();
         forest.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of());
 
         assertThat(first.isTapped()).isTrue();
@@ -99,6 +102,7 @@ class DampingFieldTest extends BaseCardTest {
         Permanent untapped = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
         tapped.tap();
 
+        emptyBothHands();
         advanceToNextTurn(player2, TurnStep.UPKEEP);
 
         assertThat(tapped.isTapped()).isFalse();
@@ -116,7 +120,8 @@ class DampingFieldTest extends BaseCardTest {
         first.tap();
         second.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
 
         assertThat(first.isTapped()).isTrue();
@@ -137,31 +142,13 @@ class DampingFieldTest extends BaseCardTest {
         firstLand.tap();
         secondLand.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(firstLand.getId(), firstArtifact.getId()));
 
         assertThat(firstLand.isTapped()).isFalse();
         assertThat(secondLand.isTapped()).isTrue();
         assertThat(firstArtifact.isTapped()).isFalse();
         assertThat(secondArtifact.isTapped()).isTrue();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        advanceToNextTurn(currentActivePlayer, TurnStep.UNTAP);
-    }
-
-    /**
-     * The untap step is never a priority window, so it is only observable while an untap choice is
-     * pending; scenarios without a choice must stop at the following upkeep instead.
-     */
-    private void advanceToNextTurn(Player currentActivePlayer, TurnStep stopStep) {
-        harness.forceActivePlayer(currentActivePlayer);
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.withAutoStop(stopStep,
-                () -> harness.passUntilWithNoAttackers(newActivePlayer, stopStep));
     }
 }

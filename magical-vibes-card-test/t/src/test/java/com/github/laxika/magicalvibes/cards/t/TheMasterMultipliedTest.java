@@ -236,8 +236,7 @@ class TheMasterMultipliedTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TheMasterMultiplied());
         harness.addToBattlefield(player1, new VolunteerReserves());
         Permanent token = addMasterToken(player1);
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         return token;
     }

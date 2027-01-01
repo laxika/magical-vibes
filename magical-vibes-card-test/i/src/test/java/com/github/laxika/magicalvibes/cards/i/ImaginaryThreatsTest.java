@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GraniticTitan;
 import com.github.laxika.magicalvibes.cards.m.Manalith;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -32,7 +31,8 @@ class ImaginaryThreatsTest extends BaseCardTest {
         assertThat(als.attackRequirements(gd, enemyBear).size()).isPositive();
         assertThat(enemyBear.isTapped()).isFalse();
         enemyBear.tap();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(enemyBear.isTapped()).isTrue();
     }
 
@@ -58,12 +58,13 @@ class ImaginaryThreatsTest extends BaseCardTest {
         enemyBear.tap(); // simulate the forced attack tapping it
 
         // Player2's next untap step: the lock keeps the creature tapped.
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(enemyBear.isTapped()).isTrue();
 
         // The turn after (lock already consumed) it untaps normally.
-        advanceToNextTurn(player2);
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player2);
+        advanceToNextTurnUpkeep(player1);
         assertThat(enemyBear.isTapped()).isFalse();
     }
 
@@ -112,11 +113,12 @@ class ImaginaryThreatsTest extends BaseCardTest {
         Permanent laterCreature = harness.addToBattlefieldAndReturn(player2, new GraniticTitan());
         laterCreature.tap();
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(laterCreature.isTapped()).isTrue();
 
-        advanceToNextTurn(player2);
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player2);
+        advanceToNextTurnUpkeep(player1);
         assertThat(laterCreature.isTapped()).isFalse();
     }
 
@@ -176,14 +178,5 @@ class ImaginaryThreatsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ImaginaryThreats()));
         harness.addMana(player1, ManaColor.BLUE, 4);
         harness.castAndResolveInstant(player1, 0, targetPlayerId);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(currentActivePlayer == player1 ? player2 : player1, TurnStep.UPKEEP);
     }
 }

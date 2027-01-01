@@ -27,7 +27,7 @@ class GhostlyPilfererTest extends BaseCardTest {
     void payingAfterUntappingDrawsCard() {
         Permanent pilferer = addTappedPilferer(player1);
         FloatingCombatRules.skipNext(gd, player1.getId(), SkipKind.DRAW_STEP, 1);
-        runUntapStep(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.addMana(player1, ManaColor.BLUE, 2);
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
         harness.passBothPriorities();
@@ -46,7 +46,7 @@ class GhostlyPilfererTest extends BaseCardTest {
         addTappedPilferer(player1);
         FloatingCombatRules.skipNext(gd, player1.getId(), SkipKind.DRAW_STEP, 1);
 
-        runUntapStep(player1);
+        advanceToNextTurnUpkeep(player2);
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -111,7 +111,7 @@ class GhostlyPilfererTest extends BaseCardTest {
     void alreadyUntappedDoesNotTrigger() {
         harness.addToBattlefield(player1, new GhostlyPilferer());
 
-        runUntapStep(player1);
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.UPKEEP);
         assertThat(gd.stack).isEmpty();
@@ -158,13 +158,6 @@ class GhostlyPilfererTest extends BaseCardTest {
         Permanent permanent = addCreatureReady(player, new GhostlyPilferer());
         permanent.tap();
         return permanent;
-    }
-
-    private void runUntapStep(Player untappingPlayer) {
-        Player opponent = untappingPlayer.equals(player1) ? player2 : player1;
-        harness.forceActivePlayer(opponent);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(untappingPlayer, TurnStep.UPKEEP);
     }
     private void resolveStack() {
         for (int i = 0; i < 8 && !gd.stack.isEmpty(); i++) {

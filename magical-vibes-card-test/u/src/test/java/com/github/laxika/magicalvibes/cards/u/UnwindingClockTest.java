@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.cards.b.BlindZealot;
 import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
 import com.github.laxika.magicalvibes.cards.p.PristineTalisman;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +23,7 @@ class UnwindingClockTest extends BaseCardTest {
         artifact.tap();
         assertThat(artifact.isTapped()).isTrue();
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnMain(player1);
 
         assertThat(artifact.isTapped()).isFalse();
     }
@@ -39,7 +37,7 @@ class UnwindingClockTest extends BaseCardTest {
         bears.tap();
         assertThat(bears.isTapped()).isTrue();
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnMain(player1);
 
         assertThat(bears.isTapped()).isTrue();
     }
@@ -52,7 +50,7 @@ class UnwindingClockTest extends BaseCardTest {
         clock.tap();
         assertThat(clock.isTapped()).isTrue();
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnMain(player1);
 
         assertThat(clock.isTapped()).isFalse();
     }
@@ -67,7 +65,7 @@ class UnwindingClockTest extends BaseCardTest {
         p1Artifact.tap();
         p2Artifact.tap();
 
-        advanceToNextTurn(player1); // player2 becomes active
+        advanceToNextTurnMain(player1); // player2 becomes active
 
         assertThat(p1Artifact.isTapped()).isFalse();
         assertThat(p2Artifact.isTapped()).isFalse();
@@ -81,7 +79,7 @@ class UnwindingClockTest extends BaseCardTest {
         artifact.tap();
         assertThat(artifact.isTapped()).isTrue();
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnMain(player1);
 
         assertThat(artifact.isTapped()).isTrue();
     }
@@ -96,7 +94,7 @@ class UnwindingClockTest extends BaseCardTest {
         artifact.tap();
         bears.tap();
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnMain(player1);
 
         assertThat(artifact.isTapped()).isFalse();
         assertThat(bears.isTapped()).isTrue();
@@ -110,7 +108,7 @@ class UnwindingClockTest extends BaseCardTest {
         creature.setSummoningSick(true);
         creature.tap();
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnMain(player1);
 
         assertThat(creature.isTapped()).isFalse();
         assertThat(creature.isSummoningSick()).isTrue();
@@ -123,7 +121,7 @@ class UnwindingClockTest extends BaseCardTest {
         Permanent artifact = addCreatureReady(player1, new PristineTalisman());
         artifact.tap();
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnMain(player1);
 
         assertThat(artifact.isTapped()).isTrue();
     }
@@ -150,17 +148,8 @@ class UnwindingClockTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(clock);
         artifact.tap();
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnMain(player1);
 
         assertThat(artifact.isTapped()).isTrue();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

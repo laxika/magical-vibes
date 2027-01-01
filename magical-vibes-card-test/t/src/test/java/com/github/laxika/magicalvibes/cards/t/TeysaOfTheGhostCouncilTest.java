@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -42,10 +41,10 @@ class TeysaOfTheGhostCouncilTest extends BaseCardTest {
         exileAtEndStep(true);
 
         assertThat(findTeysa(player1)).isNull();
-        runUpkeepOf(player2);
+        advanceToUpkeep(player2);
         assertThat(findTeysa(player1)).isNull();
 
-        runUpkeepOf(player1);
+        advanceToUpkeep(player1);
         harness.passBothPriorities();
 
         Permanent returned = findTeysa(player1);
@@ -66,13 +65,6 @@ class TeysaOfTheGhostCouncilTest extends BaseCardTest {
         advanceToEndStepAndResolve();
         harness.handleMayAbilityChosen(player1, accept);
         harness.clearPriorityPassed();
-    }
-
-    private void runUpkeepOf(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.UNTAP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private Permanent findTeysa(Player player) {

@@ -38,7 +38,7 @@ class SlipOutTheBackTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         castSlipOutTheBack(creature);
-        advanceTurn();
+        advanceToNextTurnUpkeep();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -63,7 +63,7 @@ class SlipOutTheBackTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
         castSlipOutTheBack(creature);
-        advanceTurn();
+        advanceToNextTurnUpkeep();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -88,7 +88,7 @@ class SlipOutTheBackTest extends BaseCardTest {
         assertThat(gd.phasedOutPermanents.get(player2.getId())).contains(equipment);
         harness.assertNotOnBattlefield(player2, "Quick-Draw Dagger");
 
-        advanceTurn();
+        advanceToNextTurnUpkeep();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player2, "Quick-Draw Dagger");
@@ -107,10 +107,5 @@ class SlipOutTheBackTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castInstant(player1, 0, target.getId());
         harness.passBothPriorities();
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(player2, TurnStep.UPKEEP);
     }
 }

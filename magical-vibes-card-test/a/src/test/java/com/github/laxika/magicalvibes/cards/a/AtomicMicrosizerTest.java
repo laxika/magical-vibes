@@ -65,7 +65,7 @@ class AtomicMicrosizerTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(2);
         assertThat(gqs.hasCantBeBlocked(gd, target)).isFalse();
 
-        declareEndStep();
+        advanceToNextTurnMain();
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(2);
     }
@@ -200,11 +200,5 @@ class AtomicMicrosizerTest extends BaseCardTest {
 
     private Permanent addMicrosizerReady() {
         return addCreatureReady(player1, new AtomicMicrosizer());
-    }
-
-    private void declareEndStep() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

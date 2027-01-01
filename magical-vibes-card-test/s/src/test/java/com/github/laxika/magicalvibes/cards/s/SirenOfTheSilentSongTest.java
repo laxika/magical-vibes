@@ -22,7 +22,7 @@ class SirenOfTheSilentSongTest extends BaseCardTest {
         harness.setHand(player2, List.of(new NyxbornTriton()));
         int deckSizeBefore = gd.playerDecks.get(player2.getId()).size();
 
-        runUntapStep();
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
@@ -39,7 +39,7 @@ class SirenOfTheSilentSongTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         int deckSizeBefore = gd.playerDecks.get(player2.getId()).size();
 
-        runUntapStep();
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(deckSizeBefore - 1);
@@ -58,7 +58,7 @@ class SirenOfTheSilentSongTest extends BaseCardTest {
         harness.setHand(player1, List.of(controllerHand));
         harness.setLibrary(player1, List.of(controllerLibrary));
 
-        runUntapStep();
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
@@ -81,7 +81,7 @@ class SirenOfTheSilentSongTest extends BaseCardTest {
         harness.setHand(player2, List.of(discarded));
         harness.setLibrary(player2, List.of());
 
-        runUntapStep();
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
         harness.handleCardChosen(player2, 0);
 
@@ -98,7 +98,7 @@ class SirenOfTheSilentSongTest extends BaseCardTest {
         harness.setHand(player2, List.of(opponentHand));
         harness.setLibrary(player2, List.of(opponentLibrary));
 
-        runUntapStep();
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -164,11 +164,5 @@ class SirenOfTheSilentSongTest extends BaseCardTest {
         Permanent siren = addCreatureReady(player1, new SirenOfTheSilentSong());
         siren.tap();
         return siren;
-    }
-
-    private void runUntapStep() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(player1, TurnStep.UPKEEP);
     }
 }

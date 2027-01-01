@@ -26,12 +26,6 @@ class MonasterySwiftspearTest extends BaseCardTest {
         return swiftspear;
     }
 
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Casting a noncreature spell gives +1/+1 until end of turn (prowess)")
     void noncreatureSpellPumps() {
@@ -103,7 +97,7 @@ class MonasterySwiftspearTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, swiftspear)).isEqualTo(2);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, swiftspear)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, swiftspear)).isEqualTo(2);
@@ -130,7 +124,7 @@ class MonasterySwiftspearTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(swiftspear);
         assertThat(swiftspear.getMarkedDamage()).isEqualTo(2);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(swiftspear);
         assertThat(swiftspear.getMarkedDamage()).isZero();
@@ -160,7 +154,7 @@ class MonasterySwiftspearTest extends BaseCardTest {
             assertThat(gqs.getEffectiveToughness(gd, swiftspear)).isEqualTo(4);
         }
 
-        endTurn();
+        advanceToNextTurnMain();
 
         for (Permanent swiftspear : List.of(first, second)) {
             assertThat(gqs.getEffectivePower(gd, swiftspear)).isEqualTo(1);

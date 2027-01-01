@@ -280,9 +280,7 @@ class ArchangelElspethTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.effectiveCreatureSubtypes(gd, racer)).contains(CardSubtype.ANGEL);
 
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
+        advanceToNextTurnMain();
         return racer;
     }
 

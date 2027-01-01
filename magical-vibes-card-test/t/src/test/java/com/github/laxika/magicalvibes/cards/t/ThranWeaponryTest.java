@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -54,7 +53,7 @@ class ThranWeaponryTest extends BaseCardTest {
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(weaponry), null, null);
         harness.passBothPriorities();
 
-        advanceToNextTurnWithMayChoice(player2, false);
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(weaponry.isTapped()).isTrue();
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(8);
@@ -87,7 +86,7 @@ class ThranWeaponryTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(8);
 
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(weaponry.isTapped()).isFalse();
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(6);
@@ -185,14 +184,5 @@ class ThranWeaponryTest extends BaseCardTest {
         harness.castFromHand(player1, new ThranWeaponry(), "{4}");
         resolveAllTriggers();
         harness.assertOnBattlefield(player1, "Thran Weaponry");
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(newActivePlayer, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

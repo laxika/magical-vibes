@@ -80,7 +80,7 @@ class HermitOfTheNatterknollsTest extends BaseCardTest {
         Permanent hermit = findPermanent(player1, "Hermit of the Natterknolls");
         LastTurnFixtures.noSpellsCast(gd);
 
-        advanceToUpkeepAndResolveTransform(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(hermit.isTransformed()).isTrue();
     }
@@ -94,7 +94,7 @@ class HermitOfTheNatterknollsTest extends BaseCardTest {
         LastTurnFixtures.noSpellsCast(gd);
         LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
-        advanceToUpkeepAndResolveTransform(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(hermit.isTransformed()).isFalse();
     }
@@ -160,7 +160,7 @@ class HermitOfTheNatterknollsTest extends BaseCardTest {
         Permanent hermit = findPermanent(player1, "Hermit of the Natterknolls");
         LastTurnFixtures.noSpellsCast(gd);
 
-        advanceToUpkeepAndResolveTransform(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(hermit.isTransformed()).isTrue();
     }
@@ -233,12 +233,7 @@ class HermitOfTheNatterknollsTest extends BaseCardTest {
 
     private void transformToBackFace(Player activePlayer, Permanent hermit) {
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeepAndResolveTransform(activePlayer);
+        advanceToUpkeepAndResolve(activePlayer);
         assertThat(hermit.isTransformed()).isTrue();
-    }
-
-    private void advanceToUpkeepAndResolveTransform(Player activePlayer) {
-        advanceToUpkeep(activePlayer);
-        resolveAllTriggers();
     }
 }

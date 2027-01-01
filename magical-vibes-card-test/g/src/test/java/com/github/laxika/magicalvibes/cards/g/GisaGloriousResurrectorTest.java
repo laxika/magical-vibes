@@ -43,7 +43,7 @@ class GisaGloriousResurrectorTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         destroyCreature(player1, bears.getId());
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         Permanent returned = findPermanents(player1, "Grizzly Bears").getFirst();
         assertThat(returned).isNotNull();
@@ -72,7 +72,7 @@ class GisaGloriousResurrectorTest extends BaseCardTest {
         destroyCreature(player1, first.getId());
         destroyCreature(player1, second.getId());
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(findPermanents(player1, "Grizzly Bears")).hasSize(2)
                 .allSatisfy(permanent -> assertThat(gqs.hasKeyword(gd, permanent, Keyword.DECAYED)).isTrue());
@@ -118,7 +118,7 @@ class GisaGloriousResurrectorTest extends BaseCardTest {
         destroyCreature(player2, gisa.getId());
         harness.addToBattlefield(player1, new GisaGloriousResurrector());
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.findExiledCard(bears.getCard().getId())).isNotNull();
         assertThat(findPermanents(player1, "Grizzly Bears")).isEmpty();
@@ -178,7 +178,7 @@ class GisaGloriousResurrectorTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         harness.assertNotInGraveyard(player2, "Grizzly Bears");
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(findPermanents(player1, "Grizzly Bears")).isEmpty();
     }
@@ -188,7 +188,7 @@ class GisaGloriousResurrectorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GisaGloriousResurrector());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         destroyCreature(player1, bears.getId());
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         Permanent returned = findPermanents(player1, "Grizzly Bears").getFirst();
         returned.setSummoningSick(false);
 
@@ -209,7 +209,7 @@ class GisaGloriousResurrectorTest extends BaseCardTest {
         Permanent trespasser = harness.addToBattlefieldAndReturn(player2, new GraveyardTrespasser());
         destroyCreature(player2, trespasser.getId());
         destroyCreature(player2, trespasser.getId());
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         resolveAllTriggers();
         if (gd.interaction.isAwaitingInput()) {
             harness.handleMultipleCardsChosen(player1, List.of());
@@ -233,10 +233,5 @@ class GisaGloriousResurrectorTest extends BaseCardTest {
         harness.setHand(caster, List.of(new Shock()));
         harness.addMana(caster, ManaColor.RED, 1);
         harness.castAndResolveInstant(caster, 0, targetId);
-    }
-
-    private void triggerUpkeep(com.github.laxika.magicalvibes.model.Player player) {
-        advanceToUpkeep(player);
-        harness.passBothPriorities();
     }
 }

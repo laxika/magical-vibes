@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.cards.s.SpiketailHatchling;
 import com.github.laxika.magicalvibes.cards.w.WintermoonMesa;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +25,8 @@ class ManaVaporsTest extends BaseCardTest {
         creature.tap();
 
         castAndResolve(player2.getId());
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(land.isTapped()).isTrue();
         assertThat(creature.isTapped()).isFalse();
@@ -41,7 +40,8 @@ class ManaVaporsTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new WintermoonMesa());
         land.tap();
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(land.isTapped()).isTrue();
     }
@@ -53,9 +53,10 @@ class ManaVaporsTest extends BaseCardTest {
         land.tap();
 
         castAndResolve(player2.getId());
-        advanceToNextTurn(player1);
-        advanceToNextTurn(player2);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
+        advanceToNextTurnUpkeep(player2);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(land.isTapped()).isFalse();
     }
@@ -69,8 +70,9 @@ class ManaVaporsTest extends BaseCardTest {
         targetLand.tap();
 
         castAndResolve(player2.getId());
-        advanceToNextTurn(player1);
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(casterLand.isTapped()).isFalse();
         assertThat(targetLand.isTapped()).isTrue();
@@ -83,13 +85,14 @@ class ManaVaporsTest extends BaseCardTest {
         land.tap();
 
         castAndResolve(player1.getId());
-        advanceToNextTurn(player1);
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(land.isTapped()).isTrue();
 
-        advanceToNextTurn(player1);
-        advanceToNextTurn(player2);
+        advanceToNextTurnUpkeep(player1);
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(land.isTapped()).isFalse();
     }
@@ -102,12 +105,13 @@ class ManaVaporsTest extends BaseCardTest {
 
         castAndResolve(player2.getId());
         castAndResolve(player2.getId());
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(land.isTapped()).isTrue();
 
-        advanceToNextTurn(player2);
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player2);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(land.isTapped()).isFalse();
     }
@@ -122,13 +126,14 @@ class ManaVaporsTest extends BaseCardTest {
 
         assertThat(land.isTapped()).isFalse();
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(land.isTapped()).isFalse();
 
         land.tap();
-        advanceToNextTurn(player2);
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player2);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(land.isTapped()).isFalse();
     }
@@ -137,15 +142,5 @@ class ManaVaporsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ManaVapors()));
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castAndResolveSorcery(player1, 0, targetPlayerId);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player nextActivePlayer = currentActivePlayer.getId().equals(player1.getId()) ? player2 : player1;
-        harness.passUntil(nextActivePlayer, TurnStep.UPKEEP);
     }
 }

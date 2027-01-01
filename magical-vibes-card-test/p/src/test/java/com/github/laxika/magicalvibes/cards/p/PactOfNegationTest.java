@@ -32,11 +32,6 @@ class PactOfNegationTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, courser.getId());
     }
 
-    private void reachPactUpkeepPrompt() {
-        advanceToUpkeep(player2);
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Counters the target spell and schedules its upkeep payment")
     void countersAndSchedulesPayment() {
@@ -66,7 +61,7 @@ class PactOfNegationTest extends BaseCardTest {
     void payingAvoidsLoss() {
         giveManaSource(player2);
         castPact();
-        reachPactUpkeepPrompt();
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.addMana(player2, ManaColor.BLUE, 2);
@@ -84,7 +79,7 @@ class PactOfNegationTest extends BaseCardTest {
     void decliningCausesLoss() {
         giveManaSource(player2);
         castPact();
-        reachPactUpkeepPrompt();
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, false);
@@ -97,7 +92,7 @@ class PactOfNegationTest extends BaseCardTest {
     void insufficientBlueManaCausesLoss() {
         giveManaSource(player2);
         castPact();
-        reachPactUpkeepPrompt();
+        advanceToUpkeepAndResolve(player2);
 
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.WHITE, 4);
@@ -164,7 +159,7 @@ class PactOfNegationTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Prowling Serpopard");
-        reachPactUpkeepPrompt();
+        advanceToUpkeepAndResolve(player2);
         harness.handleMayAbilityChosen(player2, false);
 
         assertThat(gd.status).isEqualTo(GameStatus.FINISHED);

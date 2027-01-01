@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.r.RubiniaSoulsinger;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -24,8 +23,8 @@ class GiantTurtleTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         CombatHistoryFixtures.attackedWith(gd, player1.getId(), turtle);
-        advanceToNextUpkeep(player2);
-        advanceToNextUpkeep(player1);
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
 
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId())).doesNotContain(0);
@@ -37,8 +36,8 @@ class GiantTurtleTest extends BaseCardTest {
         addCreatureReady(player1, new GiantTurtle());
 
         harness.forceActivePlayer(player1);
-        advanceToNextUpkeep(player2);
-        advanceToNextUpkeep(player1);
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
 
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId())).contains(0);
@@ -52,8 +51,8 @@ class GiantTurtleTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         CombatHistoryFixtures.attackedWith(gd, player1.getId(), attacker);
-        advanceToNextUpkeep(player2);
-        advanceToNextUpkeep(player1);
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
 
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId()))
@@ -68,9 +67,9 @@ class GiantTurtleTest extends BaseCardTest {
         Permanent opponentTurtle = addCreatureReady(player2, new GiantTurtle());
 
         harness.forceActivePlayer(player1);
-        advanceToNextUpkeep(player2);
+        advanceToNextTurnUpkeep();
         CombatHistoryFixtures.attackedWith(gd, player2.getId(), opponentTurtle);
-        advanceToNextUpkeep(player1);
+        advanceToNextTurnUpkeep();
 
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId())).contains(0);
@@ -83,13 +82,13 @@ class GiantTurtleTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         CombatHistoryFixtures.attackedWith(gd, player1.getId(), turtle);
-        advanceToNextUpkeep(player2);
-        advanceToNextUpkeep(player1);
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId())).doesNotContain(0);
 
-        advanceToNextUpkeep(player2);
-        advanceToNextUpkeep(player1);
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
 
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId())).contains(0);
@@ -128,10 +127,5 @@ class GiantTurtleTest extends BaseCardTest {
 
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player2.getId())).contains(1);
-    }
-
-    private void advanceToNextUpkeep(Player activePlayer) {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(activePlayer, TurnStep.UPKEEP);
     }
 }

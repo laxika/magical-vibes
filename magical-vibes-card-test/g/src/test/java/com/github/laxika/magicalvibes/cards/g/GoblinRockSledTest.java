@@ -67,13 +67,14 @@ class GoblinRockSledTest extends BaseCardTest {
         Permanent sled = addCreatureReady(player1, new GoblinRockSled());
 
         declareAttackers(player1, List.of(0));
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
 
         assertThat(sled.isTapped()).isTrue();
 
-        advanceTurn();
-        advanceTurn();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
 
         assertThat(sled.isTapped()).isFalse();
     }
@@ -83,8 +84,9 @@ class GoblinRockSledTest extends BaseCardTest {
         Permanent sled = addCreatureReady(player1, new GoblinRockSled());
         sled.tap();
 
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
 
         assertThat(sled.isTapped()).isFalse();
     }
@@ -107,12 +109,6 @@ class GoblinRockSledTest extends BaseCardTest {
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(sled);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(blocker);
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.CLEANUP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
 }

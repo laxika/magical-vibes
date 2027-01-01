@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.cards.a.AshcoatBear;
 import com.github.laxika.magicalvibes.cards.f.FungusSliver;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -22,7 +21,7 @@ class PlagueSliverTest extends BaseCardTest {
         addCreatureReady(player1, new AshcoatBear());
         addCreatureReady(player2, new FungusSliver());
 
-        resolveUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 20);
@@ -34,7 +33,7 @@ class PlagueSliverTest extends BaseCardTest {
         addCreatureReady(player1, new PlagueSliver());
         addCreatureReady(player2, new FungusSliver());
 
-        resolveUpkeep(player2);
+        advanceToUpkeepAndResolve(player2);
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 19);
@@ -47,7 +46,7 @@ class PlagueSliverTest extends BaseCardTest {
         addCreatureReady(player1, new FungusSliver());
         gd.playerBattlefields.get(player1.getId()).remove(plagueSliver);
 
-        resolveUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
     }
@@ -87,7 +86,7 @@ class PlagueSliverTest extends BaseCardTest {
         var plagueSliver = addCreatureReady(player1, new PlagueSliver());
         var fungusSliver = addCreatureReady(player1, new FungusSliver());
 
-        resolveUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         harness.assertLife(player1, 18);
         assertThat(DamageHistory.sum(gd.turnHistory(), DamageHistory.by(plagueSliver.getId()))).isEqualTo(1);
@@ -104,10 +103,5 @@ class PlagueSliverTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertLife(player1, 19);
-    }
-
-    private void resolveUpkeep(Player activePlayer) {
-        advanceToUpkeep(activePlayer);
-        resolveAllTriggers();
     }
 }

@@ -267,8 +267,7 @@ class DaybreakRangerTest extends BaseCardTest {
     private Permanent transformReadyRanger() {
         Permanent ranger = addCreatureReady(player1, new DaybreakRanger());
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
         assertThat(ranger.isTransformed()).isTrue();
         return ranger;
     }

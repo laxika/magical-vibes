@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.e.EmptyShrineKannushi;
 import com.github.laxika.magicalvibes.cards.v.VoiceOfAll;
@@ -46,12 +45,6 @@ import static org.assertj.core.api.Assertions.assertThat;
         VoiceOfAll.class, HarbingerOfSpring.class, KamiOfFalseHope.class})
 class ConcertedEffortTest extends BaseCardTest {
 
-    private void resolveUpkeepTrigger(Player activePlayer) {
-        gd.turnNumber = 2;
-        advanceToUpkeep(activePlayer);
-        resolveAllTriggers();
-    }
-
     @Test
     @DisplayName("Shares keywords present among creatures you control at upkeep")
     void sharesKeywords() {
@@ -61,7 +54,7 @@ class ConcertedEffortTest extends BaseCardTest {
         Permanent flyingAndVigilance = harness.addToBattlefieldAndReturn(player1, new CourierHawk());
         Permanent trample = harness.addToBattlefieldAndReturn(player1, new SiegeWurm());
 
-        resolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gqs.hasKeyword(gd, firstStrike, Keyword.FLYING)).isTrue();
         assertThat(gqs.hasKeyword(gd, firstStrike, Keyword.DOUBLE_STRIKE)).isTrue();
@@ -77,7 +70,7 @@ class ConcertedEffortTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new BorosRecruit());
         Permanent faeries = harness.addToBattlefieldAndReturn(player1, new WeatherseedFaeries());
 
-        resolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gqs.protectionRules().hasProtectionFrom(gd, bears, CardColor.RED)).isTrue();
         assertThat(gqs.protectionRules().hasProtectionFrom(gd, faeries, CardColor.RED)).isTrue();
@@ -90,7 +83,7 @@ class ConcertedEffortTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new BorosRecruit());
         harness.addToBattlefield(player1, new CourierHawk());
 
-        resolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
         assertThat(gqs.hasKeyword(gd, bears, Keyword.FLYING)).isTrue();
 
         harness.setHand(player1, List.of());
@@ -121,7 +114,7 @@ class ConcertedEffortTest extends BaseCardTest {
         Permanent recruit = harness.addToBattlefieldAndReturn(player1, new BorosRecruit());
         harness.addToBattlefield(player1, new CourierHawk());
 
-        resolveUpkeepTrigger(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(gqs.hasKeyword(gd, recruit, Keyword.FLYING)).isTrue();
     }
@@ -133,7 +126,7 @@ class ConcertedEffortTest extends BaseCardTest {
         Permanent desertwalker = harness.addToBattlefieldAndReturn(player1, new DesertNomads());
         Permanent recruit = harness.addToBattlefieldAndReturn(player1, new BorosRecruit());
 
-        resolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gqs.hasKeyword(gd, recruit, Keyword.DESERTWALK)).isTrue();
         assertThat(gqs.hasKeyword(gd, desertwalker, Keyword.DESERTWALK)).isTrue();
@@ -146,7 +139,7 @@ class ConcertedEffortTest extends BaseCardTest {
         Permanent guardian = harness.addToBattlefieldAndReturn(player1, new GuardianOfTheGuildpact());
         Permanent recruit = harness.addToBattlefieldAndReturn(player1, new BorosRecruit());
 
-        resolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, guardian)).isTrue();
     }
@@ -158,7 +151,7 @@ class ConcertedEffortTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DimirHouseGuard());
         harness.addToBattlefield(player1, new Sewerdreg());
 
-        resolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gqs.hasKeyword(gd, recruit, Keyword.FEAR)).isTrue();
         assertThat(gqs.hasKeyword(gd, recruit, Keyword.SWAMPWALK)).isTrue();
@@ -171,7 +164,7 @@ class ConcertedEffortTest extends BaseCardTest {
         Permanent recruit = harness.addToBattlefieldAndReturn(player1, new BorosRecruit());
         Permanent opponentHawk = harness.addToBattlefieldAndReturn(player2, new CourierHawk());
 
-        resolveUpkeepTrigger(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(gqs.hasKeyword(gd, recruit, Keyword.FLYING)).isFalse();
         assertThat(gqs.hasKeyword(gd, opponentHawk, Keyword.FIRST_STRIKE)).isFalse();
@@ -183,7 +176,7 @@ class ConcertedEffortTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CourierHawk());
         harness.addToBattlefield(player1, new WeatherseedFaeries());
 
-        resolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
         Permanent recruit = harness.addToBattlefieldAndReturn(player1, new BorosRecruit());
 
         assertThat(gqs.hasKeyword(gd, recruit, Keyword.FLYING)).isFalse();
@@ -254,7 +247,7 @@ class ConcertedEffortTest extends BaseCardTest {
         Permanent opponentBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent ownBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        resolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, opponentBears)).isTrue();
         assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, ownBears)).isFalse();
@@ -269,7 +262,7 @@ class ConcertedEffortTest extends BaseCardTest {
         Permanent isamaru = harness.addToBattlefieldAndReturn(player2, new IsamaruHoundOfKonda());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        resolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, isamaru)).isTrue();
         assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, bears)).isFalse();
@@ -284,7 +277,7 @@ class ConcertedEffortTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent kami = harness.addToBattlefieldAndReturn(player2, new KamiOfFalseHope());
 
-        resolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, bears)).isTrue();
         assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, kami)).isFalse();
@@ -301,7 +294,7 @@ class ConcertedEffortTest extends BaseCardTest {
         Permanent elves = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        resolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, elves)).isTrue();
         assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, bears)).isFalse();
@@ -318,7 +311,7 @@ class ConcertedEffortTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent ogre = harness.addToBattlefieldAndReturn(player2, new GrayOgre());
 
-        resolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, bears)).isFalse();
         assertThat(gqs.protectionRules().hasProtectionFromSource(gd, recruit, ogre)).isTrue();
@@ -332,7 +325,7 @@ class ConcertedEffortTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         Permanent memnite = harness.addToBattlefieldAndReturn(player1, new Memnite());
 
-        resolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gqs.protectionRules().hasProtectionFrom(gd, memnite, CardColor.GREEN)).isTrue();
         assertThat(gqs.protectionRules().hasProtectionFrom(gd, memnite, CardColor.WHITE)).isTrue();
@@ -347,7 +340,7 @@ class ConcertedEffortTest extends BaseCardTest {
         voice.setChosenColor(CardColor.BLUE);
         Permanent memnite = harness.addToBattlefieldAndReturn(player1, new Memnite());
 
-        resolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gqs.protectionRules().hasProtectionFrom(gd, memnite, CardColor.BLUE)).isTrue();
         assertThat(gqs.protectionRules().hasProtectionFrom(gd, memnite, CardColor.RED)).isFalse();

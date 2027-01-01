@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.cards.s.SafeholdSentry;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -32,7 +30,7 @@ class TimeBendsToMyWillTest extends BaseCardTest {
         sentry.tap();
         resolveScheme();
 
-        advanceTurn(player1);
+        advanceToNextTurnMain();
 
         assertThat(sentry.isTapped()).isTrue();
     }
@@ -44,10 +42,5 @@ class TimeBendsToMyWillTest extends BaseCardTest {
                 scheme.getName(),
                 scheme.getCastingCostsAndSpellEffects()));
         harness.passBothPriorities();
-    }
-
-    private void advanceTurn(Player activePlayer) {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(activePlayer, TurnStep.PRECOMBAT_MAIN);
     }
 }

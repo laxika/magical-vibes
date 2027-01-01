@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -20,7 +19,7 @@ class PheresBandRaidersTest extends BaseCardTest {
     void payingManaCreatesACentaurEnchantmentCreatureToken() {
         addTappedRaiders();
 
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.passBothPriorities();
@@ -46,7 +45,7 @@ class PheresBandRaidersTest extends BaseCardTest {
     void decliningInspiredAbilityCreatesNoTokens() {
         addTappedRaiders();
 
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
@@ -58,7 +57,7 @@ class PheresBandRaidersTest extends BaseCardTest {
     void alreadyUntappedRaidersDoNotTriggerDuringUntapStep() {
         harness.addToBattlefield(player1, new PheresBandRaiders());
 
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -70,7 +69,7 @@ class PheresBandRaidersTest extends BaseCardTest {
         Permanent raiders = harness.addToBattlefieldAndReturn(player2, new PheresBandRaiders());
         raiders.tap();
 
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(raiders.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
@@ -81,11 +80,5 @@ class PheresBandRaidersTest extends BaseCardTest {
     private void addTappedRaiders() {
         Permanent raiders = addCreatureReady(player1, new PheresBandRaiders());
         raiders.tap();
-    }
-
-    private void advanceToUntapStep() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(player1, TurnStep.UPKEEP);
     }
 }

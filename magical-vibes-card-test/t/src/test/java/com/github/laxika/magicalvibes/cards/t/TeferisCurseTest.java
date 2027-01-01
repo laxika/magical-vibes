@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.c.CharcoalDiamond;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -54,10 +53,10 @@ class TeferisCurseTest extends BaseCardTest {
         Permanent curse = attachCurse(creature);
 
         harness.forceActivePlayer(player1);
-        advanceTurn();
+        advanceToNextTurnUpkeep();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature, curse);
 
-        advanceTurn(); // player1's untap step
+        advanceToNextTurnUpkeep(); // player1's untap step
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(creature, curse);
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(creature, curse);
@@ -71,10 +70,10 @@ class TeferisCurseTest extends BaseCardTest {
         Permanent curse = attachCurse(artifact);
 
         harness.forceActivePlayer(player1);
-        advanceTurn();
+        advanceToNextTurnUpkeep();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(artifact, curse);
 
-        advanceTurn(); // player1's untap step
+        advanceToNextTurnUpkeep(); // player1's untap step
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(artifact, curse);
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(artifact, curse);
@@ -88,12 +87,12 @@ class TeferisCurseTest extends BaseCardTest {
         Permanent curse = attachCurse(creature);
 
         harness.forceActivePlayer(player1);
-        advanceTurn();
-        advanceTurn(); // phases out
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep(); // phases out
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(creature);
 
-        advanceTurn();
-        advanceTurn(); // player1's next untap step
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep(); // player1's next untap step
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature, curse);
         assertThat(gd.phasedOutPermanents.get(player1.getId())).isEmpty();
@@ -108,8 +107,8 @@ class TeferisCurseTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(curse);
 
         harness.forceActivePlayer(player1);
-        advanceTurn();
-        advanceTurn();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
     }
@@ -170,10 +169,5 @@ class TeferisCurseTest extends BaseCardTest {
         Permanent curse = harness.addToBattlefieldAndReturn(player1, new TeferisCurse());
         curse.setAttachedTo(host.getId());
         return curse;
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(TurnStep.UPKEEP);
     }
 }

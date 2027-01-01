@@ -33,7 +33,7 @@ class DescentIntoMadnessTest extends BaseCardTest {
         Permanent bears = addCreature(player1, new GrizzlyBears());
         Permanent lions = addCreature(player2, new SavannahLions());
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(descent.getCounterCount(CounterType.DESPAIR)).isEqualTo(1);
 
@@ -55,7 +55,8 @@ class DescentIntoMadnessTest extends BaseCardTest {
         Permanent descent = addDescent(player1);
         descent.setCounterCount(CounterType.DESPAIR, 1);
 
-        triggerUpkeep(player1);
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
 
         assertThat(battlefield(player1)).doesNotContain(shredder, descent);
         assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals("Super Shredder")).hasSize(1);
@@ -70,7 +71,7 @@ class DescentIntoMadnessTest extends BaseCardTest {
         Permanent bears = addCreature(player1, new GrizzlyBears());
         Permanent lions = addCreature(player1, new SavannahLions());
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         // Counter goes to 2, so player 1 exiles two of their three permanents.
         assertThat(descent.getCounterCount(CounterType.DESPAIR)).isEqualTo(2);
@@ -88,7 +89,7 @@ class DescentIntoMadnessTest extends BaseCardTest {
         Card handCard = new GrizzlyBears();
         harness.setHand(player1, List.of(handCard));
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         // Descent itself plus the hand card are the two choosable objects; keeping Descent means
         // exiling the hand card.
@@ -104,7 +105,7 @@ class DescentIntoMadnessTest extends BaseCardTest {
         emptyHands();
         Permanent descent = addDescent(player1);
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         // Only one object: no prompt, it is exiled automatically.
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -119,7 +120,7 @@ class DescentIntoMadnessTest extends BaseCardTest {
         addDescent(player1);
         Permanent bears = addCreature(player1, new GrizzlyBears());
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         answerChoice(player1, bears.getId());
 
         assertThat(battlefield(player2)).isEmpty();
@@ -136,7 +137,7 @@ class DescentIntoMadnessTest extends BaseCardTest {
         Card handCard = new SavannahLions();
         harness.setHand(player1, List.of(handCard));
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         answerChoice(player1, bears.getId(), handCard.getId());
 
         assertThat(battlefield(player1)).containsExactly(descent);
@@ -154,7 +155,7 @@ class DescentIntoMadnessTest extends BaseCardTest {
         Card handCard = new SavannahLions();
         harness.setHand(player2, List.of(handCard));
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(battlefield(player1)).isEmpty();
@@ -169,7 +170,7 @@ class DescentIntoMadnessTest extends BaseCardTest {
         emptyHands();
         Permanent descent = addDescent(player1);
 
-        triggerUpkeep(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(descent.getCounterCount(CounterType.DESPAIR)).isZero();
         assertThat(battlefield(player1)).containsExactly(descent);
@@ -185,7 +186,7 @@ class DescentIntoMadnessTest extends BaseCardTest {
         Permanent lions = addCreature(player2, new SavannahLions());
         Permanent otherBears = addCreature(player2, new GrizzlyBears());
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         answerChoice(player1, descent.getId());
 
         assertThat(exiledCardIds()).isEmpty();
@@ -229,7 +230,7 @@ class DescentIntoMadnessTest extends BaseCardTest {
         Permanent descent = addDescent(player1);
         Permanent bears = addCreature(player1, new GrizzlyBears());
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1,
                 List.of(descent.getId(), bears.getId())))
@@ -251,7 +252,7 @@ class DescentIntoMadnessTest extends BaseCardTest {
         harness.setHand(player1, List.of(ownCard));
         harness.setHand(player2, List.of(opponentCard));
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(harness.promptCardIds(player1)).containsExactly(ownCard.getId());
         answerChoice(player1, ownCard.getId());
@@ -277,7 +278,7 @@ class DescentIntoMadnessTest extends BaseCardTest {
         Permanent goodThing = harness.addToBattlefieldAndReturn(player1, new AGoodThing());
         Permanent bears = addCreature(player1, new GrizzlyBears());
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         resolveAllTriggers();
 
         assertThatThrownBy(() -> answerChoice(player1, goodThing.getId())).isInstanceOf(RuntimeException.class);
@@ -292,7 +293,7 @@ class DescentIntoMadnessTest extends BaseCardTest {
         addDescent(player1);
         Permanent goodThing = harness.addToBattlefieldAndReturn(player2, new AGoodThing());
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(battlefield(player2)).doesNotContain(goodThing);
     }
@@ -316,11 +317,6 @@ class DescentIntoMadnessTest extends BaseCardTest {
 
     private List<UUID> exiledCardIds() {
         return gd.exiledCards.stream().map(e -> e.card().getId()).toList();
-    }
-
-    private void triggerUpkeep(Player activePlayer) {
-        advanceToUpkeep(activePlayer);
-        harness.passBothPriorities(); // resolve the trigger
     }
 
     /** Answers the choice with permanents (by permanent id) and hand cards (by card id). */

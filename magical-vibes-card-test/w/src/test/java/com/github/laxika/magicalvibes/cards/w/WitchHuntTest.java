@@ -151,6 +151,7 @@ class WitchHuntTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Witch Hunt")).isEmpty();
         assertThat(findPermanents(player2, "Witch Hunt")).hasSize(1);
 
+        advanceToNextTurnUpkeep(player1);
         advanceToEndStepAndResolve(player2);
 
         assertThat(findPermanents(player1, "Witch Hunt")).hasSize(1);

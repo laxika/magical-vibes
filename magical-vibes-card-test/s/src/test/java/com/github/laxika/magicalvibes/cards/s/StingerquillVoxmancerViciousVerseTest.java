@@ -80,8 +80,7 @@ class StingerquillVoxmancerViciousVerseTest extends BaseCardTest {
 
     private Permanent prepareVoxmancer() {
         Permanent voxmancer = addVoxmancer();
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return voxmancer;

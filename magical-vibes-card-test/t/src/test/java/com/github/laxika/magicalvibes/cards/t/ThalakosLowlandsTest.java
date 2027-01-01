@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.WaitingEffects;
@@ -84,13 +83,13 @@ class ThalakosLowlandsTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
 
-        advanceToNextTurn(player1);
-        advanceToNextTurn(player2);
+        advanceToNextTurnUpkeep(player1);
+        advanceToNextTurnUpkeep(player2);
         assertThat(lowlands.isTapped()).isTrue();
         assertThat(WaitingEffects.nextUntapStepsSkipped(gd, lowlands.getId())).isZero();
 
-        advanceToNextTurn(player1);
-        advanceToNextTurn(player2);
+        advanceToNextTurnUpkeep(player1);
+        advanceToNextTurnUpkeep(player2);
         assertThat(lowlands.isTapped()).isFalse();
     }
 
@@ -164,14 +163,6 @@ class ThalakosLowlandsTest extends BaseCardTest {
         harness.performUntapStep(player1);
 
         assertThat(lowlands.isTapped()).isFalse();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player nextActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntil(nextActivePlayer, TurnStep.UPKEEP);
     }
 
     private Permanent addReadyLowlands(Player player) {

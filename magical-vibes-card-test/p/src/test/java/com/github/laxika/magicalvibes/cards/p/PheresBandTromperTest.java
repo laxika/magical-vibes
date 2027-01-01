@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.k.KiorasFollower;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -21,7 +20,7 @@ class PheresBandTromperTest extends BaseCardTest {
         tromper.setSummoningSick(false);
         tromper.tap();
 
-        advanceToUpkeep();
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
 
         assertThat(tromper.getCounters().getOrDefault(CounterType.PLUS_ONE_PLUS_ONE, 0)).isEqualTo(1);
@@ -35,7 +34,7 @@ class PheresBandTromperTest extends BaseCardTest {
         Permanent tromper = harness.addToBattlefieldAndReturn(player1, new PheresBandTromper());
         tromper.setSummoningSick(false);
 
-        advanceToUpkeep();
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
 
         assertThat(tromper.getCounters().getOrDefault(CounterType.PLUS_ONE_PLUS_ONE, 0)).isZero();
@@ -78,18 +77,11 @@ class PheresBandTromperTest extends BaseCardTest {
         first.tap();
         second.tap();
 
-        advanceToUpkeep();
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-    }
-
-    private void advanceToUpkeep() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.UPKEEP);
     }
 }

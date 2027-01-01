@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -15,11 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({Shimmer.class, Island.class, Forest.class})
 class ShimmerTest extends BaseCardTest {
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passBothPriorities();
-    }
 
     private Permanent shimmerWithType(CardSubtype chosen) {
         Permanent shimmer = harness.addToBattlefieldAndReturn(player1, new Shimmer());
@@ -56,10 +50,11 @@ class ShimmerTest extends BaseCardTest {
         shimmerWithType(CardSubtype.ISLAND);
 
         harness.forceActivePlayer(player1);
-        advanceTurn(); // opponent's untap step
+        emptyBothHands();
+        advanceToNextTurnMain(); // opponent's untap step
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(island);
 
-        advanceTurn(); // controller's untap step
+        advanceToNextTurnMain(); // controller's untap step
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(island);
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(island);
@@ -72,12 +67,13 @@ class ShimmerTest extends BaseCardTest {
         shimmerWithType(CardSubtype.ISLAND);
 
         harness.forceActivePlayer(player1);
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(island);
 
-        advanceTurn();
-        advanceTurn();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(island);
         assertThat(gd.phasedOutPermanents.get(player1.getId())).doesNotContain(island);
@@ -90,8 +86,9 @@ class ShimmerTest extends BaseCardTest {
         shimmerWithType(CardSubtype.ISLAND);
 
         harness.forceActivePlayer(player1);
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(forest);
     }
@@ -103,10 +100,11 @@ class ShimmerTest extends BaseCardTest {
         shimmerWithType(CardSubtype.ISLAND);
 
         harness.forceActivePlayer(player2);
-        advanceTurn(); // player1's untap step
+        emptyBothHands();
+        advanceToNextTurnMain(); // player1's untap step
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opponentIsland);
 
-        advanceTurn(); // player2's untap step
+        advanceToNextTurnMain(); // player2's untap step
 
         assertThat(gd.phasedOutPermanents.get(player2.getId())).contains(opponentIsland);
     }
@@ -119,8 +117,9 @@ class ShimmerTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(shimmer);
 
         harness.forceActivePlayer(player1);
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(island);
     }

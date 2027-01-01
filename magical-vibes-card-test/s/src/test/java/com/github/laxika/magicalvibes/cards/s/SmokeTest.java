@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -29,7 +28,8 @@ class SmokeTest extends BaseCardTest {
         bearsB.tap();
         forest.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(bearsA.getId()));
 
         assertThat(bearsA.isTapped()).isFalse();
@@ -47,7 +47,8 @@ class SmokeTest extends BaseCardTest {
         bears.tap();
         forest.tap();
 
-        advanceToNextTurnWithoutUntapChoice(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UPKEEP);
 
         assertThat(bears.isTapped()).isFalse();
         assertThat(forest.isTapped()).isFalse();
@@ -62,7 +63,8 @@ class SmokeTest extends BaseCardTest {
         bearsA.tap();
         bearsB.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(bearsB.getId()));
 
         assertThat(bearsA.isTapped()).isTrue();
@@ -78,7 +80,8 @@ class SmokeTest extends BaseCardTest {
         bearsA.tap();
         bearsB.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(bearsA.getId()));
 
         assertThat(bearsA.isTapped()).isFalse();
@@ -94,7 +97,8 @@ class SmokeTest extends BaseCardTest {
         bearsA.tap();
         bearsB.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(bearsB.getId()));
 
         assertThat(bearsA.isTapped()).isTrue();
@@ -108,7 +112,8 @@ class SmokeTest extends BaseCardTest {
         Permanent tappedBears = addCreatureReady(player1, new GrizzlyBears());
         tappedBears.tap();
 
-        advanceToNextTurnWithoutUntapChoice(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UPKEEP);
 
         assertThat(untappedBears.isTapped()).isFalse();
         assertThat(tappedBears.isTapped()).isFalse();
@@ -123,29 +128,12 @@ class SmokeTest extends BaseCardTest {
         singerA.tap();
         singerB.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(singerA.getId()));
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(singerA.isTapped()).isFalse();
         assertThat(singerB.isTapped()).isTrue();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        advanceToNextTurn(currentActivePlayer, TurnStep.UNTAP);
-    }
-
-    private void advanceToNextTurnWithoutUntapChoice(Player currentActivePlayer) {
-        advanceToNextTurn(currentActivePlayer, TurnStep.UPKEEP);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer, TurnStep targetStep) {
-        harness.forceActivePlayer(currentActivePlayer);
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntilWithNoAttackers(newActivePlayer, targetStep);
     }
 }

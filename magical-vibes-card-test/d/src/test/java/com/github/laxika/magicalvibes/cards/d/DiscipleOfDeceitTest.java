@@ -30,7 +30,7 @@ class DiscipleOfDeceitTest extends BaseCardTest {
         harness.setHand(player1, List.of(discarded, landInHand));
         harness.setLibrary(player1, List.of(searchTarget, differentManaValue));
 
-        resolveUntapTrigger();
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -66,7 +66,7 @@ class DiscipleOfDeceitTest extends BaseCardTest {
         harness.setHand(player1, List.of(cardInHand));
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        resolveUntapTrigger();
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -83,7 +83,7 @@ class DiscipleOfDeceitTest extends BaseCardTest {
         harness.setHand(player1, List.of(landInHand));
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        resolveUntapTrigger();
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(landInHand);
@@ -101,7 +101,7 @@ class DiscipleOfDeceitTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(land));
 
         harness.withAutoStop(TurnStep.UPKEEP, () -> {
-            resolveUntapTrigger();
+            advanceToNextTurnUpkeep(player2);
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);
             harness.handleCardChosen(player1, 0);
@@ -125,7 +125,7 @@ class DiscipleOfDeceitTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(matching));
 
         harness.withAutoStop(TurnStep.UPKEEP, () -> {
-            resolveUntapTrigger();
+            advanceToNextTurnUpkeep(player2);
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);
             harness.handleCardChosen(player1, 0);
@@ -147,7 +147,7 @@ class DiscipleOfDeceitTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DiscipleOfDeceit());
         harness.setHand(player1, List.of(new GrizzlyBears()));
 
-        resolveUntapTrigger();
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -156,13 +156,5 @@ class DiscipleOfDeceitTest extends BaseCardTest {
     private void addTappedDisciple() {
         Permanent disciple = addCreatureReady(player1, new DiscipleOfDeceit());
         disciple.tap();
-    }
-
-    private void resolveUntapTrigger() {
-        harness.forceActivePlayer(player2);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.UPKEEP);
     }
 }

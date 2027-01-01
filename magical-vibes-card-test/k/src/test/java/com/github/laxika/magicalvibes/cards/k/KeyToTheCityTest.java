@@ -61,7 +61,7 @@ class KeyToTheCityTest extends BaseCardTest {
         Permanent key = addTappedKey(player1);
         harness.setLibrary(player1, List.of(new Forest()));
 
-        runUntapStep(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         assertThat(key.isTapped()).isFalse();
 
@@ -80,7 +80,7 @@ class KeyToTheCityTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest(), new DukharaPeafowl()));
 
-        runUntapStep(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
@@ -158,7 +158,7 @@ class KeyToTheCityTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, List.of(new Forest()));
 
-        runUntapStep(player2);
+        advanceToNextTurnUpkeep(player1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
@@ -176,12 +176,5 @@ class KeyToTheCityTest extends BaseCardTest {
         Permanent key = addReadyKey(player);
         key.tap();
         return key;
-    }
-
-    private void runUntapStep(Player untappingPlayer) {
-        Player opponent = untappingPlayer.equals(player1) ? player2 : player1;
-        harness.forceActivePlayer(opponent);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(untappingPlayer, TurnStep.UPKEEP);
     }
 }

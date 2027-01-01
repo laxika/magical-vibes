@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.cards.d.DiveDown;
 import com.github.laxika.magicalvibes.cards.j.JungleDelver;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -65,7 +63,8 @@ class CastawaysDespairTest extends BaseCardTest {
         Permanent despairPerm = harness.addToBattlefieldAndReturn(player1, new CastawaysDespair());
         despairPerm.setAttachedTo(creature.getId());
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(creature.isTapped()).isTrue();
     }
@@ -82,7 +81,8 @@ class CastawaysDespairTest extends BaseCardTest {
         Permanent despairPerm = harness.addToBattlefieldAndReturn(player1, new CastawaysDespair());
         despairPerm.setAttachedTo(enchantedCreature.getId());
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(enchantedCreature.isTapped()).isTrue();
         assertThat(freeCreature.isTapped()).isFalse();
@@ -100,7 +100,8 @@ class CastawaysDespairTest extends BaseCardTest {
         // Remove Castaway's Despair
         gd.playerBattlefields.get(player1.getId()).remove(despairPerm);
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(creature.isTapped()).isFalse();
     }
@@ -140,7 +141,8 @@ class CastawaysDespairTest extends BaseCardTest {
         assertThat(creature.isTapped()).isTrue();
 
         // Advance to player2's turn; creature should not untap
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(creature.isTapped()).isTrue();
     }
 
@@ -177,14 +179,5 @@ class CastawaysDespairTest extends BaseCardTest {
         harness.performUntapStep(player2);
 
         assertThat(creature.isTapped()).isFalse();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player2, TurnStep.UPKEEP);
     }
 }

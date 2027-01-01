@@ -33,7 +33,7 @@ class ArbiterOfTheIdealTest extends BaseCardTest {
         Card ring = new AstralCornucopia();
         harness.setLibrary(player1, List.of(ring));
 
-        resolveUntapTrigger(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -56,7 +56,7 @@ class ArbiterOfTheIdealTest extends BaseCardTest {
         Card ring = new AstralCornucopia();
         harness.setLibrary(player1, List.of(ring));
 
-        resolveUntapTrigger(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -75,7 +75,7 @@ class ArbiterOfTheIdealTest extends BaseCardTest {
         Card nonmatching = new RetractionHelix();
         harness.setLibrary(player1, List.of(nonmatching));
 
-        resolveUntapTrigger(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -90,7 +90,7 @@ class ArbiterOfTheIdealTest extends BaseCardTest {
         Card land = new Forest();
         harness.setLibrary(player1, List.of(land));
 
-        resolveUntapTrigger(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -106,7 +106,7 @@ class ArbiterOfTheIdealTest extends BaseCardTest {
         Card ring = new AstralCornucopia();
         harness.setLibrary(player1, List.of(ring));
 
-        resolveUntapTrigger(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -124,7 +124,7 @@ class ArbiterOfTheIdealTest extends BaseCardTest {
         Card creature = new ArbiterOfTheIdeal();
         harness.setLibrary(player1, List.of(creature));
 
-        resolveUntapTrigger(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -144,7 +144,7 @@ class ArbiterOfTheIdealTest extends BaseCardTest {
         Card land = new Forest();
         harness.setLibrary(player1, List.of(land));
 
-        resolveUntapTrigger(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -164,7 +164,7 @@ class ArbiterOfTheIdealTest extends BaseCardTest {
         Card ring = new AstralCornucopia();
         harness.setLibrary(player1, List.of(ring));
 
-        resolveUntapTrigger(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -183,7 +183,7 @@ class ArbiterOfTheIdealTest extends BaseCardTest {
         Card creature = new ArbiterOfTheIdeal();
         harness.setLibrary(player1, List.of(creature, new Forest(), new Forest()));
 
-        resolveUntapTrigger(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
         harness.withAutoStop(TurnStep.UPKEEP, () -> harness.handleMayAbilityChosen(player1, true));
         harness.passBothPriorities();
@@ -199,7 +199,7 @@ class ArbiterOfTheIdealTest extends BaseCardTest {
         Card land = new TempleOfMalice();
         harness.setLibrary(player1, List.of(land, new RetractionHelix(), new ArbiterOfTheIdeal()));
 
-        resolveUntapTrigger(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
         harness.withAutoStop(TurnStep.UPKEEP, () -> harness.handleMayAbilityChosen(player1, true));
         harness.passBothPriorities();
@@ -300,14 +300,6 @@ class ArbiterOfTheIdealTest extends BaseCardTest {
         Permanent arbiter = harness.addToBattlefieldAndReturn(player, new ArbiterOfTheIdeal());
         arbiter.tap();
         return arbiter;
-    }
-
-    private void resolveUntapTrigger(Player activePlayer) {
-        Player opponent = activePlayer.equals(player1) ? player2 : player1;
-        harness.forceActivePlayer(opponent);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(activePlayer, TurnStep.UPKEEP);
     }
 
 }

@@ -217,8 +217,7 @@ class AvalancheRidersTest extends BaseCardTest {
     }
 
     private void payEcho() {
-        advanceToUpkeep(player1);
-        resolveAllTriggers();
+        advanceToUpkeepAndResolve();
         addCastMana();
         harness.handleMayAbilityChosen(player1, true);
         harness.assertOnBattlefield(player1, "Avalanche Riders");

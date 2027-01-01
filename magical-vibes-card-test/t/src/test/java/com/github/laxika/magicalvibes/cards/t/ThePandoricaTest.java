@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -44,7 +43,8 @@ class ThePandoricaTest extends BaseCardTest {
         addActivationMana();
 
         activate(pandorica, target);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
 
         assertThat(pandorica.isTapped()).isTrue();
         assertThat(gd.phasedOutPermanents.get(player2.getId())).contains(target);
@@ -58,7 +58,8 @@ class ThePandoricaTest extends BaseCardTest {
         addActivationMana();
 
         activate(pandorica, target);
-        advanceToNextTurnWithMayChoice(player2, true);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, true);
         resolveAllTriggers();
 
         assertThat(pandorica.isTapped()).isFalse();
@@ -218,27 +219,5 @@ class ThePandoricaTest extends BaseCardTest {
     private void addActivationMana() {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

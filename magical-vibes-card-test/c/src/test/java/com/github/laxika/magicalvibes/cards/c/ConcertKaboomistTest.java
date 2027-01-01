@@ -48,7 +48,7 @@ class ConcertKaboomistTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent kaboomist = findPermanent(player1, "Concert Kaboomist");
-        endTurn();
+        advanceToNextTurnMain();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -82,13 +82,5 @@ class ConcertKaboomistTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(initialLife - 3);
-    }
-
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

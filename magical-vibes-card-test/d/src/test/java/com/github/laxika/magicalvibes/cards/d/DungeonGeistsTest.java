@@ -78,7 +78,7 @@ class DungeonGeistsTest extends BaseCardTest {
             harness.passBothPriorities();
             harness.passBothPriorities();
 
-            advanceToNextTurn(player1); // advance to player2's untap step
+            harness.performUntapStep(player2); // advance to player2's untap step
 
             assertThat(bears.isTapped()).isTrue();
         }
@@ -110,7 +110,7 @@ class DungeonGeistsTest extends BaseCardTest {
 
             gd.playerBattlefields.get(player1.getId()).remove(findPermanent(player1, "Dungeon Geists"));
 
-            advanceToNextTurn(player1); // advance to player2's untap step
+            harness.performUntapStep(player2); // advance to player2's untap step
 
             assertThat(bears.isTapped()).isFalse();
         }
@@ -123,12 +123,12 @@ class DungeonGeistsTest extends BaseCardTest {
             harness.passBothPriorities();
             harness.passBothPriorities();
 
-            advanceToNextTurn(player1); // player2's untap step
+            harness.performUntapStep(player2); // player2's untap step
             assertThat(bears.isTapped()).isTrue();
 
-            advanceToNextTurn(player2); // player1's untap step
+            harness.performUntapStep(player1); // player1's untap step
 
-            advanceToNextTurn(player1); // player2's untap step again
+            harness.performUntapStep(player2); // player2's untap step again
             assertThat(bears.isTapped()).isTrue();
         }
     }
@@ -158,10 +158,6 @@ class DungeonGeistsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castCreature(player1, 0, 0, targetId);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.performUntapStep(currentActivePlayer == player1 ? player2 : player1);
     }
 
     private Permanent prepareControlChange() {

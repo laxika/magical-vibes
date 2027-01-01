@@ -49,10 +49,12 @@ class CrystallineResonanceTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, resonance)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, resonance)).isEqualTo(2);
 
-        endTurn(player1);
+        harness.setHand(player1, List.of());
+        advanceToNextTurnUpkeep(player1);
         assertThat(gqs.isCreature(gd, resonance)).isTrue();
 
-        endTurn(player2);
+        harness.setHand(player2, List.of());
+        advanceToNextTurnUpkeep(player2);
         assertThat(gqs.isCreature(gd, resonance)).isFalse();
     }
 
@@ -114,8 +116,10 @@ class CrystallineResonanceTest extends BaseCardTest {
         resolveCopy(enchantment);
         assertThat(gqs.isCreature(gd, resonance)).isFalse();
 
-        endTurn(player1);
-        endTurn(player2);
+        harness.setHand(player1, List.of());
+        advanceToNextTurnUpkeep(player1);
+        harness.setHand(player2, List.of());
+        advanceToNextTurnUpkeep(player2);
         assertThat(gqs.isCreature(gd, resonance)).isFalse();
         cycleCard();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
@@ -219,13 +223,5 @@ class CrystallineResonanceTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
-    }
-
-    private void endTurn(Player activePlayer) {
-        harness.setHand(activePlayer, List.of());
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        Player nextPlayer = activePlayer == player1 ? player2 : player1;
-        harness.passUntilWithNoAttackers(nextPlayer, TurnStep.UPKEEP);
     }
 }

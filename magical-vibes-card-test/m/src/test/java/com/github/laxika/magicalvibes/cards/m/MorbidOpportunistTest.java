@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -20,11 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({MorbidOpportunist.class, Forest.class, GrizzlyBears.class, Shock.class, WrathOfGod.class})
 class MorbidOpportunistTest extends BaseCardTest {
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passBothPriorities();
-    }
 
     private void seedLibrary(int count) {
         harness.setLibrary(player1, IntStream.range(0, count).mapToObj(i -> new Forest()).toList());
@@ -143,6 +137,7 @@ class MorbidOpportunistTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MorbidOpportunist());
         harness.addToBattlefield(player1, new GrizzlyBears());
         seedLibrary(2);
+        emptyBothHands();
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         harness.forceActivePlayer(player2);
@@ -154,8 +149,8 @@ class MorbidOpportunistTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId()).size()).isEqualTo(handBefore + 1);
 
-        advanceTurn();
-        advanceTurn();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
 
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.forceActivePlayer(player2);

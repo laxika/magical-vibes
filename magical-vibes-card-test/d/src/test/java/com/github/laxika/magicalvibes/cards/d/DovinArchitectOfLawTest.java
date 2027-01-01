@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -45,11 +44,12 @@ class DovinArchitectOfLawTest extends BaseCardTest {
 
         assertThat(creature.isTapped()).isTrue();
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(creature.isTapped()).isTrue();
 
-        advanceToNextTurn(player2);
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player2);
+        advanceToNextTurnUpkeep(player1);
         assertThat(creature.isTapped()).isFalse();
     }
 
@@ -79,12 +79,13 @@ class DovinArchitectOfLawTest extends BaseCardTest {
         assertThat(opposingCreature.isTapped()).isTrue();
         assertThat(opposingLand.isTapped()).isTrue();
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(opposingCreature.isTapped()).isTrue();
         assertThat(opposingLand.isTapped()).isTrue();
 
-        advanceToNextTurn(player2);
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player2);
+        advanceToNextTurnUpkeep(player1);
         assertThat(opposingCreature.isTapped()).isFalse();
         assertThat(opposingLand.isTapped()).isFalse();
     }
@@ -107,14 +108,5 @@ class DovinArchitectOfLawTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return dovin;
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntilWithNoAttackers(currentActivePlayer == player1 ? player2 : player1, TurnStep.UPKEEP);
     }
 }

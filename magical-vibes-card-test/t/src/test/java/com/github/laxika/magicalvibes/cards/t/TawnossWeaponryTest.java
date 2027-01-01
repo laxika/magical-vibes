@@ -77,7 +77,7 @@ class TawnossWeaponryTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(3);
 
         // Advance to player1's untap step and choose to untap Tawnos's Weaponry.
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
         assertThat(weaponry.isTapped()).isFalse();
 
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(2);
@@ -95,7 +95,7 @@ class TawnossWeaponryTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // Advance to player1's untap step and choose NOT to untap.
-        advanceToNextTurnWithMayChoice(player2, false);
+        advanceToNextTurnAnsweringUntap(player2, false);
         assertThat(weaponry.isTapped()).isTrue();
 
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(3);
@@ -239,14 +239,5 @@ class TawnossWeaponryTest extends BaseCardTest {
 
     private Permanent addReadyBear(Player player) {
         return addCreatureReady(player, new GrizzlyBears());
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(newActivePlayer, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

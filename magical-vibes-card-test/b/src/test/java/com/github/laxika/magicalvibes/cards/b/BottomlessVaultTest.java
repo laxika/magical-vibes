@@ -35,7 +35,8 @@ class BottomlessVaultTest extends BaseCardTest {
 
         // player2 ends their turn; on player1's untap step decline to untap (keep it tapped),
         // then the upkeep trigger sees a tapped land and puts a storage counter on it.
-        beginPlayer1UntapChoice();
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMayAbilityChosen(player1, false); // choose NOT to untap
         harness.passUntil(player1, TurnStep.UPKEEP); // untap → upkeep, trigger onto the stack
         resolveAllTriggers();
@@ -49,7 +50,8 @@ class BottomlessVaultTest extends BaseCardTest {
         Permanent vault = harness.addToBattlefieldAndReturn(player1, new BottomlessVault());
         vault.tap();
 
-        beginPlayer1UntapChoice();
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(vault.isTapped()).isFalse();
@@ -84,7 +86,8 @@ class BottomlessVaultTest extends BaseCardTest {
         Permanent vault = harness.addToBattlefieldAndReturn(player1, new BottomlessVault());
         vault.tap();
 
-        beginPlayer1UntapChoice();
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMayAbilityChosen(player1, false);
         harness.passUntil(player1, TurnStep.UPKEEP);
 
@@ -169,14 +172,6 @@ class BottomlessVaultTest extends BaseCardTest {
         assertThat(vault.getCounterCount(CounterType.CHARGE)).isEqualTo(3);
         assertThat(vault.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
-    }
-    private void beginPlayer1UntapChoice() {
-        harness.forceActivePlayer(player2);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.UNTAP);
     }
 
     private Permanent addVaultWithCounters(int counters) {

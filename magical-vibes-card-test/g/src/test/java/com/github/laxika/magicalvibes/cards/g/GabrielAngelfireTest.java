@@ -180,8 +180,7 @@ class GabrielAngelfireTest extends BaseCardTest {
     }
 
     private void choose(String label) {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
         harness.handleListChoice(player1, label);
         resolveAllTriggers();
     }

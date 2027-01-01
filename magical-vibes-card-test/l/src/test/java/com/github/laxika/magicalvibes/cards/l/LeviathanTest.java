@@ -319,8 +319,7 @@ class LeviathanTest extends BaseCardTest {
     }
 
     private void resolveUpkeepMay(Player player, boolean accept) {
-        advanceToUpkeep(player);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve(player);
         harness.handleMayAbilityChosen(player, accept);
     }
 

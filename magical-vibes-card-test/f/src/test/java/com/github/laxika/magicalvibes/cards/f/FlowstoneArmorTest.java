@@ -52,7 +52,7 @@ class FlowstoneArmorTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, crusher.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(armor.isTapped()).isFalse();
         assertThat(gqs.getEffectivePower(gd, crusher)).isEqualTo(4);
@@ -67,7 +67,7 @@ class FlowstoneArmorTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, crusher.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(player2, false);
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(armor.isTapped()).isTrue();
         assertThat(gqs.getEffectivePower(gd, crusher)).isEqualTo(5);
@@ -82,7 +82,7 @@ class FlowstoneArmorTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, crusher.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
@@ -157,12 +157,5 @@ class FlowstoneArmorTest extends BaseCardTest {
 
     private Permanent addReadyArmor(Player player) {
         return harness.addToBattlefieldAndReturn(player, new FlowstoneArmor());
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.passUntil(newActivePlayer, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

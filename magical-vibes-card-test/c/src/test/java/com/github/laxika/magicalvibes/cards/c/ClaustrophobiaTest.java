@@ -5,8 +5,6 @@ import com.github.laxika.magicalvibes.cards.v.VillageBellRinger;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -66,7 +64,8 @@ class ClaustrophobiaTest extends BaseCardTest {
         claustrophobiaPerm.setAttachedTo(creature.getId());
         gd.playerBattlefields.get(player1.getId()).add(claustrophobiaPerm);
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(creature.isTapped()).isTrue();
     }
@@ -84,7 +83,8 @@ class ClaustrophobiaTest extends BaseCardTest {
         claustrophobiaPerm.setAttachedTo(enchantedCreature.getId());
         gd.playerBattlefields.get(player1.getId()).add(claustrophobiaPerm);
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(enchantedCreature.isTapped()).isTrue();
         assertThat(freeCreature.isTapped()).isFalse();
@@ -100,13 +100,14 @@ class ClaustrophobiaTest extends BaseCardTest {
         claustrophobiaPerm.setAttachedTo(creature.getId());
         gd.playerBattlefields.get(player1.getId()).add(claustrophobiaPerm);
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(creature.isTapped()).isTrue();
 
-        advanceToNextTurn(player2);
+        advanceToNextTurnUpkeep(player2);
         assertThat(creature.isTapped()).isTrue();
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
         assertThat(creature.isTapped()).isTrue();
     }
 
@@ -123,7 +124,8 @@ class ClaustrophobiaTest extends BaseCardTest {
         // Remove Claustrophobia
         gd.playerBattlefields.get(player1.getId()).remove(claustrophobiaPerm);
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(creature.isTapped()).isFalse();
     }
@@ -163,7 +165,8 @@ class ClaustrophobiaTest extends BaseCardTest {
         assertThat(creature.isTapped()).isTrue();
 
         // Advance to player2's turn — creature should not untap
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(creature.isTapped()).isTrue();
     }
 
@@ -228,15 +231,5 @@ class ClaustrophobiaTest extends BaseCardTest {
         creature.tap();
         harness.performUntapStep(player1);
         assertThat(creature.isTapped()).isTrue();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player nextPlayer = currentActivePlayer.equals(player1) ? player2 : player1;
-        harness.passUntil(nextPlayer, TurnStep.UPKEEP);
     }
 }

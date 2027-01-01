@@ -4,13 +4,11 @@ import com.github.laxika.magicalvibes.cards.c.CanopySpider;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -47,11 +45,12 @@ class HelmOfPossessionTest extends BaseCardTest {
         activateHelm(helm, stolen);
 
         // player2's turn: the Helm stays tapped, so control is retained.
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(p -> p.getId().equals(stolen.getId()));
 
         // player1's untap step: choose to untap the Helm. Control ends immediately.
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
         assertThat(helm.isTapped()).isFalse();
         assertThat(gd.playerBattlefields.get(player2.getId())).anyMatch(p -> p.getId().equals(stolen.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(p -> p.getId().equals(stolen.getId()));
@@ -68,8 +67,9 @@ class HelmOfPossessionTest extends BaseCardTest {
 
         activateHelm(helm, stolen);
 
-        advanceToNextTurn(player1);
-        advanceToNextTurnWithMayChoice(player2, false);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(helm.isTapped()).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(p -> p.getId().equals(stolen.getId()));
@@ -87,7 +87,8 @@ class HelmOfPossessionTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(p -> p.getId().equals(stolen.getId()));
 
         gd.playerBattlefields.get(player1.getId()).remove(helm);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).anyMatch(p -> p.getId().equals(stolen.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(p -> p.getId().equals(stolen.getId()));
@@ -191,26 +192,5 @@ class HelmOfPossessionTest extends BaseCardTest {
         int idx = gd.playerBattlefields.get(player1.getId()).indexOf(helm);
         harness.activateAbility(player1, idx, null, target.getId());
         harness.passBothPriorities();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntilWithNoAttackers(newActivePlayer, TurnStep.UPKEEP);
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntilWithNoAttackers(newActivePlayer, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

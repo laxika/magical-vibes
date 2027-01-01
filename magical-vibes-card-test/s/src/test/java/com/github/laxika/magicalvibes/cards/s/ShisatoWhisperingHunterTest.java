@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.r.RendFlesh;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -34,7 +33,8 @@ class ShisatoWhisperingHunterTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve the skip-untap trigger
         harness.assertLife(player2, 18);
 
-        endTurn(); // player 2's turn — their untap step is skipped
+        emptyBothHands();
+        advanceToNextTurnUpkeep(); // player 2's turn — their untap step is skipped
 
         assertThat(enemyBudoka.isTapped()).isTrue();
     }
@@ -50,11 +50,12 @@ class ShisatoWhisperingHunterTest extends BaseCardTest {
         resolveCombat();
         harness.passBothPriorities();
 
-        endTurn(); // player 2's turn — untap step skipped
+        emptyBothHands();
+        advanceToNextTurnUpkeep(); // player 2's turn — untap step skipped
         assertThat(enemyBudoka.isTapped()).isTrue();
 
-        endTurn(); // back to player 1
-        endTurn(); // player 2's next turn — untaps normally
+        advanceToNextTurnUpkeep(); // back to player 1
+        advanceToNextTurnUpkeep(); // player 2's next turn — untaps normally
         assertThat(enemyBudoka.isTapped()).isFalse();
     }
 
@@ -71,7 +72,8 @@ class ShisatoWhisperingHunterTest extends BaseCardTest {
 
         resolveCombat();
 
-        endTurn(); // player 2 untaps normally
+        emptyBothHands();
+        advanceToNextTurnUpkeep(); // player 2 untaps normally
 
         assertThat(enemyBudoka.isTapped()).isFalse();
     }
@@ -180,18 +182,9 @@ class ShisatoWhisperingHunterTest extends BaseCardTest {
         resolveAllTriggers();
         harness.assertInGraveyard(player1, "Shisato, Whispering Hunter");
 
-        endTurn();
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
 
         assertThat(enemyBudoka.isTapped()).isTrue();
-    }
-
-    /** Ends the current turn; the other player becomes active and takes their untap step. */
-    private void endTurn() {
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        var nextPlayer = gd.activePlayerId.equals(player1.getId()) ? player2 : player1;
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(nextPlayer, TurnStep.UPKEEP);
     }
 }

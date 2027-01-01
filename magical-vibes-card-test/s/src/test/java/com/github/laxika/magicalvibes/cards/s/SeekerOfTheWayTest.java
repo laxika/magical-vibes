@@ -26,12 +26,6 @@ class SeekerOfTheWayTest extends BaseCardTest {
         return seeker;
     }
 
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Casting a noncreature spell gives +1/+1 and lifelink until end of turn")
     void noncreatureSpellPumpsAndGrantsLifelink() {
@@ -85,7 +79,7 @@ class SeekerOfTheWayTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, seeker)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, seeker, Keyword.LIFELINK)).isTrue();
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, seeker)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, seeker)).isEqualTo(2);

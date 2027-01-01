@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DayNight;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -41,7 +40,8 @@ class ObsessiveAstronomerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Forest(), new Island()));
         harness.setLibrary(player1, List.of(new Mountain(), new Forest()));
 
-        advanceToNextUpkeep();
+        advanceToNextTurnUpkeep(player1);
+        resolveAllTriggersInStep();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNotNull();
         harness.handleXValueChosen(player1, 2);
@@ -65,7 +65,8 @@ class ObsessiveAstronomerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Island()));
         harness.setLibrary(player1, List.of(new Mountain()));
 
-        advanceToNextUpkeep();
+        advanceToNextTurnUpkeep(player1);
+        resolveAllTriggersInStep();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNotNull();
         harness.handleXValueChosen(player1, 0);
@@ -114,7 +115,8 @@ class ObsessiveAstronomerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Forest(), new Island(), new Mountain()));
         harness.setLibrary(player1, List.of(new ObsessiveAstronomer(), new Forest()));
 
-        advanceToNextUpkeep();
+        advanceToNextTurnUpkeep(player1);
+        resolveAllTriggersInStep();
         harness.handleXValueChosen(player1, 1);
         harness.handleCardChosen(player1, 1);
 
@@ -132,7 +134,8 @@ class ObsessiveAstronomerTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Mountain()));
 
-        advanceToNextUpkeep();
+        advanceToNextTurnUpkeep(player1);
+        resolveAllTriggersInStep();
 
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -149,7 +152,8 @@ class ObsessiveAstronomerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ObsessiveAstronomer());
         harness.setHand(player1, List.of(new Island()));
 
-        advanceToNextUpkeep();
+        advanceToNextTurnUpkeep(player1);
+        resolveAllTriggersInStep();
 
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
         assertThat(gd.stack).isEmpty();
@@ -180,7 +184,8 @@ class ObsessiveAstronomerTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Forest()));
         harness.setLibrary(player2, List.of(new Mountain(), new Forest(), new Island()));
 
-        advanceToNextUpkeep();
+        advanceToNextTurnUpkeep(player1);
+        resolveAllTriggersInStep();
         harness.handleXValueChosen(player2, 1);
         harness.handleCardChosen(player2, 0);
 
@@ -189,13 +194,5 @@ class ObsessiveAstronomerTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).extracting(Card::getName).containsExactly("Forest");
         assertThat(gd.playerDecks.get(player2.getId())).extracting(Card::getName).containsExactly("Island");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-    }
-
-    private void advanceToNextUpkeep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player2, TurnStep.UPKEEP);
-        resolveAllTriggers();
     }
 }

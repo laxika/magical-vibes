@@ -278,8 +278,7 @@ class KruinOutlawTest extends BaseCardTest {
     private Permanent transformOutlaw() {
         Permanent outlaw = addCreatureReady(player1, new KruinOutlaw());
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
         assertThat(outlaw.isTransformed()).isTrue();
         return outlaw;
     }

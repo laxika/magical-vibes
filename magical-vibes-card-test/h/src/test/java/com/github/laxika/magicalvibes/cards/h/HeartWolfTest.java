@@ -173,21 +173,13 @@ class HeartWolfTest extends BaseCardTest {
         harness.activateAbility(player1, battlefieldIndex(wolf), 0, null, dwarf.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurn();
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, dwarf));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Heart Wolf");
         harness.assertInHand(player1, "Dwarven Trader");
-    }
-
-    private void advanceToNextTurn() {
-        harness.forceActivePlayer(player1);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player2, TurnStep.UPKEEP);
     }
 
     @Test

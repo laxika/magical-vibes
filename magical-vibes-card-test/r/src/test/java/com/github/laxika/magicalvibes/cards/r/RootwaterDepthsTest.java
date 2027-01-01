@@ -3,8 +3,6 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.v.VedalkenPlotter;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.WaitingEffects;
@@ -66,24 +64,15 @@ class RootwaterDepthsTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
 
-        advanceToNextTurn(player1);
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
+        advanceToNextTurnUpkeep(player2);
         assertThat(depths.isTapped()).isTrue();
         assertThat(WaitingEffects.nextUntapStepsSkipped(gd, depths.getId())).isZero();
 
-        advanceToNextTurn(player1);
-        advanceToNextTurn(player2);
+        advanceToNextTurnUpkeep(player1);
+        advanceToNextTurnUpkeep(player2);
         assertThat(depths.isTapped()).isFalse();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player nextActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntil(nextActivePlayer, TurnStep.UPKEEP);
     }
 
     @Test

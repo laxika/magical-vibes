@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.cards.t.TreeOfTales;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +25,7 @@ class DaringThiefTest extends BaseCardTest {
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new GloriousAnthem());
         thief.tap();
 
-        advanceToInspiredTrigger();
+        advanceToNextTurnUpkeep(player2);
         harness.handlePermanentChosen(player1, own.getId());
         harness.handlePermanentChosen(player1, opponent.getId());
         harness.passBothPriorities();
@@ -45,7 +44,7 @@ class DaringThiefTest extends BaseCardTest {
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         thief.tap();
 
-        advanceToInspiredTrigger();
+        advanceToNextTurnUpkeep(player2);
         harness.handlePermanentChosen(player1, own.getId());
         harness.handlePermanentChosen(player1, opponent.getId());
         harness.passBothPriorities();
@@ -63,7 +62,7 @@ class DaringThiefTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player2, new Millstone());
         thief.tap();
 
-        advanceToInspiredTrigger();
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
@@ -78,7 +77,7 @@ class DaringThiefTest extends BaseCardTest {
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new TreeOfTales());
         thief.tap();
 
-        advanceToInspiredTrigger();
+        advanceToNextTurnUpkeep(player2);
         harness.handlePermanentChosen(player1, own.getId());
         harness.handlePermanentChosen(player1, opponent.getId());
         harness.passBothPriorities();
@@ -95,7 +94,7 @@ class DaringThiefTest extends BaseCardTest {
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new GoldenHind());
         thief.tap();
 
-        advanceToInspiredTrigger();
+        advanceToNextTurnUpkeep(player2);
         harness.handlePermanentChosen(player1, thief.getId());
         harness.handlePermanentChosen(player1, opponent.getId());
         harness.passBothPriorities();
@@ -111,7 +110,7 @@ class DaringThiefTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DaringThief());
         harness.addToBattlefield(player2, new GoldenHind());
 
-        advanceToInspiredTrigger();
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
@@ -126,7 +125,7 @@ class DaringThiefTest extends BaseCardTest {
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new GoldenHind());
         thief.tap();
 
-        advanceToInspiredTrigger();
+        advanceToNextTurnUpkeep(player2);
         harness.handlePermanentChosen(player1, own.getId());
         harness.handlePermanentChosen(player1, opponent.getId());
         gd.playerBattlefields.get(player1.getId()).remove(own);
@@ -149,7 +148,7 @@ class DaringThiefTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GuardianBeast());
         thief.tap();
 
-        advanceToInspiredTrigger();
+        advanceToNextTurnUpkeep(player2);
         harness.handlePermanentChosen(player1, own.getId());
         harness.handlePermanentChosen(player1, opponent.getId());
         harness.passBothPriorities();
@@ -157,12 +156,5 @@ class DaringThiefTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(own).doesNotContain(opponent);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opponent).doesNotContain(own);
-    }
-
-    private void advanceToInspiredTrigger() {
-        harness.forceActivePlayer(player2);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(player1, TurnStep.UPKEEP);
     }
 }

@@ -159,8 +159,7 @@ class ResurgentBeliefTest extends BaseCardTest {
     }
 
     private void reachSuspendCastChoice() {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         harness.passBothPriorities(); // the last-counter trigger offers the free cast (CR 702.62a)

@@ -2,8 +2,6 @@ package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.g.GravetillerWurm;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
@@ -58,7 +56,7 @@ class LambholtElderTest extends BaseCardTest {
 
         LastTurnFixtures.noSpellsCast(gd);
 
-        forceUpkeep(player2);
+        advanceToUpkeep(player2);
         harness.passBothPriorities();
 
         assertThat(elder.isTransformed()).isTrue();
@@ -74,7 +72,7 @@ class LambholtElderTest extends BaseCardTest {
 
         LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
-        forceUpkeep(player2);
+        advanceToUpkeep(player2);
 
         assertThat(elder.isTransformed()).isFalse();
         assertThat(elder.getCard().getName()).isEqualTo("Lambholt Elder");
@@ -108,7 +106,7 @@ class LambholtElderTest extends BaseCardTest {
         LastTurnFixtures.noSpellsCast(gd);
         LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
-        forceUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.passBothPriorities();
 
         assertThat(elder.isTransformed()).isFalse();
@@ -127,7 +125,7 @@ class LambholtElderTest extends BaseCardTest {
         LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
         LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
-        forceUpkeep(player1);
+        advanceToUpkeep(player1);
 
         assertThat(elder.isTransformed()).isTrue();
         assertThat(elder.getCard().getName()).isEqualTo("Silverpelt Werewolf");
@@ -163,24 +161,16 @@ class LambholtElderTest extends BaseCardTest {
         transformToBackFace(elder);
         LastTurnFixtures.noSpellsCast(gd);
 
-        forceUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.passBothPriorities();
 
         assertThat(elder.isTransformed()).isTrue();
         harness.assertOnBattlefield(player1, "Silverpelt Werewolf");
     }
 
-    private void forceUpkeep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.UNTAP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     private void transformToBackFace(Permanent elder) {
         LastTurnFixtures.noSpellsCast(gd);
-        forceUpkeep(player2);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve(player2);
         elder.untap();
         elder.setSummoningSick(false);
         assertThat(elder.isTransformed()).isTrue();

@@ -80,10 +80,11 @@ class SeasonOfTheBoldTest extends BaseCardTest {
     void spellCastModeLastsThroughYourNextTurn() {
         cast(mode(2));
 
-        endTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.temporaryGlobalTriggeredAbilities).hasSize(1);
-        endTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.temporaryGlobalTriggeredAbilities).hasSize(1);
 
@@ -96,7 +97,7 @@ class SeasonOfTheBoldTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gd.temporaryGlobalTriggeredAbilities).isEmpty();
     }
@@ -276,15 +277,5 @@ class SeasonOfTheBoldTest extends BaseCardTest {
 
     private static int mode(int... modeIndices) {
         return ModeEncodings.budgeted(5, List.of(1, 2, 3), modeIndices);
-    }
-
-    private void endTurn() {
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

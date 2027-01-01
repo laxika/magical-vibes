@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +25,7 @@ class WindreaverTest extends BaseCardTest {
         Permanent windreaver = findWindreaver();
         assertThat(gqs.hasKeyword(gd, windreaver, Keyword.VIGILANCE)).isTrue();
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.hasKeyword(gd, windreaver, Keyword.VIGILANCE)).isFalse();
     }
@@ -44,7 +43,7 @@ class WindreaverTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, windreaver)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, windreaver)).isEqualTo(4);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, windreaver)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, windreaver)).isEqualTo(3);
@@ -63,7 +62,7 @@ class WindreaverTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, windreaver)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, windreaver)).isEqualTo(1);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, windreaver)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, windreaver)).isEqualTo(3);
@@ -116,7 +115,7 @@ class WindreaverTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, windreaver)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, windreaver)).isEqualTo(1);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, windreaver)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, windreaver)).isEqualTo(3);
@@ -140,7 +139,7 @@ class WindreaverTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, windreaver)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, windreaver)).isEqualTo(4);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, windreaver)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, windreaver)).isEqualTo(3);
@@ -172,11 +171,5 @@ class WindreaverTest extends BaseCardTest {
 
     private Permanent findWindreaver() {
         return findPermanent(player1, "Windreaver");
-    }
-
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

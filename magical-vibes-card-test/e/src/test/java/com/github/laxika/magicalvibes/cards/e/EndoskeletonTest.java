@@ -73,7 +73,7 @@ class EndoskeletonTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.getEffectiveToughness(gd, guma)).isEqualTo(5);
 
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(endoskeleton.isTapped()).isFalse();
         assertThat(gqs.getEffectivePower(gd, guma)).isEqualTo(2);
@@ -90,7 +90,7 @@ class EndoskeletonTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, guma.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurnWithMayChoice(player2, false);
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(endoskeleton.isTapped()).isTrue();
         assertThat(gqs.getEffectivePower(gd, guma)).isEqualTo(2);
@@ -148,7 +148,7 @@ class EndoskeletonTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.getEffectiveToughness(gd, firstGuma)).isEqualTo(5);
 
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(endoskeleton.isTapped()).isFalse();
         assertThat(gqs.getEffectiveToughness(gd, firstGuma)).isEqualTo(2);
@@ -252,14 +252,5 @@ class EndoskeletonTest extends BaseCardTest {
 
     private Permanent addReadyGuma(Player player) {
         return addCreatureReady(player, new Guma());
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(newActivePlayer, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

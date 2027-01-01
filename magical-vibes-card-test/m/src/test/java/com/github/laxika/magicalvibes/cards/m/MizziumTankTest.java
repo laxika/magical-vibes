@@ -31,7 +31,7 @@ class MizziumTankTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, tank)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, tank)).isEqualTo(3);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.isCreature(gd, tank)).isFalse();
         assertThat(gqs.getEffectivePower(gd, tank)).isEqualTo(3);
@@ -99,7 +99,7 @@ class MizziumTankTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, tank)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, tank)).isEqualTo(4);
 
-        endTurn();
+        advanceToNextTurnMain();
         assertThat(gqs.isCreature(gd, tank)).isFalse();
         assertThat(gqs.getEffectivePower(gd, tank)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, tank)).isEqualTo(2);
@@ -150,7 +150,7 @@ class MizziumTankTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, tank)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, tank)).isEqualTo(3);
-        endTurn();
+        advanceToNextTurnMain();
         assertThat(gqs.isCreature(gd, tank)).isFalse();
         assertThat(gqs.getEffectivePower(gd, tank)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, tank)).isEqualTo(2);
@@ -167,7 +167,7 @@ class MizziumTankTest extends BaseCardTest {
 
         assertThat(crew.isTapped()).isTrue();
         assertThat(gqs.isCreature(gd, tank)).isTrue();
-        endTurn();
+        advanceToNextTurnMain();
         assertThat(gqs.isCreature(gd, tank)).isFalse();
     }
 
@@ -199,11 +199,5 @@ class MizziumTankTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         return tank;
-    }
-
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

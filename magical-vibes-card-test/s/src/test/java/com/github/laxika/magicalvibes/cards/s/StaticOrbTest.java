@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.m.MinimusContainment;
 import com.github.laxika.magicalvibes.cards.w.WinterOrb;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -35,7 +34,8 @@ class StaticOrbTest extends BaseCardTest {
         forest.tap();
         petal.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.clearMessages();
         harness.handleMultiplePermanentsChosen(player1, List.of(giant.getId(), forest.getId()));
 
@@ -59,7 +59,8 @@ class StaticOrbTest extends BaseCardTest {
         // Exerted by player2 before player1 gained control of it: "your next untap step" is player2's.
         gd.skipNextUntapSteps("Test", null, player2.getId(), giant.getId(), 1, player2.getId());
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(giant.getId(), forest.getId()));
 
         assertThat(giant.isTapped()).isFalse();
@@ -79,7 +80,8 @@ class StaticOrbTest extends BaseCardTest {
         forest.tap();
         petal.tap();
 
-        advanceThroughUntapStep(player2);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player2);
 
         // No choice was presented; the untap step untapped everything, including the Orb.
         assertThat(orb.isTapped()).isFalse();
@@ -102,7 +104,8 @@ class StaticOrbTest extends BaseCardTest {
         forest.tap();
         petal.tap();
 
-        advanceThroughUntapStep(player2);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(giant.isTapped()).isFalse();
         assertThat(forest.isTapped()).isFalse();
@@ -118,7 +121,8 @@ class StaticOrbTest extends BaseCardTest {
         giant.tap();
         forest.tap();
 
-        advanceThroughUntapStep(player2);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(giant.isTapped()).isFalse();
     }
@@ -134,7 +138,8 @@ class StaticOrbTest extends BaseCardTest {
         forest.tap();
         petal.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of());
 
         assertThat(giant.isTapped()).isTrue();
@@ -153,7 +158,8 @@ class StaticOrbTest extends BaseCardTest {
         forest.tap();
         petal.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(giant.getId()));
 
         assertThat(giant.isTapped()).isFalse();
@@ -174,7 +180,8 @@ class StaticOrbTest extends BaseCardTest {
         forest.tap();
         petal.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(helm.getId(), forest.getId()));
         harness.handleMayAbilityChosen(player1, true);
 
@@ -196,7 +203,8 @@ class StaticOrbTest extends BaseCardTest {
         secondForest.tap();
         petal.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
 
         // Static Orb covers every permanent, so its cap of two bounds the whole choice.
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).maxCount())
@@ -223,32 +231,13 @@ class StaticOrbTest extends BaseCardTest {
         forest.tap();
         petal.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(giant.getId(), forest.getId()));
 
         assertThat(giant.isTapped()).isFalse();
         assertThat(forest.isTapped()).isFalse();
         assertThat(petal.isTapped()).isTrue();
-    }
-
-    private void advanceThroughUntapStep(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntilWithNoAttackers(newActivePlayer, TurnStep.UPKEEP);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntilWithNoAttackers(newActivePlayer, TurnStep.UNTAP);
     }
 
     @Test
@@ -262,7 +251,8 @@ class StaticOrbTest extends BaseCardTest {
         forest.tap();
         petal.tap();
 
-        advanceThroughUntapStep(player2);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(giant.isTapped()).isFalse();
         assertThat(forest.isTapped()).isFalse();

@@ -55,7 +55,8 @@ class ColossusOfSardiaTest extends BaseCardTest {
         colossusPerm.tap();
 
         // Advance to player1's next turn (untap step)
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player2);
 
         // Colossus should still be tapped
         assertThat(colossusPerm.isTapped()).isTrue();
@@ -68,15 +69,16 @@ class ColossusOfSardiaTest extends BaseCardTest {
         colossusPerm.tap();
 
         // Advance through player2's turn
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(colossusPerm.isTapped()).isTrue();
 
         // Advance through player1's turn — still tapped
-        advanceToNextTurn(player2);
+        advanceToNextTurnUpkeep(player2);
         assertThat(colossusPerm.isTapped()).isTrue();
 
         // Advance through player2's turn again — still tapped
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
         assertThat(colossusPerm.isTapped()).isTrue();
     }
 
@@ -90,7 +92,8 @@ class ColossusOfSardiaTest extends BaseCardTest {
         bearsPerm.tap();
 
         // Advance to player1's turn
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player2);
 
         // Colossus stays tapped, Bears untaps
         assertThat(colossusPerm.isTapped()).isTrue();
@@ -335,16 +338,6 @@ class ColossusOfSardiaTest extends BaseCardTest {
 
     private Permanent addColossusReady(Player player) {
         return addCreatureReady(player, new ColossusOfSardia());
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        // Clear hands so cleanup hand-size limit doesn't interrupt turn advancement
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(currentActivePlayer == player1 ? player2 : player1, TurnStep.UPKEEP);
     }
 }
 

@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -39,7 +38,7 @@ class PoppetStitcherTest extends BaseCardTest {
         addCreatureToken(player1);
         addCreatureToken(player1);
 
-        advanceToPoppetUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -53,7 +52,7 @@ class PoppetStitcherTest extends BaseCardTest {
         addCreatureToken(player1);
         addCreatureToken(player2);
 
-        advanceToPoppetUpkeep(player1);
+        advanceToUpkeep(player1);
 
         assertThat(stitcher.isTransformed()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -96,7 +95,7 @@ class PoppetStitcherTest extends BaseCardTest {
         factory.setTransformed(true);
         gd.playerBattlefields.get(player1.getId()).add(factory);
 
-        advanceToPoppetUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -150,7 +149,7 @@ class PoppetStitcherTest extends BaseCardTest {
         addCreatureToken(player1);
         addCreatureToken(player1);
 
-        advanceToPoppetUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -165,7 +164,7 @@ class PoppetStitcherTest extends BaseCardTest {
         addCreatureToken(player1);
         Permanent thirdToken = addCreatureToken(player1);
 
-        advanceToPoppetUpkeep(player1);
+        advanceToUpkeep(player1);
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId()).remove(thirdToken);
         harness.passBothPriorities();
@@ -182,7 +181,7 @@ class PoppetStitcherTest extends BaseCardTest {
         addCreatureToken(player1);
         addCreatureToken(player1);
 
-        advanceToPoppetUpkeep(player2);
+        advanceToUpkeep(player2);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -194,7 +193,7 @@ class PoppetStitcherTest extends BaseCardTest {
         factory.setCard(card.getBackFaceCard());
         factory.setTransformed(true);
 
-        advanceToPoppetUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -215,7 +214,7 @@ class PoppetStitcherTest extends BaseCardTest {
         factory.setCard(card.getBackFaceCard());
         factory.setTransformed(true);
 
-        advanceToPoppetUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -248,7 +247,7 @@ class PoppetStitcherTest extends BaseCardTest {
         addCreatureToken(player1);
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        advanceToPoppetUpkeep(player1);
+        advanceToUpkeep(player1);
 
         assertThat(stitcher.isTransformed()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -258,11 +257,5 @@ class PoppetStitcherTest extends BaseCardTest {
         Card token = new GrizzlyBears();
         token.setToken(true);
         return harness.addToBattlefieldAndReturn(player, token);
-    }
-
-    private void advanceToPoppetUpkeep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.UNTAP);
-        harness.passUntil(activePlayer, TurnStep.UPKEEP);
     }
 }

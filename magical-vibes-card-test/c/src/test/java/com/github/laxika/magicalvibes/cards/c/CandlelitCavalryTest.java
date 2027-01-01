@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -16,13 +15,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({CandlelitCavalry.class, GrizzlyBears.class, HillGiant.class, DawnhartMentor.class, FestivalCrasher.class})
 class CandlelitCavalryTest extends BaseCardTest {
-
-    private void endTurn() {
-        gd.interaction.clearAwaitingInput();
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
 
     @Test
     @DisplayName("Coven grants trample when you control three creatures with different powers")
@@ -61,7 +53,7 @@ class CandlelitCavalryTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, cavalry, Keyword.TRAMPLE)).isTrue();
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.hasKeyword(gd, cavalry, Keyword.TRAMPLE)).isFalse();
     }

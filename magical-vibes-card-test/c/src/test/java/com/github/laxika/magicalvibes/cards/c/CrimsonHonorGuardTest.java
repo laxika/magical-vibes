@@ -18,6 +18,7 @@ class CrimsonHonorGuardTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         advanceToEndStepAndResolve(player1);
+        advanceToNextTurnUpkeep(player1);
         advanceToEndStepAndResolve(player2);
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(16);
@@ -33,6 +34,7 @@ class CrimsonHonorGuardTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         advanceToEndStepAndResolve(player2);
+        advanceToNextTurnUpkeep(player2);
         advanceToEndStepAndResolve(player1);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);

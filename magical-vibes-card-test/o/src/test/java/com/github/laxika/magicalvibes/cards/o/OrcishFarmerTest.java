@@ -77,7 +77,8 @@ class OrcishFarmerTest extends BaseCardTest {
     void overrideSurvivesEndOfTurn() {
         Permanent forest = becomeSwamp(player1);
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(gqs.effectiveBasicLandTypes(gd, forest)).containsExactly(CardSubtype.SWAMP);
     }
@@ -87,8 +88,9 @@ class OrcishFarmerTest extends BaseCardTest {
     void overrideClearedAtNextUntapStep() {
         Permanent forest = becomeSwamp(player1);
 
-        advanceToNextTurn(player1);
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(gqs.effectiveBasicLandTypes(gd, forest)).containsExactly(CardSubtype.FOREST);
     }
@@ -116,11 +118,12 @@ class OrcishFarmerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, forest.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(gqs.effectiveBasicLandTypes(gd, forest)).containsExactly(CardSubtype.SWAMP);
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(gqs.effectiveBasicLandTypes(gd, forest)).containsExactly(CardSubtype.FOREST);
     }
@@ -230,13 +233,5 @@ class OrcishFarmerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         return forest;
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        Player nextActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.passUntilWithNoAttackers(nextActivePlayer, TurnStep.UPKEEP);
     }
 }

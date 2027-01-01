@@ -168,8 +168,7 @@ class BonehoardDracosaurTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BonehoardDracosaur());
         harness.setLibrary(player1, List.of(cards));
 
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
         return gd.getPlayerExiledCards(player1.getId());
     }
 }

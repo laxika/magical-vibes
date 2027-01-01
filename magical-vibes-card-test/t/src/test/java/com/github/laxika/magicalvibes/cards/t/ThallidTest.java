@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -90,7 +89,7 @@ class ThallidTest extends BaseCardTest {
         harness.passBothPriorities();
 
         thallid.tap();
-        advanceThroughPlayerOneUntap();
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(thallid.isTapped()).isFalse();
     }
@@ -103,7 +102,7 @@ class ThallidTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        advanceThroughPlayerOneUntap();
+        advanceToNextTurnUpkeep(player2);
         resolveAllTriggers();
 
         assertThat(thallid.getCounterCount(CounterType.SPORE)).isEqualTo(2);
@@ -173,12 +172,5 @@ class ThallidTest extends BaseCardTest {
 
         assertThat(thallid.getCounterCount(CounterType.SPORE)).isZero();
         assertThat(findPermanents(player1, "Saproling")).hasSize(2);
-    }
-
-    private void advanceThroughPlayerOneUntap() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.UPKEEP);
     }
 }

@@ -93,20 +93,10 @@ class StuckInSummonersSanctumTest extends BaseCardTest {
         Permanent aura = attachAura(artifact, player2);
         gd.playerBattlefields.get(player2.getId()).remove(aura);
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnMain(player2);
 
         assertThat(artifact.isTapped()).isFalse();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     @Test

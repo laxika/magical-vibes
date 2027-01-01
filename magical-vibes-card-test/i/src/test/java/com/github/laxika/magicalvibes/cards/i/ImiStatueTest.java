@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.j.JourneyersKite;
 import com.github.laxika.magicalvibes.cards.s.StaticOrb;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -32,7 +31,8 @@ class ImiStatueTest extends BaseCardTest {
         firstForest.tap();
         secondForest.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(firstKite.getId()));
 
         assertThat(firstKite.isTapped()).isFalse();
@@ -49,7 +49,8 @@ class ImiStatueTest extends BaseCardTest {
         Permanent kite = addCreatureReady(player1, new JourneyersKite());
         kite.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(kite.getId()));
 
         assertThat(kite.isTapped()).isFalse();
@@ -65,6 +66,7 @@ class ImiStatueTest extends BaseCardTest {
         kite.tap();
         forest.tap();
 
+        emptyBothHands();
         advanceToNextTurn(player2, TurnStep.UPKEEP);
 
         assertThat(kite.isTapped()).isFalse();
@@ -82,7 +84,8 @@ class ImiStatueTest extends BaseCardTest {
         otherKite.tap();
         forest.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(kite.getId()));
 
         assertThat(kite.isTapped()).isFalse();
@@ -103,7 +106,8 @@ class ImiStatueTest extends BaseCardTest {
         secondKite.tap();
         forest.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1,
                 List.of(firstKite.getId(), secondKite.getId())))
@@ -130,26 +134,13 @@ class ImiStatueTest extends BaseCardTest {
         firstForest.tap();
         secondForest.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(firstKite.getId(), firstForest.getId()));
 
         assertThat(firstKite.isTapped()).isFalse();
         assertThat(secondKite.isTapped()).isTrue();
         assertThat(firstForest.isTapped()).isFalse();
         assertThat(secondForest.isTapped()).isTrue();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        advanceToNextTurn(currentActivePlayer, TurnStep.UNTAP);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer, TurnStep stopStep) {
-        harness.forceActivePlayer(currentActivePlayer);
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(newActivePlayer, stopStep);
     }
 }

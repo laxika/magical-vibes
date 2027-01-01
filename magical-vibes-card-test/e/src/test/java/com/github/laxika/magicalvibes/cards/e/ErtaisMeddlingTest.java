@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.l.LightningBlast;
 import com.github.laxika.magicalvibes.cards.l.LowlandGiant;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.ExiledCards;
@@ -44,7 +43,7 @@ class ErtaisMeddlingTest extends BaseCardTest {
     void upkeepRemovesOneDelayCounter() {
         castGiantAndMeddle(2);
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(ExiledCards.withCounter(gd, CounterType.DELAY).values()).containsExactly(1);
         assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -57,7 +56,7 @@ class ErtaisMeddlingTest extends BaseCardTest {
     void opponentUpkeepDoesNotRemoveCounter() {
         castGiantAndMeddle(2);
 
-        triggerUpkeep(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(ExiledCards.withCounter(gd, CounterType.DELAY).values()).containsExactly(2);
     }
@@ -86,10 +85,10 @@ class ErtaisMeddlingTest extends BaseCardTest {
     void twoCountersTakeTwoUpkeeps() {
         castGiantAndMeddle(2);
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         harness.assertNotOnBattlefield(player1, "Lowland Giant");
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         harness.passBothPriorities(); // resolve Lowland Giant
 
         harness.assertOnBattlefield(player1, "Lowland Giant");
@@ -157,7 +156,7 @@ class ErtaisMeddlingTest extends BaseCardTest {
         harness.passBothPriorities();
 
         int lifeBeforeBlastResolves = gd.getLife(player2.getId());
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -286,7 +285,7 @@ class ErtaisMeddlingTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setExile(player1, List.of(giant));
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -313,11 +312,6 @@ class ErtaisMeddlingTest extends BaseCardTest {
         harness.passBothPriorities();
 
         return giant;
-    }
-
-    private void triggerUpkeep(Player player) {
-        advanceToUpkeep(player);
-        harness.passBothPriorities(); // resolve the triggered ability
     }
 
     @Test

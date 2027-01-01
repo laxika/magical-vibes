@@ -117,7 +117,8 @@ class HallowedMoonlightTest extends BaseCardTest {
     @DisplayName("The replacement wears off at end of turn")
     void wearsOffNextTurn() {
         castHallowedMoonlight(player1);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         castGatherTheTownsfolk(player2);
 
@@ -193,13 +194,5 @@ class HallowedMoonlightTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Thassa, God of the Sea");
         harness.assertNotInGraveyard(player1, "Thassa, God of the Sea");
         assertThat(gd.exiledCards).noneMatch(entry -> entry.card().getId().equals(thassa.getId()));
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(player2, TurnStep.UPKEEP);
     }
 }

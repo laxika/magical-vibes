@@ -26,12 +26,6 @@ class JeskaiStudentTest extends BaseCardTest {
         return student;
     }
 
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Casting a noncreature spell gives +1/+1 until end of turn (prowess)")
     void noncreatureSpellPumps() {
@@ -102,7 +96,7 @@ class JeskaiStudentTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, student)).isEqualTo(2);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, student)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, student)).isEqualTo(3);
@@ -147,7 +141,7 @@ class JeskaiStudentTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, student)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, student)).isEqualTo(5);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, student)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, student)).isEqualTo(3);

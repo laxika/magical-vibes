@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.g.GoldenUrn;
@@ -66,7 +65,8 @@ class BondsOfQuicksilverTest extends BaseCardTest {
         Permanent bondsPerm = harness.addToBattlefieldAndReturn(player1, new BondsOfQuicksilver());
         bondsPerm.setAttachedTo(bearsPerm.getId());
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(bearsPerm.isTapped()).isTrue();
     }
@@ -85,7 +85,8 @@ class BondsOfQuicksilverTest extends BaseCardTest {
         Permanent bondsPerm = harness.addToBattlefieldAndReturn(player1, new BondsOfQuicksilver());
         bondsPerm.setAttachedTo(enchantedBears.getId());
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(enchantedBears.isTapped()).isTrue();
         assertThat(freeBears.isTapped()).isFalse();
@@ -103,7 +104,8 @@ class BondsOfQuicksilverTest extends BaseCardTest {
 
         gd.playerBattlefields.get(player1.getId()).remove(bondsPerm);
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(bearsPerm.isTapped()).isFalse();
     }
@@ -173,7 +175,8 @@ class BondsOfQuicksilverTest extends BaseCardTest {
                         && p.isAttached()
                         && p.getAttachedTo().equals(bearsPerm.getId()));
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(bearsPerm.isTapped()).isTrue();
     }
@@ -214,14 +217,5 @@ class BondsOfQuicksilverTest extends BaseCardTest {
         creature.tap();
         harness.performUntapStep(player1);
         assertThat(creature.isTapped()).isTrue();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player2, TurnStep.UPKEEP);
     }
 }

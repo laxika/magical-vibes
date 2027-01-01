@@ -64,7 +64,7 @@ class PactOfTheTitanTest extends BaseCardTest {
     void payingAvoidsLoss() {
         giveManaSource(player1);
         castPact();
-        reachPactUpkeepPrompt();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.addMana(player1, ManaColor.RED, 1);
@@ -79,7 +79,7 @@ class PactOfTheTitanTest extends BaseCardTest {
     void beingUnableToPayCausesLoss() {
         giveManaSource(player1);
         castPact();
-        reachPactUpkeepPrompt();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
@@ -92,7 +92,7 @@ class PactOfTheTitanTest extends BaseCardTest {
     void decliningCausesLoss() {
         giveManaSource(player1);
         castPact();
-        reachPactUpkeepPrompt();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, false);
@@ -105,7 +105,7 @@ class PactOfTheTitanTest extends BaseCardTest {
     void wrongColorManaCausesLoss() {
         giveManaSource(player1);
         castPact();
-        reachPactUpkeepPrompt();
+        advanceToUpkeepAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
         harness.handleMayAbilityChosen(player1, true);
@@ -118,7 +118,7 @@ class PactOfTheTitanTest extends BaseCardTest {
     void coloredManaPaysGenericCost() {
         giveManaSource(player1);
         castPact();
-        reachPactUpkeepPrompt();
+        advanceToUpkeepAndResolve();
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.BLUE, 4);
 
@@ -134,7 +134,7 @@ class PactOfTheTitanTest extends BaseCardTest {
     void paymentTriggersOnlyOnce() {
         giveManaSource(player1);
         castPact();
-        reachPactUpkeepPrompt();
+        advanceToUpkeepAndResolve();
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.handleMayAbilityChosen(player1, true);
@@ -157,7 +157,7 @@ class PactOfTheTitanTest extends BaseCardTest {
         harness.runStateBasedActions();
         harness.assertNotOnBattlefield(player1, "Giant");
 
-        reachPactUpkeepPrompt();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
@@ -168,10 +168,5 @@ class PactOfTheTitanTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(new PactOfTheTitan()));
         harness.castAndResolveInstant(player1, 0);
-    }
-
-    private void reachPactUpkeepPrompt() {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
     }
 }

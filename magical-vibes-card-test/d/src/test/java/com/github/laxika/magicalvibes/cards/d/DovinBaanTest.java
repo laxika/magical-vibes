@@ -73,7 +73,8 @@ class DovinBaanTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurn(player1, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player2,
                 List.of(opposingPermanents.get(0).getId(), opposingPermanents.get(1).getId()));
 
@@ -82,7 +83,7 @@ class DovinBaanTest extends BaseCardTest {
         assertThat(opposingPermanents.get(2).isTapped()).isTrue();
         assertThat(dovin.getCounterCount(CounterType.LOYALTY)).isZero();
 
-        advanceToNextTurn(player2);
+        advanceToNextTurnMain(player2);
 
         assertThat(ownPermanents).allMatch(permanent -> !permanent.isTapped());
     }
@@ -162,7 +163,8 @@ class DovinBaanTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurn(player1, TurnStep.UNTAP);
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(
                 player2, List.of(permanents.get(0).getId(), permanents.get(1).getId(), permanents.get(2).getId())))
@@ -183,7 +185,8 @@ class DovinBaanTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
 
         assertThat(permanents).allMatch(permanent -> !permanent.isTapped());
     }
@@ -205,16 +208,5 @@ class DovinBaanTest extends BaseCardTest {
             permanents.add(permanent);
         }
         return permanents;
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

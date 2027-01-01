@@ -7,14 +7,12 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -50,6 +48,7 @@ class YouExistOnlyToAmuseTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, opposingCreature, Keyword.FLYING)).isFalse();
         assertThat(gqs.getEffectivePower(gd, ownCreature)).isEqualTo(2);
 
+        emptyBothHands();
         endTurn(player1);
         endTurn(player2);
 
@@ -94,11 +93,7 @@ class YouExistOnlyToAmuseTest extends BaseCardTest {
     }
 
     private void endTurn(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.CLEANUP);
-        gs.advanceStep(gd);
+        advanceToNextTurnUpkeep(activePlayer);
         assertThat(gd.activePlayerId).isNotEqualTo(activePlayer.getId());
     }
 }

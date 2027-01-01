@@ -21,7 +21,7 @@ class SlumberingCerberusTest extends BaseCardTest {
         Permanent cerberus = addReadyCerberus(player1);
         cerberus.tap();
 
-        advanceToNextTurn(player2);
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(cerberus.isTapped()).isTrue();
     }
@@ -120,11 +120,5 @@ class SlumberingCerberusTest extends BaseCardTest {
 
     private Permanent addReadyCerberus(Player player) {
         return addCreatureReady(player, new SlumberingCerberus());
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(TurnStep.UPKEEP);
     }
 }

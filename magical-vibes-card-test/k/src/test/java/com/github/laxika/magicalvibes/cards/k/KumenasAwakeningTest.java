@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -24,7 +23,7 @@ class KumenasAwakeningTest extends BaseCardTest {
         int player1HandSize = gd.playerHands.get(player1.getId()).size();
         int player2HandSize = gd.playerHands.get(player2.getId()).size();
 
-        beginUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(player1HandSize + 1);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(player2HandSize + 1);
@@ -48,7 +47,7 @@ class KumenasAwakeningTest extends BaseCardTest {
 
         assertThat(gd.playersWithCityBlessing).contains(player1.getId());
 
-        beginUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(player1HandSize + 1);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(player2HandSize);
@@ -63,7 +62,7 @@ class KumenasAwakeningTest extends BaseCardTest {
         int player1HandSize = gd.playerHands.get(player1.getId()).size();
         int player2HandSize = gd.playerHands.get(player2.getId()).size();
 
-        beginUpkeep(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(player1HandSize);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(player2HandSize);
@@ -107,7 +106,7 @@ class KumenasAwakeningTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setLibrary(player2, List.of(new Forest()));
 
-        beginUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.playersWithCityBlessing).contains(player1.getId());
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -128,14 +127,9 @@ class KumenasAwakeningTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setLibrary(player2, List.of(new Forest()));
 
-        beginUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
-    }
-
-    private void beginUpkeep(Player player) {
-        advanceToUpkeep(player);
-        harness.passBothPriorities();
     }
 }

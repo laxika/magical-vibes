@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -35,7 +34,8 @@ class WallOfStolenIdentityTest extends BaseCardTest {
         assertThat(wall.getCard().getKeywords()).contains(Keyword.DEFENDER);
         assertThat(bears.isTapped()).isTrue();
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
 
         assertThat(bears.isTapped()).isTrue();
     }
@@ -48,7 +48,8 @@ class WallOfStolenIdentityTest extends BaseCardTest {
         castWallAndChoose(bears.getId(), true);
         gd.playerBattlefields.get(player1.getId()).remove(copiedWall());
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
 
         assertThat(bears.isTapped()).isFalse();
     }
@@ -66,7 +67,8 @@ class WallOfStolenIdentityTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLUE, 4);
         harness.castEnchantment(player2, 0, copiedWall().getId());
         resolveAllTriggers();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
 
         assertThat(bears.isTapped()).isFalse();
     }
@@ -186,17 +188,6 @@ class WallOfStolenIdentityTest extends BaseCardTest {
                 .filter(p -> p.getOriginalCard().getName().equals("Wall of Stolen Identity"))
                 .findFirst()
                 .orElseThrow();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     @Test

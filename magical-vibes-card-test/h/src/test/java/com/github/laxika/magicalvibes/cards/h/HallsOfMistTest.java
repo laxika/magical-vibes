@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,11 +27,6 @@ class HallsOfMistTest extends BaseCardTest {
         giveManaSource(player2);
     }
 
-    private void advanceToNextUpkeep(Player activePlayer) {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(activePlayer, TurnStep.UPKEEP);
-    }
-
     @Test
     @DisplayName("A creature that attacked during its controller's last turn can't attack")
     void attackerFromLastTurnCantAttack() {
@@ -42,8 +36,8 @@ class HallsOfMistTest extends BaseCardTest {
         CombatHistoryFixtures.attackedWith(gd, player1.getId(), bear);
 
         // player1 -> player2 -> player1: back on the bear's controller's turn.
-        advanceToNextUpkeep(player2);
-        advanceToNextUpkeep(player1);
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         harness.addToBattlefieldAndReturn(player2, new HallsOfMist());
 
@@ -57,8 +51,8 @@ class HallsOfMistTest extends BaseCardTest {
         addCreatureReady(player1, new BalduvianBears());
 
         harness.forceActivePlayer(player1);
-        advanceToNextUpkeep(player2);
-        advanceToNextUpkeep(player1);
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         harness.addToBattlefieldAndReturn(player2, new HallsOfMist());
 
         assertThat(harness.getCombatAttackService()
@@ -73,16 +67,16 @@ class HallsOfMistTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         CombatHistoryFixtures.attackedWith(gd, player1.getId(), bear);
 
-        advanceToNextUpkeep(player2);
-        advanceToNextUpkeep(player1);
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         Permanent halls = harness.addToBattlefieldAndReturn(player2, new HallsOfMist());
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId())).doesNotContain(0);
 
         // The bear sits out this turn, so on the next one it is a legal attacker again.
         gd.playerBattlefields.get(player2.getId()).remove(halls);
-        advanceToNextUpkeep(player2);
-        advanceToNextUpkeep(player1);
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         gd.playerBattlefields.get(player2.getId()).add(halls);
         assertThat(harness.getCombatAttackService()
@@ -97,8 +91,8 @@ class HallsOfMistTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         CombatHistoryFixtures.attackedWith(gd, player1.getId(), bear);
 
-        advanceToNextUpkeep(player2);
-        advanceToNextUpkeep(player1);
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
 
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId())).contains(0);
@@ -112,8 +106,8 @@ class HallsOfMistTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         CombatHistoryFixtures.attackedWith(gd, player1.getId(), bear);
 
-        advanceToNextUpkeep(player2);
-        advanceToNextUpkeep(player1);
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         Permanent halls = harness.addToBattlefieldAndReturn(player2, new HallsOfMist());
         Permanent aura = harness.addToBattlefieldAndReturn(player2, new ImprisonedInTheMoon());
         aura.setAttachedTo(halls.getId());
@@ -157,9 +151,9 @@ class HallsOfMistTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         CombatHistoryFixtures.attackedWith(gd, player1.getId(), bear);
 
-        advanceToNextUpkeep(player1);
-        advanceToNextUpkeep(player2);
-        advanceToNextUpkeep(player1);
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         harness.addToBattlefieldAndReturn(player2, new HallsOfMist());
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(new RayOfCommand()));
@@ -179,8 +173,8 @@ class HallsOfMistTest extends BaseCardTest {
         bear.enterAttacking(true);
         bear.clearCombatState();
 
-        advanceToNextUpkeep(player2);
-        advanceToNextUpkeep(player1);
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         harness.addToBattlefieldAndReturn(player2, new HallsOfMist());
 
         assertThat(harness.getCombatAttackService()

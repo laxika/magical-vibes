@@ -111,7 +111,7 @@ class VedalkenShacklesTest extends BaseCardTest {
 
         harness.activateAbility(player1, battlefieldIndex(player1, shackles), null, target.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(shackles.isTapped()).isFalse();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
@@ -154,7 +154,7 @@ class VedalkenShacklesTest extends BaseCardTest {
 
         harness.activateAbility(player1, battlefieldIndex(player1, shackles), null, target.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(player2, false);
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(shackles.isTapped()).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);
@@ -251,15 +251,5 @@ class VedalkenShacklesTest extends BaseCardTest {
         for (int i = 0; i < count; i++) {
             harness.addToBattlefield(player, new Island());
         }
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntil(newActivePlayer, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

@@ -30,11 +30,6 @@ class FinalFortuneTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
-    }
-
     @Test
     @DisplayName("Resolving queues an extra turn and registers a delayed 'lose the game'")
     void resolvingQueuesExtraTurnAndDelayedLoss() {
@@ -59,7 +54,7 @@ class FinalFortuneTest extends BaseCardTest {
 
             assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
 
-            advanceTurn();
+            advanceToNextTurnMain();
             assertThat(gd.activePlayerId).isEqualTo(player1.getId());
 
             advanceToEndStep();
@@ -113,7 +108,7 @@ class FinalFortuneTest extends BaseCardTest {
             castFinalFortune();
 
             // End the current turn -> begin the extra turn (still player1, next turn number).
-            advanceTurn();
+            advanceToNextTurnMain();
             assertThat(gd.activePlayerId).isEqualTo(player1.getId());
 
             // Reach the extra turn's end step -> delayed loss fires onto the stack.
@@ -135,7 +130,7 @@ class FinalFortuneTest extends BaseCardTest {
             harness.addToBattlefield(player1, new PlatinumAngel());
             castFinalFortune();
 
-            advanceTurn();
+            advanceToNextTurnMain();
 
             advanceToEndStep();
             harness.passBothPriorities(); // resolve the loss trigger
@@ -152,7 +147,7 @@ class FinalFortuneTest extends BaseCardTest {
             harness.addToBattlefield(player1, new UginsNexus());
             castFinalFortune();
 
-            advanceTurn();
+            advanceToNextTurnMain();
 
             assertThat(gd.activePlayerId).isEqualTo(player2.getId());
             assertThat(gd.extraTurns).isEmpty();
@@ -172,7 +167,7 @@ class FinalFortuneTest extends BaseCardTest {
 
             assertThat(gd.stack).isEmpty();
             assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
-            advanceTurn();
+            advanceToNextTurnMain();
             assertThat(gd.activePlayerId).isEqualTo(player1.getId());
 
             advanceToEndStep();
@@ -187,7 +182,7 @@ class FinalFortuneTest extends BaseCardTest {
     void anotherFinalFortuneDoesNotPostponeCurrentExtraTurnsLoss() {
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
             castFinalFortune();
-            advanceTurn();
+            advanceToNextTurnMain();
 
             harness.castFromHand(player1, new FinalFortune(), "{R}{R}");
             harness.passBothPriorities();
@@ -219,7 +214,7 @@ class FinalFortuneTest extends BaseCardTest {
             assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId(), player1.getId());
             assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(2);
 
-            advanceTurn();
+            advanceToNextTurnMain();
             advanceToEndStep();
 
             assertThat(gd.stack).hasSize(1);
@@ -227,7 +222,7 @@ class FinalFortuneTest extends BaseCardTest {
             harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
             assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
 
-            advanceTurn();
+            advanceToNextTurnMain();
             advanceToEndStep();
 
             assertThat(gd.stack).hasSize(1);

@@ -144,8 +144,7 @@ class ShyftTest extends BaseCardTest {
     }
 
     private void triggerUpkeepAndAccept(Player player) {
-        advanceToUpkeep(player);
-        harness.passBothPriorities(); // resolve MayEffect → may prompt
+        advanceToUpkeepAndResolve(player); // resolve MayEffect → may prompt
         harness.handleMayAbilityChosen(player, true);
         harness.passBothPriorities(); // resolve the colour change → color choice
     }

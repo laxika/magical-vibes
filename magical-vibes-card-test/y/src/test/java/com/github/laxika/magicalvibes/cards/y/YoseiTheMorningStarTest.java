@@ -39,8 +39,9 @@ class YoseiTheMorningStarTest extends BaseCardTest {
         assertThat(bears.isTapped()).isTrue();
         assertThat(forest.isTapped()).isTrue();
 
-        endTurn(); // player 1 becomes active
-        endTurn(); // player 2's turn — their untap step is skipped
+        emptyBothHands();
+        advanceToNextTurnUpkeep(); // player 1 becomes active
+        advanceToNextTurnUpkeep(); // player 2's turn — their untap step is skipped
 
         assertThat(bears.isTapped()).isTrue();
         assertThat(forest.isTapped()).isTrue();
@@ -57,12 +58,13 @@ class YoseiTheMorningStarTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
 
-        endTurn();
-        endTurn(); // player 2's turn — untap step skipped
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep(); // player 2's turn — untap step skipped
         assertThat(bears.isTapped()).isTrue();
 
-        endTurn();
-        endTurn(); // player 2's next turn — untaps normally
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep(); // player 2's next turn — untaps normally
         assertThat(bears.isTapped()).isFalse();
     }
 
@@ -78,8 +80,9 @@ class YoseiTheMorningStarTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
-        endTurn();
-        endTurn(); // player 2's turn — untap step still skipped
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep(); // player 2's turn — untap step still skipped
 
         assertThat(bears.isTapped()).isTrue();
     }
@@ -193,8 +196,9 @@ class YoseiTheMorningStarTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(ranger);
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
 
-        endTurn();
-        endTurn();
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         assertThat(forest.isTapped()).isTrue();
     }
 
@@ -211,14 +215,15 @@ class YoseiTheMorningStarTest extends BaseCardTest {
             harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
         }
 
-        endTurn();
-        endTurn();
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         assertThat(forest.isTapped()).isTrue();
-        endTurn();
-        endTurn();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         assertThat(forest.isTapped()).isTrue();
-        endTurn();
-        endTurn();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         assertThat(forest.isTapped()).isFalse();
     }
 
@@ -251,15 +256,5 @@ class YoseiTheMorningStarTest extends BaseCardTest {
 
         UUID yoseiId = harness.getPermanentId(player1, "Yosei, the Morning Star");
         harness.castAndResolveInstant(player2, 0, yoseiId);
-    }
-
-    /** Ends the current turn; the other player becomes active and takes their untap step. */
-    private void endTurn() {
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        var nextPlayer = gd.activePlayerId.equals(player1.getId()) ? player2 : player1;
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(nextPlayer, TurnStep.UPKEEP);
     }
 }

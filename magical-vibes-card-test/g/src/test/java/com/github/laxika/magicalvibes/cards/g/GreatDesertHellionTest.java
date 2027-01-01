@@ -30,7 +30,7 @@ class GreatDesertHellionTest extends BaseCardTest {
 
         assertThat(gd.perpetual(hellion.getCard().getId()).intensity()).isEqualTo(1);
 
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
@@ -46,7 +46,7 @@ class GreatDesertHellionTest extends BaseCardTest {
         Permanent hellion = harness.addToBattlefieldAndReturn(player1, new GreatDesertHellion());
         harness.setHand(player1, List.of(new GrizzlyBears()));
 
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(hellion);
@@ -82,17 +82,12 @@ class GreatDesertHellionTest extends BaseCardTest {
         Permanent hellion = harness.addToBattlefieldAndReturn(player1, new GreatDesertHellion());
         harness.setHand(player1, List.of(new GrizzlyBears()));
 
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.perpetual(hellion.getCard().getId()).intensity()).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void resolveUpkeepTrigger() {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
     }
 
     private Permanent findHellion() {

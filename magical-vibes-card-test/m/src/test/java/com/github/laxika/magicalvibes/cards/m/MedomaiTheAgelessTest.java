@@ -17,11 +17,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({MedomaiTheAgeless.class})
 class MedomaiTheAgelessTest extends BaseCardTest {
 
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Combat damage queues an extra turn, where Medomai cannot attack")
     void combatDamageQueuesExtraTurnAndPreventsAttackDuringIt() {
@@ -33,7 +28,7 @@ class MedomaiTheAgelessTest extends BaseCardTest {
 
             assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
 
-            advanceTurn();
+            advanceToNextTurnMain();
 
             assertThat(gd.isExtraTurn()).isTrue();
             assertThat(medomai.isTapped()).isFalse();
@@ -53,7 +48,7 @@ class MedomaiTheAgelessTest extends BaseCardTest {
             resolveAllTriggers();
 
             assertThat(extraTurnPlayers(gd)).containsExactly(player2.getId());
-            advanceTurn();
+            advanceToNextTurnMain();
             assertThat(gd.activePlayerId).isEqualTo(player2.getId());
             assertThat(gd.isExtraTurn()).isTrue();
         });
@@ -85,12 +80,13 @@ class MedomaiTheAgelessTest extends BaseCardTest {
             declareAttackers(player1, List.of(0));
             resolveAllTriggers();
 
-            advanceTurn();
+            emptyBothHands();
+            advanceToNextTurnMain();
             assertThat(gd.isExtraTurn()).isTrue();
-            advanceTurn();
+            advanceToNextTurnMain();
             assertThat(gd.activePlayerId).isEqualTo(player2.getId());
             assertThat(gd.isExtraTurn()).isFalse();
-            advanceTurn();
+            advanceToNextTurnMain();
             assertThat(gd.activePlayerId).isEqualTo(player1.getId());
             assertThat(gd.isExtraTurn()).isFalse();
 

@@ -92,11 +92,11 @@ class DarigaazShivanChampionTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         assertThat(ExiledCards.withCounter(gd, CounterType.EGG)).containsEntry(conjuredCard.getId(), 2);
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         assertThat(ExiledCards.withCounter(gd, CounterType.EGG)).containsEntry(conjuredCard.getId(), 1);
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         answerEntryChoice();
 
         assertThat(ExiledCards.withCounter(gd, CounterType.EGG)).doesNotContainKey(conjuredCard.getId());
@@ -153,7 +153,7 @@ class DarigaazShivanChampionTest extends BaseCardTest {
         Card card = conjureCard();
         gd.playerBattlefields.get(player1.getId()).clear();
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(ExiledCards.withCounter(gd, CounterType.EGG)).containsEntry(card.getId(), 2);
     }
@@ -172,13 +172,6 @@ class DarigaazShivanChampionTest extends BaseCardTest {
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
             harness.handleMayAbilityChosen(player1, true);
         }
-    }
-
-    private void triggerUpkeep(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.UNTAP);
-        harness.passUntil(TurnStep.UPKEEP);
-        harness.passBothPriorities();
     }
 
     @Test

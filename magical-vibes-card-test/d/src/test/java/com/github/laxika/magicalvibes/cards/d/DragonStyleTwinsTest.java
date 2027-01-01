@@ -26,12 +26,6 @@ class DragonStyleTwinsTest extends BaseCardTest {
         return twins;
     }
 
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Casting a noncreature spell gives +1/+1 until end of turn (prowess)")
     void noncreatureSpellPumps() {
@@ -101,7 +95,7 @@ class DragonStyleTwinsTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, twins)).isEqualTo(4);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, twins)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, twins)).isEqualTo(3);
@@ -142,7 +136,7 @@ class DragonStyleTwinsTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, twins)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, twins)).isEqualTo(5);
 
-        endTurn();
+        advanceToNextTurnMain();
         assertThat(gqs.getEffectivePower(gd, twins)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, twins)).isEqualTo(3);
     }

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.b.BoneMask;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
@@ -13,7 +12,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -109,7 +107,8 @@ class AmberPrisonTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, amberPrison.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player2);
         if (!gd.pendingMayAbilities.isEmpty()) {
             harness.handleMayAbilityChosen(player1, true);
         }
@@ -127,7 +126,8 @@ class AmberPrisonTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         if (!gd.pendingMayAbilities.isEmpty()) {
             harness.handleMayAbilityChosen(player2, true);
         }
@@ -152,7 +152,8 @@ class AmberPrisonTest extends BaseCardTest {
         assertThat(amberPrison.isTapped()).isTrue();
 
         // Advance to player2's turn — their creature should NOT untap
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(target.isTapped()).isTrue();
     }
@@ -168,7 +169,8 @@ class AmberPrisonTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(target.isTapped()).isTrue();
     }
@@ -184,12 +186,13 @@ class AmberPrisonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // player1's turn — choose to UNTAP Amber Prison
-        advanceToNextTurnWithMayChoice(player2, true);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, true);
         assertThat(amberPrison.isTapped()).isFalse();
         assertThat(target.isTapped()).isTrue();
 
         // player2's turn — their creature should now untap (lock cleared)
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
         assertThat(target.isTapped()).isFalse();
     }
 
@@ -203,12 +206,13 @@ class AmberPrisonTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurnWithMayChoice(player2, true);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, true);
         assertThat(amberPrison.isTapped()).isFalse();
         assertThat(target.isTapped()).isTrue();
 
         amberPrison.tap();
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(target.isTapped()).isFalse();
     }
@@ -223,11 +227,12 @@ class AmberPrisonTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurnWithMayChoice(player2, true);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, true);
         assertThat(amberPrison.isTapped()).isFalse();
         assertThat(target.isTapped()).isTrue();
 
-        advanceToNextTurn(player2);
+        advanceToNextTurnUpkeep(player2);
         assertThat(target.isTapped()).isFalse();
     }
 
@@ -243,7 +248,8 @@ class AmberPrisonTest extends BaseCardTest {
 
         target.untap();
         target.tap();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(target.isTapped()).isTrue();
     }
@@ -262,7 +268,8 @@ class AmberPrisonTest extends BaseCardTest {
 
         harness.departures().toGraveyard(gd, amberPrison);
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(target.isTapped()).isFalse();
     }
 
@@ -280,7 +287,8 @@ class AmberPrisonTest extends BaseCardTest {
 
         assertThat(target.isTapped()).isTrue();
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(target.isTapped()).isFalse();
     }
 
@@ -297,7 +305,8 @@ class AmberPrisonTest extends BaseCardTest {
 
         assertThat(target.isTapped()).isTrue();
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(target.isTapped()).isFalse();
     }
@@ -310,7 +319,8 @@ class AmberPrisonTest extends BaseCardTest {
         Permanent amberPrison = addReadyAmberPrison(player1);
         amberPrison.tap();
 
-        advanceToNextTurnWithMayChoice(player2, true);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(amberPrison.isTapped()).isFalse();
     }
@@ -321,7 +331,8 @@ class AmberPrisonTest extends BaseCardTest {
         Permanent amberPrison = addReadyAmberPrison(player1);
         amberPrison.tap();
 
-        advanceToNextTurnWithMayChoice(player2, false);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(amberPrison.isTapped()).isTrue();
     }
@@ -337,15 +348,16 @@ class AmberPrisonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // player2's turn — land stays tapped
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(target.isTapped()).isTrue();
 
         // player1's turn — choose NOT to untap Amber Prison
-        advanceToNextTurnWithMayChoice(player2, false);
+        advanceToNextTurnAnsweringUntap(player2, false);
         assertThat(amberPrison.isTapped()).isTrue();
 
         // player2's turn — land STILL stays tapped
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
         assertThat(target.isTapped()).isTrue();
     }
 
@@ -369,30 +381,5 @@ class AmberPrisonTest extends BaseCardTest {
 
     private Permanent addReadyEnchantment(Player player) {
         return harness.addToBattlefieldAndReturn(player, new Pacifism());
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        gd.interaction.clearAwaitingInput();
-        harness.forceStep(TurnStep.UNTAP);
-        harness.clearPriorityPassed();
-        harness.performUntapStep(newActivePlayer);
-        harness.inMutationScope(() -> harness.getPlayerInputService().processNextMayAbility(gd));
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        gd.interaction.clearAwaitingInput();
-        harness.forceStep(TurnStep.UNTAP);
-        harness.clearPriorityPassed();
-        harness.performUntapStep(newActivePlayer);
-        harness.inMutationScope(() -> harness.getPlayerInputService().processNextMayAbility(gd));
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

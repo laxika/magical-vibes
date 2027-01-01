@@ -22,7 +22,7 @@ class DreadhordeInvasionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DreadhordeInvasion());
         harness.setLife(player1, 20);
 
-        advanceAndResolveUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(19);
         Permanent army = findPermanent(player1, "Zombie Army");
@@ -35,10 +35,10 @@ class DreadhordeInvasionTest extends BaseCardTest {
     @DisplayName("Amass puts the counter on the existing Army instead of creating another token")
     void upkeepAmassesOnExistingArmy() {
         harness.addToBattlefield(player1, new DreadhordeInvasion());
-        advanceAndResolveUpkeep();
+        advanceToUpkeepAndResolve();
         Permanent army = findPermanent(player1, "Zombie Army");
 
-        advanceAndResolveUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(findPermanents(player1, "Zombie Army")).hasSize(1);
         assertThat(army.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -48,7 +48,7 @@ class DreadhordeInvasionTest extends BaseCardTest {
     @DisplayName("A Zombie token with power 6 gains lifelink when it attacks")
     void powerfulZombieTokenGainsLifelinkWhenItAttacks() {
         harness.addToBattlefield(player1, new DreadhordeInvasion());
-        advanceAndResolveUpkeep();
+        advanceToUpkeepAndResolve();
         Permanent army = findPermanent(player1, "Zombie Army");
         army.setSummoningSick(false);
         army.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 6);
@@ -65,7 +65,7 @@ class DreadhordeInvasionTest extends BaseCardTest {
     @DisplayName("The lifelink trigger uses the token's power when it attacks")
     void powerIsCheckedWhenTokenAttacks() {
         harness.addToBattlefield(player1, new DreadhordeInvasion());
-        advanceAndResolveUpkeep();
+        advanceToUpkeepAndResolve();
         Permanent army = findPermanent(player1, "Zombie Army");
         army.setSummoningSick(false);
         army.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 6);
@@ -81,7 +81,7 @@ class DreadhordeInvasionTest extends BaseCardTest {
     @DisplayName("A Zombie token with power less than 6 does not gain lifelink")
     void weakZombieTokenDoesNotGainLifelink() {
         harness.addToBattlefield(player1, new DreadhordeInvasion());
-        advanceAndResolveUpkeep();
+        advanceToUpkeepAndResolve();
         Permanent army = findPermanent(player1, "Zombie Army");
         army.setSummoningSick(false);
 
@@ -97,7 +97,7 @@ class DreadhordeInvasionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DreadhordeInvasion());
         harness.addToBattlefield(player1, new DoublingSeason());
 
-        advanceAndResolveUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(findPermanents(player1, "Zombie Army")).hasSize(2);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
@@ -109,7 +109,7 @@ class DreadhordeInvasionTest extends BaseCardTest {
     @DisplayName("The attacking Army's combat damage gains life through granted lifelink")
     void grantedLifelinkGainsLifeFromCombatDamage() {
         harness.addToBattlefield(player1, new DreadhordeInvasion());
-        advanceAndResolveUpkeep();
+        advanceToUpkeepAndResolve();
         Permanent army = findPermanent(player1, "Zombie Army");
         army.setSummoningSick(false);
         army.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 6);
@@ -144,7 +144,7 @@ class DreadhordeInvasionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DreadhordeInvasion());
         harness.setLife(player1, 20);
 
-        advanceAndResolveUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(18);
         assertThat(findPermanents(player1, "Zombie Army")).hasSize(1);
@@ -168,10 +168,5 @@ class DreadhordeInvasionTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(PermanentGrants.keywordsOf(gd, army)).doesNotContain(Keyword.LIFELINK);
-    }
-
-    private void advanceAndResolveUpkeep() {
-        advanceToUpkeep(player1);
-        resolveAllTriggers();
     }
 }

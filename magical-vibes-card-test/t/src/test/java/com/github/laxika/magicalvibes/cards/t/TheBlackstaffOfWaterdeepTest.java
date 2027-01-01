@@ -58,7 +58,7 @@ class TheBlackstaffOfWaterdeepTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, dagger.getId());
         harness.passBothPriorities();
-        advanceToUntapChoice();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(staff.isTapped()).isFalse();
@@ -101,7 +101,7 @@ class TheBlackstaffOfWaterdeepTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, dagger.getId());
         harness.passBothPriorities();
-        advanceToUntapChoice();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(staff.isTapped()).isTrue();
@@ -216,7 +216,7 @@ class TheBlackstaffOfWaterdeepTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, dagger.getId());
         harness.passBothPriorities();
-        advanceToUntapChoice();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMayAbilityChosen(player1, true);
         staff.tap();
 
@@ -253,12 +253,6 @@ class TheBlackstaffOfWaterdeepTest extends BaseCardTest {
     private void addMana() {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
-    }
-
-    private void advanceToUntapChoice() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(player1, TurnStep.UNTAP);
     }
 
 }

@@ -5,13 +5,11 @@ import com.github.laxika.magicalvibes.cards.t.TitaniasSong;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -35,7 +33,8 @@ class BasaltMonolithTest extends BaseCardTest {
     void doesNotUntapDuringUntapStep() {
         Permanent monolith = addReadyMonolith(player1, true);
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(monolith.isTapped()).isTrue();
     }
@@ -186,14 +185,5 @@ class BasaltMonolithTest extends BaseCardTest {
             monolith.tap();
         }
         return monolith;
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.UPKEEP);
     }
 }

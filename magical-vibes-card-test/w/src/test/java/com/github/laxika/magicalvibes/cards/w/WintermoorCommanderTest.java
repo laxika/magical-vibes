@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.cards.r.RovingKeep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -53,7 +51,7 @@ class WintermoorCommanderTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, opposingKnight, Keyword.INDESTRUCTIBLE)).isFalse();
 
         gs.declareBlockers(gd, player2, List.of());
-        advanceToNextTurn(player1);
+        advanceToNextTurnMain(player1);
 
         assertThat(gqs.hasKeyword(gd, knight, Keyword.INDESTRUCTIBLE)).isFalse();
     }
@@ -129,11 +127,5 @@ class WintermoorCommanderTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Roving Keep");
         harness.assertNotOnBattlefield(player2, "Roving Keep");
-    }
-    private void advanceToNextTurn(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

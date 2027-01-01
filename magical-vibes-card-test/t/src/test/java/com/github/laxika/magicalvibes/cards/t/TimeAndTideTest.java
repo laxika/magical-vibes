@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -79,7 +78,8 @@ class TimeAndTideTest extends BaseCardTest {
     @DisplayName("A phased-out creature with phasing phases in and does not immediately phase out")
     void phasedOutPhasingCreaturePhasesInAndStays() {
         Permanent keeper = addCreatureReady(player1, new Breezekeeper());
-        advanceToControllersUntap(player1);
+        harness.setHand(player2, List.of());
+        advanceToNextTurnUpkeep(player2);
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(keeper);
 
         castTimeAndTide();
@@ -217,11 +217,5 @@ class TimeAndTideTest extends BaseCardTest {
         harness.activateAbility(controller, efreetIndex, null, null);
         harness.passBothPriorities();
         return efreet;
-    }
-
-    private void advanceToControllersUntap(Player controller) {
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(controller, TurnStep.UPKEEP);
     }
 }

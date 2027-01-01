@@ -160,10 +160,7 @@ class TheRuinousPowersTest extends BaseCardTest {
     private Permanent resolveUpkeepTrigger(Card topCard) {
         harness.setLibrary(player2, List.of(topCard));
         Permanent source = harness.addToBattlefieldAndReturn(player1, new TheRuinousPowers());
-        harness.forceActivePlayer(player1);
-        gd.turnNumber = 2;
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
         return source;
     }
 

@@ -22,12 +22,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         Unmake.class})
 class BanishingKnackTest extends BaseCardTest {
 
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     /** Casts Banishing Knack on player1's ready creature, granting it the bounce ability. */
     private Permanent grantAbilityToReadyCreature() {
         Permanent creature = addCreatureReady(player1, new DuskdaleWurm());
@@ -84,7 +78,7 @@ class BanishingKnackTest extends BaseCardTest {
         Permanent creature = grantAbilityToReadyCreature();
         harness.addToBattlefieldAndReturn(player2, new DuskdaleWurm());
 
-        endTurn();
+        advanceToNextTurnMain();
         creature.setSummoningSick(false);
 
         UUID bounceTarget = harness.getPermanentId(player2, "Duskdale Wurm");

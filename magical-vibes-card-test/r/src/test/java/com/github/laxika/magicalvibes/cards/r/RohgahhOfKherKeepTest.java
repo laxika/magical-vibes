@@ -56,7 +56,7 @@ class RohgahhOfKherKeepTest extends BaseCardTest {
     void payingUpkeepCostKeepsControl() {
         Permanent kobold = createKoboldToken(player1);
         Permanent rohgahh = harness.addToBattlefieldAndReturn(player1, new RohgahhOfKherKeep());
-        beginUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.addMana(player1, ManaColor.RED, 3);
@@ -75,7 +75,7 @@ class RohgahhOfKherKeepTest extends BaseCardTest {
         Permanent rohgahh = harness.addToBattlefieldAndReturn(player1, new RohgahhOfKherKeep());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new BarbaryApes());
 
-        beginUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, false);
@@ -105,7 +105,7 @@ class RohgahhOfKherKeepTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, crimson)).isZero();
         assertThat(gqs.getEffectiveToughness(gd, crimson)).isEqualTo(1);
 
-        beginUpkeep(player1);
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(crimson).doesNotContain(kobold);
@@ -121,7 +121,7 @@ class RohgahhOfKherKeepTest extends BaseCardTest {
         Permanent kobold = harness.addToBattlefieldAndReturn(player1, new KoboldsOfKherKeep());
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        beginUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         harness.handleMayAbilityChosen(player1, true);
 
@@ -135,10 +135,10 @@ class RohgahhOfKherKeepTest extends BaseCardTest {
     void upkeepFollowsTheNewController() {
         Permanent rohgahh = harness.addToBattlefieldAndReturn(player1, new RohgahhOfKherKeep());
         Permanent kobold = harness.addToBattlefieldAndReturn(player1, new KoboldsOfKherKeep());
-        beginUpkeep(player1);
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
-        beginUpkeep(player2);
+        advanceToUpkeepAndResolve(player2);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, false);
 
@@ -188,12 +188,6 @@ class RohgahhOfKherKeepTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, rohgahh)).isEqualTo(7);
     }
 
-    private void beginUpkeep(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        gd.turnNumber = 2;
-        advanceToUpkeep(activePlayer);
-        resolveAllTriggers();
-    }
-
     private Permanent createKoboldToken(com.github.laxika.magicalvibes.model.Player player) {
         Permanent kherKeep = harness.addToBattlefieldAndReturn(player, new KherKeep());
         harness.addMana(player, ManaColor.COLORLESS, 1);
@@ -211,7 +205,7 @@ class RohgahhOfKherKeepTest extends BaseCardTest {
         Permanent kobold = createKoboldToken(player1);
         Permanent opponentKobold = createKoboldToken(player2);
         Permanent rohgahh = harness.addToBattlefieldAndReturn(player1, new RohgahhOfKherKeep());
-        beginUpkeep(player1);
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(rohgahh.isTapped()).isTrue();

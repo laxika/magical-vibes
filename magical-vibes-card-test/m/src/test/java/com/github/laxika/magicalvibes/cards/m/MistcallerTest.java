@@ -98,7 +98,8 @@ class MistcallerTest extends BaseCardTest {
     void wearsOffNextTurn() {
         harness.setGraveyard(player2, List.of(new GrizzlyBears()));
         sacrificeMistcaller(player1);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
 
         reanimate(player2, player2);
 
@@ -181,13 +182,5 @@ class MistcallerTest extends BaseCardTest {
         assertThat(gd.exiledCards).extracting(entry -> entry.card().getId()).contains(priest.getId());
         assertThat(gd.stack).isEmpty();
         harness.assertLife(player2, lifeBefore);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(currentActivePlayer == player1 ? player2 : player1, TurnStep.PRECOMBAT_MAIN);
     }
 }

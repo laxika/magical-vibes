@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.c.CylianElf;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -29,7 +28,8 @@ class StoicAngelTest extends BaseCardTest {
         bears2.tap();
         forest.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(bears1.getId()));
 
         assertThat(bears1.isTapped()).isFalse();
@@ -46,7 +46,8 @@ class StoicAngelTest extends BaseCardTest {
         bears.tap();
         forest.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnMain(player2);
 
         assertThat(bears.isTapped()).isFalse();
         assertThat(forest.isTapped()).isFalse();
@@ -63,7 +64,8 @@ class StoicAngelTest extends BaseCardTest {
         bears2.tap();
         forest.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(bears1.getId()));
 
         assertThat(bears1.isTapped()).isFalse();
@@ -79,7 +81,8 @@ class StoicAngelTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new CylianElf());
         bears.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
 
         assertThat(bears.isTapped()).isFalse();
@@ -97,7 +100,8 @@ class StoicAngelTest extends BaseCardTest {
         second.tap();
         forest.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of());
 
         assertThat(first.isTapped()).isTrue();
@@ -115,7 +119,8 @@ class StoicAngelTest extends BaseCardTest {
         first.tap();
         second.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
 
         assertThat(first.isTapped()).isFalse();
@@ -136,7 +141,8 @@ class StoicAngelTest extends BaseCardTest {
         firstForest.tap();
         secondForest.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
 
         assertThat(first.isTapped()).isFalse();
@@ -158,19 +164,11 @@ class StoicAngelTest extends BaseCardTest {
         second.tap();
         forest.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
 
         assertThatThrownBy(() ->
                 harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId())))
                 .isInstanceOf(IllegalStateException.class);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(currentActivePlayer, TurnStep.CLEANUP);
-        harness.passBothPriorities(); // CLEANUP -> next turn (advanceTurn)
     }
 }

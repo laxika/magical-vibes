@@ -151,7 +151,6 @@ class ProtectionRacketTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ProtectionRacket());
         harness.setLibrary(player1, List.of(topCard));
 
-        advanceToUpkeep(player1);
-        resolveAllTriggers();
+        advanceToUpkeepAndResolve();
     }
 }

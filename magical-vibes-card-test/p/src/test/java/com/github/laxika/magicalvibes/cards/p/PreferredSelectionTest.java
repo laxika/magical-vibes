@@ -36,16 +36,11 @@ class PreferredSelectionTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(top, second, new Forest(), new Forest()));
     }
 
-    private void triggerUpkeep() {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities(); // resolve the upkeep trigger
-    }
-
     @Test
     void upkeepOffersTheSacrificeAndPayChoice() {
         setup();
 
-        triggerUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
     }
@@ -54,7 +49,7 @@ class PreferredSelectionTest extends BaseCardTest {
     void payingSacrificesTheEnchantmentAndPutsAChosenCardIntoHand() {
         setup();
 
-        triggerUpkeep();
+        advanceToUpkeepAndResolve();
         // Added after the step advance — mana pools empty between steps.
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -70,7 +65,7 @@ class PreferredSelectionTest extends BaseCardTest {
     void decliningBottomsOneOfTheTwoCardsAndKeepsTheEnchantment() {
         setup();
 
-        triggerUpkeep();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
         // The pick names the card that stays on top; the other one goes to the bottom.
         harness.handleCardChosen(player1, 1);
@@ -86,7 +81,7 @@ class PreferredSelectionTest extends BaseCardTest {
     void withoutManaTheDeclineBranchStillBottomsACard() {
         setup();
 
-        triggerUpkeep();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
 
@@ -140,7 +135,7 @@ class PreferredSelectionTest extends BaseCardTest {
         setup();
         harness.setLibrary(player1, List.of(top));
 
-        triggerUpkeep();
+        advanceToUpkeepAndResolve();
         harness.withAutoStop(TurnStep.UPKEEP, () -> {
             harness.addMana(player1, ManaColor.GREEN, 2);
             harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -157,7 +152,7 @@ class PreferredSelectionTest extends BaseCardTest {
         setup();
         harness.setLibrary(player1, List.of(top));
 
-        triggerUpkeep();
+        advanceToUpkeepAndResolve();
         harness.withAutoStop(TurnStep.UPKEEP, () -> harness.handleMayAbilityChosen(player1, false));
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(top);

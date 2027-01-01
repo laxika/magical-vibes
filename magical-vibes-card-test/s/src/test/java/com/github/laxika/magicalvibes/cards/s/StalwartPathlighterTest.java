@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -14,13 +13,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({StalwartPathlighter.class, GrizzlyBears.class, LlanowarElves.class})
 class StalwartPathlighterTest extends BaseCardTest {
-
-    private void endTurn() {
-        gd.interaction.clearAwaitingInput();
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
 
     @Test
     @DisplayName("Coven gives your creatures indestructible at the beginning of combat")
@@ -63,7 +55,7 @@ class StalwartPathlighterTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, pathlighter, Keyword.INDESTRUCTIBLE)).isTrue();
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.hasKeyword(gd, pathlighter, Keyword.INDESTRUCTIBLE)).isFalse();
     }

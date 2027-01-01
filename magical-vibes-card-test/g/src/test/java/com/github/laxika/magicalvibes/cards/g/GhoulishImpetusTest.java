@@ -135,6 +135,7 @@ class GhoulishImpetusTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Ghoulish Impetus");
 
         addCreatureReady(player2, new GrizzlyBears());
+        advanceToNextTurnUpkeep(player2);
         advanceToEndStepAndResolve();
         harness.assertInGraveyard(player1, "Ghoulish Impetus");
         harness.assertNotOnBattlefield(player1, "Ghoulish Impetus");

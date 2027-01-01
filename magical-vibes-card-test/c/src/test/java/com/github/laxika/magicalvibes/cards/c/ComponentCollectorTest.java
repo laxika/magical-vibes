@@ -5,12 +5,10 @@ import com.github.laxika.magicalvibes.cards.u.UnblinkingObserver;
 import com.github.laxika.magicalvibes.model.DayNight;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -33,7 +31,7 @@ class ComponentCollectorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ComponentCollector());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new UnblinkingObserver());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
-        advanceToNextTurn();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
@@ -52,7 +50,7 @@ class ComponentCollectorTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         harness.addToBattlefield(player1, new ComponentCollector());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new UnblinkingObserver());
-        advanceToNextTurn();
+        advanceToNextTurnUpkeep(player1);
 
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -66,7 +64,7 @@ class ComponentCollectorTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         harness.addToBattlefield(player1, new ComponentCollector());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new UnblinkingObserver());
-        advanceToNextTurn();
+        advanceToNextTurnUpkeep(player1);
         target.tap();
 
         harness.handlePermanentChosen(player1, target.getId());
@@ -106,7 +104,7 @@ class ComponentCollectorTest extends BaseCardTest {
         harness.castFromHand(player1, new ComponentCollector(), "{2}{U}");
         harness.passBothPriorities();
 
-        advanceToNextTurn();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.DAY);
         assertThat(gd.stack).isEmpty();
@@ -123,21 +121,12 @@ class ComponentCollectorTest extends BaseCardTest {
         harness.castFromHand(player1, new UnblinkingObserver(), "{1}{U}");
         harness.passBothPriorities();
 
-        advanceToNextTurn();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.DAY);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         assertThat(target.isTapped()).isTrue();
-    }
-
-    private void advanceToNextTurn() {
-        gd.playerAutoStopSteps.put(player1.getId(), Set.of(TurnStep.UPKEEP));
-        gd.playerAutoStopSteps.put(player2.getId(), Set.of(TurnStep.UPKEEP));
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

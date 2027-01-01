@@ -41,7 +41,7 @@ class CallOfTheFullMoonTest extends BaseCardTest {
         LastTurnFixtures.noSpellsCast(gd);
         LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
-        runUpkeep();
+        advanceToUpkeep(player2);
         harness.passBothPriorities(); // resolve the sacrifice trigger
 
         harness.assertNotOnBattlefield(player1, "Call of the Full Moon");
@@ -59,7 +59,7 @@ class CallOfTheFullMoonTest extends BaseCardTest {
         LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
         LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
-        runUpkeep();
+        advanceToUpkeep(player2);
 
         harness.assertOnBattlefield(player1, "Call of the Full Moon");
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(5);
@@ -72,7 +72,7 @@ class CallOfTheFullMoonTest extends BaseCardTest {
         castAuraOn(creature);
         LastTurnFixtures.noSpellsCast(gd);
 
-        runUpkeep();
+        advanceToUpkeep(player2);
 
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player1, "Call of the Full Moon");
@@ -112,7 +112,7 @@ class CallOfTheFullMoonTest extends BaseCardTest {
         LastTurnFixtures.noSpellsCast(gd);
         LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
 
-        runUpkeep();
+        advanceToUpkeep(player2);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Call of the Full Moon");
@@ -176,11 +176,5 @@ class CallOfTheFullMoonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castEnchantment(player1, 0, target.getId());
         harness.passBothPriorities();
-    }
-
-    private void runUpkeep() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.UNTAP);
-        harness.passUntil(TurnStep.UPKEEP);
     }
 }

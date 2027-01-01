@@ -81,7 +81,7 @@ class CaseOfTheCrimsonPulseTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(firstDraw, secondDraw));
 
         gd.turnNumber = 2;
-        advanceToUpkeep();
+        advanceToUpkeep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstDraw, secondDraw);
@@ -135,7 +135,7 @@ class CaseOfTheCrimsonPulseTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Mountain(), new Island()));
         gd.turnNumber = 2;
 
-        advanceToUpkeep();
+        advanceToUpkeep(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(held);
@@ -151,7 +151,7 @@ class CaseOfTheCrimsonPulseTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(firstDraw, secondDraw));
         gd.turnNumber = 2;
 
-        advanceToUpkeep();
+        advanceToUpkeep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstDraw, secondDraw);
@@ -170,7 +170,7 @@ class CaseOfTheCrimsonPulseTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(firstDraw, secondDraw));
         gd.turnNumber = 2;
 
-        advanceToUpkeep();
+        advanceToUpkeep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstDraw, secondDraw);
@@ -206,7 +206,7 @@ class CaseOfTheCrimsonPulseTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(firstDraw, secondDraw));
         harness.setLibrary(player2, List.of());
         gd.turnNumber = 2;
-        advanceToUpkeep();
+        advanceToUpkeep(player1);
         assertThat(gd.stack).hasSize(1);
         harness.setHand(player2, List.of(new UnauthorizedExit()));
         harness.addMana(player2, ManaColor.BLUE, 1);
@@ -224,12 +224,5 @@ class CaseOfTheCrimsonPulseTest extends BaseCardTest {
     private void addCastMana() {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-    }
-
-    private void advanceToUpkeep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.UNTAP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.UPKEEP);
     }
 }

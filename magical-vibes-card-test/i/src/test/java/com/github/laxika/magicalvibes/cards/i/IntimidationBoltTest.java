@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.i;
 
-import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SewnEyeDrake;
@@ -76,8 +75,9 @@ class IntimidationBoltTest extends BaseCardTest {
                 .doesNotContain(battlefieldIndex(player1, bear));
 
         // player1 -> player2 -> player1: the transition clears the restriction.
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId()))
@@ -176,11 +176,5 @@ class IntimidationBoltTest extends BaseCardTest {
         harness.addMana(caster, ManaColor.WHITE, 1);
         harness.addMana(caster, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(caster, 0, targetId);
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
-        harness.passBothPriorities();
     }
 }

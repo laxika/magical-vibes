@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.g.GoblinSkyRaider;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -74,7 +73,7 @@ class FlamestickCourierTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, goblin.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(courier.isTapped()).isFalse();
         assertThat(gqs.getEffectivePower(gd, goblin)).isEqualTo(basePower);
@@ -92,7 +91,7 @@ class FlamestickCourierTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, goblin.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(player2, false);
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(courier.isTapped()).isTrue();
         assertThat(gqs.hasKeyword(gd, goblin, Keyword.HASTE)).isTrue();
@@ -179,7 +178,7 @@ class FlamestickCourierTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, firstGoblin)).isEqualTo(firstBasePower + 2);
 
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
         assertThat(courier.isTapped()).isFalse();
         assertThat(gqs.getEffectivePower(gd, firstGoblin)).isEqualTo(firstBasePower);
         assertThat(gqs.getEffectiveToughness(gd, firstGoblin)).isEqualTo(firstBaseToughness);
@@ -261,14 +260,5 @@ class FlamestickCourierTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, goblin)).isEqualTo(basePower);
         assertThat(gqs.getEffectiveToughness(gd, goblin)).isEqualTo(baseToughness);
         assertThat(gqs.hasKeyword(gd, goblin, Keyword.HASTE)).isFalse();
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntil(newActivePlayer, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

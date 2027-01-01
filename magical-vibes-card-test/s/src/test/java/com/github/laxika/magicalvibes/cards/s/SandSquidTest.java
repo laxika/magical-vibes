@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.r.RealityRipple;
 import com.github.laxika.magicalvibes.cards.w.WildJhovall;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -52,7 +51,8 @@ class SandSquidTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, targetCreature.getId());
         harness.passBothPriorities();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(sandSquid.isTapped()).isTrue();
         assertThat(targetCreature.isTapped()).isTrue();
@@ -66,8 +66,9 @@ class SandSquidTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, targetCreature.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(player2, true);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, true);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(sandSquid.isTapped()).isFalse();
         assertThat(targetCreature.isTapped()).isFalse();
@@ -81,9 +82,10 @@ class SandSquidTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, targetCreature.getId());
         harness.passBothPriorities();
-        advanceToNextTurn(player1);
-        advanceToNextTurnWithMayChoice(player2, false);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
+        advanceToNextTurnAnsweringUntap(player2, false);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(sandSquid.isTapped()).isTrue();
         assertThat(targetCreature.isTapped()).isTrue();
@@ -98,7 +100,8 @@ class SandSquidTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, targetCreature.getId());
         harness.passBothPriorities();
         harness.departures().toGraveyard(gd, sandSquid);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(targetCreature.isTapped()).isFalse();
     }
@@ -109,7 +112,8 @@ class SandSquidTest extends BaseCardTest {
         Permanent sandSquid = addCreatureReady(player1, new SandSquid());
         sandSquid.tap();
 
-        advanceToNextTurnWithMayChoice(player2, false);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(sandSquid.isTapped()).isTrue();
     }
@@ -122,7 +126,8 @@ class SandSquidTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(target.isTapped()).isTrue();
     }
@@ -137,7 +142,8 @@ class SandSquidTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(target.isTapped()).isFalse();
     }
 
@@ -152,7 +158,8 @@ class SandSquidTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(source.isTapped()).isTrue();
         assertThat(target.isTapped()).isFalse();
     }
@@ -163,7 +170,8 @@ class SandSquidTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, source.getId());
         harness.passBothPriorities();
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(source.isTapped()).isTrue();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -195,7 +203,8 @@ class SandSquidTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new WildJhovall());
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(target.isTapped()).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
@@ -207,30 +216,11 @@ class SandSquidTest extends BaseCardTest {
         });
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(source);
 
-        advanceToNextTurnWithMayChoice(player2, false);
+        advanceToNextTurnAnsweringUntap(player2, false);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(source);
         assertThat(source.isTapped()).isTrue();
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(target.isTapped()).isFalse();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntil(newActivePlayer, TurnStep.UPKEEP);
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntil(newActivePlayer, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

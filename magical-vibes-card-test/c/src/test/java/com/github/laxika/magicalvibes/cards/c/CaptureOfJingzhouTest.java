@@ -16,11 +16,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed(CaptureOfJingzhou.class)
 class CaptureOfJingzhouTest extends BaseCardTest {
 
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
-    }
-
     private CaptureOfJingzhou cast() {
         return cast(player1);
     }
@@ -50,7 +45,7 @@ class CaptureOfJingzhouTest extends BaseCardTest {
         int turnBefore = gd.turnNumber;
         cast();
 
-        advanceTurn();
+        advanceToNextTurnMain();
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
@@ -63,8 +58,8 @@ class CaptureOfJingzhouTest extends BaseCardTest {
         int turnBefore = gd.turnNumber;
         cast();
 
-        advanceTurn(); // extra turn
-        advanceTurn(); // back to opponent
+        advanceToNextTurnMain(); // extra turn
+        advanceToNextTurnMain(); // back to opponent
 
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 2);
@@ -87,17 +82,17 @@ class CaptureOfJingzhouTest extends BaseCardTest {
 
         assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId(), player1.getId());
 
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.isExtraTurn()).isTrue();
         assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
 
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.isExtraTurn()).isTrue();
         assertThat(gd.extraTurns).isEmpty();
 
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.isExtraTurn()).isFalse();
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 3);
@@ -108,17 +103,17 @@ class CaptureOfJingzhouTest extends BaseCardTest {
     void castingDuringExtraTurnGrantsAnotherExtraTurn() {
         int turnBefore = gd.turnNumber;
         cast();
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.isExtraTurn()).isTrue();
 
         cast();
-        advanceTurn();
+        advanceToNextTurnMain();
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.isExtraTurn()).isTrue();
         assertThat(gd.extraTurns).isEmpty();
 
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.isExtraTurn()).isFalse();
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 3);

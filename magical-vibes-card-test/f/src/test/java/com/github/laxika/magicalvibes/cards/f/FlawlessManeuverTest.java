@@ -56,7 +56,7 @@ class FlawlessManeuverTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, bears, Keyword.INDESTRUCTIBLE)).isTrue();
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.INDESTRUCTIBLE)).isFalse();
     }
@@ -65,12 +65,6 @@ class FlawlessManeuverTest extends BaseCardTest {
         EdgarMarkov commander = new EdgarMarkov();
         gd.makeCommander(player1.getId(), commander);
         harness.addToBattlefield(player1, commander);
-    }
-
-    private void endTurn() {
-        harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
     @Test
     void normalCastMakesOnlyOwnCreaturesIndestructibleUntilEndOfTurn() {

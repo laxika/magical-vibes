@@ -3,13 +3,11 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.l.LotusPetal;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -51,7 +49,8 @@ class TelethopterTest extends BaseCardTest {
         activate(thopter);
         assertThat(gqs.hasKeyword(gd, thopter, Keyword.FLYING)).isTrue();
 
-        advanceToNextTurn();
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(gqs.hasKeyword(gd, thopter, Keyword.FLYING)).isFalse();
     }
@@ -130,14 +129,5 @@ class TelethopterTest extends BaseCardTest {
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(thopter);
         harness.activateAbility(player1, index, null, null);
         harness.passBothPriorities();
-    }
-
-    private void advanceToNextTurn() {
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
     }
 }

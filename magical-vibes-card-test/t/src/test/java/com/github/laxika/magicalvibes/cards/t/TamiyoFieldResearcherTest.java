@@ -92,8 +92,10 @@ class TamiyoFieldResearcherTest extends BaseCardTest {
         harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(bears.getId()));
         harness.passBothPriorities();
 
-        endTurn(player1); // -> player2's turn, the watch is still active
-        endTurn(player2); // -> player1's next turn, the watch expires here
+        harness.setHand(player1, List.of());
+        advanceToNextTurnUpkeep(player1); // -> player2's turn, the watch is still active
+        harness.setHand(player2, List.of());
+        advanceToNextTurnUpkeep(player2); // -> player1's next turn, the watch expires here
 
         int before = handSize(player1);
         declareAttackers(player1, List.of(1));
@@ -305,16 +307,5 @@ class TamiyoFieldResearcherTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return perm;
-    }
-
-    /**
-     * Passes from {@code activePlayer}'s postcombat main through cleanup into the next player's turn.
-     * Their hand is emptied first so cleanup never stops for a discard-to-hand-size choice.
-     */
-    private void endTurn(Player activePlayer) {
-        harness.setHand(activePlayer, List.of());
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.passUntil(activePlayer.equals(player1) ? player2 : player1, TurnStep.UPKEEP);
     }
 }

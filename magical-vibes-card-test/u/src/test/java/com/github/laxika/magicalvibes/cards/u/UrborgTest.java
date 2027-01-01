@@ -38,7 +38,7 @@ class UrborgTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.FIRST_STRIKE)).isFalse();
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.FIRST_STRIKE)).isTrue();
     }
@@ -53,7 +53,7 @@ class UrborgTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.SWAMPWALK)).isFalse();
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.SWAMPWALK)).isTrue();
     }
@@ -110,7 +110,7 @@ class UrborgTest extends BaseCardTest {
         harness.handleListChoice(player1, "It loses first strike");
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.FIRST_STRIKE)).isFalse();
-        endTurn();
+        advanceToNextTurnMain();
         assertThat(gqs.hasKeyword(gd, target, Keyword.FIRST_STRIKE)).isTrue();
     }
 
@@ -138,11 +138,5 @@ class UrborgTest extends BaseCardTest {
                 gd.playerBattlefields.get(player1.getId()).indexOf(urborg), 1, null, target.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player1, mode);
-    }
-
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

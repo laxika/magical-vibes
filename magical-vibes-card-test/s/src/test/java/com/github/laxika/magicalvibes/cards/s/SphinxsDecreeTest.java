@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -34,7 +33,9 @@ class SphinxsDecreeTest extends BaseCardTest {
     @DisplayName("The opponent cannot cast instant or sorcery spells during their next turn")
     void opponentCannotCastInstantOrSorceryDuringNextTurn() {
         castSphinxsDecree();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
+        resolveAllTriggersInStep();
 
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -53,9 +54,13 @@ class SphinxsDecreeTest extends BaseCardTest {
     @DisplayName("The restriction expires after the opponent's next turn")
     void restrictionExpiresAfterOpponentsNextTurn() {
         castSphinxsDecree();
-        advanceToNextTurn(player1);
-        advanceToNextTurn(player2);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
+        resolveAllTriggersInStep();
+        advanceToNextTurnMain(player2);
+        resolveAllTriggersInStep();
+        advanceToNextTurnMain(player1);
+        resolveAllTriggersInStep();
 
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -68,7 +73,9 @@ class SphinxsDecreeTest extends BaseCardTest {
     @DisplayName("The opponent cannot cast a sorcery during their next turn")
     void opponentCannotCastSorceryDuringNextTurn() {
         castSphinxsDecree();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
+        resolveAllTriggersInStep();
 
         harness.setHand(player2, List.of(new SphinxsDecree()));
         harness.addMana(player2, ManaColor.WHITE, 1);
@@ -84,7 +91,9 @@ class SphinxsDecreeTest extends BaseCardTest {
     @DisplayName("The caster can cast instants during the opponent's restricted turn")
     void casterIsNotRestrictedDuringOpponentsTurn() {
         castSphinxsDecree();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
+        resolveAllTriggersInStep();
 
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -99,8 +108,11 @@ class SphinxsDecreeTest extends BaseCardTest {
     @DisplayName("The opponent can cast instants immediately after their restricted turn")
     void restrictionExpiresBeforeCastersNextMainPhase() {
         castSphinxsDecree();
-        advanceToNextTurn(player1);
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
+        resolveAllTriggersInStep();
+        advanceToNextTurnMain(player2);
+        resolveAllTriggersInStep();
 
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -119,16 +131,5 @@ class SphinxsDecreeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castAndResolveSorcery(player1, 0, 0);
-    }
-
-    private void advanceToNextTurn(Player currentPlayer) {
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceActivePlayer(currentPlayer);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player nextPlayer = currentPlayer.equals(player1) ? player2 : player1;
-        harness.passUntil(nextPlayer, TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

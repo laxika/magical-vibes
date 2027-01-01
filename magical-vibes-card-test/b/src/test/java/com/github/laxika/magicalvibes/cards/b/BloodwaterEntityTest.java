@@ -36,12 +36,6 @@ class BloodwaterEntityTest extends BaseCardTest {
         harness.castCreature(player1, 0);
     }
 
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("ETB may put an instant from your graveyard on top of your library")
     void etbPutsInstantOnTopOfLibrary() {
@@ -220,7 +214,7 @@ class BloodwaterEntityTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, entity)).isEqualTo(3);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, entity)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, entity)).isEqualTo(2);

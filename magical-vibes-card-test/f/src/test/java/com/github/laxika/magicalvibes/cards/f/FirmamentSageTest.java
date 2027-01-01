@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DayNight;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -135,10 +134,7 @@ class FirmamentSageTest extends BaseCardTest {
     }
 
     private void advanceToNextUpkeepAndResolveTriggers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player2, TurnStep.UPKEEP);
+        advanceToNextTurnUpkeep(player1);
         for (int i = 0; i < 3 && !gd.stack.isEmpty(); i++) {
             harness.passBothPriorities();
         }

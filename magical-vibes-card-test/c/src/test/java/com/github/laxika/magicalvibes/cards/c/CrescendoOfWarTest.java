@@ -20,8 +20,8 @@ class CrescendoOfWarTest extends BaseCardTest {
     void addsStrifeCounterAtEachUpkeep() {
         Permanent crescendo = harness.addToBattlefieldAndReturn(player1, new CrescendoOfWar());
 
-        resolveUpkeepTrigger(player1);
-        resolveUpkeepTrigger(player2);
+        advanceToUpkeepAndResolve();
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(crescendo.getCounterCount(CounterType.STRIFE)).isEqualTo(2);
     }
@@ -56,11 +56,6 @@ class CrescendoOfWarTest extends BaseCardTest {
         assertThat(gqs.computeStaticBonus(gd, ownBlocker).power()).isEqualTo(3);
         assertThat(gqs.computeStaticBonus(gd, opponentBlocker).power()).isZero();
         assertThat(gqs.computeStaticBonus(gd, ownIdle).power()).isZero();
-    }
-
-    private void resolveUpkeepTrigger(Player activePlayer) {
-        advanceToUpkeep(activePlayer);
-        harness.passBothPriorities();
     }
 
     @Test

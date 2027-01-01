@@ -26,12 +26,6 @@ class BloodfireExpertTest extends BaseCardTest {
         return expert;
     }
 
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Casting a noncreature spell gives +1/+1 until end of turn (prowess)")
     void noncreatureSpellPumps() {
@@ -103,7 +97,7 @@ class BloodfireExpertTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, expert)).isEqualTo(4);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, expert)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, expert)).isEqualTo(1);
@@ -158,7 +152,7 @@ class BloodfireExpertTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, expert)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, expert)).isEqualTo(3);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, expert)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, expert)).isEqualTo(1);

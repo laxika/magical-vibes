@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -57,7 +56,7 @@ class UrbanBurgeoningTest extends BaseCardTest {
         attachAura(land);
         land.tap();
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnMain(player1);
 
         assertThat(land.isTapped()).isFalse();
     }
@@ -71,7 +70,7 @@ class UrbanBurgeoningTest extends BaseCardTest {
         enchanted.tap();
         other.tap();
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnMain(player1);
 
         assertThat(enchanted.isTapped()).isFalse();
         assertThat(other.isTapped()).isTrue();
@@ -83,7 +82,7 @@ class UrbanBurgeoningTest extends BaseCardTest {
         Permanent land = addLand(player1);
         land.tap();
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnMain(player1);
 
         assertThat(land.isTapped()).isTrue();
     }
@@ -139,14 +138,5 @@ class UrbanBurgeoningTest extends BaseCardTest {
 
     private Permanent addLand(Player player) {
         return harness.addToBattlefieldAndReturn(player, new Forest());
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

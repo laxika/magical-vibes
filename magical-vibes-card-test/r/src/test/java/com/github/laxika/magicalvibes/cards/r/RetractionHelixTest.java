@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.s.SpringleafDrum;
 import com.github.laxika.magicalvibes.cards.t.TempleOfEnlightenment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -19,12 +18,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({RetractionHelix.class, SwordwiseCentaur.class, TempleOfEnlightenment.class, SpringleafDrum.class})
 class RetractionHelixTest extends BaseCardTest {
-
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
 
     private Permanent grantAbilityToReadyCreature() {
         Permanent creature = addCreatureReady(player1, new SwordwiseCentaur());
@@ -68,7 +61,7 @@ class RetractionHelixTest extends BaseCardTest {
         Permanent creature = grantAbilityToReadyCreature();
         harness.addToBattlefieldAndReturn(player2, new SwordwiseCentaur());
 
-        endTurn();
+        advanceToNextTurnMain();
         creature.setSummoningSick(false);
 
         UUID bounceTarget = harness.getPermanentId(player2, "Swordwise Centaur");

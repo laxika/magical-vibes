@@ -84,13 +84,14 @@ class IllTemperedLonerTest extends BaseCardTest {
         Permanent loner = harness.addToBattlefieldAndReturn(player1, new IllTemperedLoner());
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
         assertThat(loner.getCard()).isInstanceOf(HowlpackAvenger.class);
 
         castEarlierThisTurn(gd, player2.getId(), new Shock());
         castEarlierThisTurn(gd, player2.getId(), new Shock());
-        advanceToNextTurn(player2);
+        advanceToNextTurnMain(player2);
         assertThat(gd.dayNight).isEqualTo(DayNight.DAY);
         assertThat(loner.getCard()).isInstanceOf(IllTemperedLoner.class);
     }
@@ -122,7 +123,7 @@ class IllTemperedLonerTest extends BaseCardTest {
         castEarlierThisTurn(gd, player1.getId(), new Shock());
         castEarlierThisTurn(gd, player1.getId(), new Shock());
 
-        harness.withAutoStop(TurnStep.UPKEEP, () -> advanceToNextTurn(player2));
+        harness.withAutoStop(TurnStep.UPKEEP, () -> advanceToNextTurnMain(player2));
 
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
         assertThat(loner.getCard()).isInstanceOf(HowlpackAvenger.class);
@@ -213,13 +214,6 @@ class IllTemperedLonerTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(permanent), 0, null, null);
-        harness.passBothPriorities();
-    }
-
-    private void advanceToNextTurn(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.clearPriorityPassed();
         harness.passBothPriorities();
     }
 }

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.WaitingEffects;
@@ -31,7 +30,7 @@ class WarBargeTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, troll, Keyword.ISLANDWALK)).isTrue();
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnMain(player1);
 
         assertThat(gqs.hasKeyword(gd, troll, Keyword.ISLANDWALK)).isFalse();
     }
@@ -138,7 +137,7 @@ class WarBargeTest extends BaseCardTest {
         harness.activateAbility(player1, battlefieldIndex(barge), 0, null, troll.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnMain(player1);
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, barge));
         harness.passBothPriorities();
 
@@ -209,13 +208,5 @@ class WarBargeTest extends BaseCardTest {
 
     private Permanent addDrowned(Player player) {
         return harness.addToBattlefieldAndReturn(player, new Drowned());
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player nextActivePlayer = currentActivePlayer.equals(player1) ? player2 : player1;
-        harness.passUntil(nextActivePlayer, TurnStep.PRECOMBAT_MAIN);
     }
 }

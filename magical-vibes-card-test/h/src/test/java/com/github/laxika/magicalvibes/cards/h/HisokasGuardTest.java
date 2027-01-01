@@ -65,7 +65,8 @@ class HisokasGuardTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, bear, Keyword.SHROUD)).isTrue();
 
-        advanceToNextTurnWithMayChoice(player2, true);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, true);
         assertThat(guard.isTapped()).isFalse();
 
         assertThat(gqs.hasKeyword(gd, bear, Keyword.SHROUD)).isFalse();
@@ -81,7 +82,8 @@ class HisokasGuardTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, bear.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurnWithMayChoice(player2, false);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, false);
         assertThat(guard.isTapped()).isTrue();
 
         assertThat(gqs.hasKeyword(gd, bear, Keyword.SHROUD)).isTrue();
@@ -255,17 +257,5 @@ class HisokasGuardTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(guard.isTapped()).isFalse();
         assertThat(gqs.hasKeyword(gd, target, Keyword.SHROUD)).isFalse();
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntil(newActivePlayer, TurnStep.UNTAP);
-
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.r.Rescind;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -62,7 +61,8 @@ class ManaLeechTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, targetLand.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(manaLeech.isTapped()).isTrue();
         assertThat(targetLand.isTapped()).isTrue();
@@ -77,12 +77,13 @@ class ManaLeechTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, targetLand.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurnWithMayChoice(player2, true);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(manaLeech.isTapped()).isFalse();
         assertThat(targetLand.isTapped()).isTrue();
 
-        advanceToNextTurn(player2);
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(targetLand.isTapped()).isFalse();
     }
@@ -95,8 +96,9 @@ class ManaLeechTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, targetLand.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(player2, true);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, true);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(manaLeech.isTapped()).isFalse();
         assertThat(targetLand.isTapped()).isFalse();
@@ -108,7 +110,8 @@ class ManaLeechTest extends BaseCardTest {
         Permanent manaLeech = addReadyManaLeech(player1);
         manaLeech.tap();
 
-        advanceToNextTurnWithMayChoice(player2, false);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(manaLeech.isTapped()).isTrue();
     }
@@ -121,7 +124,8 @@ class ManaLeechTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, targetLand.getId());
         harness.passBothPriorities();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(targetLand.isTapped()).isTrue();
     }
@@ -153,7 +157,8 @@ class ManaLeechTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(manaLeech);
         assertThat(targetLand.isTapped()).isTrue();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(targetLand.isTapped()).isFalse();
     }
 
@@ -171,7 +176,8 @@ class ManaLeechTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(manaLeech);
         assertThat(targetLand.isTapped()).isTrue();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(targetLand.isTapped()).isFalse();
     }
 
@@ -181,26 +187,5 @@ class ManaLeechTest extends BaseCardTest {
 
     private Permanent addReadyLand(Player player) {
         return addCreatureReady(player, new Mountain());
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntilWithNoAttackers(newActivePlayer, TurnStep.UPKEEP);
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntil(newActivePlayer, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

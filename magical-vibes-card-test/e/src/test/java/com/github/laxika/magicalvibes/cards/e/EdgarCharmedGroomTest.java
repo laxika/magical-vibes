@@ -67,7 +67,7 @@ class EdgarCharmedGroomTest extends BaseCardTest {
     void upkeepCreatesVampireAndAddsBloodlineCounter() {
         Permanent coffin = addCoffin(player1, 0);
 
-        resolveUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(coffin.getCounterCount(CounterType.BLOODLINE)).isEqualTo(1);
         assertThat(coffin.isTransformed()).isTrue();
@@ -88,7 +88,7 @@ class EdgarCharmedGroomTest extends BaseCardTest {
     void transformsAfterThirdBloodlineCounter() {
         Permanent coffin = addCoffin(player1, 2);
 
-        resolveUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(coffin.isTransformed()).isFalse();
         assertThat(coffin.getCounterCount(CounterType.BLOODLINE)).isZero();
@@ -109,7 +109,7 @@ class EdgarCharmedGroomTest extends BaseCardTest {
     void doesNotTriggerDuringOpponentsUpkeep() {
         Permanent coffin = addCoffin(player1, 2);
 
-        resolveUpkeep(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(coffin.getCounterCount(CounterType.BLOODLINE)).isEqualTo(2);
         assertThat(coffin.isTransformed()).isTrue();
@@ -122,7 +122,7 @@ class EdgarCharmedGroomTest extends BaseCardTest {
     void transformsWithMoreThanThreeCounters() {
         Permanent coffin = addCoffin(player1, 4);
 
-        resolveUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(coffin.isTransformed()).isFalse();
         assertThat(coffin.getCounterCount(CounterType.BLOODLINE)).isZero();
@@ -154,7 +154,7 @@ class EdgarCharmedGroomTest extends BaseCardTest {
         Permanent coffin = addCoffin(player1, 3);
         harness.addToBattlefield(player1, new Solemnity());
 
-        resolveUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(coffin.isTransformed()).isFalse();
         assertThat(coffin.getCounterCount(CounterType.BLOODLINE)).isZero();
@@ -178,11 +178,6 @@ class EdgarCharmedGroomTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getOriginalCard().getId().equals(card.getId()));
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
-    }
-
-    private void resolveUpkeep(Player activePlayer) {
-        advanceToUpkeep(activePlayer);
-        harness.passBothPriorities();
     }
 
     private Permanent addCoffin(Player player, int bloodlineCounters) {

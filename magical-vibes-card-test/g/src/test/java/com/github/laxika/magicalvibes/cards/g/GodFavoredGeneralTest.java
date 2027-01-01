@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -19,7 +18,7 @@ class GodFavoredGeneralTest extends BaseCardTest {
     void payingManaCreatesTwoSoldierEnchantmentCreatureTokens() {
         Permanent general = addTappedGeneral();
 
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.WHITE, 1);
         assertThat(general.isTapped()).isFalse();
@@ -44,7 +43,7 @@ class GodFavoredGeneralTest extends BaseCardTest {
     void decliningInspiredAbilityCreatesNoTokens() {
         addTappedGeneral();
 
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.passBothPriorities();
@@ -58,7 +57,7 @@ class GodFavoredGeneralTest extends BaseCardTest {
     void colorlessManaCannotPayTheWhitePartOfInspiredCost() {
         addTappedGeneral();
 
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -71,7 +70,7 @@ class GodFavoredGeneralTest extends BaseCardTest {
     void alreadyUntappedGeneralDoesNotTriggerDuringUntapStep() {
         harness.addToBattlefield(player1, new GodFavoredGeneral());
 
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -84,7 +83,7 @@ class GodFavoredGeneralTest extends BaseCardTest {
         addTappedGeneral();
         harness.addToBattlefield(player1, new GodFavoredGeneral());
 
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.WHITE, 2);
         assertThat(gd.stack).hasSize(1);
@@ -101,11 +100,5 @@ class GodFavoredGeneralTest extends BaseCardTest {
         Permanent general = addCreatureReady(player1, new GodFavoredGeneral());
         general.tap();
         return general;
-    }
-
-    private void advanceToUntapStep() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(player1, TurnStep.UPKEEP);
     }
 }

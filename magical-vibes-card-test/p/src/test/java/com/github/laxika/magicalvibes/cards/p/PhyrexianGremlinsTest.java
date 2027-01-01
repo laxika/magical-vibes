@@ -3,13 +3,11 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -72,7 +70,8 @@ class PhyrexianGremlinsTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, artifact.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(player2, true);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, true);
         harness.performUntapStep(player2);
 
         assertThat(gremlins.isTapped()).isFalse();
@@ -87,7 +86,8 @@ class PhyrexianGremlinsTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, artifact.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(player2, false);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, false);
         harness.performUntapStep(player2);
 
         assertThat(gremlins.isTapped()).isTrue();
@@ -146,16 +146,5 @@ class PhyrexianGremlinsTest extends BaseCardTest {
 
     private Permanent addReadyArtifact(Player player) {
         return addCreatureReady(player, new Ornithopter());
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

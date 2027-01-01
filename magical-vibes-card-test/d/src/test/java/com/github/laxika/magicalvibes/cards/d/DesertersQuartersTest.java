@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.m.ManaConfluence;
 import com.github.laxika.magicalvibes.cards.g.GoldenHind;
 import com.github.laxika.magicalvibes.cards.c.ColossalHeroics;
@@ -61,7 +60,8 @@ class DesertersQuartersTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
 
         assertThat(target.isTapped()).isTrue();
     }
@@ -74,10 +74,11 @@ class DesertersQuartersTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
 
-        advanceToNextTurnWithMayChoice(player2, true);
-        advanceToNextTurn(player1);
+        advanceToNextTurnAnsweringUntap(player2, true);
+        advanceToNextTurnMain(player1);
 
         assertThat(target.isTapped()).isFalse();
     }
@@ -87,7 +88,8 @@ class DesertersQuartersTest extends BaseCardTest {
         Permanent source = addReadyDesertersQuarters(player1);
         source.tap();
 
-        advanceToNextTurnWithMayChoice(player2, false);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(source.isTapped()).isTrue();
     }
@@ -128,9 +130,10 @@ class DesertersQuartersTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
-        advanceToNextTurn(player1);
-        advanceToNextTurnWithMayChoice(player2, false);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
+        advanceToNextTurnAnsweringUntap(player2, false);
+        advanceToNextTurnMain(player1);
 
         assertThat(source.isTapped()).isTrue();
         assertThat(target.isTapped()).isTrue();
@@ -196,12 +199,13 @@ class DesertersQuartersTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurnWithMayChoice(player2, true);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(source.isTapped()).isFalse();
         assertThat(target.isTapped()).isTrue();
-        advanceToNextTurn(player1);
-        advanceToNextTurn(player2);
+        advanceToNextTurnMain(player1);
+        advanceToNextTurnMain(player2);
 
         assertThat(target.isTapped()).isFalse();
     }
@@ -216,28 +220,5 @@ class DesertersQuartersTest extends BaseCardTest {
 
     private Permanent addReadyLand(Player player) {
         return addCreatureReady(player, new ManaConfluence());
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean untapSource) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.handleMayAbilityChosen(newActivePlayer, untapSource);
     }
 }

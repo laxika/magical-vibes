@@ -22,7 +22,7 @@ class EbonPraetorTest extends BaseCardTest {
     void upkeepPutsMinusTwoMinusTwoCounter() {
         Permanent praetor = addCreatureReady(player1, new EbonPraetor());
 
-        beginUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(praetor.getCounterCount(CounterType.MINUS_TWO_MINUS_TWO)).isEqualTo(1);
     }
@@ -44,7 +44,7 @@ class EbonPraetorTest extends BaseCardTest {
         Permanent praetor = addCreatureReady(player1, new EbonPraetor());
         Permanent merfolk = addCreatureReady(player1, new RiverMerfolk());
 
-        beginUpkeep();
+        advanceToUpkeepAndResolve();
         activateSacrificeAbility(merfolk);
 
         assertThat(praetor.getCounterCount(CounterType.MINUS_TWO_MINUS_TWO)).isZero();
@@ -58,7 +58,7 @@ class EbonPraetorTest extends BaseCardTest {
         Permanent praetor = addCreatureReady(player1, new EbonPraetor());
         Permanent thrull = addCreatureReady(player1, new BasalThrull());
 
-        beginUpkeep();
+        advanceToUpkeepAndResolve();
         activateSacrificeAbility(thrull);
 
         assertThat(praetor.getCounterCount(CounterType.MINUS_TWO_MINUS_TWO)).isZero();
@@ -72,7 +72,7 @@ class EbonPraetorTest extends BaseCardTest {
         Permanent praetor = addCreatureReady(player1, new EbonPraetor());
         Permanent thrull = addCreatureReady(player1, new BasalThrull());
 
-        beginUpkeep();
+        advanceToUpkeepAndResolve();
         praetor.setCounterCount(CounterType.MINUS_TWO_MINUS_TWO, 0);
         activateSacrificeAbility(thrull);
 
@@ -86,7 +86,7 @@ class EbonPraetorTest extends BaseCardTest {
     void activationTimingAndFrequencyAreRestricted() {
         addCreatureReady(player1, new EbonPraetor());
         Permanent firstFodder = addCreatureReady(player1, new RiverMerfolk());
-        beginUpkeep();
+        advanceToUpkeepAndResolve();
         activateSacrificeAbility(firstFodder);
 
         addCreatureReady(player1, new RiverMerfolk());
@@ -122,7 +122,7 @@ class EbonPraetorTest extends BaseCardTest {
         Permanent praetor = addCreatureReady(player1, new EbonPraetor());
         Permanent changeling = addCreatureReady(player1, new UniversalAutomaton());
 
-        beginUpkeep();
+        advanceToUpkeepAndResolve();
         activateSacrificeAbility(changeling);
 
         assertThat(praetor.getCounterCount(CounterType.MINUS_TWO_MINUS_TWO)).isZero();
@@ -136,7 +136,7 @@ class EbonPraetorTest extends BaseCardTest {
         Permanent praetor = addCreatureReady(player1, new EbonPraetor());
         addCreatureReady(player1, new RiverMerfolk());
 
-        beginUpkeep();
+        advanceToUpkeepAndResolve();
         activateSacrificeAbility(praetor);
 
         harness.assertNotOnBattlefield(player1, "Ebon Praetor");
@@ -163,12 +163,5 @@ class EbonPraetorTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
         harness.handlePermanentChosen(player1, sacrificed.getId());
         harness.passBothPriorities();
-    }
-
-    private void beginUpkeep() {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
     }
 }

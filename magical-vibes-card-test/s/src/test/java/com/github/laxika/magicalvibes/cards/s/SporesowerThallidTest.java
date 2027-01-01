@@ -38,9 +38,9 @@ class SporesowerThallidTest extends BaseCardTest {
     @DisplayName("Removing three spore counters creates a Saproling")
     void removesThreeCountersAndCreatesSaproling() {
         Permanent sporesower = harness.addToBattlefieldAndReturn(player1, new SporesowerThallid());
-        addSporeCounterAtUpkeep();
-        addSporeCounterAtUpkeep();
-        addSporeCounterAtUpkeep();
+        advanceToUpkeepAndResolve();
+        advanceToUpkeepAndResolve();
+        advanceToUpkeepAndResolve();
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -132,10 +132,5 @@ class SporesowerThallidTest extends BaseCardTest {
 
         assertThat(countPermanents(player1, "Saproling")).isEqualTo(1);
         assertThat(countPermanents(player2, "Saproling")).isZero();
-    }
-
-    private void addSporeCounterAtUpkeep() {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
     }
 }

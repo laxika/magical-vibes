@@ -24,7 +24,7 @@ class SoldeviGolemTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new KjeldoranWarrior());
         target.tap();
 
-        triggerUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -41,7 +41,7 @@ class SoldeviGolemTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new KjeldoranWarrior());
         target.tap();
 
-        triggerUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -71,7 +71,7 @@ class SoldeviGolemTest extends BaseCardTest {
         golem.tap();
         Permanent untapped = addCreatureReady(player2, new KjeldoranWarrior());
 
-        triggerUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.passBothPriorities();
 
         assertThat(golem.isTapped()).isTrue();
@@ -86,7 +86,7 @@ class SoldeviGolemTest extends BaseCardTest {
         Permanent own = addCreatureReady(player1, new KjeldoranWarrior());
         own.tap();
 
-        triggerUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.passBothPriorities();
 
         assertThat(golem.isTapped()).isTrue();
@@ -100,7 +100,7 @@ class SoldeviGolemTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new IcyManipulator());
         artifact.tap();
 
-        triggerUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.passBothPriorities();
 
         assertThat(golem.isTapped()).isTrue();
@@ -115,7 +115,7 @@ class SoldeviGolemTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new KjeldoranWarrior());
         target.tap();
 
-        triggerUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, target.getId());
         target.untap();
         harness.passBothPriorities();
@@ -152,7 +152,7 @@ class SoldeviGolemTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new Blossombind());
         aura.setAttachedTo(target.getId());
 
-        triggerUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         if (gd.interaction.isAwaitingInput()) {
@@ -170,7 +170,7 @@ class SoldeviGolemTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new KjeldoranWarrior());
         target.tap();
 
-        triggerUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -187,7 +187,7 @@ class SoldeviGolemTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new KjeldoranWarrior());
         target.tap();
 
-        triggerUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player2.getId()).remove(target);
         gd.playerBattlefields.get(player1.getId()).add(target);
@@ -205,7 +205,7 @@ class SoldeviGolemTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new KjeldoranWarrior());
         target.tap();
 
-        triggerUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(golem);
         Permanent replacement = addReadyGolem(player1);
@@ -225,7 +225,7 @@ class SoldeviGolemTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new KjeldoranWarrior());
         target.tap();
 
-        triggerUpkeep(player1);
+        advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player2.getId()).remove(target);
         harness.passBothPriorities();
@@ -236,12 +236,5 @@ class SoldeviGolemTest extends BaseCardTest {
 
     private Permanent addReadyGolem(Player player) {
         return addCreatureReady(player, new SoldeviGolem());
-    }
-
-    private void triggerUpkeep(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.UNTAP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

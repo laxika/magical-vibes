@@ -6,13 +6,11 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -72,7 +70,8 @@ class MoleWormsTest extends BaseCardTest {
 
         assertThat(targetLand.isTapped()).isTrue();
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(targetLand.isTapped()).isFalse();
     }
@@ -115,7 +114,8 @@ class MoleWormsTest extends BaseCardTest {
         assertThat(moleWorms.isTapped()).isTrue();
 
         // Advance to player2's turn — their land should NOT untap
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(targetLand.isTapped()).isTrue();
     }
@@ -133,12 +133,13 @@ class MoleWormsTest extends BaseCardTest {
         assertThat(moleWorms.isTapped()).isTrue();
 
         // player1's turn — Mole Worms has may-not-untap; choose to UNTAP it
-        advanceToNextTurnWithMayChoice(player2, true);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(moleWorms.isTapped()).isFalse();
 
         // player2's turn — their land should now untap (lock cleared)
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(targetLand.isTapped()).isFalse();
     }
@@ -152,11 +153,12 @@ class MoleWormsTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, targetLand.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurnWithMayChoice(player2, true);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, true);
         assertThat(moleWorms.isTapped()).isFalse();
 
         moleWorms.tap();
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(targetLand.isTapped()).isFalse();
     }
@@ -175,7 +177,8 @@ class MoleWormsTest extends BaseCardTest {
         harness.departures().toGraveyard(gd, moleWorms);
 
         // player2's turn — land should untap (source gone)
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(targetLand.isTapped()).isFalse();
     }
@@ -188,7 +191,8 @@ class MoleWormsTest extends BaseCardTest {
         Permanent moleWorms = addReadyMoleWorms(player1);
         moleWorms.tap();
 
-        advanceToNextTurnWithMayChoice(player2, true);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(moleWorms.isTapped()).isFalse();
     }
@@ -199,7 +203,8 @@ class MoleWormsTest extends BaseCardTest {
         Permanent moleWorms = addReadyMoleWorms(player1);
         moleWorms.tap();
 
-        advanceToNextTurnWithMayChoice(player2, false);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(moleWorms.isTapped()).isTrue();
     }
@@ -214,15 +219,16 @@ class MoleWormsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // player2's turn — land stays tapped
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(targetLand.isTapped()).isTrue();
 
         // player1's turn — choose NOT to untap Mole Worms
-        advanceToNextTurnWithMayChoice(player2, false);
+        advanceToNextTurnAnsweringUntap(player2, false);
         assertThat(moleWorms.isTapped()).isTrue();
 
         // player2's turn — land STILL stays tapped
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
         assertThat(targetLand.isTapped()).isTrue();
     }
 
@@ -237,7 +243,8 @@ class MoleWormsTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, targetLand.getId());
         harness.passBothPriorities();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(targetLand.isTapped()).isTrue();
     }
@@ -253,7 +260,8 @@ class MoleWormsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(targetLand.isTapped()).isTrue();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(targetLand.isTapped()).isFalse();
     }
 
@@ -268,7 +276,8 @@ class MoleWormsTest extends BaseCardTest {
         targetLand.untap();
         assertThat(targetLand.isTapped()).isFalse();
         targetLand.tap();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(moleWorms.isTapped()).isTrue();
         assertThat(targetLand.isTapped()).isTrue();
@@ -280,27 +289,5 @@ class MoleWormsTest extends BaseCardTest {
 
     private Permanent addReadyLand(Player player) {
         return addCreatureReady(player, new Forest());
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player nextActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntil(nextActivePlayer, TurnStep.UPKEEP);
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntil(newActivePlayer, TurnStep.UNTAP);
-
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.e.ExtinguishTheLight;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -17,11 +16,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({SengirConnoisseur.class, GrizzlyBears.class, Shock.class, ExtinguishTheLight.class})
 class SengirConnoisseurTest extends BaseCardTest {
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passBothPriorities();
-    }
 
     @Test
     @DisplayName("Puts a +1/+1 counter on itself when another creature dies")
@@ -73,8 +67,9 @@ class SengirConnoisseurTest extends BaseCardTest {
 
         assertThat(connoisseur.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
 
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
 
         Permanent secondVictim = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.forceActivePlayer(player2);

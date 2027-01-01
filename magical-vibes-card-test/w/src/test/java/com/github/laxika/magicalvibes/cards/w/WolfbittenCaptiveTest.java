@@ -81,7 +81,7 @@ class WolfbittenCaptiveTest extends BaseCardTest {
         Permanent captive = harness.addToBattlefieldAndReturn(player1, new WolfbittenCaptive());
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(captive.isTransformed()).isTrue();
         assertThat(captive.getCard().getName()).isEqualTo("Krallenhorde Killer");
@@ -111,13 +111,13 @@ class WolfbittenCaptiveTest extends BaseCardTest {
         Permanent captive = harness.addToBattlefieldAndReturn(player1, new WolfbittenCaptive());
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
         assertThat(captive.isTransformed()).isTrue();
 
         LastTurnFixtures.noSpellsCast(gd);
         LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
-        advanceFromUntapToResolveUpkeepTrigger(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(captive.isTransformed()).isFalse();
         assertThat(captive.getCard().getName()).isEqualTo("Wolfbitten Captive");
@@ -131,7 +131,7 @@ class WolfbittenCaptiveTest extends BaseCardTest {
         Permanent captive = harness.addToBattlefieldAndReturn(player1, new WolfbittenCaptive());
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
         assertThat(captive.isTransformed()).isTrue();
 
         LastTurnFixtures.noSpellsCast(gd);
@@ -153,7 +153,7 @@ class WolfbittenCaptiveTest extends BaseCardTest {
         Permanent captive = harness.addToBattlefieldAndReturn(player1, new WolfbittenCaptive());
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(captive.isTransformed()).isTrue();
         assertThat(captive.getCard().getName()).isEqualTo("Krallenhorde Killer");
@@ -273,14 +273,6 @@ class WolfbittenCaptiveTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("only once each turn");
-        harness.passBothPriorities();
-    }
-
-    private void advanceFromUntapToResolveUpkeepTrigger(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.UNTAP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
         harness.passBothPriorities();
     }
 

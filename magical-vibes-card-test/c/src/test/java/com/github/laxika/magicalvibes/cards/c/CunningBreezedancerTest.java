@@ -26,12 +26,6 @@ class CunningBreezedancerTest extends BaseCardTest {
         return breezedancer;
     }
 
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Casting a noncreature spell gives +2/+2 until end of turn")
     void noncreatureSpellPumps() {
@@ -111,7 +105,7 @@ class CunningBreezedancerTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, breezedancer)).isEqualTo(6);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, breezedancer)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, breezedancer)).isEqualTo(4);
@@ -136,7 +130,7 @@ class CunningBreezedancerTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, breezedancer)).isEqualTo(8);
         assertThat(gqs.getEffectiveToughness(gd, breezedancer)).isEqualTo(8);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, breezedancer)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, breezedancer)).isEqualTo(4);

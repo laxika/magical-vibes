@@ -24,11 +24,6 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 @CardUsed({Taunt.class, GrizzlyBears.class, BlazingArchon.class, GideonJura.class})
 class TauntTest extends BaseCardTest {
 
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Casting Taunt puts it on the stack targeting the chosen player")
     void castingTargetsPlayer() {
@@ -60,7 +55,7 @@ class TauntTest extends BaseCardTest {
     void activatesOnTargetPlayerTurn() {
         FloatingCombatRules.tauntNextTurn(gd, player1.getId(), player2.getId(), player1.getId());
 
-        advanceTurn();
+        advanceToNextTurnMain();
 
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(FloatingCombatRules.tauntTargets(gd, player2.getId())).containsExactly(player1.getId());
@@ -133,7 +128,7 @@ class TauntTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
         addCreatureReady(player2, new GrizzlyBears());
-        advanceTurn();
+        advanceToNextTurnMain();
 
         assertThatThrownBy(() -> declareAttackers(player2, List.of()))
                 .isInstanceOf(IllegalStateException.class);
@@ -147,7 +142,7 @@ class TauntTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Taunt()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castAndResolveSorcery(player1, 0, player2.getId());
-        advanceTurn();
+        advanceToNextTurnMain();
         harness.addToBattlefield(player2, new GrizzlyBears());
 
         assertThatCode(() -> declareAttackers(player2, List.of())).doesNotThrowAnyException();
@@ -161,8 +156,9 @@ class TauntTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castAndResolveSorcery(player1, 0, player1.getId());
         addCreatureReady(player1, new GrizzlyBears());
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
 
         assertThatCode(() -> declareAttackers(player1, List.of())).doesNotThrowAnyException();
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
@@ -178,7 +174,7 @@ class TauntTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Taunt()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castAndResolveSorcery(player1, 0, player2.getId());
-        advanceTurn();
+        advanceToNextTurnMain();
 
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();

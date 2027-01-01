@@ -207,9 +207,9 @@ class LoreholdArchivistRestoreRelicTest extends BaseCardTest {
     private Permanent prepareArchivist() {
         Permanent archivist = addArchivist();
         harness.setGraveyard(player1, List.of(new MindStone(), new GrizzlyBears(), new GrizzlyBears()));
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
         assertThat(archivist.isPrepared()).isTrue();
+        prepareMainPhase();
         return archivist;
     }
 

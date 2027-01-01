@@ -55,10 +55,11 @@ class HivisOfTheScaleTest extends BaseCardTest {
 
         activate(hivis, dragon);
 
-        advanceToNextTurn(player1); // player2's turn — Hivis stays tapped, control retained
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1); // player2's turn — Hivis stays tapped, control retained
         assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(p -> p.getId().equals(dragon.getId()));
 
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(hivis.isTapped()).isFalse();
         assertThat(gd.playerBattlefields.get(player2.getId())).anyMatch(p -> p.getId().equals(dragon.getId()));
@@ -73,8 +74,9 @@ class HivisOfTheScaleTest extends BaseCardTest {
 
         activate(hivis, dragon);
 
-        advanceToNextTurn(player1);
-        advanceToNextTurnWithMayChoice(player2, false);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(hivis.isTapped()).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(p -> p.getId().equals(dragon.getId()));
@@ -89,7 +91,8 @@ class HivisOfTheScaleTest extends BaseCardTest {
         activate(hivis, dragon);
 
         gd.playerBattlefields.get(player1.getId()).remove(hivis);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).anyMatch(p -> p.getId().equals(dragon.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(p -> p.getId().equals(dragon.getId()));
@@ -206,26 +209,5 @@ class HivisOfTheScaleTest extends BaseCardTest {
 
     private Permanent addReadyHivis(Player player) {
         return addCreatureReady(player, new HivisOfTheScale());
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntilWithNoAttackers(newActivePlayer, TurnStep.UPKEEP);
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntilWithNoAttackers(newActivePlayer, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

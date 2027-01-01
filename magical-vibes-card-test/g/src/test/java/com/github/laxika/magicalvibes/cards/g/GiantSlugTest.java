@@ -195,8 +195,7 @@ class GiantSlugTest extends BaseCardTest {
     private Permanent activateSlugAndChoose(String landType) {
         Permanent slug = activateSlug();
 
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
         harness.handleListChoice(player1, landType);
 
         return slug;

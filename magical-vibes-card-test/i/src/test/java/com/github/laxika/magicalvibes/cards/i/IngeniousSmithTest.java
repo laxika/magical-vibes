@@ -79,8 +79,9 @@ class IngeniousSmithTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Ornithopter()));
 
         castArtifactAndResolveTrigger();
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
 
         harness.setHand(player1, List.of(new Ornithopter()));
         harness.castArtifact(player1, 0);
@@ -237,11 +238,6 @@ class IngeniousSmithTest extends BaseCardTest {
     private void castArtifactAndResolveTrigger() {
         harness.castArtifact(player1, 0);
         harness.passBothPriorities();
-        harness.passBothPriorities();
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
         harness.passBothPriorities();
     }
 }

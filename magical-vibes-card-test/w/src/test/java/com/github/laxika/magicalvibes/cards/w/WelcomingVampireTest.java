@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.SporebackWolf;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -84,8 +83,9 @@ class WelcomingVampireTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1)
                 .first().isInstanceOf(Forest.class);
 
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
 
         harness.forceActivePlayer(player1);
         castSporebackWolf(player1);
@@ -172,10 +172,5 @@ class WelcomingVampireTest extends BaseCardTest {
         harness.setHand(player, List.of(new SporebackWolf()));
         harness.addMana(player, ManaColor.GREEN, 2);
         harness.castCreature(player, 0);
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passBothPriorities();
     }
 }

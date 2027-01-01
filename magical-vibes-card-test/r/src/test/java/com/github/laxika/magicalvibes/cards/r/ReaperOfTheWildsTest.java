@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -80,7 +79,7 @@ class ReaperOfTheWildsTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, reaper, Keyword.DEATHTOUCH)).isTrue();
 
-        forceEndStep();
+        advanceToNextTurnMain();
 
         assertThat(gqs.hasKeyword(gd, reaper, Keyword.DEATHTOUCH)).isFalse();
     }
@@ -97,7 +96,7 @@ class ReaperOfTheWildsTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, reaper, Keyword.HEXPROOF)).isTrue();
 
-        forceEndStep();
+        advanceToNextTurnMain();
 
         assertThat(gqs.hasKeyword(gd, reaper, Keyword.HEXPROOF)).isFalse();
     }
@@ -182,11 +181,5 @@ class ReaperOfTheWildsTest extends BaseCardTest {
 
     private Permanent addReaper(Player player) {
         return addCreatureReady(player, new ReaperOfTheWilds());
-    }
-
-    private void forceEndStep() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

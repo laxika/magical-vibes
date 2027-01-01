@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -29,7 +28,7 @@ class OutOfTheTombsTest extends BaseCardTest {
         Permanent tombs = harness.addToBattlefieldAndReturn(player1, new OutOfTheTombs());
         harness.setLibrary(player1, List.of(new Island(), new Island(), new Island()));
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(tombs.getCounterCount(CounterType.EON)).isEqualTo(2);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
@@ -85,7 +84,7 @@ class OutOfTheTombsTest extends BaseCardTest {
         tombs.setCounterCount(CounterType.EON, 4);
         harness.setLibrary(player1, List.of(new Island(), new Island(), new Island()));
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(tombs.getCounterCount(CounterType.EON)).isEqualTo(6);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -98,7 +97,7 @@ class OutOfTheTombsTest extends BaseCardTest {
         Permanent tombs = harness.addToBattlefieldAndReturn(player1, new OutOfTheTombs());
         harness.setLibrary(player1, List.of(new Island(), new Island()));
 
-        triggerUpkeep(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(tombs.getCounterCount(CounterType.EON)).isZero();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
@@ -198,13 +197,5 @@ class OutOfTheTombsTest extends BaseCardTest {
 
         assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
         harness.assertNotOnBattlefield(player1, "Canoptek Wraith");
-    }
-
-    private void triggerUpkeep(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.UNTAP);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.UPKEEP);
-        harness.passBothPriorities();
     }
 }

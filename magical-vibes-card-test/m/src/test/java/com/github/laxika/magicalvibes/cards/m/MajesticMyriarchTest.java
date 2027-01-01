@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -21,13 +20,6 @@ class MajesticMyriarchTest extends BaseCardTest {
 
     private Permanent addMyriarch(Player player) {
         return addCreatureReady(player, new MajesticMyriarch());
-    }
-
-    private void endTurn() {
-        gd.interaction.clearAwaitingInput();
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     @Test
@@ -109,7 +101,7 @@ class MajesticMyriarchTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, myriarch, Keyword.FLYING)).isTrue();
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.hasKeyword(gd, myriarch, Keyword.FLYING)).isFalse();
         assertThat(gqs.hasKeyword(gd, myriarch, Keyword.VIGILANCE)).isFalse();
@@ -154,7 +146,7 @@ class MajesticMyriarchTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, myriarch, keyword)).isTrue();
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.hasKeyword(gd, myriarch, keyword)).isFalse();
     }

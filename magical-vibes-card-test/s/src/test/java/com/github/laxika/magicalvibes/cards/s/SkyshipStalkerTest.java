@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -31,7 +30,7 @@ class SkyshipStalkerTest extends BaseCardTest {
         assertThat(PermanentGrants.powerBoostOf(gd, stalker)).isEqualTo(1);
         assertThat(PermanentGrants.toughnessBoostOf(gd, stalker)).isEqualTo(0);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(PermanentGrants.powerBoostOf(gd, stalker)).isEqualTo(0);
     }
@@ -47,7 +46,7 @@ class SkyshipStalkerTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, stalker, Keyword.FIRST_STRIKE)).isTrue();
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.hasKeyword(gd, stalker, Keyword.FIRST_STRIKE)).isFalse();
     }
@@ -63,7 +62,7 @@ class SkyshipStalkerTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, stalker, Keyword.HASTE)).isTrue();
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.hasKeyword(gd, stalker, Keyword.HASTE)).isFalse();
     }
@@ -88,7 +87,7 @@ class SkyshipStalkerTest extends BaseCardTest {
         assertThat(PermanentGrants.powerBoostOf(gd, other)).isZero();
         assertThat(PermanentGrants.powerBoostOf(gd, opponent)).isZero();
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(PermanentGrants.powerBoostOf(gd, stalker)).isZero();
     }
@@ -151,11 +150,5 @@ class SkyshipStalkerTest extends BaseCardTest {
 
     private Permanent addStalkerReady(Player player) {
         return addCreatureReady(player, new SkyshipStalker());
-    }
-
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

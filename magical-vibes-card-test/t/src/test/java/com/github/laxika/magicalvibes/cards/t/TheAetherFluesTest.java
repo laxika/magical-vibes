@@ -254,8 +254,7 @@ class TheAetherFluesTest extends BaseCardTest {
     }
 
     private void triggerUpkeep() {
-        advanceToUpkeep(gd.activePlayerId.equals(player2.getId()) ? player2 : player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve(gd.activePlayerId.equals(player2.getId()) ? player2 : player1);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
     }
 }

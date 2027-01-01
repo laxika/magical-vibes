@@ -147,10 +147,7 @@ class CelestusSanctifierTest extends BaseCardTest {
     }
 
     private void advanceToDayNightTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
+        advanceToNextTurnUpkeep(player1);
         harness.passBothPriorities();
     }
 }

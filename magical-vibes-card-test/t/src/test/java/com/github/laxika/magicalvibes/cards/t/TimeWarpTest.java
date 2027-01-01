@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -18,11 +17,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({TimeWarp.class})
 class TimeWarpTest extends BaseCardTest {
-
-    private void advanceTurn(Player activePlayer) {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(activePlayer, TurnStep.PRECOMBAT_MAIN);
-    }
 
     @Test
     @DisplayName("Casting puts Time Warp on the stack targeting a player")
@@ -102,7 +96,7 @@ class TimeWarpTest extends BaseCardTest {
         harness.castSorcery(player1, 0, player1.getId());
         harness.passBothPriorities();
 
-        advanceTurn(player1);
+        advanceToNextTurnMain();
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
@@ -124,9 +118,9 @@ class TimeWarpTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // End current turn → extra turn (player1)
-        advanceTurn(player1);
+        advanceToNextTurnMain();
         // End extra turn → normal turn (player2)
-        advanceTurn(player2);
+        advanceToNextTurnMain();
 
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 2);
@@ -148,12 +142,13 @@ class TimeWarpTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // End current turn → extra turn for player2
-        advanceTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
 
         // Player2's scheduled normal turn still follows player1's normal turn.
-        advanceTurn(player2);
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 2);
         assertThat(gd.isExtraTurn()).isFalse();
@@ -173,13 +168,14 @@ class TimeWarpTest extends BaseCardTest {
         harness.castSorcery(player1, 0, player2.getId());
         harness.passBothPriorities();
 
-        advanceTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnMain();
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
         assertThat(gd.isExtraTurn()).isTrue();
-        advanceTurn(player1);
+        advanceToNextTurnMain();
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 2);
         assertThat(gd.isExtraTurn()).isTrue();
-        advanceTurn(player2);
+        advanceToNextTurnMain();
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 3);
         assertThat(gd.isExtraTurn()).isFalse();
         assertThat(gd.extraTurns).isEmpty();
@@ -196,15 +192,16 @@ class TimeWarpTest extends BaseCardTest {
 
         harness.castSorcery(player1, 0, player1.getId());
         harness.passBothPriorities();
-        advanceTurn(player1);
+        harness.setHand(player2, List.of());
+        advanceToNextTurnMain();
         harness.addMana(player1, ManaColor.BLUE, 5);
         harness.castSorcery(player1, 0, player2.getId());
         harness.passBothPriorities();
 
-        advanceTurn(player2);
+        advanceToNextTurnMain();
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 2);
         assertThat(gd.isExtraTurn()).isTrue();
-        advanceTurn(player2);
+        advanceToNextTurnMain();
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 3);
         assertThat(gd.isExtraTurn()).isFalse();
         assertThat(gd.extraTurns).isEmpty();

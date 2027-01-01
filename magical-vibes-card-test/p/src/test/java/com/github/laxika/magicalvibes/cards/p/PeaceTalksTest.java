@@ -45,7 +45,8 @@ class PeaceTalksTest extends BaseCardTest {
         castPeaceTalks(player1);
 
         // Leave player1's turn → still active on player2's turn
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
 
         Permanent oppWarthog = addCreatureReady(player2, new Warthog());
@@ -55,7 +56,7 @@ class PeaceTalksTest extends BaseCardTest {
         assertThat(oppWarthog.isTapped()).isFalse();
 
         // Leave player2's turn → Peace Talks expires
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId()))
@@ -178,8 +179,9 @@ class PeaceTalksTest extends BaseCardTest {
     @Test
     void spellCanTargetPlayerAfterRestrictionExpires() {
         castPeaceTalks(player1);
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
         harness.setHand(player1, List.of(new Fireblast()));
@@ -193,13 +195,14 @@ class PeaceTalksTest extends BaseCardTest {
 
     @Test
     void secondPeaceTalksExtendsRestrictionThroughFollowingTurn() {
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         castPeaceTalks(player2);
-        advanceTurn();
+        advanceToNextTurnMain();
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         castPeaceTalks(player1);
-        advanceTurn();
+        advanceToNextTurnMain();
 
         Permanent creature = addCreatureReady(player2, new Warthog());
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
@@ -207,7 +210,7 @@ class PeaceTalksTest extends BaseCardTest {
                 .getAttackableCreatureIndices(gd, player2.getId())).isEmpty();
         assertThat(creature.isTapped()).isFalse();
 
-        advanceTurn();
+        advanceToNextTurnMain();
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         Permanent attacker = addCreatureReady(player1, new Warthog());
         assertThat(harness.getCombatAttackService()
@@ -218,14 +221,6 @@ class PeaceTalksTest extends BaseCardTest {
     private void castPeaceTalks(Player caster) {
         harness.forceActivePlayer(caster);
         harness.castFromHand(caster, new PeaceTalks(), "{1}{W}");
-        harness.passBothPriorities();
-    }
-
-    private void advanceTurn() {
-        harness.setHand(player1, java.util.List.of());
-        harness.setHand(player2, java.util.List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
         harness.passBothPriorities();
     }
 }

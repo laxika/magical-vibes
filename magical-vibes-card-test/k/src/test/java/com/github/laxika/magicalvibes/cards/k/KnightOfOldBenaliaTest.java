@@ -71,7 +71,7 @@ class KnightOfOldBenaliaTest extends BaseCardTest {
         KnightOfOldBenalia card = suspendKnight();
 
         for (int i = 0; i < 4; i++) {
-            removeOneTimeCounter();
+            advanceToUpkeepAndResolve();
         }
 
         advanceToUpkeep(player1);
@@ -155,10 +155,5 @@ class KnightOfOldBenaliaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.activateHandAbility(player1, 0, null);
         return card;
-    }
-
-    private void removeOneTimeCounter() {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
     }
 }

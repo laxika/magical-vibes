@@ -93,7 +93,7 @@ class AshnodsBattleGearTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, giant)).isEqualTo(5);
 
         // Advance to player1's untap step and choose to untap the gear.
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
         assertThat(gear.isTapped()).isFalse();
 
         assertThat(gqs.getEffectivePower(gd, giant)).isEqualTo(3);
@@ -111,7 +111,7 @@ class AshnodsBattleGearTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // Advance to player1's untap step and choose NOT to untap.
-        advanceToNextTurnWithMayChoice(player2, false);
+        advanceToNextTurnAnsweringUntap(player2, false);
         assertThat(gear.isTapped()).isTrue();
 
         assertThat(gqs.getEffectivePower(gd, giant)).isEqualTo(5);
@@ -308,14 +308,5 @@ class AshnodsBattleGearTest extends BaseCardTest {
     private void activateNonCreatureTarget() {
         harness.activateAbility(player1, 0, null,
                 gd.playerBattlefields.get(player1.getId()).getFirst().getId());
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(newActivePlayer, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

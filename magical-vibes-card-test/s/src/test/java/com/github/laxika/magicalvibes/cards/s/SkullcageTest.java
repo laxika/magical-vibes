@@ -24,8 +24,7 @@ class SkullcageTest extends BaseCardTest {
         harness.setHand(player2, handOf(handSize));
         int lifeBefore = gd.getLife(player2.getId());
 
-        advanceToUpkeep(player2);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve(player2);
 
         harness.assertLife(player2, lifeBefore);
     }

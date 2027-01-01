@@ -75,7 +75,7 @@ class RekindlingPhoenixTest extends BaseCardTest {
     @DisplayName("Removing the Elemental in response does not stop the Phoenix returning")
     void phoenixReturnsWhenTokenDiesInResponse() {
         killPhoenix();
-        beginTokenUpkeep();
+        advanceToUpkeep(player1);
         choosePhoenix();
 
         harness.setHand(player2, List.of(new Shock()));
@@ -96,7 +96,7 @@ class RekindlingPhoenixTest extends BaseCardTest {
         killPhoenix();
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
-        beginTokenUpkeep();
+        advanceToUpkeep(player1);
         choosePhoenix();
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, findPermanents(player1, "Rekindling Phoenix").getFirst(), Keyword.HASTE)).isTrue();
@@ -111,7 +111,7 @@ class RekindlingPhoenixTest extends BaseCardTest {
     @DisplayName("An illegal graveyard target leaves the Elemental on the battlefield")
     void illegalTargetDoesNotSacrificeToken() {
         killPhoenix();
-        beginTokenUpkeep();
+        advanceToUpkeep(player1);
         choosePhoenix();
         harness.setGraveyard(player1, List.of());
         harness.passBothPriorities();
@@ -126,7 +126,7 @@ class RekindlingPhoenixTest extends BaseCardTest {
         killPhoenix();
         Card otherPhoenix = new RekindlingPhoenix();
         harness.setGraveyard(player1, List.of(otherPhoenix));
-        beginTokenUpkeep();
+        advanceToUpkeep(player1);
         choosePhoenix();
         harness.passBothPriorities();
 
@@ -134,13 +134,6 @@ class RekindlingPhoenixTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Rekindling Phoenix").getFirst().getCard().getId())
                 .isEqualTo(otherPhoenix.getId());
         harness.assertNotInGraveyard(player1, "Rekindling Phoenix");
-    }
-
-    private void beginTokenUpkeep() {
-        harness.forceActivePlayer(player1);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UNTAP);
-        harness.passUntil(TurnStep.UPKEEP);
     }
 
     private void choosePhoenix() {

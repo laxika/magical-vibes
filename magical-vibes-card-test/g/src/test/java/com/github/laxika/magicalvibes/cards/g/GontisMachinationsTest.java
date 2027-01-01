@@ -17,12 +17,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({GontisMachinations.class, Shock.class})
 class GontisMachinationsTest extends BaseCardTest {
 
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passBothPriorities();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Gets energy the first time its controller loses life each turn")
     void getsEnergyOnFirstLifeLossEachTurn() {
@@ -56,8 +50,9 @@ class GontisMachinationsTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, player1.getId());
         harness.passBothPriorities();
 
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
 
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);

@@ -26,7 +26,7 @@ class TheFallenTest extends BaseCardTest {
         resolveCombat();
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
 
-        advanceToNextUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(17);
     }
@@ -41,7 +41,7 @@ class TheFallenTest extends BaseCardTest {
         resolveCombat();
         assertThat(planeswalker.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
 
-        advanceToNextUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(planeswalker.getCounterCount(CounterType.LOYALTY)).isEqualTo(2);
     }
@@ -73,7 +73,7 @@ class TheFallenTest extends BaseCardTest {
         addCreatureReady(player1, new TheFallen());
         Permanent planeswalker = addPlaneswalker(player2, 5);
 
-        advanceToNextUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
         assertThat(planeswalker.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
@@ -85,7 +85,7 @@ class TheFallenTest extends BaseCardTest {
         declareAttackers(List.of(0));
         resolveCombat();
 
-        advanceToNextUpkeep(player1);
+        advanceToUpkeepAndResolve();
         assertThat(gd.getLife(player2.getId())).isEqualTo(17);
 
         gd.turnNumber = 3;
@@ -100,7 +100,7 @@ class TheFallenTest extends BaseCardTest {
         declareAttackers(List.of(0));
         resolveCombat();
 
-        advanceToNextUpkeep(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
     }
@@ -112,7 +112,7 @@ class TheFallenTest extends BaseCardTest {
         declareAttackers(List.of(0));
         resolveCombat();
 
-        advanceToNextUpkeep(player1);
+        advanceToUpkeepAndResolve();
         resolveAllTriggers();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(17);
@@ -129,7 +129,7 @@ class TheFallenTest extends BaseCardTest {
         gd.playerGraveyards.get(player1.getId()).remove(card);
         harness.enterBattlefieldAndReturn(player1, card);
 
-        advanceToNextUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
     }
@@ -143,16 +143,10 @@ class TheFallenTest extends BaseCardTest {
         gd.playerBattlefields.get(player2.getId()).remove(planeswalker);
         gd.playerBattlefields.get(player1.getId()).add(planeswalker);
 
-        advanceToNextUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(planeswalker.getCounterCount(CounterType.LOYALTY)).isEqualTo(2);
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
-    }
-
-    private void advanceToNextUpkeep(Player activePlayer) {
-        gd.turnNumber = 2;
-        advanceToUpkeep(activePlayer);
-        harness.passBothPriorities();
     }
 
     private Permanent addPlaneswalker(Player player, int loyalty) {

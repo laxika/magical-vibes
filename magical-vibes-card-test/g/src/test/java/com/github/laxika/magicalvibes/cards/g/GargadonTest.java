@@ -36,9 +36,9 @@ class GargadonTest extends BaseCardTest {
     @DisplayName("The last suspend counter offers a free cast and grants haste")
     void lastCounterOffersFreeCastWithHaste() {
         Gargadon card = suspendCard();
-        removeTimeCounter();
-        removeTimeCounter();
-        removeTimeCounter();
+        advanceToUpkeepAndResolve();
+        advanceToUpkeepAndResolve();
+        advanceToUpkeepAndResolve();
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
@@ -58,9 +58,9 @@ class GargadonTest extends BaseCardTest {
     @DisplayName("Declining the suspend cast leaves Gargadon in exile")
     void decliningCastLeavesCardInExile() {
         Gargadon card = suspendCard();
-        removeTimeCounter();
-        removeTimeCounter();
-        removeTimeCounter();
+        advanceToUpkeepAndResolve();
+        advanceToUpkeepAndResolve();
+        advanceToUpkeepAndResolve();
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
@@ -141,10 +141,5 @@ class GargadonTest extends BaseCardTest {
         harness.addMana(player1, com.github.laxika.magicalvibes.model.ManaColor.COLORLESS, 1);
         harness.activateHandAbility(player1, 0, null);
         return card;
-    }
-
-    private void removeTimeCounter() {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
     }
 }

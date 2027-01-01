@@ -28,8 +28,7 @@ class TimesifterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Timesifter());
         harness.setLibrary(player1, player1Library);
         harness.setLibrary(player2, player2Library);
-        advanceToUpkeep(activePlayer);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve(activePlayer);
     }
 
     @Test

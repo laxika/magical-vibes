@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -66,7 +65,7 @@ class CallousOppressorTest extends BaseCardTest {
                 player1, gd.playerBattlefields.get(player1.getId()).indexOf(oppressor), null, beast.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(oppressor.isTapped()).isFalse();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(beast);
@@ -83,7 +82,7 @@ class CallousOppressorTest extends BaseCardTest {
                 player1, gd.playerBattlefields.get(player1.getId()).indexOf(oppressor), null, beast.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurnWithMayChoice(player2, false);
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(oppressor.isTapped()).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(beast);
@@ -150,15 +149,5 @@ class CallousOppressorTest extends BaseCardTest {
         oppressor.setChosenSubtype(chosenSubtype);
         oppressor.setSummoningSick(false);
         return oppressor;
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean untap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntil(newActivePlayer, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(newActivePlayer, untap);
     }
 }

@@ -53,7 +53,7 @@ class EvolvedSpinodermTest extends BaseCardTest {
         Permanent spinoderm = addCreatureReady(player1, new EvolvedSpinoderm());
         spinoderm.setCounterCount(CounterType.OIL, 4);
 
-        advanceToPlayerOneUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(spinoderm.getCounterCount(CounterType.OIL)).isEqualTo(3);
         harness.assertOnBattlefield(player1, "Evolved Spinoderm");
@@ -65,7 +65,7 @@ class EvolvedSpinodermTest extends BaseCardTest {
         Permanent spinoderm = addCreatureReady(player1, new EvolvedSpinoderm());
         spinoderm.setCounterCount(CounterType.OIL, 1);
 
-        advanceToPlayerOneUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(spinoderm.getCounterCount(CounterType.OIL)).isZero();
         harness.assertNotOnBattlefield(player1, "Evolved Spinoderm");
@@ -82,7 +82,7 @@ class EvolvedSpinodermTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, spinoderm, Keyword.HEXPROOF)).isFalse();
         harness.assertOnBattlefield(player1, "Evolved Spinoderm");
 
-        advanceToPlayerOneUpkeep();
+        advanceToUpkeepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Evolved Spinoderm");
         harness.assertInGraveyard(player1, "Evolved Spinoderm");
@@ -107,16 +107,11 @@ class EvolvedSpinodermTest extends BaseCardTest {
         Permanent spinoderm = addCreatureReady(player1, new EvolvedSpinoderm());
         spinoderm.setCounterCount(CounterType.OIL, 3);
 
-        advanceToPlayerOneUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(spinoderm.getCounterCount(CounterType.OIL)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, spinoderm, Keyword.TRAMPLE)).isTrue();
         assertThat(gqs.hasKeyword(gd, spinoderm, Keyword.HEXPROOF)).isFalse();
         harness.assertOnBattlefield(player1, "Evolved Spinoderm");
-    }
-
-    private void advanceToPlayerOneUpkeep() {
-        advanceToUpkeep(player1);
-        resolveAllTriggers();
     }
 }

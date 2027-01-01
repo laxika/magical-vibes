@@ -141,8 +141,7 @@ class MisterHydeMonsterWithinTest extends BaseCardTest {
     }
 
     private void resolveUpkeepTrigger(String mode) {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
         harness.handleListChoice(player1, mode);
         harness.passBothPriorities();
     }

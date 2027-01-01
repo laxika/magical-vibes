@@ -69,10 +69,11 @@ class ChronosavantTest extends BaseCardTest {
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
 
-        endTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
 
-        endTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(0);
     }
@@ -93,12 +94,13 @@ class ChronosavantTest extends BaseCardTest {
         assertThat(findPermanent(player1, "Chronosavant").isTapped()).isTrue();
         harness.assertNotInGraveyard(player1, "Chronosavant");
 
-        endTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
         assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(2);
-        endTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
-        endTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
         harness.forceStep(TurnStep.CLEANUP);
@@ -120,8 +122,9 @@ class ChronosavantTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Chronosavant");
         harness.assertNotInGraveyard(player1, "Chronosavant");
-        endTurn();
-        endTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
     }
@@ -129,10 +132,5 @@ class ChronosavantTest extends BaseCardTest {
     private void addActivationMana() {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-    }
-
-    private void endTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
     }
 }

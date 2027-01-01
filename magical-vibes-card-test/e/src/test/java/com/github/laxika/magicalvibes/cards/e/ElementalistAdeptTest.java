@@ -26,12 +26,6 @@ class ElementalistAdeptTest extends BaseCardTest {
         return adept;
     }
 
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Casting a noncreature spell gives +1/+1 until end of turn")
     void noncreatureSpellPumps() {
@@ -103,7 +97,7 @@ class ElementalistAdeptTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, adept)).isEqualTo(3);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, adept)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, adept)).isEqualTo(1);
@@ -153,7 +147,7 @@ class ElementalistAdeptTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, adept)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, adept)).isEqualTo(3);
-        endTurn();
+        advanceToNextTurnMain();
         assertThat(gqs.getEffectivePower(gd, adept)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, adept)).isEqualTo(1);
     }

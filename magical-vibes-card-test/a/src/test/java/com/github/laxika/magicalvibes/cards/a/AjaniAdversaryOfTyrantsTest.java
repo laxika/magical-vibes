@@ -169,8 +169,10 @@ class AjaniAdversaryOfTyrantsTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         advanceToEndStepAndResolve(player1);
         assertThat(findPermanents(player1, "Cat")).hasSize(3);
+        advanceToNextTurnUpkeep(player1);
         advanceToEndStepAndResolve(player2);
         assertThat(findPermanents(player1, "Cat")).hasSize(3);
+        advanceToNextTurnUpkeep(player2);
         advanceToEndStepAndResolve(player1);
         assertThat(findPermanents(player1, "Cat")).hasSize(6);
         assertThat(findPermanents(player2, "Cat")).isEmpty();

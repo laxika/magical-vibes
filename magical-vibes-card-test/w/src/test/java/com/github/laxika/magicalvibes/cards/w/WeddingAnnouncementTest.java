@@ -168,6 +168,8 @@ class WeddingAnnouncementTest extends BaseCardTest {
         announcement.setCounterCount(CounterType.INVITATION, 2);
         advanceToEndStepAndResolve();
 
+        advanceToNextTurnUpkeep(player1);
+        advanceToNextTurnUpkeep(player2);
         advanceToEndStepAndResolve();
 
         assertThat(announcement.isTransformed()).isTrue();

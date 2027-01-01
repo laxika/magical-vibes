@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -61,7 +60,8 @@ class SpiritShieldTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, creature.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(player2, true);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(shield.isTapped()).isFalse();
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
@@ -77,7 +77,8 @@ class SpiritShieldTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, creature.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(player2, false);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(shield.isTapped()).isTrue();
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
@@ -174,16 +175,5 @@ class SpiritShieldTest extends BaseCardTest {
 
     private Permanent addReadyCreature(Player player) {
         return addCreatureReady(player, new BrassclawOrcs());
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(newActivePlayer, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

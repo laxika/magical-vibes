@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.q.Quicksand;
 import com.github.laxika.magicalvibes.cards.t.TitaniasSong;
 import com.github.laxika.magicalvibes.cards.w.Warthog;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -30,7 +29,8 @@ class SandsOfTimeTest extends BaseCardTest {
         Permanent cityOfSolitude = addCreatureReady(player1, new CityOfSolitude());
         cityOfSolitude.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnMain(player2);
 
         assertThat(cityOfSolitude.isTapped()).isTrue();
     }
@@ -41,7 +41,8 @@ class SandsOfTimeTest extends BaseCardTest {
         addCreatureReady(player1, new SandsOfTime());
         Permanent keeper = addCreatureReady(player1, new Breezekeeper());
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnMain(player2);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(keeper);
         assertThat(gd.phasedOutPermanents.getOrDefault(player1.getId(), List.of())).doesNotContain(keeper);
@@ -55,7 +56,8 @@ class SandsOfTimeTest extends BaseCardTest {
         Permanent cityOfSolitude = addCreatureReady(player1, new CityOfSolitude());
         cityOfSolitude.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnMain(player2);
 
         assertThat(cityOfSolitude.isTapped()).isFalse();
     }
@@ -123,7 +125,8 @@ class SandsOfTimeTest extends BaseCardTest {
         cityOfSolitude.tap();
         warthog.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnMain(player2);
         assertThat(cityOfSolitude.isTapped()).isTrue(); // skip still applied while Sands is tapped
         assertThat(warthog.isTapped()).isFalse(); // upkeep flip already resolved via auto-pass
         assertThat(sands.isTapped()).isFalse();
@@ -172,14 +175,5 @@ class SandsOfTimeTest extends BaseCardTest {
         assertThat(firstSands.isTapped()).isFalse();
         assertThat(secondSands.isTapped()).isFalse();
         assertThat(warthog.isTapped()).isFalse();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        Player nextActivePlayer = currentActivePlayer.getId().equals(player1.getId()) ? player2 : player1;
-        harness.passUntil(nextActivePlayer, TurnStep.PRECOMBAT_MAIN);
     }
 }

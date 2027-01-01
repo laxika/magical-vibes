@@ -3,11 +3,9 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.a.AshcoatBear;
 import com.github.laxika.magicalvibes.cards.f.FledglingMawcor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 
-import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -92,7 +90,8 @@ class SpriteNobleTest extends BaseCardTest {
         Permanent sprite = findPermanent(player1, "Fledgling Mawcor");
         assertThat(gqs.getEffectivePower(gd, sprite)).isEqualTo(3);
 
-        advanceToNextTurn();
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
 
         assertThat(gqs.getEffectivePower(gd, sprite)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, sprite)).isEqualTo(3);
@@ -202,12 +201,5 @@ class SpriteNobleTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, mawcor)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, mawcor)).isEqualTo(2);
-    }
-
-    private void advanceToNextTurn() {
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
     }
 }

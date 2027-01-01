@@ -31,11 +31,6 @@ class OracleEnVecTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(player2, TurnStep.UPKEEP);
-    }
-
     private void runEndStep() {
         harness.forceStep(TurnStep.END_STEP);
         harness.inMutationScope(
@@ -86,7 +81,7 @@ class OracleEnVecTest extends BaseCardTest {
         Permanent chosen = addCreatureReady(player2, new TrainedArmodon());
         gd.restrictAttackersNextTurn(player2.getId(), Set.of(chosen.getId()), player1.getId(), new OracleEnVec());
 
-        advanceTurn();
+        advanceToNextTurnUpkeep();
 
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(FloatingCombatRules.chosenAttackers(gd, player2.getId())).containsExactly(Set.of(chosen.getId()));
@@ -127,7 +122,7 @@ class OracleEnVecTest extends BaseCardTest {
         Permanent chosen = addCreatureReady(player2, new TrainedArmodon());
         gd.restrictAttackersNextTurn(player2.getId(), Set.of(chosen.getId()), player1.getId(), new OracleEnVec());
 
-        advanceTurn();
+        advanceToNextTurnUpkeep();
         runEndStep();
         resolveAllTriggers();
 
@@ -141,7 +136,7 @@ class OracleEnVecTest extends BaseCardTest {
         Permanent chosen = addCreatureReady(player2, new TrainedArmodon());
         gd.restrictAttackersNextTurn(player2.getId(), Set.of(chosen.getId()), player1.getId(), new OracleEnVec());
 
-        advanceTurn();
+        advanceToNextTurnUpkeep();
         declareAttackers(player2, List.of(0));
         runEndStep();
         resolveAllTriggers();
@@ -157,7 +152,7 @@ class OracleEnVecTest extends BaseCardTest {
 
         activateOracle();
         harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
-        advanceTurn();
+        advanceToNextTurnUpkeep();
 
         runEndStep();
 
@@ -210,7 +205,7 @@ class OracleEnVecTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player2, List.of(secondChosen.getId()));
 
-        advanceTurn();
+        advanceToNextTurnUpkeep();
         runEndStep();
         resolveAllTriggers();
 
@@ -229,7 +224,7 @@ class OracleEnVecTest extends BaseCardTest {
 
         activateOracle();
         harness.handleMultiplePermanentsChosen(player2, List.of(first.getId(), second.getId()));
-        advanceTurn();
+        advanceToNextTurnUpkeep();
         runEndStep();
 
         assertThat(gd.stack).hasSize(1);
@@ -246,7 +241,7 @@ class OracleEnVecTest extends BaseCardTest {
 
         activateOracle();
         harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
-        advanceTurn();
+        advanceToNextTurnUpkeep();
         runEndStep();
 
         assertThat(gd.stack).hasSize(1);
@@ -263,7 +258,7 @@ class OracleEnVecTest extends BaseCardTest {
 
         activateOracle();
         harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
-        advanceTurn();
+        advanceToNextTurnUpkeep();
         chosen.tap();
         prepareDeclareAttackers(player2);
         assertThat(harness.getCombatAttackService().getAttackableCreatureIndices(gd, player2.getId())).isEmpty();

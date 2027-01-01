@@ -13,11 +13,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({TemporalManipulation.class})
 class TemporalManipulationTest extends BaseCardTest {
 
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passBothPriorities();
-    }
-
     private TemporalManipulation cast() {
         TemporalManipulation card = new TemporalManipulation();
         harness.forceActivePlayer(player1);
@@ -45,7 +40,7 @@ class TemporalManipulationTest extends BaseCardTest {
             int turnBefore = gd.turnNumber;
             cast();
 
-            advanceTurn();
+            advanceToNextTurnMain();
 
             assertThat(gd.activePlayerId).isEqualTo(player1.getId());
             assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
@@ -60,8 +55,8 @@ class TemporalManipulationTest extends BaseCardTest {
             int turnBefore = gd.turnNumber;
             cast();
 
-            advanceTurn(); // extra turn
-            advanceTurn(); // back to opponent
+            advanceToNextTurnMain(); // extra turn
+            advanceToNextTurnMain(); // back to opponent
 
             assertThat(gd.activePlayerId).isEqualTo(player2.getId());
             assertThat(gd.turnNumber).isEqualTo(turnBefore + 2);
@@ -86,17 +81,17 @@ class TemporalManipulationTest extends BaseCardTest {
             cast();
             cast();
 
-            advanceTurn();
+            advanceToNextTurnMain();
             assertThat(gd.activePlayerId).isEqualTo(player1.getId());
             assertThat(gd.isExtraTurn()).isTrue();
             assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
 
-            advanceTurn();
+            advanceToNextTurnMain();
             assertThat(gd.activePlayerId).isEqualTo(player1.getId());
             assertThat(gd.isExtraTurn()).isTrue();
             assertThat(gd.extraTurns).isEmpty();
 
-            advanceTurn();
+            advanceToNextTurnMain();
             assertThat(gd.activePlayerId).isEqualTo(player2.getId());
             assertThat(gd.isExtraTurn()).isFalse();
         });
@@ -107,15 +102,15 @@ class TemporalManipulationTest extends BaseCardTest {
     void castingDuringExtraTurnGrantsAnotherExtraTurn() {
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
             cast();
-            advanceTurn();
+            advanceToNextTurnMain();
             assertThat(gd.isExtraTurn()).isTrue();
 
             cast();
-            advanceTurn();
+            advanceToNextTurnMain();
             assertThat(gd.activePlayerId).isEqualTo(player1.getId());
             assertThat(gd.isExtraTurn()).isTrue();
 
-            advanceTurn();
+            advanceToNextTurnMain();
             assertThat(gd.activePlayerId).isEqualTo(player2.getId());
             assertThat(gd.isExtraTurn()).isFalse();
         });

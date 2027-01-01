@@ -20,8 +20,9 @@ class WarpingWurmTest extends BaseCardTest {
     void phasesOutOnUntap() {
         Permanent wurm = harness.addToBattlefieldAndReturn(player1, new WarpingWurm());
 
-        advanceTurn();
-        advanceTurn(); // player1's untap step
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep(); // player1's untap step
 
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(wurm);
     }
@@ -31,10 +32,11 @@ class WarpingWurmTest extends BaseCardTest {
     void phasesInWithCounter() {
         giveManaSource(player1);
         giveManaSource(player2);
+        emptyBothHands();
         Permanent wurm = phasedOutWurm();
 
-        advanceTurn();
-        advanceTurn(); // player1's untap step phases it back in
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep(); // player1's untap step phases it back in
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(wurm);
 
         payUpkeepCostAndResolveTriggers();
@@ -47,20 +49,21 @@ class WarpingWurmTest extends BaseCardTest {
     void phasesInAgainWithAnotherCounter() {
         giveManaSource(player1);
         giveManaSource(player2);
+        emptyBothHands();
         Permanent wurm = phasedOutWurm();
 
-        advanceTurn();
-        advanceTurn();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         payUpkeepCostAndResolveTriggers();
         assertThat(wurm.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
 
-        advanceTurn();
-        advanceTurn(); // printed phasing phases it out again
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep(); // printed phasing phases it out again
         harness.passBothPriorities();
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(wurm);
 
-        advanceTurn();
-        advanceTurn();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         payUpkeepCostAndResolveTriggers();
 
         assertThat(wurm.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -71,10 +74,11 @@ class WarpingWurmTest extends BaseCardTest {
     void declinePhasesOut() {
         giveManaSource(player1);
         giveManaSource(player2);
+        emptyBothHands();
         Permanent wurm = phasedOutWurm();
 
-        advanceTurn();
-        advanceTurn();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         resolveUntilPayPrompt();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -87,10 +91,11 @@ class WarpingWurmTest extends BaseCardTest {
     void payKeepsItOnBattlefield() {
         giveManaSource(player1);
         giveManaSource(player2);
+        emptyBothHands();
         Permanent wurm = phasedOutWurm();
 
-        advanceTurn();
-        advanceTurn();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         resolveUntilPayPrompt();
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -108,7 +113,7 @@ class WarpingWurmTest extends BaseCardTest {
     void opponentUpkeepDoesNotAffectWurm() {
         Permanent wurm = harness.addToBattlefieldAndReturn(player1, new WarpingWurm());
 
-        advanceTurn();
+        advanceToNextTurnUpkeep();
 
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(wurm);
@@ -121,8 +126,9 @@ class WarpingWurmTest extends BaseCardTest {
     void phasedOutWurmDoesNotTriggerAtUpkeep() {
         Permanent wurm = harness.addToBattlefieldAndReturn(player1, new WarpingWurm());
 
-        advanceTurn();
-        harness.withAutoStop(TurnStep.UPKEEP, this::advanceTurn);
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.currentStep).isEqualTo(TurnStep.UPKEEP);
@@ -136,11 +142,12 @@ class WarpingWurmTest extends BaseCardTest {
     void phasesInBeforeUntappingAndCounterResolution() {
         giveManaSource(player1);
         giveManaSource(player2);
+        emptyBothHands();
         Permanent wurm = phasedOutWurm();
         wurm.tap();
 
-        advanceTurn();
-        advanceTurn();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(wurm);
         assertThat(wurm.isTapped()).isFalse();
@@ -156,8 +163,8 @@ class WarpingWurmTest extends BaseCardTest {
      */
     private Permanent phasedOutWurm() {
         Permanent wurm = harness.addToBattlefieldAndReturn(player1, new WarpingWurm());
-        advanceTurn();
-        advanceTurn(); // player1's untap step — printed phasing phases it out
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep(); // player1's untap step — printed phasing phases it out
         harness.passBothPriorities();
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(wurm);
         return wurm;
@@ -181,11 +188,5 @@ class WarpingWurmTest extends BaseCardTest {
             harness.passBothPriorities();
         }
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

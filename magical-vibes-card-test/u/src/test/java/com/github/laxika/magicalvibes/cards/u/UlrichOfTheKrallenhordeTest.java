@@ -45,7 +45,7 @@ class UlrichOfTheKrallenhordeTest extends BaseCardTest {
         Permanent ulrich = addReadyUlrich(player1);
         LastTurnFixtures.noSpellsCast(gd);
 
-        advanceToUpkeepAndResolveTransform(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(ulrich.isTransformed()).isTrue();
         assertThat(ulrich.getCard().getName()).isEqualTo("Ulrich, Uncontested Alpha");
@@ -58,7 +58,7 @@ class UlrichOfTheKrallenhordeTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         LastTurnFixtures.noSpellsCast(gd);
 
-        advanceToUpkeepAndResolveTransform(player1);
+        advanceToUpkeepAndResolve();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -74,7 +74,7 @@ class UlrichOfTheKrallenhordeTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         LastTurnFixtures.noSpellsCast(gd);
 
-        advanceToUpkeepAndResolveTransform(player1);
+        advanceToUpkeepAndResolve();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -92,7 +92,7 @@ class UlrichOfTheKrallenhordeTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         LastTurnFixtures.noSpellsCast(gd);
 
-        advanceToUpkeepAndResolveTransform(player1);
+        advanceToUpkeepAndResolve();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, werewolf.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -109,7 +109,7 @@ class UlrichOfTheKrallenhordeTest extends BaseCardTest {
         Permanent ulrich = addReadyBackFaceUlrich(player1);
         LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
-        advanceToUpkeepAndResolveTransform(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(ulrich.isTransformed()).isFalse();
         assertThat(ulrich.getCard().getName()).isEqualTo("Ulrich of the Krallenhorde");
@@ -122,7 +122,7 @@ class UlrichOfTheKrallenhordeTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
 
-        advanceToUpkeepAndResolveTransform(player2);
+        advanceToUpkeepAndResolve(player2);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -207,7 +207,7 @@ class UlrichOfTheKrallenhordeTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         LastTurnFixtures.noSpellsCast(gd);
 
-        advanceToUpkeepAndResolveTransform(player1);
+        advanceToUpkeepAndResolve();
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(ulrich);
         gd.playerGraveyards.get(player1.getId()).add(ulrich.getOriginalCard());
@@ -223,7 +223,7 @@ class UlrichOfTheKrallenhordeTest extends BaseCardTest {
         Permanent ulrich = addReadyUlrich(player1);
         LastTurnFixtures.noSpellsCast(gd);
 
-        advanceToUpkeepAndResolveTransform(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(ulrich.isTransformed()).isTrue();
         assertThat(gd.stack).isEmpty();
@@ -241,13 +241,5 @@ class UlrichOfTheKrallenhordeTest extends BaseCardTest {
         ulrich.setTransformed(true);
         ulrich.setSummoningSick(false);
         return ulrich;
-    }
-
-    private void advanceToUpkeepAndResolveTransform(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.UNTAP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

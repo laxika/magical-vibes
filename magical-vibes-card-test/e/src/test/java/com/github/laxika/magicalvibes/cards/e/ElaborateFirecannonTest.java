@@ -221,8 +221,7 @@ class ElaborateFirecannonTest extends BaseCardTest {
         harness.forceActivePlayer(currentActivePlayer);
         harness.setHand(player1, player1Hand);
         harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(player1, TurnStep.UPKEEP);
-        harness.passBothPriorities();
+        advanceToNextTurnUpkeep();
+        resolveAllTriggersInStep();
     }
 }

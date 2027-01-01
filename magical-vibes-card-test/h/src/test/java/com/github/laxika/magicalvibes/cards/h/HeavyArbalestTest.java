@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -119,7 +118,8 @@ class HeavyArbalestTest extends BaseCardTest {
         arbalest.setAttachedTo(creature.getId());
 
         // Advance to player2's turn to trigger untap
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
 
         // The creature should still be tapped
         assertThat(creature.isTapped()).isTrue();
@@ -134,7 +134,8 @@ class HeavyArbalestTest extends BaseCardTest {
         arbalest.setAttachedTo(creature.getId());
 
         // Advance to player2's turn
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
 
         // Creature was untapped and stays untapped (effect only prevents untapping)
         assertThat(creature.isTapped()).isFalse();
@@ -153,7 +154,8 @@ class HeavyArbalestTest extends BaseCardTest {
         arbalest.setAttachedTo(equippedCreature.getId());
 
         // Advance to player2's turn
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
 
         // Equipped creature stays tapped, free creature untaps
         assertThat(equippedCreature.isTapped()).isTrue();
@@ -173,7 +175,8 @@ class HeavyArbalestTest extends BaseCardTest {
         gd.playerBattlefields.get(player2.getId()).remove(arbalest);
 
         // Advance to player2's turn
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
 
         // Creature should now untap normally
         assertThat(creature.isTapped()).isFalse();
@@ -206,7 +209,8 @@ class HeavyArbalestTest extends BaseCardTest {
         Permanent arbalest = addArbalestReady(player1);
         arbalest.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnMain(player2);
 
         // The equipment itself should untap (the effect only prevents the equipped creature from untapping)
         assertThat(arbalest.isTapped()).isFalse();
@@ -345,16 +349,5 @@ class HeavyArbalestTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(arbalest.getAttachedTo()).isNull();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // END_STEP -> CLEANUP
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // CLEANUP -> next turn (advanceTurn)
     }
 }

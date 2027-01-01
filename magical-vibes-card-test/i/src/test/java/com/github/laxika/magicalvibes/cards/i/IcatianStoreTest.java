@@ -36,7 +36,8 @@ class IcatianStoreTest extends BaseCardTest {
 
         // player2 ends their turn; on player1's untap step decline to untap (keep it tapped),
         // then the upkeep trigger sees a tapped land and puts a storage counter on it.
-        beginPlayer1UntapChoice();
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMayAbilityChosen(player1, false);
         harness.passUntil(player1, TurnStep.UPKEEP);
         resolveAllTriggers();
@@ -50,7 +51,8 @@ class IcatianStoreTest extends BaseCardTest {
         Permanent store = harness.addToBattlefieldAndReturn(player1, new IcatianStore());
         store.tap();
 
-        beginPlayer1UntapChoice();
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(store.isTapped()).isFalse();
@@ -95,7 +97,8 @@ class IcatianStoreTest extends BaseCardTest {
         Permanent store = harness.addToBattlefieldAndReturn(player1, new IcatianStore());
         store.tap();
 
-        beginPlayer1UntapChoice();
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMayAbilityChosen(player1, false);
         harness.passUntil(player1, TurnStep.UPKEEP);
 
@@ -184,7 +187,8 @@ class IcatianStoreTest extends BaseCardTest {
         Permanent store = addStoreWithCounters(2);
         store.tap();
 
-        beginPlayer1UntapChoice();
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMayAbilityChosen(player1, false);
         harness.passUntil(player1, TurnStep.UPKEEP);
         resolveAllTriggers();
@@ -199,7 +203,8 @@ class IcatianStoreTest extends BaseCardTest {
         Permanent store = addStoreWithCounters(2);
         store.tap();
 
-        beginPlayer1UntapChoice();
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMayAbilityChosen(player1, false);
         harness.passUntil(player1, TurnStep.UPKEEP);
         assertThat(gd.stack).hasSize(1);
@@ -216,15 +221,6 @@ class IcatianStoreTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(store.getCounterCount(CounterType.STORAGE)).isEqualTo(1);
-    }
-
-    private void beginPlayer1UntapChoice() {
-        harness.forceActivePlayer(player2);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.UNTAP);
     }
 
     private Permanent addStoreWithCounters(int counters) {

@@ -36,10 +36,11 @@ class BlinkDogTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(dog);
 
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(dog);
 
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(dog);
         assertThat(gd.phasedOutPermanents.get(player1.getId())).doesNotContain(dog);
     }
@@ -118,11 +119,5 @@ class BlinkDogTest extends BaseCardTest {
         assertThat(dog.isAttacking()).isFalse();
         harness.resolveCombatDamage();
         harness.assertLife(player2, 20);
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -23,7 +23,7 @@ class KessigForgemasterTest extends BaseCardTest {
         Permanent forgemaster = addForgemaster(player1);
         LastTurnFixtures.noSpellsCast(gd);
 
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(forgemaster.isTransformed()).isTrue();
     }
@@ -44,7 +44,7 @@ class KessigForgemasterTest extends BaseCardTest {
     void transformsBackWhenTwoOrMoreSpellsWereCastLastTurn() {
         Permanent forgemaster = addForgemaster(player1);
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
         assertThat(forgemaster.isTransformed()).isTrue();
 
         LastTurnFixtures.noSpellsCast(gd);
@@ -87,7 +87,7 @@ class KessigForgemasterTest extends BaseCardTest {
     void transformedFaceDealsTwoDamageWhenBlocking() {
         Permanent forgemaster = addForgemaster(player1);
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
         assertThat(forgemaster.isTransformed()).isTrue();
 
         Permanent attacker = addCreatureReady(player2, new GiantSpider());
@@ -105,7 +105,7 @@ class KessigForgemasterTest extends BaseCardTest {
     void oneSpellFromEachPlayerDoesNotTransformBack() {
         Permanent forgemaster = addForgemaster(player1);
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
         assertThat(forgemaster.isTransformed()).isTrue();
 
         LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
@@ -120,7 +120,7 @@ class KessigForgemasterTest extends BaseCardTest {
     void reverseFaceStaysTransformedWithoutSpells() {
         Permanent forgemaster = addForgemaster(player1);
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
         assertThat(forgemaster.isTransformed()).isTrue();
 
         advanceToUpkeepAndResolve(player2);
@@ -149,7 +149,7 @@ class KessigForgemasterTest extends BaseCardTest {
     void transformedFaceDealsDamageToMultipleBlockers() {
         Permanent forgemaster = addForgemaster(player1);
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
         assertThat(forgemaster.isTransformed()).isTrue();
         forgemaster.setAttacking(true);
         Permanent first = addCreatureReady(player2, new GiantSpider());
@@ -180,17 +180,12 @@ class KessigForgemasterTest extends BaseCardTest {
         Permanent forgemaster = addForgemaster(player1);
         LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
 
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(forgemaster.isTransformed()).isFalse();
     }
 
     private Permanent addForgemaster(Player player) {
         return addCreatureReady(player, new KessigForgemaster());
-    }
-
-    private void advanceToUpkeepAndResolve(Player activePlayer) {
-        advanceToUpkeep(activePlayer);
-        resolveAllTriggers();
     }
 }

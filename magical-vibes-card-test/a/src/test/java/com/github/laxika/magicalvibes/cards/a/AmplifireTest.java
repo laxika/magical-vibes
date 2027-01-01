@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -29,7 +27,7 @@ class AmplifireTest extends BaseCardTest {
         Card bears = new GrizzlyBears();
         harness.setLibrary(player1, List.of(shock, bears));
 
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gqs.getEffectivePower(gd, amplifire)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, amplifire)).isEqualTo(4);
@@ -44,7 +42,7 @@ class AmplifireTest extends BaseCardTest {
         Card shock = new Shock();
         harness.setLibrary(player1, List.of(shock));
 
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(amplifire);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(amplifire.getCard());
@@ -57,7 +55,7 @@ class AmplifireTest extends BaseCardTest {
         Permanent amplifire = addCreatureReady(player1, new Amplifire());
         harness.setLibrary(player1, List.of());
 
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(amplifire);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(amplifire.getCard());
@@ -74,7 +72,7 @@ class AmplifireTest extends BaseCardTest {
         Card maro = new Maro();
         harness.setLibrary(player1, List.of(revealedShock, bears, unrevealedShock, maro));
 
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
 
         List<Card> library = gd.playerDecks.get(player1.getId());
         assertThat(library.subList(0, 2)).containsExactly(unrevealedShock, maro);
@@ -90,7 +88,7 @@ class AmplifireTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shock(), new Shock(), new Shock()));
         harness.setLibrary(player1, List.of(new Maro()));
 
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
         harness.setHand(player1, List.of(new Shock()));
 
         assertThat(gqs.getEffectivePower(gd, amplifire)).isEqualTo(6);
@@ -137,7 +135,7 @@ class AmplifireTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shock(), new Shock(), new Shock()));
         harness.setLibrary(player1, List.of(new Maro()));
 
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gqs.getEffectivePower(gd, amplifire)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, amplifire)).isEqualTo(6);
@@ -149,14 +147,16 @@ class AmplifireTest extends BaseCardTest {
         Permanent amplifire = addCreatureReady(player1, new Amplifire());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
         assertThat(gqs.getEffectivePower(gd, amplifire)).isEqualTo(4);
 
         gd.playerDecks.get(player1.getId()).clear();
-        endTurn(player1);
+        harness.setHand(player1, List.of());
+        advanceToNextTurnUpkeep(player1);
         assertThat(gqs.getEffectivePower(gd, amplifire)).isEqualTo(4);
 
-        endTurn(player2);
+        harness.setHand(player2, List.of());
+        advanceToNextTurnUpkeep(player2);
         assertThat(gqs.getEffectivePower(gd, amplifire)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, amplifire)).isEqualTo(1);
     }
@@ -167,7 +167,7 @@ class AmplifireTest extends BaseCardTest {
         Permanent amplifire = addCreatureReady(player1, new Amplifire());
         harness.setLibrary(player1, List.of(new AxebaneBeast()));
 
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gqs.getEffectivePower(gd, amplifire)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, amplifire)).isEqualTo(8);
@@ -180,7 +180,7 @@ class AmplifireTest extends BaseCardTest {
         amplifire.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         harness.setLibrary(player1, List.of(new AxebaneBeast()));
 
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gqs.getEffectivePower(gd, amplifire)).isEqualTo(7);
         assertThat(gqs.getEffectiveToughness(gd, amplifire)).isEqualTo(9);
@@ -192,22 +192,9 @@ class AmplifireTest extends BaseCardTest {
         Permanent amplifire = addCreatureReady(player1, new Amplifire());
         harness.setLibrary(player1, List.of(new CharRumbler()));
 
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gqs.getEffectivePower(gd, amplifire)).isEqualTo(-2);
         assertThat(gqs.getEffectiveToughness(gd, amplifire)).isEqualTo(6);
-    }
-
-    private void advanceToUpkeepAndResolve(Player player) {
-        advanceToUpkeep(player);
-        harness.passBothPriorities();
-    }
-
-    private void endTurn(Player activePlayer) {
-        harness.setHand(activePlayer, List.of());
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer == player1 ? player2 : player1, TurnStep.UPKEEP);
     }
 }

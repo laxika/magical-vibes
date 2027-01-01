@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +27,7 @@ class TwilightProphetTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        beginUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(topCard);
@@ -45,7 +44,7 @@ class TwilightProphetTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        beginUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(topCard);
         assertThat(gd.playerDecks.get(player1.getId())).contains(topCard);
@@ -62,7 +61,7 @@ class TwilightProphetTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        beginUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
@@ -77,7 +76,7 @@ class TwilightProphetTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        beginUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -150,7 +149,7 @@ class TwilightProphetTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        beginUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.playersWithCityBlessing).contains(player1.getId());
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
@@ -168,9 +167,5 @@ class TwilightProphetTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new Swamp());
 
         assertThat(gd.playersWithCityBlessing).doesNotContain(player1.getId());
-    }
-    private void beginUpkeep(Player player) {
-        advanceToUpkeep(player);
-        harness.passBothPriorities();
     }
 }

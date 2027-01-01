@@ -244,11 +244,8 @@ class QuestForUlasTempleTest extends BaseCardTest {
     }
 
     private void beginUpkeep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
         gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UNTAP);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.UPKEEP);
+        advanceToUpkeep(activePlayer);
         harness.passBothPriorities();
     }
 

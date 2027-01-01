@@ -33,7 +33,7 @@ class IcatianInfantryTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, infantry, Keyword.BANDING)).isFalse();
         assertThat(infantry.isTapped()).isFalse();
 
-        expireTemporaryAbilities();
+        advanceToNextTurnUpkeep();
 
         assertThat(gqs.hasKeyword(gd, infantry, Keyword.FIRST_STRIKE)).isFalse();
     }
@@ -51,7 +51,7 @@ class IcatianInfantryTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, infantry, Keyword.FIRST_STRIKE)).isFalse();
         assertThat(infantry.isTapped()).isFalse();
 
-        expireTemporaryAbilities();
+        advanceToNextTurnUpkeep();
 
         assertThat(gqs.hasKeyword(gd, infantry, Keyword.BANDING)).isFalse();
     }
@@ -171,10 +171,5 @@ class IcatianInfantryTest extends BaseCardTest {
 
         assertThat(bander.getBandId()).isNotNull().isEqualTo(companion.getBandId());
         assertThat(blocker.getBlockingTargetIds()).containsExactlyInAnyOrder(bander.getId(), companion.getId());
-    }
-
-    private void expireTemporaryAbilities() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(TurnStep.UPKEEP);
     }
 }

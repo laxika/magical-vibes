@@ -75,6 +75,7 @@ class CatharsCallTest extends BaseCardTest {
                 .isEmpty();
 
         int before = gd.playerBattlefields.get(player2.getId()).size();
+        advanceToNextTurnUpkeep(player1);
         runEndStep(player2);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(before + 1);

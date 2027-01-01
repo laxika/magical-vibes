@@ -62,8 +62,9 @@ class SarahJaneSmithTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        advanceTurn();
-        advanceTurn();
+        harness.setHand(player2, List.of());
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
 
         harness.castArtifact(player1, 0);
         harness.passBothPriorities();
@@ -147,10 +148,5 @@ class SarahJaneSmithTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passBothPriorities();
     }
 }

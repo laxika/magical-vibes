@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
@@ -19,7 +18,7 @@ class SolitaryHunterTest extends BaseCardTest {
         Permanent hunter = addCreatureReady(player1, new SolitaryHunter());
         LastTurnFixtures.noSpellsCast(gd);
 
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(hunter.isTransformed()).isTrue();
         assertThat(hunter.getCard().getName()).isEqualTo("One of the Pack");
@@ -33,7 +32,7 @@ class SolitaryHunterTest extends BaseCardTest {
         Permanent hunter = addCreatureReady(player1, new SolitaryHunter());
         LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(hunter.isTransformed()).isFalse();
         assertThat(hunter.getCard().getName()).isEqualTo("Solitary Hunter");
@@ -44,11 +43,11 @@ class SolitaryHunterTest extends BaseCardTest {
     void transformsBackWhenTwoSpellsCastLastTurn() {
         Permanent hunter = addCreatureReady(player1, new SolitaryHunter());
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         LastTurnFixtures.noSpellsCast(gd);
         LastTurnFixtures.spellsCast(gd, player2.getId(), 2);
-        advanceFromUntapToResolveUpkeepTrigger(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(hunter.isTransformed()).isFalse();
         assertThat(hunter.getCard().getName()).isEqualTo("Solitary Hunter");
@@ -61,12 +60,12 @@ class SolitaryHunterTest extends BaseCardTest {
     void doesNotTransformBackWhenFewerThanTwoSpellsCastLastTurn() {
         Permanent hunter = addCreatureReady(player1, new SolitaryHunter());
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         LastTurnFixtures.noSpellsCast(gd);
         LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
         LastTurnFixtures.spellsCast(gd, player2.getId(), 1);
-        advanceFromUntapToResolveUpkeepTrigger(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(hunter.isTransformed()).isTrue();
         assertThat(hunter.getCard().getName()).isEqualTo("One of the Pack");
@@ -78,7 +77,7 @@ class SolitaryHunterTest extends BaseCardTest {
         Permanent hunter = addCreatureReady(player1, new SolitaryHunter());
         LastTurnFixtures.noSpellsCast(gd);
 
-        advanceFromUntapToResolveUpkeepTrigger(player2);
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(hunter.isTransformed()).isTrue();
     }
@@ -116,7 +115,7 @@ class SolitaryHunterTest extends BaseCardTest {
     void noSpellsDoNotTransformBack() {
         Permanent hunter = addCreatureReady(player1, new SolitaryHunter());
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
         assertThat(hunter.isTransformed()).isTrue();
 
         advanceToUpkeep(player2);
@@ -130,7 +129,7 @@ class SolitaryHunterTest extends BaseCardTest {
     void controllerTwoSpellsTransformBack() {
         Permanent hunter = addCreatureReady(player1, new SolitaryHunter());
         LastTurnFixtures.noSpellsCast(gd);
-        advanceFromUntapToResolveUpkeepTrigger(player1);
+        advanceToUpkeepAndResolve();
         assertThat(hunter.isTransformed()).isTrue();
         LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
 
@@ -139,10 +138,5 @@ class SolitaryHunterTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(hunter.isTransformed()).isFalse();
-    }
-
-    private void advanceFromUntapToResolveUpkeepTrigger(Player activePlayer) {
-        advanceToUpkeep(activePlayer);
-        harness.passBothPriorities();
     }
 }

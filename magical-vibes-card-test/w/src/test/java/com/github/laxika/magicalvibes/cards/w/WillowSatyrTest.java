@@ -66,8 +66,9 @@ class WillowSatyrTest extends BaseCardTest {
 
         activateAbility(satyr, legendary);
 
+        emptyBothHands();
         advanceToNextTurn(player1);
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(satyr.isTapped()).isFalse();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(legendary);
@@ -99,8 +100,9 @@ class WillowSatyrTest extends BaseCardTest {
 
         activateAbility(satyr, legendary);
 
+        emptyBothHands();
         advanceToNextTurn(player1);
-        advanceToNextTurnWithMayChoice(player2, false);
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(satyr.isTapped()).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(legendary);
@@ -149,15 +151,5 @@ class WillowSatyrTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
         harness.passUntil(newActivePlayer, TurnStep.PRECOMBAT_MAIN);
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntil(newActivePlayer, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

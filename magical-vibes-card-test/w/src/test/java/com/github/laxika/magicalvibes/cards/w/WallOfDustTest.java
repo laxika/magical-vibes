@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.cards.g.GladecoverScout;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -41,13 +40,6 @@ class WallOfDustTest extends BaseCardTest {
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Wall of Dust", null, player2.getId(),
                 new CantAttackEffect(), creature.getId(),
                 Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN));
-    }
-
-    private void advanceTurn(Player nextActivePlayer) {
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntilWithNoAttackers(nextActivePlayer, TurnStep.UPKEEP);
     }
 
     @Test
@@ -120,13 +112,14 @@ class WallOfDustTest extends BaseCardTest {
 
         // The intervening opponent turn must not arm the restriction.
         harness.forceActivePlayer(player1);
-        advanceTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(restrictionApplies(bear)).isFalse();
         assertThat(restrictionWaits(bear)).isTrue();
 
         // The controller's next turn arms it and it can't be declared as an attacker.
-        advanceTurn(player1);
+        advanceToNextTurnUpkeep();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(restrictionApplies(bear)).isTrue();
 
@@ -143,11 +136,12 @@ class WallOfDustTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
 
         // player1 -> player2 -> player1 (restricted) -> player2 -> player1: the restriction ended with that turn.
-        advanceTurn(player2);
-        advanceTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         assertThat(restrictionApplies(bear)).isTrue();
-        advanceTurn(player2);
-        advanceTurn(player1);
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(restrictionApplies(bear)).isFalse();
         assertThat(restrictionWaits(bear)).isFalse();
@@ -168,13 +162,14 @@ class WallOfDustTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
         resolveAllTriggers();
 
-        advanceTurn(player2);
-        advanceTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId())).contains(1).doesNotContain(0);
 
-        advanceTurn(player2);
-        advanceTurn(player1);
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId())).contains(0, 1);
     }
@@ -195,8 +190,9 @@ class WallOfDustTest extends BaseCardTest {
         resolveAllTriggers();
         assertThat(gqs.isCreature(gd, artifact)).isFalse();
 
-        advanceTurn(player2);
-        advanceTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player1, List.of(new AnimateArtifact()));
         harness.addMana(player1, ManaColor.BLUE, 4);

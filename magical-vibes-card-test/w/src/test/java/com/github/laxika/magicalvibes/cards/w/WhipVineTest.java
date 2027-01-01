@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.f.FyndhornDruid;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -43,8 +42,9 @@ class WhipVineTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(vine.isTapped()).isTrue();
 
-        advanceToNextTurnWithMayChoice(player1, false); // player2's untap: Whip Vine stays tapped
-        advanceToNextTurn(player2); // player1's untap step
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player1, false); // player2's untap: Whip Vine stays tapped
+        advanceToNextTurn(player2, TurnStep.UPKEEP); // player1's untap step
 
         assertThat(vine.isTapped()).isTrue();
         assertThat(bird.isTapped()).isTrue();
@@ -60,10 +60,11 @@ class WhipVineTest extends BaseCardTest {
         harness.activateAbility(player2, 0, null, bird.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurnWithMayChoice(player1, true); // player2's untap: Whip Vine untaps
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player1, true); // player2's untap: Whip Vine untaps
         assertThat(vine.isTapped()).isFalse();
 
-        advanceToNextTurn(player2); // player1's untap step
+        advanceToNextTurn(player2, TurnStep.UPKEEP); // player1's untap step
 
         assertThat(bird.isTapped()).isFalse();
     }
@@ -117,11 +118,12 @@ class WhipVineTest extends BaseCardTest {
         harness.activateAbility(player2, 0, null, bird.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurnWithMayChoice(player1, true);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player1, true);
         assertThat(vine.isTapped()).isFalse();
 
         vine.tap();
-        advanceToNextTurn(player2);
+        advanceToNextTurn(player2, TurnStep.UPKEEP);
 
         assertThat(bird.isTapped()).isFalse();
     }
@@ -200,25 +202,5 @@ class WhipVineTest extends BaseCardTest {
         declareAttackersAndPrepareBlockers(List.of(0));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
         resolveAllTriggers();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        advanceToStepOfNextTurn(currentActivePlayer, TurnStep.UPKEEP);
-    }
-
-    private void advanceToStepOfNextTurn(Player currentActivePlayer, TurnStep step) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(newActivePlayer, step);
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        advanceToStepOfNextTurn(currentActivePlayer, TurnStep.UNTAP);
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

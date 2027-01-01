@@ -34,12 +34,6 @@ class TombstoneStairwellTest extends BaseCardTest {
         giveManaSource(player2);
     }
 
-    /** Advances to player2's upkeep so only the each-upkeep trigger fires (no cumulative upkeep prompt). */
-    private void advanceToOpponentUpkeep() {
-        advanceToUpkeep(player2);
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Each player creates a Tombspawn for each creature card in their own graveyard")
     void createsTombspawnPerCreatureCardInGraveyard() {
@@ -47,7 +41,7 @@ class TombstoneStairwellTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new IronTuskElephant(), new IronTuskElephant(), new Disenchant()));
         harness.setGraveyard(player2, List.of(new IronTuskElephant()));
 
-        advanceToOpponentUpkeep();
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(countPermanents(player1, "Tombspawn")).isEqualTo(2);
         assertThat(countPermanents(player2, "Tombspawn")).isEqualTo(1);
@@ -59,7 +53,7 @@ class TombstoneStairwellTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TombstoneStairwell());
         harness.setGraveyard(player1, List.of(new IronTuskElephant()));
 
-        advanceToOpponentUpkeep();
+        advanceToUpkeepAndResolve(player2);
 
         Permanent tombspawn = findPermanents(player1, "Tombspawn").getFirst();
         assertThat(gqs.getEffectivePower(gd, tombspawn)).isEqualTo(2);
@@ -75,7 +69,7 @@ class TombstoneStairwellTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TombstoneStairwell());
         harness.setGraveyard(player1, List.of(new Disenchant()));
 
-        advanceToOpponentUpkeep();
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(countPermanents(player1, "Tombspawn")).isZero();
         assertThat(countPermanents(player2, "Tombspawn")).isZero();
@@ -88,7 +82,7 @@ class TombstoneStairwellTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new IronTuskElephant(), new IronTuskElephant()));
         harness.setGraveyard(player2, List.of(new IronTuskElephant()));
 
-        advanceToOpponentUpkeep();
+        advanceToUpkeepAndResolve(player2);
         assertThat(countPermanents(player1, "Tombspawn")).isEqualTo(2);
 
         advanceToEndStepAndResolve(player2);
@@ -104,7 +98,7 @@ class TombstoneStairwellTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new IronTuskElephant()));
         harness.setGraveyard(player2, List.of(new IronTuskElephant()));
 
-        advanceToOpponentUpkeep();
+        advanceToUpkeepAndResolve(player2);
         assertThat(countPermanents(player1, "Tombspawn")).isEqualTo(1);
         assertThat(countPermanents(player2, "Tombspawn")).isEqualTo(1);
 
@@ -182,7 +176,7 @@ class TombstoneStairwellTest extends BaseCardTest {
     void survivingTokenRemainsLinkedToStairwell() {
         Permanent stairwell = harness.addToBattlefieldAndReturn(player1, new TombstoneStairwell());
         harness.setGraveyard(player1, List.of(new IronTuskElephant()));
-        advanceToOpponentUpkeep();
+        advanceToUpkeepAndResolve(player2);
         Permanent tombspawn = findPermanent(player1, "Tombspawn");
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -237,7 +231,7 @@ class TombstoneStairwellTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ParallelLives());
         harness.setGraveyard(player1, List.of(new IronTuskElephant()));
 
-        advanceToOpponentUpkeep();
+        advanceToUpkeepAndResolve(player2);
         chooseReplacement(player1, "Parallel Lives");
         resolveAllTriggers();
         // 1 x 2 Tombspawn, plus Queen Allenal's Soldier.
@@ -260,7 +254,7 @@ class TombstoneStairwellTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new IronTuskElephant()));
 
         // Player2's upkeep: player2 is the active player, so they order first (CR 101.4).
-        advanceToOpponentUpkeep();
+        advanceToUpkeepAndResolve(player2);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
                 .isEqualTo(player2.getId());
         assertThat(gd.hasPendingInteraction(PendingInteraction.ColorChoice.class)).isFalse();

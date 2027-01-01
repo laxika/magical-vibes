@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.e.ElvishWarrior;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -65,7 +64,7 @@ class FrightshroudCourierTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, courier.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(courier.isTapped()).isFalse();
         assertThat(gqs.getEffectivePower(gd, courier)).isEqualTo(basePower);
@@ -101,7 +100,7 @@ class FrightshroudCourierTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, courier.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(player2, false);
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(courier.isTapped()).isTrue();
         assertThat(gqs.getEffectivePower(gd, courier)).isEqualTo(basePower + 2);
@@ -176,14 +175,5 @@ class FrightshroudCourierTest extends BaseCardTest {
     private void addAbilityMana() {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(newActivePlayer, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

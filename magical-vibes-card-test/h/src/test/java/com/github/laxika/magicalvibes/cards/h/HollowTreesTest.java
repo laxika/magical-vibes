@@ -36,7 +36,8 @@ class HollowTreesTest extends BaseCardTest {
 
         // player2 ends their turn; on player1's untap step decline to untap (keep it tapped),
         // then the upkeep trigger sees a tapped land and puts a storage counter on it.
-        beginPlayer1UntapChoice();
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMayAbilityChosen(player1, false); // choose NOT to untap
         harness.passUntil(player1, TurnStep.UPKEEP); // untap → upkeep, trigger onto the stack
         resolveAllTriggers();
@@ -50,7 +51,8 @@ class HollowTreesTest extends BaseCardTest {
         Permanent trees = harness.addToBattlefieldAndReturn(player1, new HollowTrees());
         trees.tap();
 
-        beginPlayer1UntapChoice();
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(trees.isTapped()).isFalse();
@@ -85,7 +87,8 @@ class HollowTreesTest extends BaseCardTest {
         Permanent trees = harness.addToBattlefieldAndReturn(player1, new HollowTrees());
         trees.tap();
 
-        beginPlayer1UntapChoice();
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMayAbilityChosen(player1, false);
         harness.passUntil(player1, TurnStep.UPKEEP);
 
@@ -114,7 +117,8 @@ class HollowTreesTest extends BaseCardTest {
         Permanent trees = harness.addToBattlefieldAndReturn(player1, new HollowTrees());
         trees.tap();
 
-        beginPlayer1UntapChoice();
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMayAbilityChosen(player1, true);
         harness.passUntil(player1, TurnStep.UPKEEP);
 
@@ -129,7 +133,8 @@ class HollowTreesTest extends BaseCardTest {
         Permanent trees = addTreesWithCounters(3);
         trees.tap();
 
-        beginPlayer1UntapChoice();
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMayAbilityChosen(player1, false);
         harness.passUntil(player1, TurnStep.UPKEEP);
         assertThat(gd.stack).hasSize(1);
@@ -194,14 +199,6 @@ class HollowTreesTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(greenMana()).isZero();
         assertThat(trees.isTapped()).isTrue();
-    }
-    private void beginPlayer1UntapChoice() {
-        harness.forceActivePlayer(player2);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.UNTAP);
     }
 
     private Permanent addTreesWithCounters(int counters) {

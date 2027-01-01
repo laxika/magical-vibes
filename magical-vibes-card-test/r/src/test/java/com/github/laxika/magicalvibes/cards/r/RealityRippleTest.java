@@ -86,7 +86,7 @@ class RealityRippleTest extends BaseCardTest {
         castRealityRipple(targetId);
         harness.assertNotInGraveyard(player2, "Grizzly Bears");
 
-        advanceTurn(); // player2's untap step — the creature phases in
+        advanceToNextTurnUpkeep(); // player2's untap step — the creature phases in
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         assertThat(gd.phasedOutPermanents.get(player2.getId())).isEmpty();
     }
@@ -286,10 +286,5 @@ class RealityRippleTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RealityRipple()));
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castAndResolveInstant(player1, 0, targetId);
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(player2, TurnStep.UPKEEP);
     }
 }

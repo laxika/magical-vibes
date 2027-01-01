@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.DayNight;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -41,7 +40,7 @@ class SunriseCavalierTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new CandlegroveWitch());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new CandlegroveWitch());
 
-        makeItNight();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
@@ -62,7 +61,7 @@ class SunriseCavalierTest extends BaseCardTest {
         castEarlierThisTurn(gd, player1.getId(), new CandlegroveWitch());
         castEarlierThisTurn(gd, player1.getId(), new CandlegroveWitch());
 
-        makeItDay();
+        advanceToNextTurnUpkeep(player1);
 
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -95,7 +94,7 @@ class SunriseCavalierTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent cavalier = harness.addToBattlefieldAndReturn(player1, new SunriseCavalier());
 
-        makeItNight();
+        advanceToNextTurnUpkeep(player1);
 
         harness.handlePermanentChosen(player1, cavalier.getId());
         harness.passBothPriorities();
@@ -110,7 +109,7 @@ class SunriseCavalierTest extends BaseCardTest {
         castEarlierThisTurn(gd, player2.getId(), new CandlegroveWitch());
         castEarlierThisTurn(gd, player2.getId(), new CandlegroveWitch());
 
-        makeItDay();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
         assertThat(cavalier.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -125,16 +124,5 @@ class SunriseCavalierTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-    }
-    private void makeItNight() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(player2, TurnStep.UPKEEP);
-    }
-
-    private void makeItDay() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(player2, TurnStep.UPKEEP);
     }
 }

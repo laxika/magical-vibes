@@ -22,12 +22,6 @@ class MageRingBullyTest extends BaseCardTest {
         return addCreatureReady(player1, new MageRingBully());
     }
 
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Prowess: casting a noncreature spell gives +1/+1 until end of turn")
     void noncreatureSpellPumps() {
@@ -46,7 +40,7 @@ class MageRingBullyTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, bully)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, bully)).isEqualTo(3);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, bully)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, bully)).isEqualTo(2);
@@ -122,7 +116,7 @@ class MageRingBullyTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, bully)).isEqualTo(4);
         harness.assertLife(player2, 16);
 
-        endTurn();
+        advanceToNextTurnMain();
         assertThat(gqs.getEffectivePower(gd, bully)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, bully)).isEqualTo(2);
     }

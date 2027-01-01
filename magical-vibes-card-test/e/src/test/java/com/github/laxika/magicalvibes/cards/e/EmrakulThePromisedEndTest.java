@@ -29,11 +29,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         Cancel.class, WildFieldScarecrow.class, NebelgastHerald.class})
 class EmrakulThePromisedEndTest extends BaseCardTest {
 
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
-    }
-
     private void castEmrakulTargetingOpponent() {
         harness.setHand(player1, List.of(new EmrakulThePromisedEnd()));
         harness.addMana(player1, ManaColor.COLORLESS, 13);
@@ -142,7 +137,8 @@ class EmrakulThePromisedEndTest extends BaseCardTest {
             castEmrakulTargetingOpponent();
 
             UUID opponentId = player2.getId();
-            advanceTurn();
+            emptyBothHands();
+            advanceToNextTurnMain();
 
             assertThat(gd.activePlayerId).isEqualTo(opponentId);
             assertThat(gd.mindControlledPlayerId()).isEqualTo(opponentId);
@@ -151,7 +147,7 @@ class EmrakulThePromisedEndTest extends BaseCardTest {
             assertThat(WaitingEffects.turnControl(gd)).isEmpty();
             assertThat(WaitingEffects.turnControlExtraTurns(gd)).isEmpty();
 
-            advanceTurn();
+            advanceToNextTurnMain();
 
             // Extra turn for the opponent — no longer controlled
             assertThat(gd.activePlayerId).isEqualTo(opponentId);
@@ -192,10 +188,10 @@ class EmrakulThePromisedEndTest extends BaseCardTest {
             harness.forceStep(TurnStep.PRECOMBAT_MAIN);
             castAndCounterEmrakul();
 
-            advanceTurn();
+            advanceToNextTurnMain();
             assertThat(gd.activePlayerId).isEqualTo(player2.getId());
             assertThat(gd.mindControllerPlayerId()).isEqualTo(player1.getId());
-            advanceTurn();
+            advanceToNextTurnMain();
             assertThat(gd.activePlayerId).isEqualTo(player2.getId());
             assertThat(gd.mindControllerPlayerId()).isNull();
         }
@@ -207,16 +203,16 @@ class EmrakulThePromisedEndTest extends BaseCardTest {
             castAndCounterEmrakul();
             castAndCounterEmrakul();
 
-            advanceTurn();
+            advanceToNextTurnMain();
             assertThat(gd.activePlayerId).isEqualTo(player2.getId());
             assertThat(gd.mindControllerPlayerId()).isEqualTo(player1.getId());
-            advanceTurn();
+            advanceToNextTurnMain();
             assertThat(gd.activePlayerId).isEqualTo(player2.getId());
             assertThat(gd.mindControllerPlayerId()).isNull();
-            advanceTurn();
+            advanceToNextTurnMain();
             assertThat(gd.activePlayerId).isEqualTo(player2.getId());
             assertThat(gd.mindControllerPlayerId()).isNull();
-            advanceTurn();
+            advanceToNextTurnMain();
             assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         }
     }
@@ -230,7 +226,7 @@ class EmrakulThePromisedEndTest extends BaseCardTest {
             harness.enterBattlefieldAndReturn(player1, new EmrakulThePromisedEnd());
 
             assertThat(gd.stack).isEmpty();
-            advanceTurn();
+            advanceToNextTurnMain();
             assertThat(gd.mindControllerPlayerId()).isNull();
             assertThat(gd.extraTurns).isEmpty();
         }

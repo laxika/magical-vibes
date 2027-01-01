@@ -65,11 +65,12 @@ class MeditateTest extends BaseCardTest {
     void skipsNextTurn() {
         castMeditate();
 
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
 
-        advanceTurn();
+        advanceToNextTurnUpkeep();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(0);
     }
@@ -77,13 +78,14 @@ class MeditateTest extends BaseCardTest {
     @Test
     @DisplayName("Casting during the opponent's turn skips the caster's upcoming turn")
     void skipsUpcomingTurnWhenCastDuringOpponentsTurn() {
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         castMeditate();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
-        advanceTurn();
+        advanceToNextTurnUpkeep();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
 
@@ -99,24 +101,18 @@ class MeditateTest extends BaseCardTest {
         castMeditate();
 
         assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(2);
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
         assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(2);
-        advanceTurn();
+        advanceToNextTurnUpkeep();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(1);
-        advanceTurn();
+        advanceToNextTurnUpkeep();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isZero();
 
         harness.forceStep(TurnStep.CLEANUP);
         harness.passUntilWithNoAttackers(player1, TurnStep.UPKEEP);
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
-    }
-
-    private void advanceTurn() {
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
     }
 }

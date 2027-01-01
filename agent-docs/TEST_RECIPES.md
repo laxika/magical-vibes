@@ -34,7 +34,12 @@ void      drawCard(Player player)                      // as an effect draws; it
 
 void prepareMainPhase(Player activePlayer)             // jumps to their precombat main with priority; no untap, trigger or draw
 void prepareMainPhase()                                // player1's
-void advanceToUpkeep(Player activePlayer)              // forces active player, UNTAP -> upkeep
+void advanceToUpkeep(Player activePlayer)              // their untap step -> upkeep; the turn before is not ended, see below
+void advanceToUpkeepAndResolve(Player activePlayer)    // and resolves what triggered, still in the upkeep; also () for player1
+void advanceToNextTurnUpkeep(Player activePlayer)      // ends activePlayer's turn -> the next turn's upkeep; what triggered is on the stack
+void advanceToNextTurnMain(Player activePlayer)        // ends it -> the next turn's precombat main: upkeep resolved, card drawn
+void advanceToNextTurn(Player activePlayer, TurnStep step)                // ends it -> that step; UNTAP only while it asks something
+void advanceToNextTurnAnsweringUntap(Player activePlayer, boolean untap)  // ends it, and the next player answers "may choose not to untap"
 void advanceToDrawStep(Player activePlayer)            // their upkeep -> draw step, never the first turn's: the draw has happened
 void advanceToPrecombatMain(Player activePlayer)       // their draw step -> precombat main: a Saga's chapter ability is on the stack
 void advanceToBeginningOfCombat(Player activePlayer)   // their precombat main -> beginning of combat; what triggered is on the stack
@@ -57,6 +62,13 @@ void resolveCombat()                                   // player1 attacks
 void resolveAllTriggers()                              // passes priority until the stack is empty
 void resolveAllTriggersInStep()                        // and stays in the current step
 ```
+
+The `advanceToNextTurn…` methods play the change of turn for real: end step triggers resolve, cleanup ends "until end of
+turn" and removes damage, the next player untaps and their creatures lose summoning sickness, and the turn number and the
+"this turn" records are new. The first two also take no player and end the turn of whoever is active. Use them for
+anything about a next turn, each turn or "until your next turn". A player with more than seven cards must discard, and
+then the method fails: call `emptyBothHands()` first (or `harness.setHand` for one of them). `advanceToUpkeep` only untaps and
+goes to the upkeep: nothing ends, and the turn number stays. `harness.performUntapStep(player)` is the untap step alone.
 
 Once the stack is empty and nobody can act, the game passes on by itself, through cleanup into the next turn: after
 `harness.passUntil(step)` a plain `harness.passBothPriorities()` resolves the trigger and may leave the step. Use the

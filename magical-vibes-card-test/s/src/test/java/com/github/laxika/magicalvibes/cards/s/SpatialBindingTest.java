@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.t.TeferisCurse;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +27,7 @@ class SpatialBindingTest extends BaseCardTest {
 
         activateBinding(harness.getPermanentId(player2, "Merfolk Raiders"));
 
-        advanceTurn(player2); // player2's untap step — Merfolk Raiders would normally phase out
+        advanceToNextTurnUpkeep(); // player2's untap step — Merfolk Raiders would normally phase out
         harness.assertOnBattlefield(player2, "Merfolk Raiders");
         assertThat(gd.phasedOutPermanents.getOrDefault(player2.getId(), List.of())).isEmpty();
     }
@@ -69,10 +68,10 @@ class SpatialBindingTest extends BaseCardTest {
 
         activateBinding(harness.getPermanentId(player2, "Merfolk Raiders"));
 
-        advanceTurn(player2); // player2's untap step — still protected
+        advanceToNextTurnUpkeep(); // player2's untap step — still protected
         harness.assertOnBattlefield(player2, "Merfolk Raiders");
-        advanceTurn(player1); // player1's untap step clears the restriction at upkeep
-        advanceTurn(player2); // player2's untap step — now it phases out
+        advanceToNextTurnUpkeep(); // player1's untap step clears the restriction at upkeep
+        advanceToNextTurnUpkeep(); // player2's untap step — now it phases out
         harness.assertNotOnBattlefield(player2, "Merfolk Raiders");
     }
 
@@ -87,8 +86,8 @@ class SpatialBindingTest extends BaseCardTest {
         activateBinding(player1, targetId);
         activateBinding(player2, targetId);
 
-        advanceTurn(player2);
-        advanceTurn(player1);
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
 
         harness.assertOnBattlefield(player1, "Merfolk Raiders");
     }
@@ -105,7 +104,7 @@ class SpatialBindingTest extends BaseCardTest {
 
         activateBinding(curse.getId());
 
-        advanceTurn(player2); // player2's untap step — the Raiders phase out, the Curse can't follow
+        advanceToNextTurnUpkeep(); // player2's untap step — the Raiders phase out, the Curse can't follow
 
         assertThat(gd.phasedOutPermanents.getOrDefault(player2.getId(), List.of())).contains(raiders);
         assertThat(gd.phasedOutPermanents.getOrDefault(player2.getId(), List.of())).doesNotContain(curse);
@@ -122,8 +121,8 @@ class SpatialBindingTest extends BaseCardTest {
         UUID targetId = harness.getPermanentId(player1, "Merfolk Raiders");
 
         activateBinding(targetId);
-        advanceTurn(player2);
-        advanceTurn(player1);
+        advanceToNextTurnUpkeep();
+        advanceToNextTurnUpkeep();
 
         harness.assertOnBattlefield(player1, "Merfolk Raiders");
         harness.setHand(player1, List.of(new RealityRipple()));
@@ -150,7 +149,7 @@ class SpatialBindingTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, lifeBefore - 1);
-        advanceTurn(player2);
+        advanceToNextTurnUpkeep();
         harness.assertOnBattlefield(player2, "Merfolk Raiders");
 
         harness.setHand(player2, List.of(new RealityRipple()));
@@ -166,11 +165,6 @@ class SpatialBindingTest extends BaseCardTest {
     private void activateBinding(Player controller, UUID targetId) {
         harness.activateAbility(controller, 0, null, targetId);
         harness.passBothPriorities();
-    }
-
-    private void advanceTurn(Player activePlayer) {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(activePlayer, TurnStep.UPKEEP);
     }
 
 }

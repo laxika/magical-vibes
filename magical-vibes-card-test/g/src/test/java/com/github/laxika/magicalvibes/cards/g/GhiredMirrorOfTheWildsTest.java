@@ -36,7 +36,8 @@ class GhiredMirrorOfTheWildsTest extends BaseCardTest {
     void cannotTargetTokenThatEnteredEarlier() {
         Permanent ghired = addReadyGhired();
         List<Permanent> soldiers = createSoldiers();
-        endTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(
                 player1, battlefieldIndex(ghired), null, soldiers.getFirst().getId()))
@@ -192,14 +193,5 @@ class GhiredMirrorOfTheWildsTest extends BaseCardTest {
         return gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().isToken())
                 .toList();
-    }
-
-    private void endTurn(Player activePlayer) {
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
     }
 }

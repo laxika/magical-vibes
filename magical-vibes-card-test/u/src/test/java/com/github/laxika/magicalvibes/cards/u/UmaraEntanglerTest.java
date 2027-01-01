@@ -26,12 +26,6 @@ class UmaraEntanglerTest extends BaseCardTest {
         return entangler;
     }
 
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Casting a noncreature spell gives Umara Entangler +1/+1 until end of turn")
     void noncreatureSpellPumps() {
@@ -76,7 +70,7 @@ class UmaraEntanglerTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, entangler)).isEqualTo(3);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, entangler)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, entangler)).isEqualTo(1);
@@ -104,7 +98,7 @@ class UmaraEntanglerTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, entangler)).isEqualTo(3);
         harness.passBothPriorities();
 
-        endTurn();
+        advanceToNextTurnMain();
         assertThat(gqs.getEffectivePower(gd, entangler)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, entangler)).isEqualTo(1);
     }

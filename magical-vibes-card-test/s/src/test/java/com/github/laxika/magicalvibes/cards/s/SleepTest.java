@@ -5,8 +5,6 @@ import com.github.laxika.magicalvibes.cards.r.RodOfRuin;
 import com.github.laxika.magicalvibes.cards.m.MindControl;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.WaitingEffects;
@@ -134,8 +132,9 @@ class SleepTest extends BaseCardTest {
             assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears);
             assertThat(bears.isTapped()).isTrue();
 
-            advanceToNextTurn(player1);
-            advanceToNextTurn(player2);
+            emptyBothHands();
+            advanceToNextTurnUpkeep(player1);
+            advanceToNextTurnUpkeep(player2);
 
             assertThat(bears.isTapped()).isFalse();
         }
@@ -150,7 +149,8 @@ class SleepTest extends BaseCardTest {
             Permanent arrival = gd.playerBattlefields.get(player2.getId()).getLast();
             arrival.tap();
 
-            advanceToNextTurn(player1);
+            emptyBothHands();
+            advanceToNextTurnUpkeep(player1);
 
             assertThat(affected.isTapped()).isTrue();
             assertThat(arrival.isTapped()).isFalse();
@@ -167,7 +167,8 @@ class SleepTest extends BaseCardTest {
             assertThat(bears.isTapped()).isTrue();
 
             // Advance to player2's untap step
-            advanceToNextTurn(player1);
+            emptyBothHands();
+            advanceToNextTurnUpkeep(player1);
 
             // Creature should still be tapped
             assertThat(bears.isTapped()).isTrue();
@@ -183,14 +184,15 @@ class SleepTest extends BaseCardTest {
             castAndResolveSleep(player2.getId());
 
             // Advance through player2's turn (skip untap consumed)
-            advanceToNextTurn(player1);
+            emptyBothHands();
+            advanceToNextTurnUpkeep(player1);
             assertThat(bears.isTapped()).isTrue();
 
             // Advance through player1's turn
-            advanceToNextTurn(player2);
+            advanceToNextTurnUpkeep(player2);
 
             // Advance to player2's next turn — creature should untap now
-            advanceToNextTurn(player1);
+            advanceToNextTurnUpkeep(player1);
             assertThat(bears.isTapped()).isFalse();
         }
 
@@ -207,7 +209,8 @@ class SleepTest extends BaseCardTest {
             castAndResolveSleep(player2.getId());
 
             // Advance to player2's untap step
-            advanceToNextTurn(player1);
+            emptyBothHands();
+            advanceToNextTurnUpkeep(player1);
 
             // Artifact should untap, creature should not
             assertThat(artifact.isTapped()).isFalse();
@@ -228,14 +231,5 @@ class SleepTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Sleep()));
         harness.addMana(player1, ManaColor.BLUE, 4);
         harness.castAndResolveSorcery(player1, 0, targetPlayerId);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(currentActivePlayer == player1 ? player2 : player1, TurnStep.UPKEEP);
     }
 }

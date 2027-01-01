@@ -2,8 +2,6 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -99,7 +97,8 @@ class ControlledInstinctsTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new ControlledInstincts());
         aura.setAttachedTo(giant.getId());
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(giant.isTapped()).isTrue();
     }
@@ -112,7 +111,8 @@ class ControlledInstinctsTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new ControlledInstincts());
         aura.setAttachedTo(giant.getId());
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(giant.isTapped()).isFalse();
     }
@@ -128,7 +128,8 @@ class ControlledInstinctsTest extends BaseCardTest {
 
         gd.playerBattlefields.get(player1.getId()).remove(aura);
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(giant.isTapped()).isFalse();
     }
@@ -203,13 +204,5 @@ class ControlledInstinctsTest extends BaseCardTest {
 
         assertThat(bodyguard.isTapped()).isTrue();
         assertThat(bears.isTapped()).isFalse();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(player2, TurnStep.UPKEEP);
     }
 }

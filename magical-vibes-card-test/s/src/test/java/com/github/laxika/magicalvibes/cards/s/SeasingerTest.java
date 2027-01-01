@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -161,11 +160,12 @@ class SeasingerTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(p -> p.getId().equals(bears.getId()));
 
         // player2's turn: Seasinger stays tapped, so control is retained.
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurn(player1, TurnStep.UPKEEP);
         assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(p -> p.getId().equals(bears.getId()));
 
         // player1's untap step: choose to untap Seasinger. Control ends immediately.
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
         assertThat(seasinger.isTapped()).isFalse();
         assertThat(gd.playerBattlefields.get(player2.getId())).anyMatch(p -> p.getId().equals(bears.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(p -> p.getId().equals(bears.getId()));
@@ -185,9 +185,10 @@ class SeasingerTest extends BaseCardTest {
         harness.activateAbility(player1, idx, null, bears.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurn(player1); // player2's turn
+        emptyBothHands();
+        advanceToNextTurn(player1, TurnStep.UPKEEP); // player2's turn
         // player1's untap step: choose NOT to untap Seasinger. Control persists.
-        advanceToNextTurnWithMayChoice(player2, false);
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(seasinger.isTapped()).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(p -> p.getId().equals(bears.getId()));
@@ -209,7 +210,8 @@ class SeasingerTest extends BaseCardTest {
 
         // Seasinger leaves — the stolen creature reverts to its owner.
         gd.playerBattlefields.get(player1.getId()).remove(seasinger);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurn(player1, TurnStep.UPKEEP);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).anyMatch(p -> p.getId().equals(bears.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(p -> p.getId().equals(bears.getId()));
@@ -280,26 +282,6 @@ class SeasingerTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(bears);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        advanceToNextTurn(currentActivePlayer, TurnStep.UPKEEP);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer, TurnStep targetStep) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntilWithNoAttackers(newActivePlayer, targetStep);
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        advanceToNextTurn(currentActivePlayer, TurnStep.UNTAP);
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 
     @Test

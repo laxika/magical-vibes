@@ -84,7 +84,7 @@ class UvildaDeanOfPerfectionTest extends BaseCardTest {
         nassari.setSummoningSick(false);
         harness.setLibrary(player2, List.of(new DarkRitual()));
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         Card exiled = gd.getPlayerExiledCards(player2.getId()).stream()
@@ -153,10 +153,10 @@ class UvildaDeanOfPerfectionTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
         gd.playerBattlefields.get(player1.getId()).clear();
 
-        triggerUpkeep(player2);
+        advanceToUpkeepAndResolve(player2);
         assertThat(ExiledCards.withCounter(gd, CounterType.REFINE)).containsEntry(curve.getId(), 3);
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         assertThat(ExiledCards.withCounter(gd, CounterType.REFINE)).containsEntry(curve.getId(), 2);
         assertThat(gd.findExiledCard(curve.getId())).isNotNull();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -294,7 +294,7 @@ class UvildaDeanOfPerfectionTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(curve));
         harness.addMana(player1, ManaColor.RED, 4);
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         assertThatThrownBy(() -> harness.castFromExile(player1, curve.getId()))
                 .isInstanceOf(IllegalStateException.class);
         harness.passUntil(TurnStep.PRECOMBAT_MAIN);
@@ -350,7 +350,7 @@ class UvildaDeanOfPerfectionTest extends BaseCardTest {
         MatterReshaper reshaper = new MatterReshaper();
         harness.setLibrary(player2, List.of(reshaper));
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         harness.passUntil(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.RED, 3);
 
@@ -390,7 +390,7 @@ class UvildaDeanOfPerfectionTest extends BaseCardTest {
         SerpentineCurve curve = new SerpentineCurve();
         harness.setLibrary(player2, List.of(curve, new SerpentineCurve()));
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.BLUE, 4);
 
@@ -407,7 +407,7 @@ class UvildaDeanOfPerfectionTest extends BaseCardTest {
     }
 
     private void offerLastCounterCast() {
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         if (!gd.interaction.isAwaitingInput()) {
             harness.passBothPriorities();
         }
@@ -422,15 +422,6 @@ class UvildaDeanOfPerfectionTest extends BaseCardTest {
         return uvilda;
     }
 
-    private void triggerUpkeep(com.github.laxika.magicalvibes.model.Player player) {
-        harness.withAutoStop(TurnStep.UPKEEP, () -> {
-            harness.forceActivePlayer(player);
-            harness.forceStep(TurnStep.UNTAP);
-            harness.passUntil(TurnStep.UPKEEP);
-            harness.passBothPriorities();
-        });
-    }
-
     @Test
     @DisplayName("The last refine counter's ability doesn't offer a card that left exile and was exiled again")
     void lastCounterAbilityDoesNotFollowTheCardIntoANewExileStay() {
@@ -438,7 +429,7 @@ class UvildaDeanOfPerfectionTest extends BaseCardTest {
         prepareLastCounterCast(curve);
         harness.addMana(player1, ManaColor.BLUE, 4);
 
-        triggerUpkeep(player1);
+        advanceToUpkeep(player1);
         assertThat(gd.interaction.activeInteraction()).isNull();
         while (gd.exiledCardCounterCount(curve.getId(), CounterType.REFINE) > 0) {
             harness.passBothPriorities();

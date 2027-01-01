@@ -27,12 +27,6 @@ class SpellweaverEternalTest extends BaseCardTest {
         return spellweaver;
     }
 
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Prowess: casting a noncreature spell gives +1/+1 until end of turn")
     void noncreatureSpellPumps() {
@@ -83,7 +77,7 @@ class SpellweaverEternalTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, spellweaver)).isEqualTo(3);
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, spellweaver)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, spellweaver)).isEqualTo(1);
@@ -124,7 +118,7 @@ class SpellweaverEternalTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, spellweaver)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, spellweaver)).isEqualTo(3);
-        endTurn();
+        advanceToNextTurnMain();
         assertThat(gqs.getEffectivePower(gd, spellweaver)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, spellweaver)).isEqualTo(1);
     }

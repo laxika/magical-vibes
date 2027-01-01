@@ -47,8 +47,7 @@ class QuenchableFireTest extends BaseCardTest {
     /** Resolve the delayed ability at the caster's next upkeep. */
     private void resolveNextUpkeep() {
         gd.turnNumber = 3;
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
     }
 
     @Test

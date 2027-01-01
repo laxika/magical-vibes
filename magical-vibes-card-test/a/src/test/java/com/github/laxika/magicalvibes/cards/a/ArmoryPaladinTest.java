@@ -145,12 +145,12 @@ class ArmoryPaladinTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        finishTurnAndAdvanceToMain(player2);
+        advanceToNextTurnMain();
         assertThat(ExilePlayPermissions.holder(gd, topCard.getId())).isEqualTo(player1.getId());
-        finishTurnAndAdvanceToMain(player1);
+        advanceToNextTurnMain();
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         assertThat(ExilePlayPermissions.holder(gd, topCard.getId())).isEqualTo(player1.getId());
-        finishTurnAndAdvanceToMain(player2);
+        advanceToNextTurnMain();
 
         assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topCard.getId());
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
@@ -191,9 +191,9 @@ class ArmoryPaladinTest extends BaseCardTest {
         harness.castSorcery(player1, 0, player1.getId());
         harness.passBothPriorities();
 
-        finishTurnAndAdvanceToMain(player1);
+        advanceToNextTurnMain();
         assertThat(ExilePlayPermissions.holder(gd, topCard.getId())).isEqualTo(player1.getId());
-        finishTurnAndAdvanceToMain(player2);
+        advanceToNextTurnMain();
 
         assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(topCard.getId());
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
@@ -293,11 +293,5 @@ class ArmoryPaladinTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Nyxborn Rollicker");
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
-    }
-
-    private void finishTurnAndAdvanceToMain(com.github.laxika.magicalvibes.model.Player nextPlayer) {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(nextPlayer, TurnStep.PRECOMBAT_MAIN);
     }
 }

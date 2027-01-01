@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -69,7 +68,8 @@ class HedgeWhispererTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, evidence.stream().map(Card::getId).toList());
         harness.passBothPriorities();
 
-        advanceToNextTurnWithMayChoice(player2, true);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(hedgeWhisperer.isTapped()).isFalse();
         assertThat(gqs.isLand(gd, forest)).isTrue();
@@ -107,7 +107,8 @@ class HedgeWhispererTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, forest.getId());
         harness.handleMultipleCardsChosen(player1, evidence.stream().map(Card::getId).toList());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(player2, false);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(hedgeWhisperer.isTapped()).isTrue();
         assertThat(gqs.isCreature(gd, forest)).isTrue();
@@ -177,17 +178,5 @@ class HedgeWhispererTest extends BaseCardTest {
 
     private Permanent addReadyForest() {
         return addCreatureReady(player1, new Forest());
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

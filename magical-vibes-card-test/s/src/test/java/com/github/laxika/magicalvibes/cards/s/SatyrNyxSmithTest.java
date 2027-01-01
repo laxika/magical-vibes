@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -21,7 +20,7 @@ class SatyrNyxSmithTest extends BaseCardTest {
     void payingManaCreatesAHastyElementalEnchantmentCreatureToken() {
         addTappedSatyrNyxSmith();
 
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.passBothPriorities();
@@ -44,7 +43,7 @@ class SatyrNyxSmithTest extends BaseCardTest {
     void decliningInspiredAbilityCreatesNoTokens() {
         addTappedSatyrNyxSmith();
 
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
@@ -56,7 +55,7 @@ class SatyrNyxSmithTest extends BaseCardTest {
     void alreadyUntappedSatyrDoesNotTriggerDuringUntapStep() {
         harness.addToBattlefield(player1, new SatyrNyxSmith());
 
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -66,7 +65,7 @@ class SatyrNyxSmithTest extends BaseCardTest {
     @Test
     void payingWithoutRedManaDoesNotCreateToken() {
         addTappedSatyrNyxSmith();
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.passBothPriorities();
 
@@ -79,7 +78,7 @@ class SatyrNyxSmithTest extends BaseCardTest {
     @Test
     void triggeredAbilityStillCreatesTokenAfterSourceLeavesBattlefield() {
         Permanent satyr = addTappedSatyrNyxSmith();
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId()).remove(satyr);
         gd.playerGraveyards.get(player1.getId()).add(satyr.getCard());
@@ -99,11 +98,5 @@ class SatyrNyxSmithTest extends BaseCardTest {
         Permanent satyr = addCreatureReady(player1, new SatyrNyxSmith());
         satyr.tap();
         return satyr;
-    }
-
-    private void advanceToUntapStep() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(player1, TurnStep.UPKEEP);
     }
 }

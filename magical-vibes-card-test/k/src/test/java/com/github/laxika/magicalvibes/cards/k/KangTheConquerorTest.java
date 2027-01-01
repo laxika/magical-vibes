@@ -18,16 +18,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({KangTheConqueror.class, AerialDoombot.class, CaptureOfJingzhou.class})
 class KangTheConquerorTest extends BaseCardTest {
 
-    private void advanceTurn() {
-        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
-            harness.setHand(player1, java.util.List.of());
-            harness.setHand(player2, java.util.List.of());
-            harness.forceStep(TurnStep.END_STEP);
-            harness.clearPriorityPassed();
-            harness.passBothPriorities();
-        });
-    }
-
     @Test
     void ordinaryExtraTurnDoesNotInheritKangsPowerUpRestriction() {
         harness.forceActivePlayer(player1);
@@ -43,7 +33,8 @@ class KangTheConquerorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castAndResolveSorcery(player1, 0, 0);
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
 
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -51,7 +42,7 @@ class KangTheConquerorTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(doombot.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
 
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Power-up abilities can't be activated");
@@ -83,13 +74,14 @@ class KangTheConquerorTest extends BaseCardTest {
 
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Power-up abilities can't be activated");
 
-        advanceTurn();
+        advanceToNextTurnMain();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
@@ -142,7 +134,8 @@ class KangTheConquerorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         harness.addMana(player2, ManaColor.COLORLESS, 5);

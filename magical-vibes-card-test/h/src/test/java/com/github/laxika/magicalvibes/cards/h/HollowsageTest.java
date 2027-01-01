@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.s.SafeholdSentry;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +22,7 @@ class HollowsageTest extends BaseCardTest {
         Permanent hollowsage = addHollowsageTapped(player1);
         harness.setHand(player2, List.of(new SafeholdSentry()));
 
-        runUntapStep(player1);
+        advanceToNextTurnUpkeep(player2);
         assertThat(hollowsage.isTapped()).isFalse();
 
         harness.handlePermanentChosen(player1, player2.getId());
@@ -46,7 +45,7 @@ class HollowsageTest extends BaseCardTest {
         addHollowsageTapped(player1);
         harness.setHand(player2, List.of(new SafeholdSentry()));
 
-        runUntapStep(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -64,7 +63,7 @@ class HollowsageTest extends BaseCardTest {
         addHollowsageTapped(player1);
         harness.setHand(player1, List.of(new SafeholdSentry()));
 
-        runUntapStep(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.handlePermanentChosen(player1, player1.getId());
         harness.passBothPriorities();
 
@@ -102,7 +101,7 @@ class HollowsageTest extends BaseCardTest {
         addHollowsageTapped(player1);
         harness.setHand(player2, List.of());
 
-        runUntapStep(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -120,7 +119,7 @@ class HollowsageTest extends BaseCardTest {
         SafeholdSentry discardedCard = new SafeholdSentry();
         harness.setHand(player2, List.of(keptCard, discardedCard));
 
-        runUntapStep(player1);
+        advanceToNextTurnUpkeep(player2);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -129,20 +128,5 @@ class HollowsageTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(keptCard);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(discardedCard);
         assertThat(gd.interaction.activeInteraction()).isNull();
-    }
-
-    /**
-     * Advances from the opponent's turn into the given player's untap step so the engine actually
-     * runs the untap (which is what fires the "becomes untapped" trigger).
-     */
-    private void runUntapStep(Player untappingPlayer) {
-        Player opponent = untappingPlayer.equals(player1) ? player2 : player1;
-        harness.forceActivePlayer(opponent);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(opponent, TurnStep.CLEANUP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // CLEANUP -> next turn: untaps and enqueues the trigger
-        harness.passUntil(untappingPlayer, TurnStep.UPKEEP); // the target prompt is raised once upkeep gets priority
     }
 }

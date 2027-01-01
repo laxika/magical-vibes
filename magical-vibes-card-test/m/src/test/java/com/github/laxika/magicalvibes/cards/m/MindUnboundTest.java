@@ -26,18 +26,13 @@ class MindUnboundTest extends BaseCardTest {
         harness.setHand(player1, List.of());
     }
 
-    private void runUpkeep() {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities(); // resolve the trigger
-    }
-
     @Test
     @DisplayName("First upkeep puts a lore counter and draws one card")
     void firstUpkeepDrawsOne() {
         stockLibrary();
         harness.addToBattlefield(player1, new MindUnbound());
 
-        runUpkeep();
+        advanceToUpkeepAndResolve();
 
         var enchantment = gd.playerBattlefields.get(player1.getId()).get(0);
         assertThat(enchantment.getCounterCount(CounterType.LORE)).isEqualTo(1);
@@ -50,9 +45,9 @@ class MindUnboundTest extends BaseCardTest {
         stockLibrary();
         harness.addToBattlefield(player1, new MindUnbound());
 
-        runUpkeep();
-        runUpkeep();
-        runUpkeep();
+        advanceToUpkeepAndResolve();
+        advanceToUpkeepAndResolve();
+        advanceToUpkeepAndResolve();
 
         var enchantment = gd.playerBattlefields.get(player1.getId()).get(0);
         assertThat(enchantment.getCounterCount(CounterType.LORE)).isEqualTo(3);

@@ -5,8 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.h.HelixPinnacle;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -75,7 +73,7 @@ class MurkfiendLiegeTest extends BaseCardTest {
         green.tap();
         blue.tap();
 
-        advanceToNextTurn(player1); // player2 untap step
+        advanceToNextTurnUpkeep(player1); // player2 untap step
 
         assertThat(liege.isTapped()).isFalse();
         assertThat(green.isTapped()).isFalse();
@@ -94,7 +92,7 @@ class MurkfiendLiegeTest extends BaseCardTest {
         liege.tap();
         red.tap();
 
-        advanceToNextTurn(player1); // player2 untap step
+        advanceToNextTurnUpkeep(player1); // player2 untap step
 
         assertThat(liege.isTapped()).isFalse();
         assertThat(red.isTapped()).isTrue(); // red creature is not untapped
@@ -157,12 +155,5 @@ class MurkfiendLiegeTest extends BaseCardTest {
             assertThat(enchantment.isTapped()).isTrue();
             assertThat(gd.stack).isEmpty();
         }
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player2, TurnStep.UPKEEP);
     }
 }

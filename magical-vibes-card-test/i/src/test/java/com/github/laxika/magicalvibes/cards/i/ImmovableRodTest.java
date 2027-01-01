@@ -37,7 +37,7 @@ class ImmovableRodTest extends BaseCardTest {
         Permanent rod = addReadyRod(player1);
         rod.tap();
 
-        runUntapStep(player1);
+        advanceToNextTurnAnsweringUntap(player2, true);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "Lost Mine of Phandelver");
 
@@ -71,7 +71,7 @@ class ImmovableRodTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
-        runUntapStep(player1);
+        advanceToNextTurnAnsweringUntap(player2, true);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "Lost Mine of Phandelver");
         harness.passBothPriorities();
@@ -143,7 +143,7 @@ class ImmovableRodTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(ring.isTapped()).isFalse();
 
-        runUntapStep(player1);
+        advanceToNextTurnAnsweringUntap(player2, true);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "Lost Mine of Phandelver");
         harness.passBothPriorities();
@@ -252,7 +252,7 @@ class ImmovableRodTest extends BaseCardTest {
         addRodMana();
         harness.activateAbility(player1, 0, null, firstTarget.getId());
         harness.passBothPriorities();
-        runUntapStep(player1);
+        advanceToNextTurnAnsweringUntap(player2, true);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "Lost Mine of Phandelver");
         harness.passBothPriorities();
@@ -330,14 +330,5 @@ class ImmovableRodTest extends BaseCardTest {
     private void answerCaveEntranceScry() {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.Scry.class);
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.ScryOrder(List.of(0), List.of()));
-    }
-
-    private void runUntapStep(Player untappingPlayer) {
-        Player opponent = untappingPlayer.equals(player1) ? player2 : player1;
-        harness.forceActivePlayer(opponent);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(untappingPlayer, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(untappingPlayer, true);
     }
 }

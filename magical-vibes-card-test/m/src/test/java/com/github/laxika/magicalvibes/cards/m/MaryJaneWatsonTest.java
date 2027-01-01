@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.x.Xenograft;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -87,8 +86,9 @@ class MaryJaneWatsonTest extends BaseCardTest {
         resolveAllTriggers();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(second, third);
 
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
 
         castCreature(player1, new GiantSpider());
         resolveAllTriggers();
@@ -136,10 +136,5 @@ class MaryJaneWatsonTest extends BaseCardTest {
         harness.setHand(player, List.of(card));
         harness.addMana(player, ManaColor.GREEN, 4);
         harness.castCreature(player, 0);
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passBothPriorities();
     }
 }

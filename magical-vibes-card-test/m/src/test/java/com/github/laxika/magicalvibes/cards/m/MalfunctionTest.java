@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.WilyBandar;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -31,7 +30,8 @@ class MalfunctionTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
 
         castMalfunction(artifact);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(artifact.isTapped()).isTrue();
     }
@@ -43,7 +43,8 @@ class MalfunctionTest extends BaseCardTest {
         creature.tap();
 
         castMalfunction(creature);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(creature.isTapped()).isTrue();
     }
@@ -141,14 +142,5 @@ class MalfunctionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 4);
         harness.castEnchantment(player1, 0, target.getId());
         resolveAllTriggers();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(currentActivePlayer == player1 ? player2 : player1, TurnStep.UPKEEP);
     }
 }

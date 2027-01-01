@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.cards.r.RiptideTurtle;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -59,7 +57,8 @@ class EntrancingLyreTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, bears.getId());
         harness.passBothPriorities();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(bears.isTapped()).isTrue();
     }
@@ -73,8 +72,9 @@ class EntrancingLyreTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, bears.getId());
         harness.passBothPriorities();
-        advanceToNextTurnWithMayChoice(player2, true);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, true);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(lyre.isTapped()).isFalse();
         assertThat(bears.isTapped()).isFalse();
@@ -88,8 +88,9 @@ class EntrancingLyreTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, target.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurnWithMayChoice(player2, false);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, false);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(lyre.isTapped()).isTrue();
         assertThat(target.isTapped()).isTrue();
@@ -104,7 +105,8 @@ class EntrancingLyreTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, target.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(target.isTapped()).isTrue();
     }
@@ -116,7 +118,8 @@ class EntrancingLyreTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, turtle.getId());
         harness.passBothPriorities();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(lyre.isTapped()).isTrue();
         assertThat(turtle.isTapped()).isTrue();
@@ -135,7 +138,8 @@ class EntrancingLyreTest extends BaseCardTest {
         assertThat(lyre.isTapped()).isTrue();
         assertThat(target.isTapped()).isFalse();
         target.tap();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(target.isTapped()).isFalse();
     }
 
@@ -148,7 +152,8 @@ class EntrancingLyreTest extends BaseCardTest {
         harness.passBothPriorities();
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(target.isTapped()).isTrue();
     }
@@ -164,7 +169,8 @@ class EntrancingLyreTest extends BaseCardTest {
 
         harness.passBothPriorities();
         assertThat(target.isTapped()).isTrue();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(lyre.isTapped()).isTrue();
         assertThat(target.isTapped()).isFalse();
@@ -184,7 +190,8 @@ class EntrancingLyreTest extends BaseCardTest {
 
         harness.passBothPriorities();
         assertThat(target.isTapped()).isTrue();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(target.isTapped()).isFalse();
     }
 
@@ -202,7 +209,8 @@ class EntrancingLyreTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Entrancing Lyre");
         assertThat(target.isTapped()).isTrue();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(target.isTapped()).isFalse();
     }
 
@@ -214,24 +222,5 @@ class EntrancingLyreTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 10, otherLyre.getId()))
                 .isInstanceOf(IllegalStateException.class);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntil(newActivePlayer, TurnStep.UPKEEP);
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntil(newActivePlayer, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

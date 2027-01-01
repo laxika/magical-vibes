@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.u.UnrulyMob;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -16,11 +15,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({CandlegroveWitch.class, CrawWurm.class, GrizzlyBears.class, HillGiant.class, UnrulyMob.class, CelestusSanctifier.class})
 class CandlegroveWitchTest extends BaseCardTest {
-
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(player2, TurnStep.UPKEEP);
-    }
 
     @Test
     @DisplayName("Coven grants flying when you control three creatures with different powers")
@@ -59,7 +53,7 @@ class CandlegroveWitchTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, witch, Keyword.FLYING)).isTrue();
 
-        endTurn();
+        advanceToNextTurnUpkeep();
 
         assertThat(gqs.hasKeyword(gd, witch, Keyword.FLYING)).isFalse();
     }

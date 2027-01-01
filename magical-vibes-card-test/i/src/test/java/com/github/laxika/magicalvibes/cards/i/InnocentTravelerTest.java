@@ -28,7 +28,7 @@ class InnocentTravelerTest extends BaseCardTest {
     void transformsWhenNoOpponentSacrifices() {
         Permanent traveler = harness.addToBattlefieldAndReturn(player1, new InnocentTraveler());
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(traveler.isTransformed()).isTrue();
     }
@@ -39,7 +39,7 @@ class InnocentTravelerTest extends BaseCardTest {
         Permanent traveler = harness.addToBattlefieldAndReturn(player1, new InnocentTraveler());
         harness.addToBattlefield(player2, new SnarlingWolf());
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, false);
@@ -54,7 +54,7 @@ class InnocentTravelerTest extends BaseCardTest {
         Permanent traveler = harness.addToBattlefieldAndReturn(player1, new InnocentTraveler());
         Permanent wolf = harness.addToBattlefieldAndReturn(player2, new SnarlingWolf());
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         harness.handleMayAbilityChosen(player2, true);
 
@@ -67,7 +67,7 @@ class InnocentTravelerTest extends BaseCardTest {
     @DisplayName("Malicious Invader gets its conditional power bonus from an opposing Human")
     void backFaceGetsBonusFromOpposingHuman() {
         Permanent traveler = harness.addToBattlefieldAndReturn(player1, new InnocentTraveler());
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         int powerWithoutHuman = gqs.getEffectivePower(gd, traveler);
 
         harness.addToBattlefield(player2, new TravelingMinister());
@@ -93,7 +93,7 @@ class InnocentTravelerTest extends BaseCardTest {
         Permanent wolf = harness.addToBattlefieldAndReturn(player2, new SnarlingWolf());
         Permanent minister = harness.addToBattlefieldAndReturn(player2, new TravelingMinister());
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player2, true);
         harness.handlePermanentChosen(player2, minister.getId());
 
@@ -106,7 +106,7 @@ class InnocentTravelerTest extends BaseCardTest {
     @DisplayName("Only opposing Humans grant a single power bonus")
     void onlyOpposingHumansGrantBonus() {
         Permanent traveler = harness.addToBattlefieldAndReturn(player1, new InnocentTraveler());
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         int basePower = gqs.getEffectivePower(gd, traveler);
         int baseToughness = gqs.getEffectiveToughness(gd, traveler);
 
@@ -127,7 +127,7 @@ class InnocentTravelerTest extends BaseCardTest {
     @DisplayName("Malicious Invader does not trigger the front face's upkeep ability")
     void transformedFaceDoesNotTriggerAtUpkeep() {
         Permanent traveler = harness.addToBattlefieldAndReturn(player1, new InnocentTraveler());
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         advanceToUpkeep(player1);
 
@@ -143,7 +143,7 @@ class InnocentTravelerTest extends BaseCardTest {
         assertThat(bls.canBlockAttacker(gd, wolf, traveler,
                 gd.playerBattlefields.get(player2.getId()))).isTrue();
 
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player2, false);
 
         assertThat(bls.canBlockAttacker(gd, wolf, traveler,
@@ -181,7 +181,7 @@ class InnocentTravelerTest extends BaseCardTest {
         Permanent traveler = harness.addToBattlefieldAndReturn(player1, new InnocentTraveler());
         Permanent zombie = harness.addToBattlefieldAndReturn(player2, new GravebaneZombie());
         harness.addToBattlefield(player3, new KalitasTraitorOfGhet());
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player2, true);
 
         harness.handleMayAbilityChosen(player3, false);
@@ -199,10 +199,5 @@ class InnocentTravelerTest extends BaseCardTest {
         assertThat(traveler.isTransformed()).isFalse();
         assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("sacrifices Gravebane Zombie"))
                 .hasSize(1);
-    }
-
-    private void triggerUpkeep(Player activePlayer) {
-        advanceToUpkeep(activePlayer);
-        harness.passBothPriorities();
     }
 }

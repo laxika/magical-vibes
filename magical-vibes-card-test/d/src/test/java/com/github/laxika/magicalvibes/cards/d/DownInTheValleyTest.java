@@ -230,9 +230,7 @@ class DownInTheValleyTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, bears, Keyword.VIGILANCE)).isFalse();
 
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
+        advanceToNextTurnMain();
 
         assertThat(gqs.getEffectivePower(gd, elf)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, elf, Keyword.VIGILANCE)).isFalse();

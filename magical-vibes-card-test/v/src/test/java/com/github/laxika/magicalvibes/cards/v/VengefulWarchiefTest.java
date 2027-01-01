@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -16,12 +15,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({VengefulWarchief.class, Shock.class, VilisBrokerOfBlood.class})
 class VengefulWarchiefTest extends BaseCardTest {
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passBothPriorities();
-        harness.passBothPriorities();
-    }
 
     @Test
     @DisplayName("Gets a +1/+1 counter the first time its controller loses life each turn")
@@ -58,8 +51,9 @@ class VengefulWarchiefTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, player1.getId());
         harness.passBothPriorities();
 
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
 
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);

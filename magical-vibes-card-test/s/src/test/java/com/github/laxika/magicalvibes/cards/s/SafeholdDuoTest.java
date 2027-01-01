@@ -129,10 +129,7 @@ class SafeholdDuoTest extends BaseCardTest {
         assertThat(PermanentGrants.toughnessBoostOf(gd, duo())).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, duo(), Keyword.VIGILANCE)).isTrue();
 
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        advanceToNextTurnMain();
 
         assertThat(PermanentGrants.powerBoostOf(gd, duo())).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, duo())).isZero();

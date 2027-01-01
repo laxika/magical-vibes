@@ -79,13 +79,14 @@ class NukaNukeLauncherTest extends BaseCardTest {
 
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
-        endTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
 
         castSpellAs(player2);
         assertThat(gd.playerRadCounters.get(player2.getId())).isEqualTo(2);
 
-        endTurn();
-        endTurn();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
         castSpellAs(player2);
 
         assertThat(gd.playerRadCounters.get(player2.getId())).isEqualTo(2);
@@ -148,15 +149,5 @@ class NukaNukeLauncherTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.castAndResolveInstant(player, 0, player == player1 ? player2.getId() : player1.getId());
-    }
-
-    private void endTurn() {
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

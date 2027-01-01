@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.r.RushOfAdrenaline;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -24,7 +23,7 @@ class GatstafArsonistsTest extends BaseCardTest {
         Permanent arsonists = addArsonists();
         LastTurnFixtures.noSpellsCast(gd);
 
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(arsonists.isTransformed()).isTrue();
     }
@@ -43,7 +42,7 @@ class GatstafArsonistsTest extends BaseCardTest {
     void transformsBackWhenAPlayerCastTwoSpellsLastTurn() {
         Permanent arsonists = addArsonists();
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
         assertThat(arsonists.isTransformed()).isTrue();
 
         LastTurnFixtures.noSpellsCast(gd);
@@ -57,7 +56,7 @@ class GatstafArsonistsTest extends BaseCardTest {
     void doesNotTransformBackWhenEachPlayerCastOnlyOneSpellLastTurn() {
         Permanent arsonists = addArsonists();
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
         assertThat(arsonists.isTransformed()).isTrue();
 
         LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
@@ -113,7 +112,7 @@ class GatstafArsonistsTest extends BaseCardTest {
     void backFaceRemainsTransformedAfterAnotherSpelllessTurn() {
         Permanent arsonists = addArsonists();
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
 
         advanceToUpkeep(player2);
 
@@ -128,7 +127,7 @@ class GatstafArsonistsTest extends BaseCardTest {
         advanceToUpkeepAndResolve(player2);
         LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
 
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(arsonists.isTransformed()).isFalse();
     }
@@ -137,7 +136,7 @@ class GatstafArsonistsTest extends BaseCardTest {
     void transformedCreatureRequiresTwoBlockers() {
         Permanent arsonists = addArsonists();
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeepAndResolve(player1);
+        advanceToUpkeepAndResolve();
         arsonists.setSummoningSick(false);
         addCreatureReady(player2, new GatstafArsonists());
         addCreatureReady(player2, new GatstafArsonists());
@@ -149,10 +148,5 @@ class GatstafArsonistsTest extends BaseCardTest {
                 .hasMessageContaining("can't be blocked except by two or more creatures");
         gs.declareBlockers(gd, player2,
                 List.of(new BlockerAssignment(0, 0), new BlockerAssignment(1, 0)));
-    }
-
-    private void advanceToUpkeepAndResolve(Player activePlayer) {
-        advanceToUpkeep(activePlayer);
-        harness.passBothPriorities();
     }
 }

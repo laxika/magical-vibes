@@ -157,8 +157,7 @@ class NeglectedHeirloomTest extends BaseCardTest {
     }
 
     private void transformYouth() {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities(); // resolve triggered ability -> MayEffect prompts
+        advanceToUpkeepAndResolve(); // resolve triggered ability -> MayEffect prompts
         harness.handleMayAbilityChosen(player1, true);
     }
 

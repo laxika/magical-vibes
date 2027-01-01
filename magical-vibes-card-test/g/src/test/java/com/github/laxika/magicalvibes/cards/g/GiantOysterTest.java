@@ -73,6 +73,7 @@ class GiantOysterTest extends BaseCardTest {
         Permanent oyster = addOyster(player1);
         Permanent creature = lockCreature(oyster);
 
+        emptyBothHands();
         advanceToNextTurn(player1);
 
         assertThat(creature.isTapped()).isTrue();
@@ -84,8 +85,9 @@ class GiantOysterTest extends BaseCardTest {
         Permanent oyster = addOyster(player1);
         Permanent creature = lockCreature(oyster);
 
+        emptyBothHands();
         advanceToNextTurn(player1);
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
         assertThat(oyster.isTapped()).isFalse();
 
         advanceToNextTurn(player1);
@@ -171,8 +173,9 @@ class GiantOysterTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(creature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
 
+        emptyBothHands();
         advanceToNextTurn(player1);
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(oyster.isTapped()).isFalse();
         harness.passBothPriorities();
@@ -185,8 +188,9 @@ class GiantOysterTest extends BaseCardTest {
         Permanent oyster = addOyster(player1);
         Permanent creature = lockCreature(oyster);
 
+        emptyBothHands();
         advanceToNextTurn(player1);
-        advanceToNextTurnWithMayChoice(player2, false);
+        advanceToNextTurnAnsweringUntap(player2, false);
         assertThat(oyster.isTapped()).isTrue();
 
         advanceToNextTurn(player1);
@@ -207,8 +211,9 @@ class GiantOysterTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(creature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
 
+        emptyBothHands();
         advanceToNextTurn(player1);
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         harness.passBothPriorities();
         assertThat(creature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
@@ -229,9 +234,10 @@ class GiantOysterTest extends BaseCardTest {
         assertThat(creature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
 
         oyster.tap();
+        emptyBothHands();
         advanceToNextTurn(player1);
         assertThat(creature.isTapped()).isFalse();
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
         assertThat(oyster.isTapped()).isFalse();
 
         harness.passBothPriorities();
@@ -388,20 +394,6 @@ class GiantOysterTest extends BaseCardTest {
     }
 
     private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        // passUntil only stops at UNTAP when the untap step is waiting on a prompt. Only the Oyster's
-        // controller gets one (for its tapped Oyster), so the opponent's untap is passed through to UPKEEP.
-        harness.passUntil(newActivePlayer, newActivePlayer == player1 ? TurnStep.UNTAP : TurnStep.UPKEEP);
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        advanceToNextTurn(currentActivePlayer);
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
+        advanceToNextTurn(currentActivePlayer, currentActivePlayer == player2 ? TurnStep.UNTAP : TurnStep.UPKEEP);
     }
 }

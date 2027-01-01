@@ -55,7 +55,7 @@ class HammerheimTest extends BaseCardTest {
             assertThat(gqs.hasKeyword(gd, target, landwalk)).isFalse();
         }
 
-        endTurn();
+        advanceToNextTurnMain();
 
         for (Keyword landwalk : Keyword.LANDWALK_MAP.keySet()) {
             assertThat(gqs.hasKeyword(gd, target, landwalk)).isTrue();
@@ -144,7 +144,7 @@ class HammerheimTest extends BaseCardTest {
                 .contains(gd.playerBattlefields.get(player1.getId()).indexOf(target))
                 .doesNotContain(gd.playerBattlefields.get(player1.getId()).indexOf(other));
 
-        endTurn();
+        advanceToNextTurnMain();
         target.setAttacking(true);
         target.setAttackTarget(player2.getId());
         other.setAttacking(true);
@@ -169,12 +169,6 @@ class HammerheimTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.activateAbility(player1,
                 gd.playerBattlefields.get(player1.getId()).indexOf(hammerheim), 1, null, target.getId());
-        harness.passBothPriorities();
-    }
-
-    private void endTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
         harness.passBothPriorities();
     }
 

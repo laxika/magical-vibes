@@ -28,7 +28,7 @@ class AerieWorshippersTest extends BaseCardTest {
     void payingManaCreatesABirdEnchantmentCreatureToken() {
         addTappedWorshippers();
 
-        advanceToWorshippersUpkeep();
+        advanceToNextTurnUpkeep(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.passBothPriorities();
@@ -51,7 +51,7 @@ class AerieWorshippersTest extends BaseCardTest {
     @DisplayName("Declining to pay with enough mana available creates no token and spends no mana")
     void decliningAffordablePaymentCreatesNoToken() {
         addTappedWorshippers();
-        advanceToWorshippersUpkeep();
+        advanceToNextTurnUpkeep(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.passBothPriorities();
@@ -97,7 +97,7 @@ class AerieWorshippersTest extends BaseCardTest {
     void noManaCreatesNoTokens() {
         addTappedWorshippers();
 
-        advanceToWorshippersUpkeep();
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
@@ -111,7 +111,7 @@ class AerieWorshippersTest extends BaseCardTest {
         addTappedWorshippers();
         // An Island: a mana source, so the payment is offered and the pool's mana can be tried.
         harness.addToBattlefield(player1, new Island());
-        advanceToWorshippersUpkeep();
+        advanceToNextTurnUpkeep(player2);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.passBothPriorities();
@@ -129,7 +129,7 @@ class AerieWorshippersTest extends BaseCardTest {
         addTappedWorshippers();
         // An Island: a mana source, so the payment is offered and the pool's mana can be tried.
         harness.addToBattlefield(player1, new Island());
-        advanceToWorshippersUpkeep();
+        advanceToNextTurnUpkeep(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.passBothPriorities();
 
@@ -145,7 +145,7 @@ class AerieWorshippersTest extends BaseCardTest {
     void alreadyUntappedWorshippersDoesNotTrigger() {
         harness.addToBattlefield(player1, new AerieWorshippers());
 
-        advanceToWorshippersUpkeep();
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -156,7 +156,7 @@ class AerieWorshippersTest extends BaseCardTest {
     @DisplayName("The cost can still be paid for a token after Aerie Worshippers leaves the battlefield in response")
     void triggerStillCreatesTokenAfterWorshippersReturnsToHand() {
         Permanent worshippers = addTappedWorshippers();
-        advanceToWorshippersUpkeep();
+        advanceToNextTurnUpkeep(player2);
         harness.setHand(player1, List.of(new RetractionHelix()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castInstant(player1, 0, worshippers.getId());
@@ -195,11 +195,5 @@ class AerieWorshippersTest extends BaseCardTest {
         Permanent worshippers = addCreatureReady(player1, new AerieWorshippers());
         worshippers.tap();
         return worshippers;
-    }
-
-    private void advanceToWorshippersUpkeep() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(player1, TurnStep.UPKEEP);
     }
 }

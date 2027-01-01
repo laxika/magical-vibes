@@ -31,16 +31,6 @@ class LastChanceTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private void advanceToExtraTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-    }
-
-    private void advanceToOpponentTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-    }
-
     @Test
     @DisplayName("Resolving queues an extra turn and registers a delayed 'lose the game'")
     void resolvingQueuesExtraTurnAndDelayedLoss() {
@@ -73,7 +63,7 @@ class LastChanceTest extends BaseCardTest {
         castLastChance();
 
         // End the current turn -> begin the extra turn (still player1, next turn number).
-        advanceToExtraTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
 
         // Reach the extra turn's end step -> delayed loss fires onto the stack.
@@ -93,7 +83,7 @@ class LastChanceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PlatinumAngel());
         castLastChance();
 
-        advanceToExtraTurn();
+        advanceToNextTurnMain();
 
         advanceToEndStep();
         harness.passBothPriorities(); // resolve the loss trigger
@@ -109,7 +99,7 @@ class LastChanceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new UginsNexus());
         castLastChance();
 
-        advanceToOpponentTurn();
+        advanceToNextTurnMain();
 
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.extraTurns).isEmpty();
@@ -132,7 +122,7 @@ class LastChanceTest extends BaseCardTest {
         assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId(), player1.getId());
         assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).hasSize(2);
 
-        advanceToExtraTurn();
+        advanceToNextTurnMain();
         advanceToEndStep();
 
         assertThat(gd.stack).hasSize(1);
@@ -156,7 +146,7 @@ class LastChanceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SundialOfTheInfinite());
         castLastChance();
 
-        advanceToExtraTurn();
+        advanceToNextTurnMain();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -171,7 +161,8 @@ class LastChanceTest extends BaseCardTest {
     void endingExtraTurnExilesLossTrigger() {
         harness.addToBattlefield(player1, new SundialOfTheInfinite());
         castLastChance();
-        advanceToExtraTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
         advanceToEndStep();
 
         assertThat(gd.stack).hasSize(1);
@@ -182,7 +173,7 @@ class LastChanceTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.END_STEP)).isEmpty();
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
-        advanceToOpponentTurn();
+        advanceToNextTurnMain();
         harness.passUntilWithNoAttackers(player2, TurnStep.END_STEP);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);

@@ -54,7 +54,7 @@ class InterventionPactTest extends BaseCardTest {
     void payingAtNextUpkeepAvoidsLoss() {
         giveManaSource(player1);
         castInterventionPact();
-        reachNextUpkeepPrompt();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.addMana(player1, ManaColor.WHITE, 3);
@@ -107,7 +107,7 @@ class InterventionPactTest extends BaseCardTest {
     void decliningAtNextUpkeepCausesLoss() {
         giveManaSource(player1);
         castInterventionPact();
-        reachNextUpkeepPrompt();
+        advanceToUpkeepAndResolve();
 
         harness.handleMayAbilityChosen(player1, false);
 
@@ -132,7 +132,7 @@ class InterventionPactTest extends BaseCardTest {
         giveManaSource(player1);
         harness.setLife(player1, 20);
         castInterventionPact();
-        reachNextUpkeepPrompt();
+        advanceToUpkeepAndResolve();
 
         harness.assertLife(player1, 20);
         harness.handleMayAbilityChosen(player1, false);
@@ -145,7 +145,7 @@ class InterventionPactTest extends BaseCardTest {
     void paysExactMixedManaCost() {
         giveManaSource(player1);
         castInterventionPact();
-        reachNextUpkeepPrompt();
+        advanceToUpkeepAndResolve();
 
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -161,7 +161,7 @@ class InterventionPactTest extends BaseCardTest {
     void insufficientWhiteManaCausesLoss() {
         giveManaSource(player1);
         castInterventionPact();
-        reachNextUpkeepPrompt();
+        advanceToUpkeepAndResolve();
 
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -211,11 +211,6 @@ class InterventionPactTest extends BaseCardTest {
         harness.castFromHand(player1, new InterventionPact(), "{0}");
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
-    }
-
-    private void reachNextUpkeepPrompt() {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
     }
 
 }

@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -18,15 +17,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({TimeStretch.class})
 class TimeStretchTest extends BaseCardTest {
-
-    /**
-     * Ends the current turn and stops at the expected player's next
-     * PRECOMBAT_MAIN step.
-     */
-    private void advanceTurn(Player expectedActivePlayer) {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(expectedActivePlayer, TurnStep.PRECOMBAT_MAIN);
-    }
 
     // ===== Casting =====
 
@@ -108,7 +98,7 @@ class TimeStretchTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player1.getId());
 
         // End the current turn to start the first extra turn
-        advanceTurn(player1);
+        advanceToNextTurnMain();
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
@@ -129,9 +119,9 @@ class TimeStretchTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player1.getId());
 
         // End current turn → first extra turn
-        advanceTurn(player1);
+        advanceToNextTurnMain();
         // End first extra turn → second extra turn
-        advanceTurn(player1);
+        advanceToNextTurnMain();
 
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 2);
@@ -152,11 +142,11 @@ class TimeStretchTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player1.getId());
 
         // End current turn → first extra turn
-        advanceTurn(player1);
+        advanceToNextTurnMain();
         // End first extra turn → second extra turn
-        advanceTurn(player1);
+        advanceToNextTurnMain();
         // End second extra turn → normal turn (opponent)
-        advanceTurn(player2);
+        advanceToNextTurnMain();
 
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 3);
@@ -179,22 +169,23 @@ class TimeStretchTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
         // End current turn → first extra turn for player2
-        advanceTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
 
         // End first extra turn → second extra turn for player2
-        advanceTurn(player2);
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 2);
 
         // The opponent's scheduled normal turn still follows the caster's normal turn.
-        advanceTurn(player2);
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 3);
         assertThat(gd.isExtraTurn()).isFalse();
 
-        advanceTurn(player1);
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 4);
     }
@@ -216,7 +207,7 @@ class TimeStretchTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player1.getId());
 
         // End current turn → first extra turn (from 1st Time Stretch)
-        advanceTurn(player1);
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
 
         // Cast second Time Stretch during extra turn (mana drained on turn change)
@@ -225,20 +216,20 @@ class TimeStretchTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player1.getId());
 
         // End first extra turn → second Time Stretch's first extra turn
-        advanceTurn(player1);
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
 
         // Second Time Stretch's second extra turn
-        advanceTurn(player1);
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
 
         // First Time Stretch's remaining extra turn
-        advanceTurn(player1);
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 4);
 
         // Normal turn order resumes
-        advanceTurn(player2);
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
     }
 
@@ -254,7 +245,8 @@ class TimeStretchTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player1.getId());
 
         // End current turn → first extra turn (P1)
-        advanceTurn(player1);
+        harness.setHand(player2, List.of());
+        advanceToNextTurnMain();
 
         // Cast second Time Stretch targeting opponent (mana drained on turn change)
         harness.addMana(player1, ManaColor.BLUE, 10);
@@ -262,18 +254,18 @@ class TimeStretchTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
         // End first extra turn → P2's turns come first (LIFO)
-        advanceTurn(player2);
+        advanceToNextTurnMain();
         assertThat(harness.getGameData().activePlayerId).isEqualTo(player2.getId());
 
-        advanceTurn(player2);
+        advanceToNextTurnMain();
         assertThat(harness.getGameData().activePlayerId).isEqualTo(player2.getId());
 
         // Then P1's remaining extra turn
-        advanceTurn(player1);
+        advanceToNextTurnMain();
         assertThat(harness.getGameData().activePlayerId).isEqualTo(player1.getId());
 
         // Normal turn order resumes
-        advanceTurn(player2);
+        advanceToNextTurnMain();
         assertThat(harness.getGameData().activePlayerId).isEqualTo(player2.getId());
     }
 
@@ -291,15 +283,16 @@ class TimeStretchTest extends BaseCardTest {
 
         assertThat(extraTurnPlayers(gd)).containsExactly(
                 player2.getId(), player2.getId(), player1.getId(), player1.getId());
-        advanceTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnMain();
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
-        advanceTurn(player2);
+        advanceToNextTurnMain();
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 2);
-        advanceTurn(player1);
+        advanceToNextTurnMain();
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 3);
-        advanceTurn(player1);
+        advanceToNextTurnMain();
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 4);
-        advanceTurn(player2);
+        advanceToNextTurnMain();
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 5);
         assertThat(gd.isExtraTurn()).isFalse();
         assertThat(gd.extraTurns).isEmpty();

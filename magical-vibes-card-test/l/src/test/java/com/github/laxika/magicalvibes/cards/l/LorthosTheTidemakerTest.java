@@ -5,8 +5,6 @@ import com.github.laxika.magicalvibes.cards.p.PillarfieldOx;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.WaitingEffects;
@@ -47,7 +45,8 @@ class LorthosTheTidemakerTest extends BaseCardTest {
             assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isEqualTo(1);
         });
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(targets).allMatch(Permanent::isTapped);
         assertThat(targets).allMatch(target -> WaitingEffects.nextUntapStepsSkipped(gd, target.getId()) == 0);
     }
@@ -172,14 +171,6 @@ class LorthosTheTidemakerTest extends BaseCardTest {
 
         assertThat(target.isTapped()).isFalse();
         assertThat(WaitingEffects.nextUntapStepsSkipped(gd, target.getId())).isZero();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(player2, TurnStep.UPKEEP);
     }
 
     @Test

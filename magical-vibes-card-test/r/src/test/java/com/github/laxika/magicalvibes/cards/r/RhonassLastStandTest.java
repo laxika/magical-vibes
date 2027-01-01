@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.WaitingEffects;
@@ -73,8 +71,9 @@ class RhonassLastStandTest extends BaseCardTest {
 
             cast();
 
-            advanceToNextTurn(player1);
-            advanceToNextTurn(player2);
+            emptyBothHands();
+            advanceToNextTurnUpkeep(player1);
+            advanceToNextTurnUpkeep(player2);
 
             assertThat(plains.isTapped()).isTrue();
             assertThat(WaitingEffects.nextUntapStepsSkipped(gd, plains.getId())).isZero();
@@ -93,8 +92,9 @@ class RhonassLastStandTest extends BaseCardTest {
 
             assertThat(WaitingEffects.nextUntapStepsSkipped(gd, prowler.getId())).isZero();
 
-            advanceToNextTurn(player1);
-            advanceToNextTurn(player2);
+            emptyBothHands();
+            advanceToNextTurnUpkeep(player1);
+            advanceToNextTurnUpkeep(player2);
 
             assertThat(plains.isTapped()).isTrue();
             assertThat(prowler.isTapped()).isFalse();
@@ -107,8 +107,9 @@ class RhonassLastStandTest extends BaseCardTest {
             Permanent island = harness.addToBattlefieldAndReturn(player1, new Island());
             island.tap();
 
-            advanceToNextTurn(player1);
-            advanceToNextTurn(player2);
+            emptyBothHands();
+            advanceToNextTurnUpkeep(player1);
+            advanceToNextTurnUpkeep(player2);
 
             assertThat(island.isTapped()).isTrue();
         }
@@ -121,8 +122,9 @@ class RhonassLastStandTest extends BaseCardTest {
             assertThat(plains.isTapped()).isFalse();
             plains.tap();
 
-            advanceToNextTurn(player1);
-            advanceToNextTurn(player2);
+            emptyBothHands();
+            advanceToNextTurnUpkeep(player1);
+            advanceToNextTurnUpkeep(player2);
 
             assertThat(plains.isTapped()).isTrue();
         }
@@ -135,12 +137,13 @@ class RhonassLastStandTest extends BaseCardTest {
             cast();
             cast();
 
-            advanceToNextTurn(player1);
-            advanceToNextTurn(player2);
+            emptyBothHands();
+            advanceToNextTurnUpkeep(player1);
+            advanceToNextTurnUpkeep(player2);
             assertThat(plains.isTapped()).isTrue();
 
-            advanceToNextTurn(player1);
-            advanceToNextTurn(player2);
+            advanceToNextTurnUpkeep(player1);
+            advanceToNextTurnUpkeep(player2);
             assertThat(plains.isTapped()).isFalse();
         }
 
@@ -154,7 +157,8 @@ class RhonassLastStandTest extends BaseCardTest {
 
             assertThat(WaitingEffects.nextUntapStepsSkipped(gd, opponentPlains.getId())).isZero();
 
-            advanceToNextTurn(player1);
+            emptyBothHands();
+            advanceToNextTurnUpkeep(player1);
 
             assertThat(opponentPlains.isTapped()).isFalse();
         }
@@ -164,14 +168,5 @@ class RhonassLastStandTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RhonassLastStand()));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castAndResolveSorcery(player1, 0, 0);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(currentActivePlayer == player1 ? player2 : player1, TurnStep.UPKEEP);
     }
 }

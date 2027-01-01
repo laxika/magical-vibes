@@ -45,11 +45,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({Mindslaver.class, Ornithopter.class})
 class MindslaverTest extends BaseCardTest {
 
-    private void advanceTurn(Player activePlayer) {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(activePlayer, TurnStep.PRECOMBAT_MAIN);
-    }
-
     /** Player1 activates Mindslaver at {@code target}, and the game reaches player2's next precombat main phase. */
     private void controlPlayer2sTurnTargeting(Player target) {
         harness.forceActivePlayer(player1);
@@ -58,7 +53,7 @@ class MindslaverTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
-        advanceTurn(player2);
+        advanceToNextTurnMain();
     }
 
     /** Puts {@code card} onto {@code player}'s battlefield, able to tap, and returns its battlefield index. */
@@ -118,7 +113,7 @@ class MindslaverTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // Advance to opponent's turn
-        advanceTurn(player2);
+        advanceToNextTurnMain();
 
         assertThat(gd.activePlayerId).isEqualTo(opponentId);
         assertThat(gd.mindControlledPlayerId()).isEqualTo(opponentId);
@@ -141,7 +136,7 @@ class MindslaverTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // Advance to opponent's turn
-        advanceTurn(player2);
+        advanceToNextTurnMain();
 
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.mindControlledPlayerId()).isEqualTo(player2.getId());
@@ -166,7 +161,7 @@ class MindslaverTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // Advance to player2's turn
-        advanceTurn(player2);
+        advanceToNextTurnMain();
 
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.mindControlledPlayerId()).isEqualTo(player2.getId());
@@ -199,11 +194,12 @@ class MindslaverTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // Advance to player2's turn (mind control activates)
-        advanceTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnMain();
         assertThat(gd.mindControlledPlayerId()).isEqualTo(player2.getId());
 
         // Advance past the controlled turn to player1's turn
-        advanceTurn(player1);
+        advanceToNextTurnMain();
 
         // Mind control should be cleared
         assertThat(gd.mindControlledPlayerId()).isNull();
@@ -308,10 +304,11 @@ class MindslaverTest extends BaseCardTest {
 
         assertThat(gd.mindControlledPlayerId()).isNull();
         assertThat(WaitingEffects.turnControl(gd)).containsEntry(player2.getId(), player1.getId());
-        advanceTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain();
         assertThat(gd.mindControlledPlayerId()).isNull();
         assertThat(WaitingEffects.turnControl(gd)).containsEntry(player2.getId(), player1.getId());
-        advanceTurn(player2);
+        advanceToNextTurnMain();
         assertThat(gd.mindControlledPlayerId()).isEqualTo(player2.getId());
         assertThat(gd.mindControllerPlayerId()).isEqualTo(player1.getId());
         assertThat(WaitingEffects.turnControl(gd)).isEmpty();
@@ -326,7 +323,7 @@ class MindslaverTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
-        advanceTurn(player2);
+        advanceToNextTurnMain();
         harness.setHand(player2, List.of(new Ornithopter()));
 
         assertThatThrownBy(() -> gs.playCard(gd, player2, CastRequest.forCard(0).xValue(0).build()))
@@ -346,7 +343,7 @@ class MindslaverTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
-        advanceTurn(player2);
+        advanceToNextTurnMain();
         harness.setGraveyard(player2, List.of(new ThinkTwice()));
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
@@ -451,8 +448,9 @@ class MindslaverTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.activateAbility(player1, 0, null, player1.getId());
         harness.passBothPriorities();
-        advanceTurn(player2);
-        advanceTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
         assertThat(gd.mindControlledPlayerId()).isEqualTo(player1.getId());
         harness.setHand(player1, List.of(new Ornithopter()));
 

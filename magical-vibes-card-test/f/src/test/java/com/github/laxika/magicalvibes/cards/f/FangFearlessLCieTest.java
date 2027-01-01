@@ -71,8 +71,9 @@ class FangFearlessLCieTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, firstBears.getId());
         harness.passBothPriorities();
 
-        advanceTurn();
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
 
         GrizzlyBears secondBears = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(secondBears));
@@ -136,10 +137,5 @@ class FangFearlessLCieTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passBothPriorities();
     }
 }

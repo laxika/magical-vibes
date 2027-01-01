@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -20,11 +19,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({PrimordialOoze.class, Solemnity.class, Unsummon.class})
 class PrimordialOozeTest extends BaseCardTest {
-
-    private void advanceToUpkeepAndResolveTrigger(Player activePlayer) {
-        advanceToUpkeep(activePlayer);
-        resolveAllTriggers();
-    }
 
     @Test
     @DisplayName("Must attack each combat if able")
@@ -60,7 +54,7 @@ class PrimordialOozeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PrimordialOoze());
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToUpkeepAndResolveTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, false);
@@ -78,7 +72,7 @@ class PrimordialOozeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PrimordialOoze());
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToUpkeepAndResolveTrigger(player1);
+        advanceToUpkeepAndResolve();
         harness.addMana(player1, ManaColor.RED, 1);
         harness.handleMayAbilityChosen(player1, true);
 
@@ -97,7 +91,7 @@ class PrimordialOozeTest extends BaseCardTest {
         ooze.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToUpkeepAndResolveTrigger(player1);
+        advanceToUpkeepAndResolve();
         harness.addMana(player1, ManaColor.RED, 2);
         harness.handleMayAbilityChosen(player1, true);
 
@@ -114,7 +108,7 @@ class PrimordialOozeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PrimordialOoze());
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToUpkeepAndResolveTrigger(player1);
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         Permanent ooze = findPermanent(player1, "Primordial Ooze");
@@ -130,7 +124,7 @@ class PrimordialOozeTest extends BaseCardTest {
         ooze.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToUpkeepAndResolveTrigger(player1);
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(ooze.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -144,7 +138,7 @@ class PrimordialOozeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PrimordialOoze());
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToUpkeepAndResolveTrigger(player2);
+        advanceToUpkeepAndResolve(player2);
 
         Permanent ooze = findPermanent(player1, "Primordial Ooze");
         assertThat(ooze.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -159,7 +153,7 @@ class PrimordialOozeTest extends BaseCardTest {
         Permanent ooze = harness.addToBattlefieldAndReturn(player1, new PrimordialOoze());
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToUpkeepAndResolveTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, false);
@@ -176,7 +170,7 @@ class PrimordialOozeTest extends BaseCardTest {
         Permanent ooze = harness.addToBattlefieldAndReturn(player1, new PrimordialOoze());
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToUpkeepAndResolveTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);

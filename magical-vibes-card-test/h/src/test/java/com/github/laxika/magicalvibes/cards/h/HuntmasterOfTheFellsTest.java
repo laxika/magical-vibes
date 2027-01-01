@@ -59,7 +59,7 @@ class HuntmasterOfTheFellsTest extends BaseCardTest {
         int player2LifeBefore = gd.getLife(player2.getId());
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeepAndResolveTransform(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(huntmaster.isTransformed()).isTrue();
         assertThat(huntmaster.getCard().getName()).isEqualTo("Ravager of the Fells");
@@ -82,7 +82,7 @@ class HuntmasterOfTheFellsTest extends BaseCardTest {
         int player2LifeBefore = gd.getLife(player2.getId());
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeepAndResolveTransform(player1);
+        advanceToUpkeepAndResolve();
 
         harness.handlePermanentChosen(player1, player2.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of());
@@ -103,7 +103,7 @@ class HuntmasterOfTheFellsTest extends BaseCardTest {
         Permanent opponentSpider = findPermanent(player2, "Giant Spider");
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeepAndResolveTransform(player1);
+        advanceToUpkeepAndResolve();
 
         harness.handlePermanentChosen(player1, player2.getId());
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
@@ -118,7 +118,7 @@ class HuntmasterOfTheFellsTest extends BaseCardTest {
         Permanent huntmaster = harness.addToBattlefieldAndReturn(player1, new HuntmasterOfTheFells());
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeepAndResolveTransform(player1);
+        advanceToUpkeepAndResolve();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         assertThat(huntmaster.isTransformed()).isTrue();
@@ -147,7 +147,7 @@ class HuntmasterOfTheFellsTest extends BaseCardTest {
         Permanent huntmaster = harness.addToBattlefieldAndReturn(player1, new HuntmasterOfTheFells());
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeepAndResolveTransform(player1);
+        advanceToUpkeepAndResolve();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -164,7 +164,7 @@ class HuntmasterOfTheFellsTest extends BaseCardTest {
         opponentSorin.setCounterCount(CounterType.LOYALTY, 3);
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeepAndResolveTransform(player1);
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .contains(player2.getId(), ownSorin.getId(), opponentSorin.getId())
@@ -192,7 +192,7 @@ class HuntmasterOfTheFellsTest extends BaseCardTest {
     void spellsFromDifferentPlayersAreNotCombined() {
         Permanent huntmaster = harness.addToBattlefieldAndReturn(player1, new HuntmasterOfTheFells());
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeepAndResolveTransform(player1);
+        advanceToUpkeepAndResolve();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         assertThat(huntmaster.isTransformed()).isTrue();
@@ -207,14 +207,6 @@ class HuntmasterOfTheFellsTest extends BaseCardTest {
 
         assertThat(huntmaster.isTransformed()).isTrue();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void advanceToUpkeepAndResolveTransform(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.UNTAP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 
     private long wolfCount() {

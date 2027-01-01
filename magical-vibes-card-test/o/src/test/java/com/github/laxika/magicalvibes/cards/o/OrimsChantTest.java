@@ -123,7 +123,7 @@ class OrimsChantTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player2, new AncientSpider());
         castChant(true);
 
-        advanceTurn();
+        advanceToNextTurnMain();
 
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player2.getId()))
@@ -161,7 +161,7 @@ class OrimsChantTest extends BaseCardTest {
     @DisplayName("The casting restriction expires at the end of the turn")
     void castingRestrictionExpires() {
         castChant(false);
-        advanceTurn();
+        advanceToNextTurnMain();
         harness.setHand(player2, List.of(new OrimsChant()));
         harness.addMana(player2, ManaColor.WHITE, 1);
 
@@ -237,10 +237,5 @@ class OrimsChantTest extends BaseCardTest {
             return;
         }
         harness.passBothPriorities();
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
     }
 }

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -39,7 +38,8 @@ class RomanaIITest extends BaseCardTest {
     void cannotTargetTokenThatEnteredEarlier() {
         Permanent romana = addReadyRomana();
         List<Permanent> soldiers = createSoldiers();
-        endTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(
                 player1, battlefieldIndex(romana), null, soldiers.getFirst().getId()))
@@ -119,14 +119,5 @@ class RomanaIITest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().isToken())
                 .findFirst()
                 .orElseThrow();
-    }
-
-    private void endTurn(Player activePlayer) {
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
     }
 }

@@ -23,12 +23,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({BoobyTrap.class, CavesOfKoilos.class, Confiscate.class, Forest.class, GrizzlyBears.class, Naturalize.class})
 class BoobyTrapTest extends BaseCardTest {
 
-    private void advanceToDraw(Player activePlayer) {
-        gd.turnNumber = 2; // avoid first-turn draw skip
-        advanceToUpkeep(activePlayer);
-        harness.passBothPriorities(); // advances from UPKEEP to DRAW
-    }
-
     private Permanent addTrap(Player controller, String chosenName) {
         Permanent perm = harness.addToBattlefieldAndReturn(controller, new BoobyTrap());
         perm.setChosenName(chosenName);
@@ -76,7 +70,7 @@ class BoobyTrapTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new Forest()));
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities(); // resolve Booby Trap trigger
 
         harness.assertLife(player2, 10);
@@ -112,7 +106,7 @@ class BoobyTrapTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setLibrary(player2, List.of(new Forest(), new GrizzlyBears()));
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20);
@@ -126,7 +120,7 @@ class BoobyTrapTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new Forest()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
@@ -139,7 +133,7 @@ class BoobyTrapTest extends BaseCardTest {
         addTrap(player1, "Grizzly Bears");
         harness.setLibrary(player2, List.of(new Forest(), new GrizzlyBears()));
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log ->
                 log.contains("reveals") && log.contains("Forest") && log.contains("Booby Trap"));
@@ -163,7 +157,7 @@ class BoobyTrapTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new Forest()));
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log ->
                 log.contains("reveals") && log.contains("Grizzly Bears") && log.contains("Booby Trap"));
@@ -180,7 +174,7 @@ class BoobyTrapTest extends BaseCardTest {
         Permanent trap = addTrap(player1, "Grizzly Bears");
         harness.setLife(player2, 20);
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new Forest()));
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         assertThat(gd.stack).hasSize(1);
 
         harness.setHand(player2, List.of(new Naturalize()));
@@ -202,7 +196,7 @@ class BoobyTrapTest extends BaseCardTest {
         harness.setLife(player2, 30);
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new Forest()));
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         assertThat(gd.stack).hasSize(2);
         resolveAllTriggers();
 

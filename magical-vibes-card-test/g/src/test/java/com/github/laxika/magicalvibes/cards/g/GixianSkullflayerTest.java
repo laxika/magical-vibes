@@ -21,7 +21,7 @@ class GixianSkullflayerTest extends BaseCardTest {
         Permanent skullflayer = harness.addToBattlefieldAndReturn(player1, new GixianSkullflayer());
         harness.setGraveyard(player1, List.of(new GixianSkullflayer(), new GixianSkullflayer(), new GixianSkullflayer()));
 
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
 
         assertThat(skullflayer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -84,7 +84,7 @@ class GixianSkullflayerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new GixianSkullflayer(), new GixianSkullflayer(),
                 new GixianSkullflayer(), new GixianSkullflayer()));
 
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
 
         assertThat(skullflayer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -102,10 +102,5 @@ class GixianSkullflayerTest extends BaseCardTest {
 
         assertThat(replacement.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void resolveUpkeepTrigger() {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
     }
 }

@@ -98,7 +98,8 @@ class CraftyCutpurseTest extends BaseCardTest {
     @DisplayName("Crafty Cutpurse's replacement expires at turn cleanup")
     void expiresAtTurnCleanup() {
         resolveCraftyCutpurse();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -291,13 +292,5 @@ class CraftyCutpurseTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().isToken())
                 .filter(permanent -> name.equals(permanent.getCard().getName()))
                 .count();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(currentActivePlayer == player1 ? player2 : player1, TurnStep.UPKEEP);
     }
 }

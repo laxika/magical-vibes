@@ -222,11 +222,7 @@ class GeierReachBanditTest extends BaseCardTest {
     private Permanent createAlpha() {
         Permanent bandit = harness.addToBattlefieldAndReturn(player1, new GeierReachBandit());
         LastTurnFixtures.noSpellsCast(gd);
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.UNTAP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
         assertThat(bandit.isTransformed()).isTrue();
         return bandit;
     }

@@ -46,7 +46,7 @@ class ConsumingFerocityTest extends BaseCardTest {
     void upkeepPutsCounter() {
         Permanent creature = castOnFemerefScouts(player1);
 
-        runUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ZERO)).isEqualTo(1);
         // Base 1/4 + aura +1/+0 + one +1/+0 counter.
@@ -60,9 +60,9 @@ class ConsumingFerocityTest extends BaseCardTest {
     void thirdCounterDestroysCreature() {
         Permanent creature = castOnFemerefScouts(player1);
 
-        runUpkeep();
-        runUpkeep();
-        runUpkeep();
+        advanceToUpkeepAndResolve();
+        advanceToUpkeepAndResolve();
+        advanceToUpkeepAndResolve();
 
         // Power at the third trigger: base 1 + aura 1 + three +1/+0 counters = 5.
         harness.assertLife(player1, 15);
@@ -76,9 +76,9 @@ class ConsumingFerocityTest extends BaseCardTest {
     void thresholdDamagesEnchantedCreatureController() {
         Permanent creature = castOnFemerefScouts(player2);
 
-        runUpkeep();
-        runUpkeep();
-        runUpkeep();
+        advanceToUpkeepAndResolve();
+        advanceToUpkeepAndResolve();
+        advanceToUpkeepAndResolve();
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 15);
@@ -93,8 +93,8 @@ class ConsumingFerocityTest extends BaseCardTest {
         Permanent regeneration = harness.addToBattlefieldAndReturn(player1, new Regeneration());
         regeneration.setAttachedTo(creature.getId());
 
-        runUpkeep();
-        runUpkeep();
+        advanceToUpkeepAndResolve();
+        advanceToUpkeepAndResolve();
         advanceToUpkeep(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -188,7 +188,7 @@ class ConsumingFerocityTest extends BaseCardTest {
         Permanent creature = castOnFemerefScouts(player1);
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ZERO, 3);
 
-        runUpkeep();
+        advanceToUpkeepAndResolve();
 
         harness.assertLife(player1, 14);
         harness.assertInGraveyard(player1, "Femeref Scouts");
@@ -227,10 +227,5 @@ class ConsumingFerocityTest extends BaseCardTest {
     private void addConsumingFerocityMana(Player player) {
         harness.addMana(player, ManaColor.RED, 1);
         harness.addMana(player, ManaColor.COLORLESS, 1);
-    }
-
-    private void runUpkeep() {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
     }
 }

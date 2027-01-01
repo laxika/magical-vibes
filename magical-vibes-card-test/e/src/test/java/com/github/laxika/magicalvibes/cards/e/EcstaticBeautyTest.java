@@ -183,8 +183,7 @@ class EcstaticBeautyTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(
                 new ClockworkDroid(), new ClockworkDroid(), new ClockworkDroid()));
 
-        advanceToUpkeep(player2);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve(player2);
         assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).containsEntry(card.getId(), 4);
 
         for (int remaining = 3; remaining >= 0; remaining--) {

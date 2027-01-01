@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.n.NullProfusion;
 import com.github.laxika.magicalvibes.cards.p.Python;
 import com.github.laxika.magicalvibes.cards.s.SpiritOfTheLabyrinth;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -19,12 +18,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({AnvilOfBogardan.class, Python.class, IvoryMask.class, NullProfusion.class,
         SpiritOfTheLabyrinth.class})
 class AnvilOfBogardanTest extends BaseCardTest {
-
-    private void advanceToDraw(Player activePlayer) {
-        gd.turnNumber = 2;
-        advanceToUpkeep(activePlayer);
-        harness.passBothPriorities();
-    }
 
     @Test
     @DisplayName("Controller keeps oversized hand during cleanup")
@@ -69,7 +62,7 @@ class AnvilOfBogardanTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Python(), new Python()));
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         // Normal draw + Anvil draw = hand of 4, then discard prompt
@@ -93,7 +86,7 @@ class AnvilOfBogardanTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Python(), new Python()));
         int deckBefore = gd.playerDecks.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
@@ -116,7 +109,7 @@ class AnvilOfBogardanTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Python()));
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
@@ -142,7 +135,7 @@ class AnvilOfBogardanTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Python(), new Python()));
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         gd.playerBattlefields.get(player1.getId()).remove(anvil);
         harness.passBothPriorities();
 
@@ -185,7 +178,7 @@ class AnvilOfBogardanTest extends BaseCardTest {
         var additionalDraw = new Python();
         harness.setLibrary(player2, List.of(normalDraw, additionalDraw, new Python()));
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(normalDraw, additionalDraw);
@@ -241,7 +234,7 @@ class AnvilOfBogardanTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Python()));
         int deckBefore = gd.playerDecks.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(deckBefore - 2);
@@ -261,7 +254,7 @@ class AnvilOfBogardanTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Python()));
         int deckBefore = gd.playerDecks.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(deckBefore - 1);

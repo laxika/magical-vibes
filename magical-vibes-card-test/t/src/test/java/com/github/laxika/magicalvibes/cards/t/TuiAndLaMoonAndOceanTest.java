@@ -39,7 +39,7 @@ class TuiAndLaMoonAndOceanTest extends BaseCardTest {
         source.setSummoningSick(false);
         source.tap();
 
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
         harness.passBothPriorities();
 
         assertThat(source.getCounters().getOrDefault(CounterType.PLUS_ONE_PLUS_ONE, 0)).isEqualTo(1);
@@ -66,7 +66,7 @@ class TuiAndLaMoonAndOceanTest extends BaseCardTest {
     void alreadyUntappedSourceDoesNotGetCounter() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new TuiAndLaMoonAndOcean());
 
-        advanceToUntapStep();
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(source.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
@@ -104,11 +104,5 @@ class TuiAndLaMoonAndOceanTest extends BaseCardTest {
 
         assertThat(source.isTapped()).isTrue();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
-    }
-
-    private void advanceToUntapStep() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(player1, TurnStep.UPKEEP);
     }
 }

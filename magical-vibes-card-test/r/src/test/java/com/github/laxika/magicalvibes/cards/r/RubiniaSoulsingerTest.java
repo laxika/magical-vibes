@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.cards.t.Twiddle;
 import com.github.laxika.magicalvibes.cards.w.WillowSatyr;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -60,8 +58,9 @@ class RubiniaSoulsingerTest extends BaseCardTest {
         harness.activateAbility(player1, idx, null, apes.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurn(player1);
-        advanceToNextTurnWithMayChoice(player2, true);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(rubinia.isTapped()).isFalse();
         assertThat(gd.playerBattlefields.get(player2.getId())).anyMatch(p -> p.getId().equals(apes.getId()));
@@ -78,8 +77,9 @@ class RubiniaSoulsingerTest extends BaseCardTest {
         harness.activateAbility(player1, idx, null, apes.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurn(player1);
-        advanceToNextTurnWithMayChoice(player2, false);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(rubinia.isTapped()).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(p -> p.getId().equals(apes.getId()));
@@ -199,22 +199,5 @@ class RubiniaSoulsingerTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(apes);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(rubinia).doesNotContain(apes);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntil(newActivePlayer, TurnStep.PRECOMBAT_MAIN);
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntil(newActivePlayer, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.d.DancingScimitar;
 import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.w.WoodenSphere;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.WaitingEffects;
@@ -20,11 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({BenalishInfantry.class, CircleOfProtectionWhite.class, DancingScimitar.class, Disenchant.class, Serenity.class, SerrasBlessing.class, WoodenSphere.class})
 class SerenityTest extends BaseCardTest {
 
-    private void advanceToUpkeepAndResolveTrigger(Player activePlayer) {
-        advanceToUpkeep(activePlayer);
-        harness.passBothPriorities(); // resolve the upkeep trigger
-    }
-
     @Test
     @DisplayName("Destroys all artifacts and enchantments on controller's upkeep, including itself")
     void destroysArtifactsAndEnchantments() {
@@ -32,7 +26,7 @@ class SerenityTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WoodenSphere());
         harness.addToBattlefield(player2, new CircleOfProtectionWhite());
 
-        advanceToUpkeepAndResolveTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Wooden Sphere");
         harness.assertNotOnBattlefield(player1, "Serenity");
@@ -49,7 +43,7 @@ class SerenityTest extends BaseCardTest {
         var scimitar = harness.addToBattlefieldAndReturn(player2, new DancingScimitar());
         WaitingEffects.addRegenerationShields(gd, scimitar.getId(), 1);
 
-        advanceToUpkeepAndResolveTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         harness.assertNotOnBattlefield(player2, "Dancing Scimitar");
         harness.assertInGraveyard(player2, "Dancing Scimitar");
@@ -61,7 +55,7 @@ class SerenityTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Serenity());
         harness.addToBattlefield(player1, new BenalishInfantry());
 
-        advanceToUpkeepAndResolveTrigger(player1);
+        advanceToUpkeepAndResolve();
 
         harness.assertOnBattlefield(player1, "Benalish Infantry");
     }
@@ -72,7 +66,7 @@ class SerenityTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Serenity());
         harness.addToBattlefield(player2, new SerrasBlessing());
 
-        advanceToUpkeepAndResolveTrigger(player2);
+        advanceToUpkeepAndResolve(player2);
 
         harness.assertOnBattlefield(player2, "Serra's Blessing");
         harness.assertOnBattlefield(player1, "Serenity");

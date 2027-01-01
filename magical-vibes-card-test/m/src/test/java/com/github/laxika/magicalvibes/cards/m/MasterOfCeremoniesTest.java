@@ -103,9 +103,7 @@ class MasterOfCeremoniesTest extends BaseCardTest {
 
     private void beginChoice() {
         harness.addToBattlefield(player1, new MasterOfCeremonies());
-        gd.turnNumber = 2;
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
 
         PendingInteraction.ColorChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);

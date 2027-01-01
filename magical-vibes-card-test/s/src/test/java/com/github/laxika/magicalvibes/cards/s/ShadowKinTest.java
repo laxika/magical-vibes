@@ -26,7 +26,7 @@ class ShadowKinTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new CommandTower(), new CommandTower(), new CommandTower(), new CommandTower()));
         harness.setLibrary(player2, List.of(milledCreature, new CommandTower(), new CommandTower()));
 
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(3).contains(milledCreature);
@@ -44,7 +44,7 @@ class ShadowKinTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new CommandTower(), new CommandTower(), new CommandTower()));
         harness.setLibrary(player2, List.of(new CommandTower(), new CommandTower(), new CommandTower()));
 
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(6);
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(5);
@@ -57,7 +57,7 @@ class ShadowKinTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new CommandTower(), new CommandTower(), new CommandTower()));
         harness.setLibrary(player2, List.of(milledCreature, new CommandTower(), new CommandTower()));
 
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(shadowKin.getCard().getName()).isEqualTo("Shadow Kin");
@@ -72,7 +72,7 @@ class ShadowKinTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new CommandTower(), new CommandTower(), new CommandTower()));
         harness.setLibrary(player2, List.of(new CommandTower(), new CommandTower(), new CommandTower()));
 
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
@@ -86,7 +86,7 @@ class ShadowKinTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(creature, new CommandTower(), new CommandTower(), new CommandTower()));
         harness.setLibrary(player2, List.of(new CommandTower(), new CommandTower(), new CommandTower()));
 
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
@@ -107,7 +107,7 @@ class ShadowKinTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(creature, new CommandTower(), new CommandTower(), new CommandTower()));
         harness.setLibrary(player2, List.of(new CommandTower(), new CommandTower(), new CommandTower()));
 
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
@@ -115,7 +115,7 @@ class ShadowKinTest extends BaseCardTest {
 
         harness.setLibrary(player1, List.of(new CommandTower(), new CommandTower(), new CommandTower()));
         harness.setLibrary(player2, List.of(new CommandTower(), new CommandTower(), new CommandTower()));
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(5);
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(6);
@@ -129,7 +129,7 @@ class ShadowKinTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new CommandTower(), new CommandTower(), new CommandTower()));
         harness.setLibrary(player2, List.of(new CommandTower(), new CommandTower(), new CommandTower()));
 
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
@@ -157,17 +157,11 @@ class ShadowKinTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new CommandTower()));
         harness.setLibrary(player2, List.of(new CommandTower(), new CommandTower()));
 
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(1);
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(2);
         assertThat(gd.interaction.activeInteraction()).isNull();
-    }
-
-    private void resolveUpkeepTrigger() {
-        gd.turnNumber = 2;
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
     }
 
     @Test
@@ -177,7 +171,7 @@ class ShadowKinTest extends BaseCardTest {
         Card bringer = new BringerOfTheBlueDawn();
         harness.setLibrary(player1, List.of(bringer, new CommandTower(), new CommandTower(), new CommandTower()));
         harness.setLibrary(player2, List.of(new CommandTower(), new CommandTower(), new CommandTower()));
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultipleCardsChosen(player1, List.of(bringer.getId()));
         assertThat(shadowKin.getCard().getName()).isEqualTo("Bringer of the Blue Dawn");

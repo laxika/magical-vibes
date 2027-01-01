@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -25,12 +24,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({Abundance.class, CounselOfTheSoratami.class, Forest.class, GrizzlyBears.class, Island.class})
 class AbundanceTest extends BaseCardTest {
 
-    private void advanceToDraw(Player activePlayer) {
-        gd.turnNumber = 2;
-        advanceToUpkeep(activePlayer);
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Can replace draw step draw with nonland card")
     void replacesDrawStepDrawWithNonland() {
@@ -40,7 +33,7 @@ class AbundanceTest extends BaseCardTest {
         Card island = new Island();
         harness.setLibrary(player1, List.of(forest, bears, island));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
@@ -62,7 +55,7 @@ class AbundanceTest extends BaseCardTest {
         Card bears = new GrizzlyBears();
         harness.setLibrary(player1, List.of(forest, bears));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, false);
@@ -81,7 +74,7 @@ class AbundanceTest extends BaseCardTest {
         Card island = new Island();
         harness.setLibrary(player1, List.of(bears, counsel, forest, island));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         harness.handleMayAbilityChosen(player1, true);
         harness.handleListChoice(player1, "Land");
@@ -102,7 +95,7 @@ class AbundanceTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(bears, counsel));
         harness.setHand(player1, List.of());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         harness.handleMayAbilityChosen(player1, true);
         harness.handleListChoice(player1, "Land");
@@ -121,7 +114,7 @@ class AbundanceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Abundance());
         harness.setLibrary(player1, List.of());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         harness.handleMayAbilityChosen(player1, true);
         harness.handleListChoice(player1, "Land");
@@ -194,7 +187,7 @@ class AbundanceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Abundance());
         harness.setLibrary(player1, List.of());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.status).isEqualTo(com.github.laxika.magicalvibes.model.GameStatus.FINISHED);
@@ -208,7 +201,7 @@ class AbundanceTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, List.of(forest));
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(forest);
@@ -224,7 +217,7 @@ class AbundanceTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(forest, island));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handleListChoice(player1, "Land");
 
@@ -244,7 +237,7 @@ class AbundanceTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(forest, bears));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -268,7 +261,7 @@ class AbundanceTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(forest));
         harness.setLibrary(player2, List.of(island));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);

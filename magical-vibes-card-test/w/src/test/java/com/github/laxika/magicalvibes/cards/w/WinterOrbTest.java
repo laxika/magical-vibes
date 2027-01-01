@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.StaticOrb;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -31,7 +30,8 @@ class WinterOrbTest extends BaseCardTest {
         mountain.tap();
         bears.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
 
         assertThat(forest.isTapped()).isFalse();
@@ -50,7 +50,8 @@ class WinterOrbTest extends BaseCardTest {
         forest.tap();
         mountain.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnMain(player2);
 
         assertThat(orb.isTapped()).isFalse();
         assertThat(forest.isTapped()).isFalse();
@@ -64,7 +65,8 @@ class WinterOrbTest extends BaseCardTest {
         Permanent forest = addCreatureReady(player1, new Forest());
         forest.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnMain(player2);
 
         assertThat(forest.isTapped()).isFalse();
     }
@@ -78,7 +80,8 @@ class WinterOrbTest extends BaseCardTest {
         forest.tap();
         mountain.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of());
 
         assertThat(forest.isTapped()).isTrue();
@@ -94,7 +97,8 @@ class WinterOrbTest extends BaseCardTest {
         forest.tap();
         mountain.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
 
         assertThat(forest.isTapped()).isFalse();
@@ -111,7 +115,8 @@ class WinterOrbTest extends BaseCardTest {
         forest.tap();
         mountain.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(mountain.getId()));
 
         assertThat(forest.isTapped()).isTrue();
@@ -126,7 +131,8 @@ class WinterOrbTest extends BaseCardTest {
         Permanent mountain = addCreatureReady(player1, new Mountain());
         mountain.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnMain(player2);
 
         assertThat(forest.isTapped()).isFalse();
         assertThat(mountain.isTapped()).isFalse();
@@ -144,7 +150,8 @@ class WinterOrbTest extends BaseCardTest {
         mountain.tap();
         bears.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(
                 player1, List.of(forest.getId(), mountain.getId())))
@@ -168,23 +175,13 @@ class WinterOrbTest extends BaseCardTest {
         firstBears.tap();
         secondBears.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
 
         assertThat(forest.isTapped()).isFalse();
         assertThat(mountain.isTapped()).isTrue();
         assertThat(List.of(forest, mountain, firstBears, secondBears).stream()
                 .filter(permanent -> !permanent.isTapped()).count()).isLessThanOrEqualTo(2L);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(currentActivePlayer, TurnStep.CLEANUP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // CLEANUP -> next turn (advanceTurn)
     }
 }

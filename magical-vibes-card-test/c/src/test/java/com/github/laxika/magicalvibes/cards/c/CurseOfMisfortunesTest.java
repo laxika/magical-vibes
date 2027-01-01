@@ -28,7 +28,7 @@ class CurseOfMisfortunesTest extends BaseCardTest {
         placeCurseOnPlayer(player1, player2);
         harness.setLibrary(player1, List.of(new CurseOfThirst(), new BlackCat()));
 
-        advanceToControllerUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
@@ -49,7 +49,7 @@ class CurseOfMisfortunesTest extends BaseCardTest {
         placeCurseOnPlayer(player1, player2);
         harness.setLibrary(player1, List.of(new CurseOfThirst(), new BlackCat()));
 
-        advanceToControllerUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         int battlefieldBefore = gd.playerBattlefields.get(player1.getId()).size();
@@ -70,7 +70,7 @@ class CurseOfMisfortunesTest extends BaseCardTest {
 
         harness.setLibrary(player1, List.of(new CurseOfExhaustion(), new CurseOfThirst()));
 
-        advanceToControllerUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
@@ -88,7 +88,7 @@ class CurseOfMisfortunesTest extends BaseCardTest {
         // Only a same-named curse as one already attached (Curse of Misfortunes) plus a non-curse
         harness.setLibrary(player1, List.of(new CurseOfMisfortunes(), new BlackCat()));
 
-        advanceToControllerUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
@@ -116,7 +116,7 @@ class CurseOfMisfortunesTest extends BaseCardTest {
     void mayFailToFind() {
         placeCurseOnPlayer(player1, player2);
         harness.setLibrary(player1, List.of(new CurseOfThirst()));
-        advanceToControllerUpkeep();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, -1);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
@@ -131,7 +131,7 @@ class CurseOfMisfortunesTest extends BaseCardTest {
         Permanent attached = harness.addToBattlefieldAndReturn(player2, new CurseOfExhaustion());
         attached.setAttachedTo(player2.getId());
         harness.setLibrary(player1, List.of(new CurseOfExhaustion(), new CurseOfThirst()));
-        advanceToControllerUpkeep();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
                 .extracting(Card::getName).containsExactly("Curse of Thirst");
@@ -144,7 +144,7 @@ class CurseOfMisfortunesTest extends BaseCardTest {
         Permanent attached = harness.addToBattlefieldAndReturn(player1, new CurseOfExhaustion());
         attached.setAttachedTo(player1.getId());
         harness.setLibrary(player1, List.of(new CurseOfExhaustion()));
-        advanceToControllerUpkeep();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -175,7 +175,7 @@ class CurseOfMisfortunesTest extends BaseCardTest {
     void canAttachFetchedCurseToController() {
         placeCurseOnPlayer(player1, player1);
         harness.setLibrary(player1, List.of(new CurseOfExhaustion()));
-        advanceToControllerUpkeep();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
         assertThat(findPermanent(player1, "Curse of Exhaustion").getAttachedTo()).isEqualTo(player1.getId());
@@ -186,7 +186,7 @@ class CurseOfMisfortunesTest extends BaseCardTest {
     void emptyLibraryFindsNothing() {
         placeCurseOnPlayer(player1, player2);
         harness.setLibrary(player1, List.of());
-        advanceToControllerUpkeep();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
@@ -197,7 +197,7 @@ class CurseOfMisfortunesTest extends BaseCardTest {
     void emptyLibrarySearchIsRecorded() {
         placeCurseOnPlayer(player1, player2);
         harness.setLibrary(player1, List.of());
-        advanceToControllerUpkeep();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(LibraryHistory.searched(gd.turnHistory(), player1.getId())).isTrue();
@@ -207,13 +207,5 @@ class CurseOfMisfortunesTest extends BaseCardTest {
         Permanent cursePerm = harness.addToBattlefieldAndReturn(controller, new CurseOfMisfortunes());
         cursePerm.setAttachedTo(enchantedPlayer.getId());
         return cursePerm;
-    }
-
-    private void advanceToControllerUpkeep() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.UNTAP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // advance into upkeep, trigger goes on stack
-        harness.passBothPriorities(); // resolve the trigger → "you may search" prompt
     }
 }

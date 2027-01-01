@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -82,17 +81,12 @@ class RainbowEfreetTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(efreet);
 
-        advanceTurn(); // player2's turn
+        emptyBothHands();
+        advanceToNextTurnMain(); // player2's turn
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(efreet);
 
-        advanceTurn(); // player1's untap — phases in
+        advanceToNextTurnMain(); // player1's untap — phases in
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(efreet);
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     @Test

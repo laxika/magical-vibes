@@ -190,8 +190,7 @@ class GatstafShepherdTest extends BaseCardTest {
     private Permanent transformShepherd() {
         Permanent shepherd = addCreatureReady(player1, new GatstafShepherd());
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
         assertThat(shepherd.isTransformed()).isTrue();
         return shepherd;
     }

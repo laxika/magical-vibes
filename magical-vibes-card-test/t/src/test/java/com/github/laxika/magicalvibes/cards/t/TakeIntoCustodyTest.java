@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.cards.d.DruidOfTheCowl;
 import com.github.laxika.magicalvibes.cards.h.HeroicIntervention;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.WaitingEffects;
@@ -32,11 +30,12 @@ class TakeIntoCustodyTest extends BaseCardTest {
         assertThat(creature.isTapped()).isTrue();
         assertThat(WaitingEffects.nextUntapStepsSkipped(gd, creature.getId())).isEqualTo(1);
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnMain(player1);
         assertThat(creature.isTapped()).isTrue();
 
-        advanceToNextTurn(player2);
-        advanceToNextTurn(player1);
+        advanceToNextTurnMain(player2);
+        advanceToNextTurnMain(player1);
         assertThat(creature.isTapped()).isFalse();
     }
 
@@ -118,16 +117,5 @@ class TakeIntoCustodyTest extends BaseCardTest {
         harness.setHand(player1, List.of(new TakeIntoCustody()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castAndResolveInstant(player1, 0, target.getId());
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

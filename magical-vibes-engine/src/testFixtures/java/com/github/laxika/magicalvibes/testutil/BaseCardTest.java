@@ -442,9 +442,10 @@ public abstract class BaseCardTest {
     }
 
     /**
-     * Forces {@code activePlayer} to be the active player and advances to their upkeep, resolving
-     * anything that triggers on the way. Starts from {@link TurnStep#UNTAP} because untap and upkeep
-     * are reached by a single priority round-trip.
+     * Begins a turn of {@code activePlayer} at their untap step, in which their permanents untap, and goes on to their
+     * upkeep: what triggers there is on the stack or asks its question, and nothing of it has resolved. The turn before
+     * is not ended: "until end of turn" effects, damage, the turn number and the "this turn" records stay. For a turn
+     * that really is the next one use {@link #advanceToNextTurnUpkeep()}.
      */
     protected void advanceToUpkeep(Player activePlayer) {
         if (!activePlayer.getId().equals(gd.activePlayerId)) {
@@ -454,6 +455,97 @@ public abstract class BaseCardTest {
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();
         harness.passUntilWithNoAttackers(activePlayer, TurnStep.UPKEEP);
+    }
+
+    /** As {@link #advanceToUpkeepAndResolve(Player)}, for {@link #player1}. */
+    protected void advanceToUpkeepAndResolve() {
+        advanceToUpkeepAndResolve(player1);
+    }
+
+    /** As {@link #advanceToUpkeep(Player)}, and resolves what triggered. The game is still in the upkeep then. */
+    protected void advanceToUpkeepAndResolve(Player activePlayer) {
+        advanceToUpkeep(activePlayer);
+        resolveAllTriggersInStep();
+    }
+
+    /**
+     * Ends the turn and goes on to the upkeep of the next one, which is played for real: the end step with its triggers
+     * resolved (from the postcombat main phase if the game is not in the end step yet, the steps before are skipped),
+     * the cleanup step, in which damage wears off and "until end of turn" effects end, and the untap step of the player
+     * whose turn begins, an extra turn or else the next player's. Their creatures are no longer summoning sick, and
+     * the turn number and the "this turn" records are new. What triggers in the upkeep is on the stack, and nothing of
+     * it has resolved. Fails when a player is asked something on the way, such as to discard down to their hand size:
+     * {@link #emptyBothHands()} first.
+     */
+    protected void advanceToNextTurnUpkeep() {
+        leaveTurn();
+        harness.passUntil(TurnStep.UPKEEP);
+    }
+
+    /** As {@link #advanceToNextTurnUpkeep()}, where {@code activePlayer}'s turn is the one that ends. */
+    protected void advanceToNextTurnUpkeep(Player activePlayer) {
+        advanceToNextTurn(activePlayer, TurnStep.UPKEEP);
+    }
+
+    /**
+     * As {@link #advanceToNextTurnUpkeep(Player)}, up to {@code step} of the next turn. The game stops in the
+     * {@link TurnStep#UNTAP} step only while it asks that player what to untap; otherwise it would go on past it, and
+     * {@link #advanceToNextTurnUpkeep(Player)} is the way to look at what has untapped.
+     */
+    protected void advanceToNextTurn(Player activePlayer, TurnStep step) {
+        makeTurnOf(activePlayer);
+        leaveTurn();
+        harness.passUntil(step);
+    }
+
+    /**
+     * As {@link #advanceToNextTurnUpkeep()}, and goes on to the precombat main phase of the turn: what triggered in the
+     * upkeep and the draw step has resolved, and the player has drawn.
+     */
+    protected void advanceToNextTurnMain() {
+        leaveTurn();
+        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
+    }
+
+    /** As {@link #advanceToNextTurnMain()}, where {@code activePlayer}'s turn is the one that ends. */
+    protected void advanceToNextTurnMain(Player activePlayer) {
+        advanceToNextTurn(activePlayer, TurnStep.PRECOMBAT_MAIN);
+    }
+
+    /**
+     * As {@link #advanceToNextTurnUpkeep(Player)}, for a permanent of the next player that they may choose not to untap:
+     * {@code untap} is their answer. Stops at the next question, or else in the upkeep.
+     */
+    protected void advanceToNextTurnAnsweringUntap(Player activePlayer, boolean untap) {
+        makeTurnOf(activePlayer);
+        leaveTurn();
+        harness.withAutoStop(TurnStep.UPKEEP, () -> {
+            harness.passUntil(TurnStep.UNTAP);
+            harness.handleMayAbilityChosen(player1.getId().equals(gd.activePlayerId) ? player1 : player2, untap);
+        });
+    }
+
+    /** Takes every card out of both hands, so that no one has to discard in the cleanup step of a turn that ends. */
+    protected void emptyBothHands() {
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+    }
+
+    private void makeTurnOf(Player activePlayer) {
+        if (!activePlayer.getId().equals(gd.activePlayerId)) {
+            harness.beginLaterTurn();
+            harness.forceActivePlayer(activePlayer);
+            harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        }
+    }
+
+    /** Takes the game to the end of the turn, where passing on ends it. */
+    private void leaveTurn() {
+        leaveCombatDeclaration();
+        if (gd.currentStep != TurnStep.END_STEP && gd.currentStep != TurnStep.CLEANUP) {
+            harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        }
+        harness.clearPriorityPassed();
     }
 
     /** Advances to {@link #player1}'s draw step; see {@link #advanceToDrawStep(Player)}. */
@@ -548,13 +640,18 @@ public abstract class BaseCardTest {
 
     /** Forces {@code from} and passes on to {@code to}. An attack declaration that is still open is left with its step. */
     private void advanceFrom(TurnStep from, Player activePlayer, TurnStep to) {
-        if (gd.interaction.activeInteraction() instanceof PendingInteraction.AttackerDeclaration) {
-            gd.interaction.clearAwaitingInput();
-        }
+        leaveCombatDeclaration();
         harness.forceActivePlayer(activePlayer);
         harness.forceStep(from);
         harness.clearPriorityPassed();
         harness.passUntil(activePlayer, to);
+    }
+
+    private void leaveCombatDeclaration() {
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.AttackerDeclaration
+                || gd.interaction.activeInteraction() instanceof PendingInteraction.BlockerDeclaration) {
+            gd.interaction.clearAwaitingInput();
+        }
     }
 
     /** Advances to {@link #player1}'s end step and stays there; see {@link #advanceToEndStepAndResolve(Player)}. */

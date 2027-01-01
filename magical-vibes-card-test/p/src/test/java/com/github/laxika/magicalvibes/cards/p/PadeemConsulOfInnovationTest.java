@@ -39,7 +39,7 @@ class PadeemConsulOfInnovationTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ObeliskOfBant());
         harness.addToBattlefield(player2, new ObeliskOfBant());
 
-        advanceToAndResolveUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
@@ -52,7 +52,7 @@ class PadeemConsulOfInnovationTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LeoninScimitar());
         harness.addToBattlefield(player2, new ObeliskOfBant());
 
-        advanceToAndResolveUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
@@ -82,7 +82,7 @@ class PadeemConsulOfInnovationTest extends BaseCardTest {
         prepareDraw();
         harness.addToBattlefield(player1, new Spellbook());
 
-        advanceToAndResolveUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
@@ -178,10 +178,5 @@ class PadeemConsulOfInnovationTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new PadeemConsulOfInnovation()));
         harness.addToBattlefield(player1, new PadeemConsulOfInnovation());
-    }
-
-    private void advanceToAndResolveUpkeep() {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
     }
 }

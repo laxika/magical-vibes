@@ -136,11 +136,6 @@ class KarnsTemporalSunderingTest extends BaseCardTest {
                 .anyMatch(c -> c instanceof KarnsTemporalSundering);
     }
 
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Cannot cast without controlling a legendary creature or planeswalker")
     void cannotCastWithoutLegendaryPermanent() {
@@ -200,7 +195,7 @@ class KarnsTemporalSunderingTest extends BaseCardTest {
 
             harness.castAndResolveSorcery(player1, 0, List.of(player1.getId()));
 
-            advanceTurn();
+            advanceToNextTurnMain();
 
             assertThat(gd.activePlayerId).isEqualTo(player1.getId());
             assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);

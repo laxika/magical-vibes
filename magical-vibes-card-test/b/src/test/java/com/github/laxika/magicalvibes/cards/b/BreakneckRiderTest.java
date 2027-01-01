@@ -183,8 +183,7 @@ class BreakneckRiderTest extends BaseCardTest {
     private Permanent addRiderTransformed() {
         Permanent rider = harness.addToBattlefieldAndReturn(player1, new BreakneckRider());
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
         return rider;
     }
 

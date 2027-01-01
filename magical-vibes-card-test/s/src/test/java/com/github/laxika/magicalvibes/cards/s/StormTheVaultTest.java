@@ -239,6 +239,8 @@ class StormTheVaultTest extends BaseCardTest {
         assertThat(storm.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(5);
         assertThat(gd.stack).isEmpty();
+        advanceToNextTurnUpkeep(player1);
+        advanceToNextTurnUpkeep(player2);
         advanceToEndStepAndResolve(player1);
         assertThat(storm.isTransformed()).isTrue();
     }

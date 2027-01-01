@@ -63,7 +63,7 @@ class PearlspearCourierTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, courier.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurnWithMayChoice(player2, true);
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(courier.isTapped()).isFalse();
         assertThat(gqs.getEffectivePower(gd, courier)).isEqualTo(2);
@@ -81,7 +81,7 @@ class PearlspearCourierTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, courier.getId());
         harness.passBothPriorities();
 
-        advanceToNextTurnWithMayChoice(player2, false);
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(courier.isTapped()).isTrue();
         assertThat(gqs.getEffectivePower(gd, courier)).isEqualTo(4);
@@ -167,15 +167,5 @@ class PearlspearCourierTest extends BaseCardTest {
 
     private Permanent addReadyCourier(Player player) {
         return addCreatureReady(player, new PearlspearCourier());
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(newActivePlayer, TurnStep.UNTAP);
-
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

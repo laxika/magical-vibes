@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -79,14 +78,14 @@ class KessigNaturalistTest extends BaseCardTest {
         Permanent naturalist = harness.addToBattlefieldAndReturn(player1, new KessigNaturalist());
 
         LastTurnFixtures.noSpellsCast(gd);
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
         assertThat(naturalist.isTransformed()).isTrue();
         assertThat(naturalist.getCard()).isInstanceOf(LordOfTheUlvenwald.class);
 
         castEarlierThisTurn(gd, player2.getId(), new KessigNaturalist());
         castEarlierThisTurn(gd, player2.getId(), new KessigNaturalist());
-        advanceToNextTurn(player2);
+        advanceToNextTurnUpkeep(player2);
         assertThat(naturalist.isTransformed()).isFalse();
         assertThat(naturalist.getCard()).isInstanceOf(KessigNaturalist.class);
     }
@@ -190,13 +189,13 @@ class KessigNaturalistTest extends BaseCardTest {
         castEarlierThisTurn(gd, player2.getId(), new PlayWithFire());
         castEarlierThisTurn(gd, player2.getId(), new PlayWithFire());
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
         assertThat(naturalist.isTransformed()).isTrue();
 
         castEarlierThisTurn(gd, player1.getId(), new PlayWithFire());
         castEarlierThisTurn(gd, player1.getId(), new PlayWithFire());
-        advanceToNextTurn(player2);
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
         assertThat(naturalist.isTransformed()).isTrue();
@@ -210,7 +209,7 @@ class KessigNaturalistTest extends BaseCardTest {
         Permanent naturalist = harness.enterBattlefieldAndReturn(player1, new KessigNaturalist());
         castEarlierThisTurn(gd, player1.getId(), new KessigNaturalist());
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(gd.dayNight).isEqualTo(designation);
         assertThat(naturalist.isTransformed()).isEqualTo(designation == DayNight.NIGHT);
@@ -224,21 +223,15 @@ class KessigNaturalistTest extends BaseCardTest {
         int wolfPower = gqs.getEffectivePower(gd, wolf);
         int wolfToughness = gqs.getEffectiveToughness(gd, wolf);
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
         assertThat(gqs.getEffectivePower(gd, wolf)).isEqualTo(wolfPower + 1);
         assertThat(gqs.getEffectiveToughness(gd, wolf)).isEqualTo(wolfToughness + 1);
 
         castEarlierThisTurn(gd, player2.getId(), new KessigNaturalist());
         castEarlierThisTurn(gd, player2.getId(), new KessigNaturalist());
-        advanceToNextTurn(player2);
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(gqs.getEffectivePower(gd, wolf)).isEqualTo(wolfPower);
         assertThat(gqs.getEffectiveToughness(gd, wolf)).isEqualTo(wolfToughness);
-    }
-
-    private void advanceToNextTurn(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(activePlayer.equals(player1) ? player2 : player1, TurnStep.UPKEEP);
     }
 }

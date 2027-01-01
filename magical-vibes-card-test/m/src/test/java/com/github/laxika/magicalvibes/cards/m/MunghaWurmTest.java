@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.h.HollowWarrior;
 import com.github.laxika.magicalvibes.cards.r.RhysticCave;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,7 +27,8 @@ class MunghaWurmTest extends BaseCardTest {
         secondLand.tap();
         warrior.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(firstLand.getId()));
 
         assertThat(firstLand.isTapped()).isFalse();
@@ -45,7 +45,8 @@ class MunghaWurmTest extends BaseCardTest {
         firstLand.tap();
         secondLand.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of());
 
         assertThat(firstLand.isTapped()).isTrue();
@@ -62,7 +63,8 @@ class MunghaWurmTest extends BaseCardTest {
         firstLand.tap();
         secondLand.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(firstLand.getId()));
 
         assertThat(firstLand.isTapped()).isFalse();
@@ -79,6 +81,7 @@ class MunghaWurmTest extends BaseCardTest {
         firstLand.tap();
         secondLand.tap();
 
+        emptyBothHands();
         advanceToNextTurn(player2, TurnStep.UPKEEP);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -96,7 +99,8 @@ class MunghaWurmTest extends BaseCardTest {
         firstLand.tap();
         secondLand.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMultiplePermanentsChosen(player1, List.of(secondLand.getId()));
 
         assertThat(firstLand.isTapped()).isTrue();
@@ -111,23 +115,10 @@ class MunghaWurmTest extends BaseCardTest {
         Permanent land = addCreatureReady(player1, new RhysticCave());
         land.tap();
 
+        emptyBothHands();
         advanceToNextTurn(player2, TurnStep.UPKEEP);
 
         assertThat(land.isTapped()).isFalse();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        advanceToNextTurn(currentActivePlayer, TurnStep.UNTAP);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer, TurnStep targetStep) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player nextActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntilWithNoAttackers(nextActivePlayer, targetStep);
     }
 }

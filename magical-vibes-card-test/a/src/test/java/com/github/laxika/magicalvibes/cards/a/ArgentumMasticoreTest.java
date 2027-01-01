@@ -29,7 +29,7 @@ class ArgentumMasticoreTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new GrizzlyBears()));
 
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
 
@@ -50,7 +50,7 @@ class ArgentumMasticoreTest extends BaseCardTest {
         harness.addToBattlefield(player2, new SerumCoreChimera());
         harness.setHand(player1, List.of(new GrizzlyBears()));
 
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
 
@@ -66,7 +66,7 @@ class ArgentumMasticoreTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ArgentumMasticore());
         harness.setHand(player1, List.of(new GrizzlyBears()));
 
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         harness.assertInGraveyard(player1, "Argentum Masticore");
@@ -80,7 +80,7 @@ class ArgentumMasticoreTest extends BaseCardTest {
         harness.addToBattlefield(player2, new CopperLonglegs());
         harness.setHand(player1, List.of());
 
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
 
         harness.assertInGraveyard(player1, "Argentum Masticore");
         harness.assertOnBattlefield(player2, "Copper Longlegs");
@@ -98,7 +98,7 @@ class ArgentumMasticoreTest extends BaseCardTest {
         harness.addToBattlefield(player2, new SerumCoreChimera());
         harness.setHand(player1, List.of(new CopperLonglegs()));
 
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
 
@@ -122,7 +122,7 @@ class ArgentumMasticoreTest extends BaseCardTest {
         harness.addToBattlefield(player2, new CopperLonglegs());
         harness.setHand(player1, List.of(new Plains()));
 
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
 
@@ -160,7 +160,7 @@ class ArgentumMasticoreTest extends BaseCardTest {
         harness.addToBattlefield(player2, new ThrunBreakerOfSilence());
         harness.setHand(player1, List.of(new ArgentumMasticore()));
 
-        resolveUpkeepTrigger();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
 
@@ -207,10 +207,5 @@ class ArgentumMasticoreTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
         assertThat(blocker.isBlocking()).isTrue();
-    }
-
-    private void resolveUpkeepTrigger() {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
     }
 }

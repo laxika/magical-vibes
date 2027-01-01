@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -39,7 +38,8 @@ class StarlightSnareTest extends BaseCardTest {
         creature.tap();
         attachStarlightSnare(player1, creature);
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(creature.isTapped()).isTrue();
     }
@@ -52,7 +52,8 @@ class StarlightSnareTest extends BaseCardTest {
         Permanent aura = attachStarlightSnare(player1, creature);
         gd.playerBattlefields.get(player1.getId()).remove(aura);
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(creature.isTapped()).isFalse();
     }
@@ -133,13 +134,5 @@ class StarlightSnareTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(controller, new StarlightSnare());
         aura.setAttachedTo(creature.getId());
         return aura;
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.passUntil(currentActivePlayer == player1 ? player2 : player1, TurnStep.UPKEEP);
     }
 }

@@ -56,7 +56,7 @@ class RattlebackApothecaryTest extends BaseCardTest {
         harness.handleListChoice(player1, "MENACE");
         assertThat(gqs.hasKeyword(gd, apothecary, Keyword.MENACE)).isTrue();
 
-        endTurn();
+        advanceToNextTurnMain();
 
         assertThat(gqs.hasKeyword(gd, apothecary, Keyword.MENACE)).isFalse();
     }
@@ -129,12 +129,6 @@ class RattlebackApothecaryTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, player2.getId());
-        harness.passBothPriorities();
-    }
-
-    private void endTurn() {
-        harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.END_STEP);
-        harness.clearPriorityPassed();
         harness.passBothPriorities();
     }
 }

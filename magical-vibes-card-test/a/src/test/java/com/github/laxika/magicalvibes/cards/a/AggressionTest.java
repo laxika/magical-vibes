@@ -109,6 +109,7 @@ class AggressionTest extends BaseCardTest {
         runEndStep(player1);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears);
 
+        advanceToNextTurnUpkeep(player1);
         runEndStep(player2);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(bears);
     }

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.a.ArmoredKincaller;
 import com.github.laxika.magicalvibes.cards.p.Petrify;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -24,7 +23,7 @@ class ThousandMoonsInfantryTest extends BaseCardTest {
         infantry.tap();
         other.tap();
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(infantry.isTapped()).isFalse();
         assertThat(other.isTapped()).isTrue();
@@ -39,7 +38,7 @@ class ThousandMoonsInfantryTest extends BaseCardTest {
         infantry.tap();
         other.tap();
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(infantry.isTapped()).isFalse();
         assertThat(other.isTapped()).isTrue();
@@ -52,7 +51,7 @@ class ThousandMoonsInfantryTest extends BaseCardTest {
         infantry.setSummoningSick(true);
         infantry.tap();
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(infantry.isTapped()).isFalse();
         assertThat(infantry.isSummoningSick()).isTrue();
@@ -68,7 +67,7 @@ class ThousandMoonsInfantryTest extends BaseCardTest {
         second.tap();
         other.tap();
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(first.isTapped()).isFalse();
         assertThat(second.isTapped()).isFalse();
@@ -85,7 +84,7 @@ class ThousandMoonsInfantryTest extends BaseCardTest {
         other.tap();
         activeCreature.tap();
 
-        advanceToNextTurn(player2);
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(infantry.isTapped()).isFalse();
         assertThat(other.isTapped()).isTrue();
@@ -105,7 +104,7 @@ class ThousandMoonsInfantryTest extends BaseCardTest {
 
         assertThat(infantry.isTapped()).isTrue();
 
-        advanceToNextTurn(player2);
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(infantry.isTapped()).isFalse();
     }
@@ -118,16 +117,8 @@ class ThousandMoonsInfantryTest extends BaseCardTest {
         aura.setAttachedTo(infantry.getId());
         infantry.tap();
 
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(infantry.isTapped()).isFalse();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player nextPlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntil(nextPlayer, TurnStep.UPKEEP);
     }
 }

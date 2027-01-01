@@ -80,7 +80,7 @@ class DarigaazReincarnatedTest extends BaseCardTest {
         exileWithEggCounters(player1.getId(), card, 3);
 
         // Trigger upkeep for player1
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         // Counter decremented to 2
         assertThat(gd.exiledCardCounterCount(card.getId(), CounterType.EGG)).isEqualTo(2);
@@ -98,7 +98,7 @@ class DarigaazReincarnatedTest extends BaseCardTest {
         exileWithEggCounters(player1.getId(), card, 1);
 
         // Trigger upkeep for player1
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
 
         // Back on battlefield
         harness.assertOnBattlefield(player1, "Darigaaz Reincarnated");
@@ -134,17 +134,17 @@ class DarigaazReincarnatedTest extends BaseCardTest {
         assertThat(gd.exiledCardCounterCount(exiledCard.getId(), CounterType.EGG)).isEqualTo(3);
 
         // Upkeep 1: 3 → 2
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         assertThat(gd.exiledCardCounterCount(exiledCard.getId(), CounterType.EGG)).isEqualTo(2);
         harness.assertNotOnBattlefield(player1, "Darigaaz Reincarnated");
 
         // Upkeep 2: 2 → 1
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         assertThat(gd.exiledCardCounterCount(exiledCard.getId(), CounterType.EGG)).isEqualTo(1);
         harness.assertNotOnBattlefield(player1, "Darigaaz Reincarnated");
 
         // Upkeep 3: 1 → 0, return to battlefield
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         harness.assertOnBattlefield(player1, "Darigaaz Reincarnated");
         assertThat(ExiledCards.withCounter(gd, CounterType.EGG)).doesNotContainKey(exiledCard.getId());
     }
@@ -158,7 +158,7 @@ class DarigaazReincarnatedTest extends BaseCardTest {
         exileWithEggCounters(player1.getId(), card, 3);
 
         // Trigger upkeep for player2 (opponent)
-        triggerUpkeep(player2);
+        advanceToUpkeepAndResolve(player2);
 
         // Counter unchanged
         assertThat(gd.exiledCardCounterCount(card.getId(), CounterType.EGG)).isEqualTo(3);
@@ -174,13 +174,13 @@ class DarigaazReincarnatedTest extends BaseCardTest {
         exileWithEggCounters(player1.getId(), card, 1);
 
         // Return via upkeep
-        triggerUpkeep(player1);
+        advanceToUpkeepAndResolve();
         harness.assertOnBattlefield(player1, "Darigaaz Reincarnated");
 
         // Kill it again
         harness.setHand(player2, List.of(new CruelEdict()));
         harness.addMana(player2, ManaColor.BLACK, 2);
-        harness.forceActivePlayer(player2);
+        prepareMainPhase(player2);
         harness.castSorcery(player2, 0, player1.getId());
         harness.passBothPriorities();
 
@@ -285,10 +285,5 @@ class DarigaazReincarnatedTest extends BaseCardTest {
     private void exileWithEggCounters(UUID playerId, Card card, int counters) {
         gd.addToExile(playerId, card);
         gd.setExiledCardCounters(card.getId(), CounterType.EGG, counters);
-    }
-
-    private void triggerUpkeep(com.github.laxika.magicalvibes.model.Player player) {
-        advanceToUpkeep(player);
-        harness.passBothPriorities();
     }
 }

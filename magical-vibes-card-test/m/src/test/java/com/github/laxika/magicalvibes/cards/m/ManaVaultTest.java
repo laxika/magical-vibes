@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -32,7 +31,8 @@ class ManaVaultTest extends BaseCardTest {
     void doesNotUntapDuringUntapStep() {
         Permanent vault = addVault(player1, true);
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player2);
 
         assertThat(vault.isTapped()).isTrue();
     }
@@ -167,15 +167,5 @@ class ManaVaultTest extends BaseCardTest {
     private void advanceToDraw(Player activePlayer) {
         harness.setLibrary(activePlayer, List.of(new GrizzlyBears()));
         advanceToDrawStep(activePlayer);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player nextActivePlayer = currentActivePlayer.getId().equals(player1.getId()) ? player2 : player1;
-        harness.passUntil(nextActivePlayer, TurnStep.UPKEEP);
     }
 }

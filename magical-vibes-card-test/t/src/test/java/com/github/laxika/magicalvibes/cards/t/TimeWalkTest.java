@@ -13,11 +13,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({TimeWalk.class})
 class TimeWalkTest extends BaseCardTest {
 
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
-    }
-
     private TimeWalk cast() {
         return cast(player1);
     }
@@ -54,12 +49,12 @@ class TimeWalkTest extends BaseCardTest {
         int turnBefore = gd.turnNumber;
         cast();
 
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
         assertThat(gd.extraTurns).isEmpty();
 
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 2);
     }
@@ -81,17 +76,17 @@ class TimeWalkTest extends BaseCardTest {
         cast();
         int turnBefore = gd.turnNumber;
 
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 1);
         assertThat(extraTurnPlayers(gd)).containsExactly(player1.getId());
 
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 2);
         assertThat(gd.extraTurns).isEmpty();
 
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.turnNumber).isEqualTo(turnBefore + 3);
     }
@@ -100,17 +95,17 @@ class TimeWalkTest extends BaseCardTest {
     @DisplayName("Casting during an extra turn grants another extra turn")
     void castingDuringExtraTurnGrantsAnotherExtraTurn() {
         cast();
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         int extraTurnNumber = gd.turnNumber;
 
         cast();
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(gd.turnNumber).isEqualTo(extraTurnNumber + 1);
         assertThat(gd.extraTurns).isEmpty();
 
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         assertThat(gd.turnNumber).isEqualTo(extraTurnNumber + 2);
     }

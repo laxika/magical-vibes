@@ -62,17 +62,18 @@ class AvizoaTest extends BaseCardTest {
         avizoa.tap();
         otherAvizoa.tap();
 
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
 
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(avizoa.isTapped()).isTrue();
         assertThat(otherAvizoa.isTapped()).isTrue();
         assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.UNTAP_STEP)).isEqualTo(0);
 
-        advanceTurn();
-        advanceTurn();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
         assertThat(avizoa.isTapped()).isFalse();
         assertThat(otherAvizoa.isTapped()).isFalse();
     }
@@ -197,22 +198,23 @@ class AvizoaTest extends BaseCardTest {
         harness.passBothPriorities();
         avizoa.tap();
 
-        advanceTurn();
+        emptyBothHands();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
         Permanent stasis = addCreatureReady(player2, new Stasis());
 
-        advanceTurn();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(avizoa.isTapped()).isTrue();
         gd.playerBattlefields.get(player2.getId()).remove(stasis);
 
-        advanceTurn();
-        advanceTurn();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(avizoa.isTapped()).isTrue();
 
-        advanceTurn();
-        advanceTurn();
+        advanceToNextTurnMain();
+        advanceToNextTurnMain();
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(avizoa.isTapped()).isFalse();
     }
@@ -235,10 +237,5 @@ class AvizoaTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.UNTAP_STEP)).isEqualTo(1);
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passBothPriorities();
     }
 }

@@ -115,6 +115,8 @@ class ConsumingBlobTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, ooze)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, ooze)).isEqualTo(4);
 
+        advanceToNextTurnUpkeep(player1);
+        advanceToNextTurnUpkeep(player2);
         advanceToEndStepAndResolve(player1);
 
         assertThat(findPermanents(player1, "Ooze")).containsExactly(ooze);

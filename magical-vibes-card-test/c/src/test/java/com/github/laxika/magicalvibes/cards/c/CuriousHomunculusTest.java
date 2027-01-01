@@ -77,6 +77,7 @@ class CuriousHomunculusTest extends BaseCardTest {
         Permanent homunculus = harness.addToBattlefieldAndReturn(player1, new CuriousHomunculus());
 
         transform(homunculus);
+        prepareMainPhase();
         int powerBeforeCast = gqs.getEffectivePower(gd, homunculus);
         int toughnessBeforeCast = gqs.getEffectiveToughness(gd, homunculus);
         harness.setHand(player1, List.of(new Divination()));
@@ -263,10 +264,7 @@ class CuriousHomunculusTest extends BaseCardTest {
     }
 
     private void transform(Permanent homunculus) {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.UNTAP);
-        harness.passUntil(TurnStep.UPKEEP);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
         assertThat(homunculus.isTransformed()).isTrue();
     }
 }

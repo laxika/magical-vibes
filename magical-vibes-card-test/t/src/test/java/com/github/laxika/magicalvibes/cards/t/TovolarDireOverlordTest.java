@@ -56,7 +56,7 @@ class TovolarDireOverlordTest extends BaseCardTest {
         Permanent unchosenWerewolf = addCreatureReady(player1, new RecklessWaif());
         LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
-        resolveTovolarUpkeepTrigger();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
         assertThat(tovolar.isTransformed()).isTrue();
@@ -78,7 +78,7 @@ class TovolarDireOverlordTest extends BaseCardTest {
         Permanent werewolf = addCreatureReady(player1, new RecklessWaif());
         LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
-        resolveTovolarUpkeepTrigger();
+        advanceToUpkeepAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of());
 
         assertThat(gd.dayNight).isEqualTo(DayNight.NIGHT);
@@ -218,7 +218,7 @@ class TovolarDireOverlordTest extends BaseCardTest {
         Permanent opponent = addCreatureReady(player2, new RecklessWaif());
         LastTurnFixtures.spellsCast(gd, player1.getId(), 1);
 
-        resolveTovolarUpkeepTrigger();
+        advanceToUpkeepAndResolve();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)
                 .validIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
@@ -282,10 +282,5 @@ class TovolarDireOverlordTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, wolf)).isEqualTo(powerBefore);
         assertThat(gqs.getEffectiveToughness(gd, wolf)).isEqualTo(toughnessBefore);
         assertThat(gqs.hasKeyword(gd, wolf, Keyword.TRAMPLE)).isFalse();
-    }
-
-    private void resolveTovolarUpkeepTrigger() {
-        advanceToUpkeep(player1);
-        resolveAllTriggers();
     }
 }

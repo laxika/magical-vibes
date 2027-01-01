@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.WitchbaneOrb;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -115,9 +114,10 @@ class MarisiBreakerOfTheCoilTest extends BaseCardTest {
         resolveCombat();
         resolveAllTriggers();
 
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
         assertThat(als.attackRequirements(gd, defender).size()).isEqualTo(1);
-        advanceToNextTurn(player2);
+        advanceToNextTurnUpkeep(player2);
         assertThat(als.attackRequirements(gd, defender).size()).isZero();
     }
 
@@ -134,15 +134,5 @@ class MarisiBreakerOfTheCoilTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(als.attackRequirements(gd, defender).size()).isEqualTo(1);
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player nextActivePlayer = currentActivePlayer.getId().equals(player1.getId()) ? player2 : player1;
-        harness.passUntil(nextActivePlayer, TurnStep.UPKEEP);
     }
 }

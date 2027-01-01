@@ -41,7 +41,7 @@ class FearMyAuthorityTest extends BaseCardTest {
         harness.setHand(player1, List.of(discarded));
         harness.setLife(player1, 20);
 
-        resolveUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, "Discard a card");
@@ -60,7 +60,7 @@ class FearMyAuthorityTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shock()));
         harness.setLife(player1, 20);
 
-        resolveUpkeep();
+        advanceToUpkeepAndResolve();
 
         harness.handleListChoice(player1, "Pay 3 life");
 
@@ -76,7 +76,7 @@ class FearMyAuthorityTest extends BaseCardTest {
         harness.setHand(player1, List.of(card));
         harness.setLife(player1, 20);
 
-        resolveUpkeep();
+        advanceToUpkeepAndResolve();
 
         payUnlessAlternative(player1, null);
 
@@ -91,7 +91,7 @@ class FearMyAuthorityTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLife(player1, 2);
 
-        resolveUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(scheme);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(scheme.getCard());
@@ -103,7 +103,7 @@ class FearMyAuthorityTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLife(player1, 20);
 
-        resolveUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, false);
@@ -120,7 +120,7 @@ class FearMyAuthorityTest extends BaseCardTest {
         harness.setHand(player1, List.of(card));
         harness.setLife(player1, 2);
 
-        resolveUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, false);
@@ -147,7 +147,7 @@ class FearMyAuthorityTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shock()));
         harness.setLife(player1, 20);
 
-        resolveUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
     }
@@ -169,7 +169,7 @@ class FearMyAuthorityTest extends BaseCardTest {
         harness.setHand(player1, List.of(discarded));
         harness.setLife(player1, 20);
 
-        resolveUpkeep();
+        advanceToUpkeepAndResolve();
         harness.handleListChoice(player1, "Discard a card");
         harness.handleCardChosen(player1, 0);
 
@@ -187,7 +187,7 @@ class FearMyAuthorityTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLife(player1, 2);
 
-        resolveUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.faceDownCommandZoneCards).contains(scheme.getId());
         assertThat(gd.playerSchemeDecks.get(player1.getId())).containsExactly(otherScheme, scheme);
@@ -203,7 +203,7 @@ class FearMyAuthorityTest extends BaseCardTest {
         harness.setLife(player1, 20);
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
 
-        resolveUpkeep();
+        advanceToUpkeepAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.faceDownCommandZoneCards).contains(scheme.getId());
@@ -218,7 +218,7 @@ class FearMyAuthorityTest extends BaseCardTest {
         gd.faceDownCommandZoneCards.add(scheme.getId());
         harness.setHand(player1, List.of(new Shock()));
 
-        resolveUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -230,7 +230,7 @@ class FearMyAuthorityTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLife(player1, 2);
 
-        resolveUpkeep();
+        advanceToUpkeepAndResolve();
 
         assertThat(gd.faceDownCommandZoneCards).contains(scheme.getCard().getId());
         assertThat(gd.playerSchemeDecks.get(player1.getId())).containsExactly(scheme.getCard());
@@ -252,10 +252,5 @@ class FearMyAuthorityTest extends BaseCardTest {
 
     private Permanent addScheme() {
         return harness.addToBattlefieldAndReturn(player1, new FearMyAuthority());
-    }
-
-    private void resolveUpkeep() {
-        advanceToUpkeep(player1);
-        resolveAllTriggers();
     }
 }

@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -183,14 +182,15 @@ class TeferisRealmTest extends BaseCardTest {
         harness.handleListChoice(player1, "CREATURE");
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(creature);
 
-        advanceTurn(); // player2's turn — Realm triggers again; choose land so creatures stay out
+        emptyBothHands();
+        advanceToNextTurnUpkeep(); // player2's turn — Realm triggers again; choose land so creatures stay out
         harness.passBothPriorities();
         if (gd.interaction.isAwaitingInput()) {
             harness.handleListChoice(player2, "LAND");
         }
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(creature);
 
-        advanceTurn(); // back to player1's untap step
+        advanceToNextTurnUpkeep(); // back to player1's untap step
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
     }
 
@@ -274,11 +274,6 @@ class TeferisRealmTest extends BaseCardTest {
         harness.handleListChoice(player2, "CREATURE");
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(creature);
         assertThat(gd.phasedOutPermanents.get(player2.getId())).contains(opponentCreature);
-    }
-
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.passUntil(TurnStep.UPKEEP);
     }
 
     private Permanent addToBattlefield(Player player, Card card) {

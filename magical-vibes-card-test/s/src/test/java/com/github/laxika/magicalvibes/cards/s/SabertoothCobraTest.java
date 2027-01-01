@@ -31,13 +31,6 @@ class SabertoothCobraTest extends BaseCardTest {
         resolveAllTriggers();
     }
 
-    /** Advance to player2's upkeep and resolve the delayed trigger. */
-    private void advanceToPlayer2UpkeepObligation() {
-        gd.turnNumber = 2;
-        advanceToUpkeep(player2);
-        resolveAllTriggers();
-    }
-
     @Test
     @DisplayName("Combat damage gives the damaged player a poison counter immediately")
     void damageGivesPoison() {
@@ -72,7 +65,7 @@ class SabertoothCobraTest extends BaseCardTest {
         cobra.setAttacking(true);
 
         dealCombatDamageToPlayer2();
-        advanceToPlayer2UpkeepObligation();
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
 
@@ -131,7 +124,7 @@ class SabertoothCobraTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(poison()).isEqualTo(1);
-        advanceToPlayer2UpkeepObligation();
+        advanceToUpkeepAndResolve(player2);
         assertThat(gd.interaction.activeInteraction()).isNull();
 
         assertThat(poison()).isEqualTo(2);
@@ -180,7 +173,7 @@ class SabertoothCobraTest extends BaseCardTest {
         assertThat(poison()).isEqualTo(1);
         assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).hasSize(1);
 
-        advanceToPlayer2UpkeepObligation();
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(poison()).isEqualTo(2);
     }
@@ -217,7 +210,7 @@ class SabertoothCobraTest extends BaseCardTest {
         dealCombatDamageToPlayer2();
 
         assertThat(poison()).isEqualTo(2);
-        advanceToPlayer2UpkeepObligation();
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(poison()).isEqualTo(4);
     }
@@ -236,7 +229,7 @@ class SabertoothCobraTest extends BaseCardTest {
         assertThat(WaitingEffects.stepAbilities(gd, StepTrigger.Moment.UPKEEP)).isEmpty();
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.WHITE)).isZero();
 
-        advanceToPlayer2UpkeepObligation();
+        advanceToUpkeepAndResolve(player2);
 
         assertThat(poison()).isEqualTo(1);
     }

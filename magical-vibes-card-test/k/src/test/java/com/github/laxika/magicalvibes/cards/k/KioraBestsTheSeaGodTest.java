@@ -56,7 +56,8 @@ class KioraBestsTheSeaGodTest extends BaseCardTest {
         assertThat(opponentCreature.isTapped()).isTrue();
         assertThat(opponentLand.isTapped()).isFalse();
 
-        endTurn();
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
 
         assertThat(opponentCreature.isTapped()).isTrue();
         assertThat(opponentLand.isTapped()).isFalse();
@@ -161,7 +162,8 @@ class KioraBestsTheSeaGodTest extends BaseCardTest {
         assertThat(land.isTapped()).isFalse();
         harness.assertInGraveyard(player1, "Kiora Bests the Sea God");
 
-        endTurn();
+        emptyBothHands();
+        advanceToNextTurnUpkeep();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(land);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(land);
@@ -201,13 +203,5 @@ class KioraBestsTheSeaGodTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new KioraBestsTheSeaGod());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void endTurn() {
-        harness.setHand(player1, java.util.List.of());
-        harness.setHand(player2, java.util.List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player2, TurnStep.UPKEEP);
     }
 }

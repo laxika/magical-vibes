@@ -35,7 +35,8 @@ class SandSilosTest extends BaseCardTest {
 
         // player2 ends their turn; on player1's untap step decline to untap (keep it tapped),
         // then the upkeep trigger sees a tapped land and puts a storage counter on it.
-        beginPlayer1UntapChoice();
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMayAbilityChosen(player1, false);
         harness.passUntil(player1, TurnStep.UPKEEP);
         resolveAllTriggers();
@@ -49,7 +50,8 @@ class SandSilosTest extends BaseCardTest {
         Permanent silos = harness.addToBattlefieldAndReturn(player1, new SandSilos());
         silos.tap();
 
-        beginPlayer1UntapChoice();
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(silos.isTapped()).isFalse();
@@ -84,7 +86,8 @@ class SandSilosTest extends BaseCardTest {
         Permanent silos = harness.addToBattlefieldAndReturn(player1, new SandSilos());
         silos.tap();
 
-        beginPlayer1UntapChoice();
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMayAbilityChosen(player1, false);
         harness.passUntil(player1, TurnStep.UPKEEP);
 
@@ -168,14 +171,6 @@ class SandSilosTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("already tapped");
     }
-    private void beginPlayer1UntapChoice() {
-        harness.forceActivePlayer(player2);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.UNTAP);
-    }
 
     @Test
     @DisplayName("The mana ability resolves immediately while an upkeep trigger is pending")
@@ -183,7 +178,8 @@ class SandSilosTest extends BaseCardTest {
         Permanent storingSilos = harness.addToBattlefieldAndReturn(player1, new SandSilos());
         storingSilos.tap();
 
-        beginPlayer1UntapChoice();
+        emptyBothHands();
+        advanceToNextTurn(player2, TurnStep.UNTAP);
         harness.handleMayAbilityChosen(player1, false);
         harness.passUntil(player1, TurnStep.UPKEEP);
         assertThat(gd.stack).hasSize(1);

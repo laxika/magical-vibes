@@ -7,13 +7,11 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -113,9 +111,10 @@ class IceFloeTest extends BaseCardTest {
         assertThat(attacker.isTapped()).isTrue();
 
         // player2 -> player1: keep Ice Floe tapped (choose NOT to untap)
-        advanceToNextTurnWithMayChoice(player2, false);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, false);
         // player1 -> player2: attacker's untap step, still locked
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(attacker.isTapped()).isTrue();
     }
@@ -132,11 +131,12 @@ class IceFloeTest extends BaseCardTest {
         assertThat(attacker.isTapped()).isTrue();
 
         // player2 -> player1: untap Ice Floe (releases the lock)
-        advanceToNextTurnWithMayChoice(player2, true);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, true);
         assertThat(iceFloe.isTapped()).isFalse();
 
         // player1 -> player2: attacker now untaps
-        advanceToNextTurn(player1);
+        advanceToNextTurnUpkeep(player1);
         assertThat(attacker.isTapped()).isFalse();
     }
 
@@ -147,7 +147,8 @@ class IceFloeTest extends BaseCardTest {
         Permanent iceFloe = addCreatureReady(player1, new IceFloe());
         iceFloe.tap();
 
-        advanceToNextTurnWithMayChoice(player2, false);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(iceFloe.isTapped()).isTrue();
     }
@@ -158,7 +159,8 @@ class IceFloeTest extends BaseCardTest {
         Permanent iceFloe = addCreatureReady(player1, new IceFloe());
         iceFloe.tap();
 
-        advanceToNextTurnWithMayChoice(player2, true);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, true);
 
         assertThat(iceFloe.isTapped()).isFalse();
     }
@@ -222,7 +224,8 @@ class IceFloeTest extends BaseCardTest {
 
         gd.playerBattlefields.get(player2.getId()).remove(attacker);
         gd.playerBattlefields.get(player1.getId()).add(attacker);
-        advanceToNextTurnWithMayChoice(player2, false);
+        emptyBothHands();
+        advanceToNextTurnAnsweringUntap(player2, false);
 
         assertThat(attacker.isTapped()).isTrue();
     }
@@ -246,26 +249,5 @@ class IceFloeTest extends BaseCardTest {
         perm.setAttacking(true);
         perm.setAttackTarget(defender.getId());
         return perm;
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntil(newActivePlayer, TurnStep.UPKEEP);
-    }
-
-    private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        Player newActivePlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntil(newActivePlayer, TurnStep.UNTAP);
-        harness.handleMayAbilityChosen(newActivePlayer, acceptUntap);
     }
 }

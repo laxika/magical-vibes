@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -22,17 +20,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({Stasis.class, GrizzlyBears.class, Forest.class, Breezekeeper.class})
 class StasisTest extends BaseCardTest {
 
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // END_STEP -> CLEANUP
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // CLEANUP -> next turn (untap step)
-    }
-
     @Test
     @DisplayName("Controller's tapped permanents stay tapped through their untap step")
     void controllerPermanentsStayTapped() {
@@ -42,7 +29,8 @@ class StasisTest extends BaseCardTest {
         bears.tap();
         forest.tap();
 
-        advanceToNextTurn(player2); // player1's untap step
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player2); // player1's untap step
 
         assertThat(bears.isTapped()).isTrue();
         assertThat(forest.isTapped()).isTrue();
@@ -55,7 +43,8 @@ class StasisTest extends BaseCardTest {
         Permanent oppBears = addCreatureReady(player2, new GrizzlyBears());
         oppBears.tap();
 
-        advanceToNextTurn(player1); // player2's untap step
+        emptyBothHands();
+        advanceToNextTurnMain(player1); // player2's untap step
 
         assertThat(oppBears.isTapped()).isTrue();
     }
@@ -65,7 +54,8 @@ class StasisTest extends BaseCardTest {
         addCreatureReady(player1, new Stasis());
         Permanent keeper = addCreatureReady(player1, new Breezekeeper());
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnMain(player2);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(keeper);
         assertThat(gd.phasedOutPermanents.getOrDefault(player1.getId(), List.of()))
@@ -79,7 +69,8 @@ class StasisTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         bears.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnMain(player2);
 
         assertThat(bears.isTapped()).isFalse();
     }
@@ -93,7 +84,8 @@ class StasisTest extends BaseCardTest {
 
         gd.playerBattlefields.get(player1.getId()).remove(stasis);
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnMain(player2);
 
         assertThat(bears.isTapped()).isFalse();
     }
@@ -183,7 +175,9 @@ class StasisTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         bears.tap();
 
-        advanceToNextTurn(player2);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player2);
+        resolveAllTriggersInStep();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 

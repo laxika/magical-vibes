@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -35,7 +34,8 @@ class FallFromFavorTest extends BaseCardTest {
         creature.tap();
 
         castFallFromFavor(player1, creature);
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(creature.isTapped()).isTrue();
     }
@@ -48,7 +48,8 @@ class FallFromFavorTest extends BaseCardTest {
 
         castFallFromFavor(player1, creature);
         gd.monarchPlayerId = player2.getId();
-        advanceToNextTurn(player1);
+        emptyBothHands();
+        advanceToNextTurnUpkeep(player1);
 
         assertThat(creature.isTapped()).isFalse();
     }
@@ -112,14 +113,5 @@ class FallFromFavorTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.passBothPriorities();
-    }
-
-    private void advanceToNextTurn(Player currentActivePlayer) {
-        harness.forceActivePlayer(currentActivePlayer);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        harness.forceStep(TurnStep.END_STEP);
-        Player nextPlayer = currentActivePlayer == player1 ? player2 : player1;
-        harness.passUntil(nextPlayer, TurnStep.UPKEEP);
     }
 }

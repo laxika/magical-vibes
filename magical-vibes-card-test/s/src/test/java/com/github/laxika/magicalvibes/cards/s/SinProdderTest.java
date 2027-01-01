@@ -102,7 +102,6 @@ class SinProdderTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SinProdder());
         harness.setLibrary(player1, List.of(topCard));
 
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
+        advanceToUpkeepAndResolve();
     }
 }

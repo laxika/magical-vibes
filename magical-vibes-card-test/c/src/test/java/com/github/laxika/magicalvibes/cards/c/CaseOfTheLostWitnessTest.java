@@ -49,6 +49,8 @@ class CaseOfTheLostWitnessTest extends BaseCardTest {
         assertThat(witness.isSolved()).isFalse();
 
         harness.addToBattlefield(player1, new FblthpTheLost());
+        advanceToNextTurnUpkeep(player1);
+        advanceToNextTurnUpkeep(player2);
         advanceToEndStepAndResolve();
         assertThat(witness.isSolved()).isTrue();
     }

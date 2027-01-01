@@ -28,7 +28,7 @@ class OrzhovAdvokistTest extends BaseCardTest {
         Permanent player1Creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent player2Creature = addCreatureReady(player2, new GrizzlyBears());
 
-        triggerAndResolve();
+        advanceToUpkeepAndResolve();
         assertThat(choice().playerId()).isEqualTo(player1.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of(player1Creature.getId()));
 
@@ -50,7 +50,7 @@ class OrzhovAdvokistTest extends BaseCardTest {
         Permanent player2Creature = addCreatureReady(player2, new GrizzlyBears());
         Permanent player2OtherCreature = addCreatureReady(player2, new GrizzlyBears());
 
-        triggerAndResolve();
+        advanceToUpkeepAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         assertThat(choice().validIds()).containsExactlyInAnyOrder(player2Creature.getId(),
                 player2OtherCreature.getId());
@@ -76,7 +76,7 @@ class OrzhovAdvokistTest extends BaseCardTest {
         Permanent insect = harness.addToBattlefieldAndReturn(player2, new DeadlyInsect());
         Permanent otherCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerAndResolve();
+        advanceToUpkeepAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of());
 
         assertThat(choice().validIds()).containsExactlyInAnyOrder(insect.getId(), otherCreature.getId());
@@ -90,7 +90,7 @@ class OrzhovAdvokistTest extends BaseCardTest {
         harness.addToBattlefield(player1, new OrzhovAdvokist());
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
 
-        triggerAndResolve();
+        advanceToUpkeepAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.handleMultiplePermanentsChosen(player2, List.of());
 
@@ -104,7 +104,7 @@ class OrzhovAdvokistTest extends BaseCardTest {
         Permanent advokist = harness.addToBattlefieldAndReturn(player1, new OrzhovAdvokist());
         Permanent otherCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        triggerAndResolve();
+        advanceToUpkeepAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(otherCreature.getId()));
 
         assertThat(otherCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -122,7 +122,7 @@ class OrzhovAdvokistTest extends BaseCardTest {
         Permanent recipient = addCreatureReady(player2, new GrizzlyBears());
         addCreatureReady(player2, new GrizzlyBears());
 
-        triggerAndResolve();
+        advanceToUpkeepAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.handleMultiplePermanentsChosen(player2, List.of(recipient.getId()));
         resolveAllTriggers();
@@ -138,11 +138,6 @@ class OrzhovAdvokistTest extends BaseCardTest {
         gd.rulesEvents.occur(new TurnEvent.Began(player1.getId()));
         assertThat(als.canAttackDefender(gd, newCreature, player1.getId())).isTrue();
         assertThat(als.canAttackDefender(gd, newCreature, planeswalker.getId())).isTrue();
-    }
-
-    private void triggerAndResolve() {
-        advanceToUpkeep(player1);
-        harness.passBothPriorities();
     }
 
     private PendingInteraction.MultiPermanentChoice choice() {

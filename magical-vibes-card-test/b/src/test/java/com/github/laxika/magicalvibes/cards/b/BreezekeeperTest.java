@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.w.Warthog;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -40,17 +39,18 @@ class BreezekeeperTest extends BaseCardTest {
     void phasesOutAndInOnControllersUntapSteps() {
         Permanent keeper = addCreatureReady(player1, new Breezekeeper());
 
-        advanceTurn(); // player2's untap step - nothing happens to player1's permanents
+        emptyBothHands();
+        advanceToNextTurnUpkeep(); // player2's untap step - nothing happens to player1's permanents
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(keeper);
 
-        advanceTurn(); // player1's untap step - Breezekeeper phases out
+        advanceToNextTurnUpkeep(); // player1's untap step - Breezekeeper phases out
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(keeper);
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(keeper);
 
-        advanceTurn(); // player2's untap step - still phased out
+        advanceToNextTurnUpkeep(); // player2's untap step - still phased out
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(keeper);
 
-        advanceTurn(); // player1's untap step - phases back in
+        advanceToNextTurnUpkeep(); // player1's untap step - phases back in
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(keeper);
     }
 
@@ -95,13 +95,5 @@ class BreezekeeperTest extends BaseCardTest {
         assertThat(gd.phasedOutPermanents.get(player1.getId())).doesNotContain(keeper);
         assertThat(keeper.isTapped()).isFalse();
         assertThat(keeper.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
-    }
-    private void advanceTurn() {
-        harness.forceStep(TurnStep.CLEANUP);
-        harness.setHand(player1, List.of());
-        harness.setHand(player2, List.of());
-        var nextPlayer = gd.activePlayerId.equals(player1.getId()) ? player2 : player1;
-        harness.withAutoStop(TurnStep.UPKEEP,
-                () -> harness.passUntilWithNoAttackers(nextPlayer, TurnStep.UPKEEP));
     }
 }
