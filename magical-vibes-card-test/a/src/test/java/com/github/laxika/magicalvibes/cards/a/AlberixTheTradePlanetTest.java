@@ -246,10 +246,4 @@ class AlberixTheTradePlanetTest extends BaseCardTest {
         harness.passBothPriorities();
         return harness.getPermanentId(player1, "Alberix, the Trade Planet");
     }
-
-    private void advanceToPrecombatMain() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
-    }
 }

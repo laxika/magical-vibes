@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
@@ -36,7 +35,7 @@ class TheLegendOfKyoshiTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HillGiant());
         addSaga(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
@@ -49,7 +48,7 @@ class TheLegendOfKyoshiTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, forest.getId());
         harness.passBothPriorities();
 
@@ -66,7 +65,7 @@ class TheLegendOfKyoshiTest extends BaseCardTest {
     void chapterThreeReturnsTheSagaTransformed() {
         addSaga(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent avatar = gd.playerBattlefields.get(player1.getId()).stream()
@@ -100,7 +99,7 @@ class TheLegendOfKyoshiTest extends BaseCardTest {
         harness.addToBattlefield(player2, new HillGiant());
         addSaga(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -130,7 +129,7 @@ class TheLegendOfKyoshiTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         addSaga(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         harness.passBothPriorities();
 
@@ -145,7 +144,7 @@ class TheLegendOfKyoshiTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(forest.getId());
         harness.handlePermanentChosen(player1, forest.getId());
@@ -163,7 +162,7 @@ class TheLegendOfKyoshiTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, forest.getId());
         harness.passBothPriorities();
         resolveAllTriggers();
@@ -183,7 +182,7 @@ class TheLegendOfKyoshiTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, card);
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, forest.getId());
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToExile(gd, forest));
         gd.removeFromExile(card.getId());
@@ -201,10 +200,10 @@ class TheLegendOfKyoshiTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, forest.getId());
         harness.passBothPriorities();
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Avatar Kyoshi").isTransformed()).isTrue();
@@ -229,7 +228,7 @@ class TheLegendOfKyoshiTest extends BaseCardTest {
                         Duration.PERMANENT, null, "Test setup"));
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -246,7 +245,7 @@ class TheLegendOfKyoshiTest extends BaseCardTest {
     void chapterThreeCannotReturnTheSagaIfItAlreadyLeftTheBattlefield() {
         Permanent saga = addSaga(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToExile(gd, saga));
         harness.passBothPriorities();
 
@@ -303,12 +302,5 @@ class TheLegendOfKyoshiTest extends BaseCardTest {
         avatar.setCard(front.getBackFaceCard());
         avatar.setTransformed(true);
         return avatar;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

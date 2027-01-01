@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -22,7 +21,7 @@ class GloriousEnforcerTest extends BaseCardTest {
         harness.setLife(player1, 21);
         harness.setLife(player2, 20);
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.hasKeyword(gd, enforcer, Keyword.DOUBLE_STRIKE)).isTrue();
     }
@@ -34,7 +33,7 @@ class GloriousEnforcerTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.hasKeyword(gd, enforcer, Keyword.DOUBLE_STRIKE)).isFalse();
     }
@@ -46,7 +45,7 @@ class GloriousEnforcerTest extends BaseCardTest {
         harness.setLife(player1, 21);
         harness.setLife(player2, 20);
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         assertThat(gqs.hasKeyword(gd, enforcer, Keyword.DOUBLE_STRIKE)).isTrue();
 
         gd.interaction.clearAwaitingInput();
@@ -64,16 +63,9 @@ class GloriousEnforcerTest extends BaseCardTest {
         harness.setLife(player1, 21);
         harness.setLife(player2, 20);
 
-        advanceToBeginningOfCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gqs.hasKeyword(gd, enforcer, Keyword.DOUBLE_STRIKE)).isTrue();
-    }
-
-    private void advanceToBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
     }
 
     @Test
@@ -117,7 +109,7 @@ class GloriousEnforcerTest extends BaseCardTest {
         harness.setLife(player1, 21);
         harness.setLife(player2, 20);
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.setLife(player1, 19);
 
         assertThat(gqs.hasKeyword(gd, enforcer, Keyword.DOUBLE_STRIKE)).isTrue();
@@ -131,7 +123,7 @@ class GloriousEnforcerTest extends BaseCardTest {
         harness.setLife(player1, 21);
         harness.setLife(player2, 20);
 
-        advanceToBeginningOfCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gqs.hasKeyword(gd, advantagedEnforcer, Keyword.DOUBLE_STRIKE)).isTrue();
         assertThat(gqs.hasKeyword(gd, disadvantagedEnforcer, Keyword.DOUBLE_STRIKE)).isFalse();
@@ -144,7 +136,7 @@ class GloriousEnforcerTest extends BaseCardTest {
         harness.setLife(player1, 21);
         harness.setLife(player2, 20);
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         declareAttackers(List.of(0));
         resolveCombat();
 
@@ -159,7 +151,7 @@ class GloriousEnforcerTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         declareAttackers(List.of(0));
         resolveCombat();
 

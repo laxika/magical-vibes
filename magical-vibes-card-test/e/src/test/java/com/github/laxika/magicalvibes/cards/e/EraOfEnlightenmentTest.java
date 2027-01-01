@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -28,7 +27,7 @@ class EraOfEnlightenmentTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, second, third));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
@@ -45,7 +44,7 @@ class EraOfEnlightenmentTest extends BaseCardTest {
     void chapterIIGainsTwoLife() {
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(22);
@@ -55,7 +54,7 @@ class EraOfEnlightenmentTest extends BaseCardTest {
     void chapterIIIExilesAndReturnsTheSagaTransformedUnderItsController() {
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent returned = findPermanent(player1, "Hand of Enlightenment");
@@ -85,7 +84,7 @@ class EraOfEnlightenmentTest extends BaseCardTest {
     @Test
     void returnedCreatureCannotAttackTheTurnItEnters() {
         Permanent saga = addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         Permanent returned = findPermanent(player1, "Hand of Enlightenment");
@@ -97,7 +96,7 @@ class EraOfEnlightenmentTest extends BaseCardTest {
     @Test
     void chapterIIIReturnsUnderTriggerControllersControlDespiteLaterControlChange() {
         Permanent saga = addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.stack).isNotEmpty();
 
         gd.playerBattlefields.get(player1.getId()).remove(saga);
@@ -111,7 +110,7 @@ class EraOfEnlightenmentTest extends BaseCardTest {
     @Test
     void chapterIIIDoesNotReturnSagaThatAlreadyLeftBattlefield() {
         Permanent saga = addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         gd.playerBattlefields.get(player1.getId()).remove(saga);
         harness.setGraveyard(player1, List.of(saga.getOriginalCard()));
         resolveAllTriggers();
@@ -123,7 +122,7 @@ class EraOfEnlightenmentTest extends BaseCardTest {
     @Test
     void backFaceKillsBlockerBeforeItCanDealRegularCombatDamage() {
         addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         Permanent returned = findPermanent(player1, "Hand of Enlightenment");
         harness.performUntapStep(player1);
@@ -142,12 +141,5 @@ class EraOfEnlightenmentTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new EraOfEnlightenment());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

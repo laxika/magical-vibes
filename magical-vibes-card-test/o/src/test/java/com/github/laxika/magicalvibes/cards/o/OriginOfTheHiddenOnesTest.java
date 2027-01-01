@@ -27,7 +27,7 @@ class OriginOfTheHiddenOnesTest extends BaseCardTest {
         addSagaWithLore(0);
         int lifeBefore = gd.getLife(player2.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -39,7 +39,7 @@ class OriginOfTheHiddenOnesTest extends BaseCardTest {
     void chapterIICreatesAssassinTokens() {
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(assassinTokens()).hasSize(2);
@@ -48,7 +48,7 @@ class OriginOfTheHiddenOnesTest extends BaseCardTest {
     @Test
     void chapterIICreatesUntappedBlackOneOneAssassinsWithMenace() {
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         assertThat(assassinTokens()).hasSize(2).allSatisfy(token -> {
@@ -69,7 +69,7 @@ class OriginOfTheHiddenOnesTest extends BaseCardTest {
         Permanent assassin = addCreatureReady(player1, new AssassinInitiate());
         Permanent nonAssassin = addCreatureReady(player1, new CleopatraExiledPharaoh());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
@@ -94,7 +94,7 @@ class OriginOfTheHiddenOnesTest extends BaseCardTest {
         addSagaWithLore(0);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new CleopatraExiledPharaoh());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         resolveAllTriggers();
 
@@ -119,7 +119,7 @@ class OriginOfTheHiddenOnesTest extends BaseCardTest {
         addSagaWithLore(2);
         Permanent first = addCreatureReady(player1, new AssassinInitiate());
         Permanent second = addCreatureReady(player1, new AssassinInitiate());
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         harness.assertNotOnBattlefield(player1, "Origin of the Hidden Ones");
         harness.assertInGraveyard(player1, "Origin of the Hidden Ones");
@@ -144,7 +144,7 @@ class OriginOfTheHiddenOnesTest extends BaseCardTest {
     void chapterIIIDoesNotTriggerForOpponentsAssassin() {
         addSagaWithLore(2);
         Permanent assassin = addCreatureReady(player2, new AssassinInitiate());
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         declareAttackers(player2, List.of(gd.playerBattlefields.get(player2.getId()).indexOf(assassin)));
@@ -158,7 +158,7 @@ class OriginOfTheHiddenOnesTest extends BaseCardTest {
     void chapterIIIDelayedAbilityExpiresAfterTheTurn() {
         addSagaWithLore(2);
         Permanent assassin = addCreatureReady(player1, new AssassinInitiate());
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
@@ -174,13 +174,6 @@ class OriginOfTheHiddenOnesTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new OriginOfTheHiddenOnes());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private List<Permanent> assassinTokens() {

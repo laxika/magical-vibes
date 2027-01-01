@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -22,7 +20,7 @@ class NessianHornbeetleTest extends BaseCardTest {
         Permanent beetle = addCreatureReady(player1, new NessianHornbeetle());
         addCreatureReady(player1, makeCreature("Large Creature", 4, 4));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(beetle.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -34,7 +32,7 @@ class NessianHornbeetleTest extends BaseCardTest {
         Permanent beetle = addCreatureReady(player1, new NessianHornbeetle());
         beetle.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(beetle.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -46,7 +44,7 @@ class NessianHornbeetleTest extends BaseCardTest {
         Permanent beetle = addCreatureReady(player1, new NessianHornbeetle());
         addCreatureReady(player1, makeCreature("Medium Creature", 3, 3));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(beetle.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -58,7 +56,7 @@ class NessianHornbeetleTest extends BaseCardTest {
         Permanent beetle = addCreatureReady(player1, new NessianHornbeetle());
         addCreatureReady(player2, makeCreature("Large Creature", 4, 4));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(beetle.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -70,7 +68,7 @@ class NessianHornbeetleTest extends BaseCardTest {
         Permanent beetle = addCreatureReady(player1, new NessianHornbeetle());
         addCreatureReady(player1, makeCreature("Large Creature", 4, 4));
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.passBothPriorities();
 
         assertThat(beetle.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -83,7 +81,7 @@ class NessianHornbeetleTest extends BaseCardTest {
         Permanent other = addCreatureReady(player1, new NessianHornbeetle());
         other.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
         other.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         harness.passBothPriorities();
@@ -99,7 +97,7 @@ class NessianHornbeetleTest extends BaseCardTest {
         Permanent original = addCreatureReady(player1, new NessianHornbeetle());
         original.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
         original.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         Permanent replacement = addCreatureReady(player1, new NessianHornbeetle());
@@ -118,20 +116,13 @@ class NessianHornbeetleTest extends BaseCardTest {
         Permanent other = addCreatureReady(player1, new NessianHornbeetle());
         other.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).isEmpty();
         other.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         harness.passBothPriorities();
 
         assertThat(beetle.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(other.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 
     private Card makeCreature(String name, int power, int toughness) {

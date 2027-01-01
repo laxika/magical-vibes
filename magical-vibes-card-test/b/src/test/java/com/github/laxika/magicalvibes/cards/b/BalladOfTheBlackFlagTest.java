@@ -31,7 +31,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(historic, new GrizzlyBears(), new GrizzlyBears()));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         chooseOfferedCards(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(historic);
@@ -48,7 +48,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(historic, firstNonHistoric, secondNonHistoric));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
@@ -66,7 +66,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
                 new JhoirasFamiliar(), new GrizzlyBears(), new GrizzlyBears()));
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         chooseOfferedCards(player1, 0);
 
         harness.assertInHand(player1, "Jhoira's Familiar");
@@ -82,7 +82,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
                 new JhoirasFamiliar(), new GrizzlyBears(), new GrizzlyBears()));
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         chooseOfferedCards(player1, 0);
 
         harness.assertInHand(player1, "Jhoira's Familiar");
@@ -96,7 +96,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
     void chapterIVReducesHistoricSpellsUntilEndOfTurn() {
         addSagaWithLore(3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Ballad of the Black Flag");
         harness.castFromHand(player1, new JhoirasFamiliar(), "{2}");
@@ -109,7 +109,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
     @DisplayName("Chapter IV doesn't reduce the cost of nonhistoric spells")
     void chapterIVDoesNotReduceNonHistoricSpells() {
         addSagaWithLore(3);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -143,7 +143,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(historic, new GrizzlyBears(), new GrizzlyBears()));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         chooseOfferedCards(player1);
 
         harness.assertNotInHand(player1, "Jhoira's Familiar");
@@ -160,7 +160,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(artifact, legendary, saga));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         chooseOfferedCards(player1, 1);
 
         harness.assertInHand(player1, "Ezio, Brash Novice");
@@ -175,7 +175,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(milledSaga, new GrizzlyBears(), new GrizzlyBears()));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         chooseOfferedCards(player1, 0);
 
         harness.assertInHand(player1, "Ballad of the Black Flag");
@@ -190,7 +190,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4).contains(oldCard);
@@ -204,7 +204,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(historic));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         chooseOfferedCards(player1, 0);
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -218,7 +218,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -229,7 +229,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
     @DisplayName("Chapter IV reduces every historic spell that turn, but only its generic mana")
     void chapterIVReducesMultipleSpellsWithoutReducingColoredMana() {
         addSagaWithLore(3);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.setHand(player1, List.of(new EzioBrashNovice()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.castCreature(player1, 0);
@@ -251,7 +251,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
     @DisplayName("Chapter IV doesn't reduce an opponent's historic spells")
     void chapterIVDoesNotReduceOpponentsSpells() {
         addSagaWithLore(3);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setHand(player2, List.of(new JhoirasFamiliar()));
@@ -269,7 +269,7 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
         addSagaWithLore(3);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
@@ -284,13 +284,5 @@ class BalladOfTheBlackFlagTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new BalladOfTheBlackFlag());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
-        harness.passBothPriorities();
     }
 }

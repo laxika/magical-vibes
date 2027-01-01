@@ -3,8 +3,6 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.a.ArashinCleric;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -24,19 +22,13 @@ class CitadelSiegeTest extends BaseCardTest {
         return findPermanent(player1, "Citadel Siege");
     }
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     @Test
     @DisplayName("Khans puts two +1/+1 counters on a creature you control during your combat")
     void khansPutsCountersOnOwnCreature() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new ArashinCleric());
         castSiege("Khans");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, bears.getId());
         harness.passBothPriorities();
 
@@ -49,7 +41,7 @@ class CitadelSiegeTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new ArashinCleric());
         castSiege("Khans");
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -62,7 +54,7 @@ class CitadelSiegeTest extends BaseCardTest {
         Permanent opposingBears = harness.addToBattlefieldAndReturn(player2, new ArashinCleric());
         castSiege("Dragons");
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ownBears.getId()))
                 .isInstanceOf(IllegalStateException.class);
         harness.handlePermanentChosen(player1, opposingBears.getId());
@@ -78,7 +70,7 @@ class CitadelSiegeTest extends BaseCardTest {
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new ArashinCleric());
         Permanent siege = castSiege("Khans");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opposingCreature.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, siege.getId()))
@@ -96,7 +88,7 @@ class CitadelSiegeTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new ArashinCleric());
         castSiege("Dragons");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -110,7 +102,7 @@ class CitadelSiegeTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new ArashinCleric());
         castSiege("Khans");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -123,7 +115,7 @@ class CitadelSiegeTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new ArashinCleric());
         castSiege("Dragons");
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -137,7 +129,7 @@ class CitadelSiegeTest extends BaseCardTest {
         creature.tap();
         castSiege("Dragons");
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
 

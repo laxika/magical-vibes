@@ -29,7 +29,7 @@ class HogMonkeyTest extends BaseCardTest {
         Permanent opponent = addCreatureReady(player2, new GrizzlyBears());
         opponent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactly(target.getId())
@@ -68,7 +68,7 @@ class HogMonkeyTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactly(monkey.getId());
@@ -109,7 +109,7 @@ class HogMonkeyTest extends BaseCardTest {
     void losingCounterBeforeResolutionPreventsMenace() {
         Permanent monkey = addCreatureReady(player1, new HogMonkey());
         monkey.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        advanceToCombat();
+        advanceToBeginningOfCombat();
         harness.handlePermanentChosen(player1, monkey.getId());
         monkey.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 0);
         harness.passBothPriorities();
@@ -122,7 +122,7 @@ class HogMonkeyTest extends BaseCardTest {
     void losingCounterAfterResolutionKeepsMenace() {
         Permanent monkey = addCreatureReady(player1, new HogMonkey());
         monkey.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        advanceToCombat();
+        advanceToBeginningOfCombat();
         harness.handlePermanentChosen(player1, monkey.getId());
         harness.passBothPriorities();
         monkey.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 0);
@@ -146,11 +146,5 @@ class HogMonkeyTest extends BaseCardTest {
 
         assertThat(monkey.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(monkey.isTapped()).isTrue();
-    }
-
-    private void advanceToCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

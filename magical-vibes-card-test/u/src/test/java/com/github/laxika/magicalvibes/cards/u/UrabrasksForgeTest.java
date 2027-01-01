@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -19,18 +18,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({UrabrasksForge.class, Cankerbloom.class, MondrakGloryDominus.class})
 class UrabrasksForgeTest extends BaseCardTest {
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntilWithNoAttackers(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     @Test
     @DisplayName("Puts an oil counter on itself and creates a hasty trampling Horror")
     void createsHastyTramplingHorror() {
         harness.addToBattlefield(player1, new UrabrasksForge());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         Permanent forge = findPermanent(player1, "Urabrask's Forge");
@@ -49,7 +42,7 @@ class UrabrasksForgeTest extends BaseCardTest {
     void tokenScalesAndIsSacrificedAtEndStep() {
         harness.addToBattlefield(player1, new UrabrasksForge());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         assertThat(countPermanents(player1, "Phyrexian Horror")).isEqualTo(1);
 
@@ -57,7 +50,7 @@ class UrabrasksForgeTest extends BaseCardTest {
         resolveAllTriggers();
         assertThat(countPermanents(player1, "Phyrexian Horror")).isZero();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         Permanent forge = findPermanent(player1, "Urabrask's Forge");
@@ -72,7 +65,7 @@ class UrabrasksForgeTest extends BaseCardTest {
     void doesNotTriggerOnOpponentTurn() {
         Permanent forge = harness.addToBattlefieldAndReturn(player1, new UrabrasksForge());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         resolveAllTriggers();
 
         assertThat(forge.getCounterCount(CounterType.OIL)).isZero();
@@ -86,12 +79,12 @@ class UrabrasksForgeTest extends BaseCardTest {
         Permanent forge = harness.addToBattlefieldAndReturn(player1, new UrabrasksForge());
         forge.setCounterCount(CounterType.OIL, 3);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         resolveAllTriggers();
         Permanent first = findPermanent(player1, "Phyrexian Horror");
         assertThat(gqs.getEffectivePower(gd, first)).isEqualTo(4);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         resolveAllTriggers();
 
         assertThat(forge.getCounterCount(CounterType.OIL)).isEqualTo(5);
@@ -112,7 +105,7 @@ class UrabrasksForgeTest extends BaseCardTest {
         forge.setCounterCount(CounterType.OIL, 3);
         harness.addToBattlefield(player2, new Cankerbloom());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.activateAbility(player2, 0, null, forge.getId());
         resolveAllTriggers();
@@ -133,7 +126,7 @@ class UrabrasksForgeTest extends BaseCardTest {
         Permanent forge = harness.addToBattlefieldAndReturn(player1, new UrabrasksForge());
         harness.addToBattlefield(player2, new Cankerbloom());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.activateAbility(player2, 0, null, forge.getId());
         resolveAllTriggers();
@@ -150,7 +143,7 @@ class UrabrasksForgeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new UrabrasksForge());
         harness.addToBattlefield(player1, new MondrakGloryDominus());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Phyrexian Horror")).hasSize(2)

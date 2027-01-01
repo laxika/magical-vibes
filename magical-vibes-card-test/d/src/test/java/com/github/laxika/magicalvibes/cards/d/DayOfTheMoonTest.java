@@ -30,7 +30,7 @@ class DayOfTheMoonTest extends BaseCardTest {
         Permanent matching = addCreatureReady(player2, new GrizzlyBears());
         Permanent nonMatching = addCreatureReady(player2, new AirElemental());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice.options()).contains("Grizzly Bears").doesNotContain("Day of the Moon");
@@ -56,16 +56,16 @@ class DayOfTheMoonTest extends BaseCardTest {
         Permanent originalBear = addCreatureReady(player2, new GrizzlyBears());
         Permanent elemental = addCreatureReady(player2, new AirElemental());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleListChoice(player1, "Grizzly Bears");
         originalBear.tap();
         for (int nextChapter = 2; nextChapter < chapter; nextChapter++) {
-            advanceToNextChapter();
+            advanceToPrecombatMainAndResolve();
             harness.handleListChoice(player1, "Air Elemental");
         }
         Permanent newBear = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleListChoice(player1, "Air Elemental");
 
         assertThatThrownBy(() -> declareAttackers(player2, List.of(
@@ -107,20 +107,12 @@ class DayOfTheMoonTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 0);
         Permanent original = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleListChoice(player1, "Grizzly Bears");
         addCreatureReady(player2, new GrizzlyBears());
 
         assertThatCode(() -> declareAttackers(player2, List.of(
                 gd.playerBattlefields.get(player2.getId()).indexOf(original))))
                 .doesNotThrowAnyException();
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        resolveAllTriggers();
     }
 }

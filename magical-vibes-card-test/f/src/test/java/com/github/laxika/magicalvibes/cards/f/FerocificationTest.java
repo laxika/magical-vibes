@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -178,11 +177,5 @@ class FerocificationTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, bear, Keyword.MENACE)).isEqualTo(!boostMode);
         assertThat(gqs.hasKeyword(gd, bear, Keyword.HASTE)).isEqualTo(!boostMode);
-    }
-
-    private void advanceToBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

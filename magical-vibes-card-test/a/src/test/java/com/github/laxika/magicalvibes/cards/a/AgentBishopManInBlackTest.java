@@ -3,9 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.o.OmniCheesePizza;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +24,7 @@ class AgentBishopManInBlackTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new ActionNewsCrew());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new ActionNewsCrew());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
@@ -42,7 +40,7 @@ class AgentBishopManInBlackTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AgentBishopManInBlack());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new ActionNewsCrew());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
@@ -56,7 +54,7 @@ class AgentBishopManInBlackTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AgentBishopManInBlack());
         harness.addToBattlefield(player1, new ActionNewsCrew());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
@@ -67,7 +65,7 @@ class AgentBishopManInBlackTest extends BaseCardTest {
     void mayChooseOnlyItself() {
         Permanent bishop = harness.addToBattlefieldAndReturn(player1, new AgentBishopManInBlack());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         harness.handleMultiplePermanentsChosen(player1, List.of(bishop.getId()));
         harness.passBothPriorities();
@@ -82,7 +80,7 @@ class AgentBishopManInBlackTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new ActionNewsCrew());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new ActionNewsCrew());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(first);
         harness.passBothPriorities();
@@ -97,7 +95,7 @@ class AgentBishopManInBlackTest extends BaseCardTest {
         Permanent bishop = harness.addToBattlefieldAndReturn(player1, new AgentBishopManInBlack());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new ActionNewsCrew());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(bishop);
         harness.passBothPriorities();
@@ -111,7 +109,7 @@ class AgentBishopManInBlackTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AgentBishopManInBlack());
         Permanent pizza = harness.addToBattlefieldAndReturn(player1, new OmniCheesePizza());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(pizza.getId())))
                 .isInstanceOf(IllegalStateException.class);
@@ -124,7 +122,7 @@ class AgentBishopManInBlackTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new ActionNewsCrew());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new ActionNewsCrew());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1,
                 List.of(bishop.getId(), first.getId(), second.getId())))
@@ -137,17 +135,10 @@ class AgentBishopManInBlackTest extends BaseCardTest {
         Permanent bishop = harness.addToBattlefieldAndReturn(player1, new AgentBishopManInBlack());
         harness.addToBattlefield(player1, new ActionNewsCrew());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1,
                 List.of(bishop.getId(), bishop.getId())))
                 .isInstanceOf(IllegalStateException.class);
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

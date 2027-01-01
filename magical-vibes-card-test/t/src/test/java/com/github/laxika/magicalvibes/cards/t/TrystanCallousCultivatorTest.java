@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -265,12 +264,5 @@ class TrystanCallousCultivatorTest extends BaseCardTest {
 
     private Permanent addFrontFace(Player player) {
         return addCreatureReady(player, new TrystanCallousCultivator());
-    }
-
-    private void advanceToPrecombatMain(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

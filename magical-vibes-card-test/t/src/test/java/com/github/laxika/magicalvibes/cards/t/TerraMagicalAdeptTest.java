@@ -71,7 +71,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
         Permanent terra = addEsperTerraWithLore(0);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new SidequestCatchAFish());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -95,7 +95,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
         addEsperTerraWithLore(0);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new SummonGFIfrit());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -118,7 +118,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
     void fourthChapterAddsTwoOfEachColorAndReturnsToTheFrontFace() {
         addEsperTerraWithLore(3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(2);
@@ -199,7 +199,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
             gd.stack.clear();
             addEsperTerraWithLore(startingLore);
             Permanent target = harness.addToBattlefieldAndReturn(player1, new SidequestCatchAFish());
-            advanceToNextChapter();
+            advanceToPrecombatMain();
             harness.handlePermanentChosen(player1, target.getId());
             harness.passBothPriorities();
 
@@ -213,7 +213,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
     void sagaCountersAreChosenDuringTheCopyChapterResolution() {
         addEsperTerraWithLore(0);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new SummonGFIfrit());
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -230,7 +230,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
         Permanent terra = addEsperTerraWithLore(0);
         Permanent opponentEnchantment = harness.addToBattlefieldAndReturn(player2, new SidequestCatchAFish());
         Permanent legalTarget = harness.addToBattlefieldAndReturn(player1, new SidequestCatchAFish());
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opponentEnchantment.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -249,7 +249,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
         SidequestCatchAFish enchantment = new SidequestCatchAFish();
         harness.setLibrary(player1, List.of(enchantment, new Forest(), new FireMagic(),
                 new DwarvenCastleGuard(), new Forest()));
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.passBothPriorities();
         chooseOfferedCards(player1, 0);
@@ -288,7 +288,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Island(), new Island(), new Island()));
         addEsperTerraWithLore(0);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new SidequestCatchAFish());
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
@@ -322,13 +322,6 @@ class TerraMagicalAdeptTest extends BaseCardTest {
         terra.setCounterCount(CounterType.LORE, loreCounters);
         gd.playerBattlefields.get(player1.getId()).add(terra);
         return terra;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private Permanent findPermanent(com.github.laxika.magicalvibes.model.Player player, Class<?> cardClass) {

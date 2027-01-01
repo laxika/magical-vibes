@@ -59,7 +59,7 @@ class VorinclexTheGrandEvolutionTest extends BaseCardTest {
                 first, new Forest(), second, new Forest(), third,
                 new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.MultiGraveyardChoice choice =
@@ -84,7 +84,7 @@ class VorinclexTheGrandEvolutionTest extends BaseCardTest {
     void chapterIIIReturnsFrontFace() {
         addBackFaceSaga(2);
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -133,7 +133,7 @@ class VorinclexTheGrandEvolutionTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(oldCreature));
         harness.setLibrary(player1, List.of(milledCreature, new Forest()));
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.MultiGraveyardChoice choice =
@@ -155,7 +155,7 @@ class VorinclexTheGrandEvolutionTest extends BaseCardTest {
         Card milledCreature = new GrizzlyBears();
         harness.setLibrary(player1, List.of(milledCreature, new Forest()));
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).extracting(Card::getId)
@@ -175,7 +175,7 @@ class VorinclexTheGrandEvolutionTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new HillGiant());
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.handleListChoice(player1, "2");
         harness.handleListChoice(player1, "5");
@@ -192,7 +192,7 @@ class VorinclexTheGrandEvolutionTest extends BaseCardTest {
         Permanent own = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposing = harness.addToBattlefieldAndReturn(player2, new HillGiant());
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -209,7 +209,7 @@ class VorinclexTheGrandEvolutionTest extends BaseCardTest {
         saga.setTransformed(true);
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -225,7 +225,7 @@ class VorinclexTheGrandEvolutionTest extends BaseCardTest {
         Permanent fighter = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         Permanent opposing = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -274,7 +274,7 @@ class VorinclexTheGrandEvolutionTest extends BaseCardTest {
         Permanent own = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposing = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -298,12 +298,5 @@ class VorinclexTheGrandEvolutionTest extends BaseCardTest {
         saga.setTransformed(true);
         saga.setCounterCount(CounterType.LORE, lore);
         return saga;
-    }
-
-    private void advanceSagaToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

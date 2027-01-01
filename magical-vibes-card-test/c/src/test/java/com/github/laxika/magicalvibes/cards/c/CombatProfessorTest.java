@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.e.EagerFirstYear;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -16,20 +15,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({CombatProfessor.class, EagerFirstYear.class})
 class CombatProfessorTest extends BaseCardTest {
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     @Test
     @DisplayName("Beginning of combat boosts a creature you control and grants vigilance")
     void beginningOfCombatBuffsTargetCreature() {
         harness.addToBattlefield(player1, new CombatProfessor());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new EagerFirstYear());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -43,7 +35,7 @@ class CombatProfessorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CombatProfessor());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new EagerFirstYear());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);
@@ -64,7 +56,7 @@ class CombatProfessorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CombatProfessor());
         Permanent enemy = harness.addToBattlefieldAndReturn(player2, new EagerFirstYear());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, enemy.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -76,7 +68,7 @@ class CombatProfessorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CombatProfessor());
         harness.addToBattlefieldAndReturn(player1, new EagerFirstYear());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -88,7 +80,7 @@ class CombatProfessorTest extends BaseCardTest {
         int power = gqs.getEffectivePower(gd, professor);
         int toughness = gqs.getEffectiveToughness(gd, professor);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, professor.getId());
         harness.passBothPriorities();
 
@@ -103,7 +95,7 @@ class CombatProfessorTest extends BaseCardTest {
         Permanent professor = harness.addToBattlefieldAndReturn(player1, new CombatProfessor());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new EagerFirstYear());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(professor);
         gd.playerGraveyards.get(player1.getId()).add(professor.getCard());
@@ -120,7 +112,7 @@ class CombatProfessorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CombatProfessor());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new EagerFirstYear());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(target);
         gd.playerBattlefields.get(player2.getId()).add(target);

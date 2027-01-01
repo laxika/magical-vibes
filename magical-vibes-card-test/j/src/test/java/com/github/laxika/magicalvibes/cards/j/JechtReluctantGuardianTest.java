@@ -98,7 +98,7 @@ class JechtReluctantGuardianTest extends BaseCardTest {
         harness.setHand(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
         harness.handleCardChosen(player2, 1);
@@ -119,7 +119,7 @@ class JechtReluctantGuardianTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         resolveAllTriggers();
 
         assertThat(braska.getCounterCount(CounterType.LORE)).isEqualTo(2);
@@ -133,7 +133,7 @@ class JechtReluctantGuardianTest extends BaseCardTest {
         Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
         Permanent opposingCreature = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(opposingCreature);
@@ -146,7 +146,7 @@ class JechtReluctantGuardianTest extends BaseCardTest {
     void chapterThreeWithNoOpposingCreaturesStillSacrificesSaga() {
         Permanent braska = addBraskaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(braska);
@@ -191,13 +191,5 @@ class JechtReluctantGuardianTest extends BaseCardTest {
         braska.setTransformed(true);
         braska.setCounterCount(CounterType.LORE, lore);
         return braska;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        resolveAllTriggers();
     }
 }

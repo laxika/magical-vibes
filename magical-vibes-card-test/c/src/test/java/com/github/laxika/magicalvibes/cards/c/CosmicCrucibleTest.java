@@ -157,11 +157,4 @@ class CosmicCrucibleTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
     }
-
-    private void advanceToPrecombatMain(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.PRECOMBAT_MAIN);
-    }
 }

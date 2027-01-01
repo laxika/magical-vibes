@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,7 +27,7 @@ class SongOfERendilTest extends BaseCardTest {
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
         harness.setLibrary(player1, List.of(new Forest(), new Island(), new Forest(), new Island()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
@@ -46,7 +45,7 @@ class SongOfERendilTest extends BaseCardTest {
     void chapterIICreatesTreasureAndFlyingBird() {
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(permanent ->
@@ -69,7 +68,7 @@ class SongOfERendilTest extends BaseCardTest {
         Permanent crow = harness.addToBattlefieldAndReturn(player1, new StormCrow());
         Permanent opponentBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(bears.getCounterCount(CounterType.FLYING)).isEqualTo(1);
@@ -88,7 +87,7 @@ class SongOfERendilTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(first, second, third, fourth));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -105,7 +104,7 @@ class SongOfERendilTest extends BaseCardTest {
         harness.addToBattlefield(player1, new EsixFractalBloom());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -127,7 +126,7 @@ class SongOfERendilTest extends BaseCardTest {
         Permanent groundBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(flyingBears.getCounterCount(CounterType.FLYING)).isEqualTo(1);
@@ -142,12 +141,5 @@ class SongOfERendilTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new SongOfERendil());
         saga.setCounterCount(CounterType.LORE, lore);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

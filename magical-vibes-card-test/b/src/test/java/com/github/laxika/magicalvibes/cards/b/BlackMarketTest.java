@@ -171,11 +171,4 @@ class BlackMarketTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, harness.getPermanentId(victimController, "Grizzly Bears"));
         resolveAllTriggers();
     }
-
-    private void advanceToPrecombatMain(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player, TurnStep.PRECOMBAT_MAIN);
-    }
 }

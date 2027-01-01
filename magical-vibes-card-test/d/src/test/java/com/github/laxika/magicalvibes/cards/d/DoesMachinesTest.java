@@ -84,7 +84,7 @@ class DoesMachinesTest extends BaseCardTest {
         levelUp(talent, 0, 1);
         levelUp(talent, 1, 4);
 
-        prepareBeginningOfCombat();
+        advanceToBeginningOfCombat();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -109,7 +109,7 @@ class DoesMachinesTest extends BaseCardTest {
         levelUp(talent, 0, 1);
         levelUp(talent, 1, 4);
 
-        prepareBeginningOfCombat();
+        advanceToBeginningOfCombat();
         harness.handlePermanentChosen(player1, memnite.getId());
         harness.passBothPriorities();
 
@@ -127,7 +127,7 @@ class DoesMachinesTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DoesMachines());
         Permanent relic = harness.addToBattlefieldAndReturn(player1, new DarksteelRelic());
 
-        prepareBeginningOfCombat();
+        advanceToBeginningOfCombat();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -142,7 +142,7 @@ class DoesMachinesTest extends BaseCardTest {
         Permanent relic = harness.addToBattlefieldAndReturn(player1, new DarksteelRelic());
         levelUp(talent, 0, 1);
 
-        prepareBeginningOfCombat();
+        advanceToBeginningOfCombat();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -219,13 +219,6 @@ class DoesMachinesTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(relic.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gqs.isCreature(gd, relic)).isFalse();
-    }
-
-    private void prepareBeginningOfCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
     }
 
     private void levelUp(Permanent talent, int abilityIndex, int genericMana) {

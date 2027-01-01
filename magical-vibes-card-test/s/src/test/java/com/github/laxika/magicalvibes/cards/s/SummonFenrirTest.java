@@ -29,7 +29,7 @@ class SummonFenrirTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(forest, new GrizzlyBears()));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         PendingInteraction.LibrarySearch search =
@@ -46,7 +46,7 @@ class SummonFenrirTest extends BaseCardTest {
     @Test
     void chapterIIPutsAnAdditionalCounterOnTheNextCreatureOnly() {
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -73,7 +73,7 @@ class SummonFenrirTest extends BaseCardTest {
         harness.addToBattlefield(player2, new HillGiant());
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 1);
@@ -86,7 +86,7 @@ class SummonFenrirTest extends BaseCardTest {
         harness.addToBattlefield(player2, new CrawWurm());
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore);
@@ -97,7 +97,7 @@ class SummonFenrirTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -110,7 +110,7 @@ class SummonFenrirTest extends BaseCardTest {
         Forest forest = new Forest();
         harness.setLibrary(player1, List.of(forest));
         addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         harness.handleCardChosen(player1, -1);
@@ -123,7 +123,7 @@ class SummonFenrirTest extends BaseCardTest {
     @Test
     void chapterIIDoesNotEmpowerOrConsumeTheGrantForACreatureEnteringWithoutBeingCast() {
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         Permanent uncastCreature = harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -143,7 +143,7 @@ class SummonFenrirTest extends BaseCardTest {
     @Test
     void chapterIICreatesARespondableDelayedTriggerAboveTheCreatureSpell() {
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -165,7 +165,7 @@ class SummonFenrirTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 1);
@@ -180,7 +180,7 @@ class SummonFenrirTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         opponentCreature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         resolveAllTriggers();
 
@@ -194,7 +194,7 @@ class SummonFenrirTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         saga.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 4);
         resolveAllTriggers();
 
@@ -212,12 +212,5 @@ class SummonFenrirTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard() == card)
                 .findFirst()
                 .orElseThrow();
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
     }
 }

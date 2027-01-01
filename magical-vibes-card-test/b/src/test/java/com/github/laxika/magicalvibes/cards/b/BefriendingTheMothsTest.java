@@ -40,7 +40,7 @@ class BefriendingTheMothsTest extends BaseCardTest {
 
         Permanent saga = findSaga();
         saga.setCounterCount(CounterType.LORE, 1);
-        advanceToNextChapter(player1);
+        advanceToPrecombatMain(player1);
 
         choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactly(ownCreature.getId());
@@ -57,7 +57,7 @@ class BefriendingTheMothsTest extends BaseCardTest {
         card.setOwnerId(player1.getId());
         Permanent saga = harness.addToBattlefieldAndReturn(player2, card);
         saga.setCounterCount(CounterType.LORE, 2);
-        advanceToNextChapter(player2);
+        advanceToPrecombatMain(player2);
         harness.passBothPriorities();
 
         Permanent transformedSaga = findSaga(player2);
@@ -91,7 +91,7 @@ class BefriendingTheMothsTest extends BaseCardTest {
         } else {
             Permanent saga = harness.addToBattlefieldAndReturn(player1, new BefriendingTheMoths());
             saga.setCounterCount(CounterType.LORE, 1);
-            advanceToNextChapter(player1);
+            advanceToPrecombatMain(player1);
         }
         harness.handlePermanentChosen(player1, creature.getId());
 
@@ -125,7 +125,7 @@ class BefriendingTheMothsTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new BefriendingTheMoths());
         saga.setCounterCount(CounterType.LORE, 2);
         saga.tap();
-        advanceToNextChapter(player1);
+        advanceToPrecombatMain(player1);
         harness.passBothPriorities();
 
         Permanent moth = findSaga();
@@ -150,13 +150,13 @@ class BefriendingTheMothsTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(findSaga().getCounterCount(CounterType.LORE)).isEqualTo(1);
 
-        advanceToNextChapter(player1);
+        advanceToPrecombatMain(player1);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
         assertThat(findSaga().getCounterCount(CounterType.LORE)).isEqualTo(2);
 
-        advanceToNextChapter(player1);
+        advanceToPrecombatMain(player1);
         harness.passBothPriorities();
 
         assertThat(findSaga().isTransformed()).isTrue();
@@ -176,12 +176,5 @@ class BefriendingTheMothsTest extends BaseCardTest {
                 .filter(permanent -> permanent.getOriginalCard() instanceof BefriendingTheMoths)
                 .findFirst()
                 .orElseThrow();
-    }
-
-    private void advanceToNextChapter(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

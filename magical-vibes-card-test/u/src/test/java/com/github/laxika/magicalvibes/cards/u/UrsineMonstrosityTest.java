@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -174,13 +173,6 @@ class UrsineMonstrosityTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, ursine, Keyword.INDESTRUCTIBLE)).isTrue();
         assertThat(gd.hasFloatingEffectOnPermanent(ursine.getId(), MustAttackEffect.class)).isFalse();
         assertThat(FloatingCombatRules.mustAttackDefender(gd, ursine.getId())).isNull();
-    }
-
-    private void advanceToBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
 }

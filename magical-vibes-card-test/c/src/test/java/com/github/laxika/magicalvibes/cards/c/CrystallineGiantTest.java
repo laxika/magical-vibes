@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.cards.h.HeartlessAct;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -39,7 +37,7 @@ class CrystallineGiantTest extends BaseCardTest {
                 .filter(counterType -> counterType != CounterType.VIGILANCE)
                 .forEach(counterType -> giant.setCounterCount(counterType, 1));
 
-        resolveBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(giant.getCounterCount(CounterType.VIGILANCE)).isEqualTo(1);
         assertThat(COUNTER_TYPES.stream().mapToInt(giant::getCounterCount).sum()).isEqualTo(10);
@@ -49,7 +47,7 @@ class CrystallineGiantTest extends BaseCardTest {
     void doesNotTriggerOnOpponentTurn() {
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new CrystallineGiant());
 
-        resolveBeginningOfCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(COUNTER_TYPES.stream().mapToInt(giant::getCounterCount).sum()).isZero();
     }
@@ -59,7 +57,7 @@ class CrystallineGiantTest extends BaseCardTest {
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new CrystallineGiant());
         COUNTER_TYPES.forEach(counterType -> giant.setCounterCount(counterType, 1));
 
-        resolveBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(COUNTER_TYPES.stream().mapToInt(giant::getCounterCount).sum()).isEqualTo(10);
     }
@@ -77,7 +75,7 @@ class CrystallineGiantTest extends BaseCardTest {
         int powerBefore = gqs.getEffectivePower(gd, giant);
         int toughnessBefore = gqs.getEffectiveToughness(gd, giant);
 
-        resolveBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(giant.getCounterCount(missingType)).isEqualTo(1);
         COUNTER_TYPES.stream().filter(type -> type != missingType)
@@ -94,7 +92,7 @@ class CrystallineGiantTest extends BaseCardTest {
     void addsExactlyOneListedCounterToAnUnmodifiedGiant() {
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new CrystallineGiant());
 
-        resolveBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(COUNTER_TYPES.stream().mapToInt(giant::getCounterCount).sum()).isEqualTo(1);
         COUNTER_TYPES.forEach(type -> assertThat(giant.getCounterCount(type)).isBetween(0, 1));
@@ -105,7 +103,7 @@ class CrystallineGiantTest extends BaseCardTest {
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new CrystallineGiant());
         COUNTER_TYPES.forEach(type -> giant.setCounterCount(type, 1));
 
-        beginCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).hasSize(1);
         giant.setCounterCount(CounterType.VIGILANCE, 0);
@@ -119,7 +117,7 @@ class CrystallineGiantTest extends BaseCardTest {
     void doesNotAddACounterBeforeTheTriggerResolves() {
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new CrystallineGiant());
 
-        beginCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).hasSize(1);
         assertThat(COUNTER_TYPES.stream().mapToInt(giant::getCounterCount).sum()).isZero();
@@ -133,7 +131,7 @@ class CrystallineGiantTest extends BaseCardTest {
     void resolvesHarmlesslyIfTheGiantIsDestroyedInResponse() {
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new CrystallineGiant());
         harness.setHand(player1, List.of(new HeartlessAct()));
-        beginCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castInstant(player1, 0, 0, giant.getId());
@@ -146,16 +144,5 @@ class CrystallineGiantTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(COUNTER_TYPES.stream().mapToInt(giant::getCounterCount).sum()).isZero();
-    }
-
-    private void beginCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
-    }
-
-    private void resolveBeginningOfCombat(Player activePlayer) {
-        beginCombat(activePlayer);
-        harness.passBothPriorities();
     }
 }

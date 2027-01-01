@@ -40,12 +40,8 @@ class NafsAspTest extends BaseCardTest {
     /** Advance to player2's draw step and resolve any unpaid life-loss obligations. */
     private void advanceToPlayer2DrawStepObligation() {
         resolveAllTriggers();
-        gd.turnNumber = 2; // avoid the starting-player turn-1 draw-step skip
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // UPKEEP -> DRAW: turn-based draw + delayed trigger onto the stack
-        resolveAllTriggers();
+        advanceToDrawStep(player2);
+        resolveAllTriggersInStep();
     }
 
     @Test

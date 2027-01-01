@@ -33,7 +33,7 @@ class TheSuperHeroCivilWarTest extends BaseCardTest {
         Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         Permanent wurm = harness.addToBattlefieldAndReturn(player2, new CrawWurm());
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(bear.getId(), giant.getId(), wurm.getId());
@@ -54,7 +54,7 @@ class TheSuperHeroCivilWarTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, ownCreature)).isEqualTo(3);
@@ -78,7 +78,7 @@ class TheSuperHeroCivilWarTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .contains(ownCreature.getId())
                 .doesNotContain(opposingCreature.getId());
@@ -100,7 +100,7 @@ class TheSuperHeroCivilWarTest extends BaseCardTest {
         addSaga(0);
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -113,7 +113,7 @@ class TheSuperHeroCivilWarTest extends BaseCardTest {
         Permanent wurm = harness.addToBattlefieldAndReturn(player2, new CrawWurm());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(wurm.getId()));
         harness.passBothPriorities();
 
@@ -125,7 +125,7 @@ class TheSuperHeroCivilWarTest extends BaseCardTest {
         Permanent saga = addSaga(0);
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bear);
@@ -144,7 +144,7 @@ class TheSuperHeroCivilWarTest extends BaseCardTest {
         Permanent saga = addSaga(0);
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.setHand(player2, List.of(new WordOfSeizing()));
         harness.addMana(player2, ManaColor.RED, 5);
@@ -160,7 +160,7 @@ class TheSuperHeroCivilWarTest extends BaseCardTest {
         Permanent saga = addSaga(0);
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bear);
@@ -176,7 +176,7 @@ class TheSuperHeroCivilWarTest extends BaseCardTest {
     void chapterIIDoesNotAffectCreaturesEnteringAfterResolution() {
         addSaga(1);
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         Permanent lateCreature = harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
 
@@ -192,7 +192,7 @@ class TheSuperHeroCivilWarTest extends BaseCardTest {
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, giant.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
@@ -209,7 +209,7 @@ class TheSuperHeroCivilWarTest extends BaseCardTest {
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, giant.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
@@ -224,7 +224,7 @@ class TheSuperHeroCivilWarTest extends BaseCardTest {
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, giant.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.setHand(player2, List.of(new WordOfSeizing()));
@@ -248,7 +248,7 @@ class TheSuperHeroCivilWarTest extends BaseCardTest {
         Permanent legalBear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(legalBear.getId())
@@ -267,7 +267,7 @@ class TheSuperHeroCivilWarTest extends BaseCardTest {
         Permanent legalBear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .contains(giant.getId())
                 .doesNotContain(shroudedBear.getId());
@@ -281,12 +281,5 @@ class TheSuperHeroCivilWarTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheSuperHeroCivilWar());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

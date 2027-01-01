@@ -3,8 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.d.DressDown;
 import com.github.laxika.magicalvibes.cards.e.ExtinguishTheLight;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +24,7 @@ class SheoldredTheApocalypseTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Swamp()));
         harness.setLife(player1, 10);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(12);
@@ -40,7 +38,7 @@ class SheoldredTheApocalypseTest extends BaseCardTest {
         harness.setLife(player1, 10);
         harness.setLife(player2, 10);
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(10);
@@ -103,7 +101,7 @@ class SheoldredTheApocalypseTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLife(player1, 10);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.stack).isEmpty();
@@ -119,7 +117,7 @@ class SheoldredTheApocalypseTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLife(player2, 10);
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
         assertThat(gd.stack).isEmpty();
@@ -133,7 +131,7 @@ class SheoldredTheApocalypseTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Swamp()));
         harness.setLife(player1, 10);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         assertThat(gd.stack).hasSize(1);
         harness.setHand(player1, List.of(new ExtinguishTheLight()));
         harness.addMana(player1, ManaColor.BLACK, 4);
@@ -151,7 +149,7 @@ class SheoldredTheApocalypseTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Swamp()));
         harness.setLife(player2, 10);
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         assertThat(gd.stack).hasSize(1);
         harness.setHand(player1, List.of(new ExtinguishTheLight()));
         harness.addMana(player1, ManaColor.BLACK, 4);
@@ -161,12 +159,5 @@ class SheoldredTheApocalypseTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(8);
-    }
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.passUntil(activePlayer, TurnStep.DRAW);
     }
 }

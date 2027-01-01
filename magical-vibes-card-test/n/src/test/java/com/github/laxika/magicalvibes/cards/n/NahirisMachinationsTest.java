@@ -27,7 +27,7 @@ class NahirisMachinationsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new NahirisMachinations());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new QuilledWolf());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(
                 PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactly(target.getId());
@@ -44,7 +44,7 @@ class NahirisMachinationsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new NahirisMachinations());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new QuilledWolf());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, target, Keyword.INDESTRUCTIBLE)).isTrue();
@@ -62,7 +62,7 @@ class NahirisMachinationsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new NahirisMachinations());
         harness.addToBattlefield(player1, new QuilledWolf());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -107,7 +107,7 @@ class NahirisMachinationsTest extends BaseCardTest {
         Permanent other = harness.addToBattlefieldAndReturn(player1, new DevilthornFox());
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new QuilledWolf());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(
                 PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactlyInAnyOrder(chosen.getId(), other.getId());
@@ -126,7 +126,7 @@ class NahirisMachinationsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new NahirisMachinations());
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new QuilledWolf());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
@@ -197,7 +197,7 @@ class NahirisMachinationsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new NahirisMachinations());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new DevilthornFox());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -207,12 +207,6 @@ class NahirisMachinationsTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Devilthorn Fox");
         harness.assertNotInGraveyard(player1, "Devilthorn Fox");
         assertThat(target.getMarkedDamage()).isEqualTo(1);
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 
     private Permanent addBlocker(Player owner) {

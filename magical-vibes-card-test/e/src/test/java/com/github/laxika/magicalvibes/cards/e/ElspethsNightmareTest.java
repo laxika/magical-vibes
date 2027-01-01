@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -30,7 +29,7 @@ class ElspethsNightmareTest extends BaseCardTest {
         Permanent opponentGiant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         addSagaWithLore(0);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -53,7 +52,7 @@ class ElspethsNightmareTest extends BaseCardTest {
         harness.setHand(player2, List.of(land, creature, chosenCard));
         addSagaWithLore(1);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(player2.getId());
         harness.handlePermanentChosen(player1, player2.getId());
@@ -75,7 +74,7 @@ class ElspethsNightmareTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(2);
         harness.setGraveyard(player2, List.of(graveyardCard));
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(player2.getId());
         harness.handlePermanentChosen(player1, player2.getId());
@@ -110,7 +109,7 @@ class ElspethsNightmareTest extends BaseCardTest {
     void chapterIRechecksPowerOnResolution() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(0);
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, creature.getId());
 
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
@@ -128,7 +127,7 @@ class ElspethsNightmareTest extends BaseCardTest {
         harness.setHand(player2, List.of(land, creature));
         addSagaWithLore(1);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -145,7 +144,7 @@ class ElspethsNightmareTest extends BaseCardTest {
         harness.setHand(player2, List.of(first, second));
         addSagaWithLore(1);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.RevealedHandChoice.class).validIndices())
@@ -165,7 +164,7 @@ class ElspethsNightmareTest extends BaseCardTest {
         Card ownGraveyardCard = new ElspethsNightmare();
         harness.setGraveyard(player1, List.of(ownGraveyardCard));
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         harness.passBothPriorities();
@@ -186,7 +185,7 @@ class ElspethsNightmareTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(ownCard));
         Permanent saga = addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -202,7 +201,7 @@ class ElspethsNightmareTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(0);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(creature.getId());
@@ -212,12 +211,5 @@ class ElspethsNightmareTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new ElspethsNightmare());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -30,7 +29,7 @@ class Vault87ForcedEvolutionTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent mutant = harness.addToBattlefieldAndReturn(player2, new MutantSurveyor());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -48,7 +47,7 @@ class Vault87ForcedEvolutionTest extends BaseCardTest {
         addSaga(1);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -68,7 +67,7 @@ class Vault87ForcedEvolutionTest extends BaseCardTest {
                 new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + expectedDraws);
     }
@@ -79,7 +78,7 @@ class Vault87ForcedEvolutionTest extends BaseCardTest {
         addSaga(0);
         Permanent mutant = harness.addToBattlefieldAndReturn(player2, new MutantSurveyor());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, mutant.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -94,7 +93,7 @@ class Vault87ForcedEvolutionTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore);
         harness.assertInGraveyard(player1, "Vault 87: Forced Evolution");
@@ -107,7 +106,7 @@ class Vault87ForcedEvolutionTest extends BaseCardTest {
         Permanent own = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposing = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -125,18 +124,18 @@ class Vault87ForcedEvolutionTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         assertThat(gqs.effectiveCreatureSubtypes(gd, target)).contains(CardSubtype.BEAR, CardSubtype.MUTANT);
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 3);
         harness.assertInGraveyard(player1, "Vault 87: Forced Evolution");
@@ -150,13 +149,5 @@ class Vault87ForcedEvolutionTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new Vault87ForcedEvolution());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
-        harness.passBothPriorities();
     }
 }

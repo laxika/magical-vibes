@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -30,7 +29,7 @@ class UrzaAssemblesTheTitansTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(planeswalker, new Forest(), new Forest(), new Forest(), new Forest()));
         addSagaWithLore(0);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
         assertThat(scry).isNotNull();
@@ -53,7 +52,7 @@ class UrzaAssemblesTheTitansTest extends BaseCardTest {
         harness.setHand(player1, List.of(eligiblePlaneswalker, ineligibleCard));
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
@@ -76,7 +75,7 @@ class UrzaAssemblesTheTitansTest extends BaseCardTest {
         addSagaWithLore(2);
         Permanent garruk = addReadyGarruk(player1);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
@@ -110,7 +109,7 @@ class UrzaAssemblesTheTitansTest extends BaseCardTest {
     @Test
     void chapterIIIAffectsPlaneswalkersEnteringLater() {
         addSagaWithLore(2);
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         Permanent garruk = harness.enterBattlefieldAndReturn(player1, new GarrukWildspeaker());
 
         harness.activateAbility(player1, 0, 1, null, null);
@@ -126,7 +125,7 @@ class UrzaAssemblesTheTitansTest extends BaseCardTest {
         addSagaWithLore(2);
         addSagaWithLore(2);
         Permanent garruk = addReadyGarruk(player1);
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.passBothPriorities();
 
         harness.activateAbility(player1, 0, 1, null, null);
@@ -146,7 +145,7 @@ class UrzaAssemblesTheTitansTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(planeswalker));
         addSagaWithLore(0);
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.ScryOrder(List.of(0), List.of()));
         harness.handleMayAbilityChosen(player1, false);
 
@@ -160,7 +159,7 @@ class UrzaAssemblesTheTitansTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(land));
         addSagaWithLore(0);
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.ScryOrder(List.of(0), List.of()));
         harness.handleMayAbilityChosen(player1, true);
 
@@ -173,7 +172,7 @@ class UrzaAssemblesTheTitansTest extends BaseCardTest {
         Card planeswalker = new JaceBeleren();
         harness.setHand(player1, List.of(planeswalker));
         addSagaWithLore(1);
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(planeswalker);
@@ -191,13 +190,5 @@ class UrzaAssemblesTheTitansTest extends BaseCardTest {
         garruk.setCounterCount(CounterType.LOYALTY, 5);
         garruk.setSummoningSick(false);
         return garruk;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

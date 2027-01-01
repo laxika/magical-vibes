@@ -222,10 +222,4 @@ class GrafRatsTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Midnight Scavengers");
         harness.assertNotOnBattlefield(player1, "Chittering Host");
     }
-
-    private void advanceToBeginningOfCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-    }
 }

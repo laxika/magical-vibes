@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.cards.s.SpiritOfTheLabyrinth;
 import com.github.laxika.magicalvibes.cards.y.YavimayaIconoclast;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -20,21 +19,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({AcademyLoremaster.class, YavimayaIconoclast.class})
 class AcademyLoremasterTest extends BaseCardTest {
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.DRAW);
-    }
-
     @Test
     @DisplayName("The draw-step player may draw an extra card and their spells cost {2} more this turn")
     void acceptingExtraDrawTaxesDrawStepPlayersSpells() {
         harness.addToBattlefield(player1, new AcademyLoremaster());
         int handBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
 
@@ -56,7 +47,7 @@ class AcademyLoremasterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AcademyLoremaster());
         int handBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, false);
 
@@ -77,7 +68,7 @@ class AcademyLoremasterTest extends BaseCardTest {
     void acceptingOwnExtraDrawTaxesControllerSpells() {
         harness.addToBattlefield(player1, new AcademyLoremaster());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -95,7 +86,7 @@ class AcademyLoremasterTest extends BaseCardTest {
     @DisplayName("Accepting the draw requires two additional mana for every spell")
     void acceptedDrawRequiresAdditionalManaForEachSpell() {
         harness.addToBattlefield(player1, new AcademyLoremaster());
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
         harness.passUntil(TurnStep.PRECOMBAT_MAIN);
@@ -124,7 +115,7 @@ class AcademyLoremasterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AcademyLoremaster());
         harness.addToBattlefield(player2, new AcademyLoremaster());
         int handBefore = gd.playerHands.get(player2.getId()).size();
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
@@ -152,7 +143,7 @@ class AcademyLoremasterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SpiritOfTheLabyrinth());
         int handBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore + 1);
         harness.passBothPriorities();
 
@@ -176,7 +167,7 @@ class AcademyLoremasterTest extends BaseCardTest {
         for (int i = 0; i < 7; i++) {
             harness.addToBattlefield(player2, new YavimayaIconoclast());
         }
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
         harness.passUntil(TurnStep.PRECOMBAT_MAIN);
@@ -195,7 +186,7 @@ class AcademyLoremasterTest extends BaseCardTest {
     void freeSpellStillPaysTheTax() {
         harness.addToBattlefield(player1, new AcademyLoremaster());
         harness.addToBattlefield(player2, new Omniscience());
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
         harness.passUntil(TurnStep.PRECOMBAT_MAIN);
@@ -217,7 +208,7 @@ class AcademyLoremasterTest extends BaseCardTest {
     @DisplayName("Another player's spells aren't taxed when the draw-step player accepts the draw")
     void acceptedDrawDoesNotTaxOtherPlayers() {
         harness.addToBattlefield(player1, new AcademyLoremaster());
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
         harness.setHand(player1, List.of(new Opt()));
@@ -234,7 +225,7 @@ class AcademyLoremasterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AcademyLoremaster());
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);

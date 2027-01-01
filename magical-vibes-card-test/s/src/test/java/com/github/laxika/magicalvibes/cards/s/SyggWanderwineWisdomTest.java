@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -245,16 +244,9 @@ class SyggWanderwineWisdomTest extends BaseCardTest {
     private void transformToBack(Permanent target) {
         advanceToPrecombatMain(player1);
         harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, target.getId());
-        resolveAllTriggers();
-    }
-
-    private void advanceToPrecombatMain(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
     }
 }

@@ -19,21 +19,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({DesecrationDemon.class, DrudgeBeetle.class, UltimatePrice.class})
 class DesecrationDemonTest extends BaseCardTest {
 
-    private void advanceToCombatAndResolve(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT); // BEGINNING_OF_COMBAT — trigger fires
-        harness.passBothPriorities(); // resolve trigger
-    }
-
     @Test
     @DisplayName("Opponent declines — Demon stays untapped with no counter")
     void decliningLeavesDemonUntapped() {
         Permanent demon = harness.addToBattlefieldAndReturn(player1, new DesecrationDemon());
         harness.addToBattlefield(player2, new DrudgeBeetle());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, false);
@@ -50,7 +42,7 @@ class DesecrationDemonTest extends BaseCardTest {
         Permanent demon = harness.addToBattlefieldAndReturn(player1, new DesecrationDemon());
         harness.addToBattlefield(player2, new DrudgeBeetle());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player2, true);
 
         harness.assertNotOnBattlefield(player2, "Drudge Beetle");
@@ -67,7 +59,7 @@ class DesecrationDemonTest extends BaseCardTest {
         harness.addToBattlefield(player2, new DrudgeBeetle());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new DrudgeBeetle());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player2, true);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
@@ -83,7 +75,7 @@ class DesecrationDemonTest extends BaseCardTest {
     void noCreaturesMeansNoPrompt() {
         Permanent demon = harness.addToBattlefieldAndReturn(player1, new DesecrationDemon());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(demon.isTapped()).isFalse();
@@ -96,7 +88,7 @@ class DesecrationDemonTest extends BaseCardTest {
         Permanent demon = harness.addToBattlefieldAndReturn(player1, new DesecrationDemon());
         harness.addToBattlefield(player2, new DrudgeBeetle());
 
-        advanceToCombatAndResolve(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, true);
@@ -111,7 +103,7 @@ class DesecrationDemonTest extends BaseCardTest {
         Permanent demon = harness.addToBattlefieldAndReturn(player1, new DesecrationDemon());
         harness.addToBattlefield(player1, new DrudgeBeetle());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertOnBattlefield(player1, "Drudge Beetle");
@@ -125,7 +117,7 @@ class DesecrationDemonTest extends BaseCardTest {
         demon.tap();
         harness.addToBattlefield(player2, new DrudgeBeetle());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player2, true);
 
         harness.assertInGraveyard(player2, "Drudge Beetle");
@@ -139,11 +131,11 @@ class DesecrationDemonTest extends BaseCardTest {
     void countersAccumulateAcrossCombats() {
         Permanent demon = harness.addToBattlefieldAndReturn(player1, new DesecrationDemon());
         harness.addToBattlefield(player2, new DrudgeBeetle());
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player2, true);
 
         harness.addToBattlefield(player2, new DrudgeBeetle());
-        advanceToCombatAndResolve(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         harness.handleMayAbilityChosen(player2, true);
 
         assertThat(demon.isTapped()).isTrue();
@@ -186,7 +178,7 @@ class DesecrationDemonTest extends BaseCardTest {
         harness.addToBattlefield(player2, new DrudgeBeetle());
         harness.addToBattlefield(player3, new DrudgeBeetle());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player2, true);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player3.getId());

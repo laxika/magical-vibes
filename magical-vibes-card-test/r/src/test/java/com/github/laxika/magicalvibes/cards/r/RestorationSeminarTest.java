@@ -166,12 +166,12 @@ class RestorationSeminarTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(first, second));
         castSeminar(first.getId());
 
-        advanceToFirstMainPhase();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(second);
 
-        advanceToFirstMainPhase();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
@@ -193,7 +193,7 @@ class RestorationSeminarTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bears));
         castSeminar(bears.getId());
 
-        advanceToFirstMainPhase();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -223,7 +223,7 @@ class RestorationSeminarTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(p -> p.getCard().getId().equals(first.getId()));
         harness.assertInGraveyard(player1, "Restoration Seminar");
-        advanceToFirstMainPhase();
+        advanceToPrecombatMain();
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Restoration Seminar")
                 && entry.getEffectsToResolve().stream().anyMatch(ParadigmCastCopyEffect.class::isInstance));
     }
@@ -268,7 +268,7 @@ class RestorationSeminarTest extends BaseCardTest {
 
         assertThat(gd.exiledCards.stream()
                 .filter(e -> e.card().getName().equals("Restoration Seminar"))).hasSize(2);
-        advanceToFirstMainPhase();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultipleCardsChosen(player1, List.of(third.getId()));
@@ -291,13 +291,6 @@ class RestorationSeminarTest extends BaseCardTest {
     private void castSeminar(UUID targetId) {
         prepareSeminar();
         harness.castAndResolveSorcery(player1, 0, targetId);
-    }
-
-    private void advanceToFirstMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
     }
 
     private long paradigmAbilityCount() {

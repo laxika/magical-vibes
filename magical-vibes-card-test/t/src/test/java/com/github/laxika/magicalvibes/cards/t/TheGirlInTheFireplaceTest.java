@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -38,7 +37,7 @@ class TheGirlInTheFireplaceTest extends BaseCardTest {
     void chapterICreatesProtectedVanishingHumanNoble() {
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent human = findPermanent(player1, "Human Noble");
@@ -60,7 +59,7 @@ class TheGirlInTheFireplaceTest extends BaseCardTest {
         addSagaWithLore(1);
         Permanent doctor = addCreatureReady(player1, new TheTenthDoctor());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent horse = findPermanent(player1, "Horse");
@@ -76,7 +75,7 @@ class TheGirlInTheFireplaceTest extends BaseCardTest {
         Permanent timeTarget = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         timeTarget.setCounterCount(CounterType.TIME, 1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         declareAttackers(List.of(0));
@@ -90,7 +89,7 @@ class TheGirlInTheFireplaceTest extends BaseCardTest {
     @Test
     void vanishingRemovesCountersOnOwnUpkeepAndSacrificesAfterTheLast() {
         addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         Permanent human = findPermanent(player1, "Human Noble");
 
@@ -110,14 +109,14 @@ class TheGirlInTheFireplaceTest extends BaseCardTest {
     @Test
     void removingLastTimeCounterThroughTimeTravelSacrificesHuman() {
         Permanent saga = addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         Permanent human = findPermanent(player1, "Human Noble");
         human.setCounterCount(CounterType.TIME, 1);
         human.setSummoningSick(false);
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(saga);
 
@@ -137,7 +136,7 @@ class TheGirlInTheFireplaceTest extends BaseCardTest {
         Permanent opposingDoctor = addCreatureReady(player2, new TheTenthDoctor());
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         Permanent horse = findPermanent(player1, "Horse");
 
@@ -161,7 +160,7 @@ class TheGirlInTheFireplaceTest extends BaseCardTest {
         addCreatureReady(player1, new GrizzlyBears());
         first.setCounterCount(CounterType.TIME, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         declareAttackers(List.of(0, 1));
         resolveCombat();
@@ -179,12 +178,5 @@ class TheGirlInTheFireplaceTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheGirlInTheFireplace());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

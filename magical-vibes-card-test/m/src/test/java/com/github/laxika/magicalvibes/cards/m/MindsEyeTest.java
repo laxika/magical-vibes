@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.t.Thoughtcast;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,19 +27,12 @@ class MindsEyeTest extends BaseCardTest {
         giveManaSource(player2);
     }
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.passUntil(activePlayer, TurnStep.DRAW);
-    }
-
     @Test
     @DisplayName("Opponent draw triggers a may-pay ability")
     void triggersOnOpponentDraw() {
         harness.addToBattlefield(player1, new MindsEye());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -54,7 +46,7 @@ class MindsEyeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MindsEye());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -69,7 +61,7 @@ class MindsEyeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MindsEye());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -83,7 +75,7 @@ class MindsEyeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MindsEye());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
@@ -97,7 +89,7 @@ class MindsEyeTest extends BaseCardTest {
     void doesNotTriggerOnControllerDraw() {
         harness.addToBattlefield(player1, new MindsEye());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
@@ -131,7 +123,7 @@ class MindsEyeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MindsEye());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -148,7 +140,7 @@ class MindsEyeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MindsEye());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         assertThat(gd.stack).hasSize(2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.passBothPriorities();

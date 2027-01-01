@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.y;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -20,7 +19,7 @@ class YouCannotHideFromMeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new YouCannotHideFromMe());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
@@ -35,7 +34,7 @@ class YouCannotHideFromMeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new YouCannotHideFromMe());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
@@ -80,7 +79,7 @@ class YouCannotHideFromMeTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         gd.playerLifeTotals.put(player2.getId(), 9);
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
 
@@ -94,7 +93,7 @@ class YouCannotHideFromMeTest extends BaseCardTest {
         gd.playerCommandZones.get(player1.getId()).add(new YouCannotHideFromMe());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
@@ -109,7 +108,7 @@ class YouCannotHideFromMeTest extends BaseCardTest {
         gd.faceDownCommandZoneCards.add(scheme.getId());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
@@ -124,12 +123,5 @@ class YouCannotHideFromMeTest extends BaseCardTest {
         advanceToEndStepAndResolve(player2);
 
         assertThat(gd.faceDownCommandZoneCards).contains(scheme.getId());
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

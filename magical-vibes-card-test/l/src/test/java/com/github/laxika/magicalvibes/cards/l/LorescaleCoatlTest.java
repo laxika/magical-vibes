@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -24,7 +23,7 @@ class LorescaleCoatlTest extends BaseCardTest {
     void triggersOnDrawStepDraw() {
         Permanent coatl = harness.addToBattlefieldAndReturn(player1, new LorescaleCoatl());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities(); // resolve the draw trigger
 
         assertThat(coatl.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -55,7 +54,7 @@ class LorescaleCoatlTest extends BaseCardTest {
     void doesNotTriggerOnOpponentDraw() {
         Permanent coatl = harness.addToBattlefieldAndReturn(player1, new LorescaleCoatl());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(coatl.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(0);
     }
@@ -67,7 +66,7 @@ class LorescaleCoatlTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player1, new LorescaleCoatl());
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new LorescaleCoatl());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -84,7 +83,7 @@ class LorescaleCoatlTest extends BaseCardTest {
     void triggersForSecondPlayer() {
         Permanent coatl = harness.addToBattlefieldAndReturn(player2, new LorescaleCoatl());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         resolveAllTriggers();
 
         assertThat(coatl.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -96,7 +95,7 @@ class LorescaleCoatlTest extends BaseCardTest {
     void removedSourceDoesNotRedirectCounter() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new LorescaleCoatl());
         harness.setHand(player1, List.of(new Unsummon()));
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.castAndResolveInstant(player1, 0, source.getId());
@@ -108,13 +107,5 @@ class LorescaleCoatlTest extends BaseCardTest {
         harness.assertInHand(player1, "Lorescale Coatl");
         assertThat(other.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // advances from UPKEEP to DRAW
     }
 }

@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.cards.o.OreskosSwiftclaw;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -25,12 +24,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         Murder.class, Manalith.class, LightningStrike.class})
 class AethershieldArtificerTest extends BaseCardTest {
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     @Test
     @DisplayName("Boosts the targeted artifact creature by +2/+2")
     void boostsTargetArtifactCreature() {
@@ -38,7 +31,7 @@ class AethershieldArtificerTest extends BaseCardTest {
         Permanent thopter = harness.addToBattlefieldAndReturn(player1, new FieldCreeper());
         Permanent other = harness.addToBattlefieldAndReturn(player1, new FieldCreeper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, thopter.getId());
         harness.passBothPriorities();
 
@@ -55,7 +48,7 @@ class AethershieldArtificerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AethershieldArtificer());
         Permanent thopter = harness.addToBattlefieldAndReturn(player1, new FieldCreeper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, thopter.getId());
         harness.passBothPriorities();
 
@@ -73,7 +66,7 @@ class AethershieldArtificerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FieldCreeper());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new OreskosSwiftclaw());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -86,7 +79,7 @@ class AethershieldArtificerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FieldCreeper());
         Permanent enemy = harness.addToBattlefieldAndReturn(player2, new FieldCreeper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, enemy.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -98,7 +91,7 @@ class AethershieldArtificerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AethershieldArtificer());
         harness.addToBattlefieldAndReturn(player1, new FieldCreeper());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -110,7 +103,7 @@ class AethershieldArtificerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AethershieldArtificer());
         Permanent thopter = harness.addToBattlefieldAndReturn(player1, new FieldCreeper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, thopter.getId());
         harness.passBothPriorities();
         assertThat(PermanentGrants.powerBoostOf(gd, thopter)).isEqualTo(2);
@@ -132,7 +125,7 @@ class AethershieldArtificerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AethershieldArtificer());
         Permanent creeper = harness.addToBattlefieldAndReturn(player1, new FieldCreeper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, creeper.getId());
         harness.handlePermanentChosen(player1, creeper.getId());
         assertThat(gd.stack).hasSize(2);
@@ -152,7 +145,7 @@ class AethershieldArtificerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FieldCreeper());
         Permanent manalith = harness.addToBattlefieldAndReturn(player1, new Manalith());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, manalith.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -164,7 +157,7 @@ class AethershieldArtificerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AethershieldArtificer());
         Permanent creeper = harness.addToBattlefieldAndReturn(player1, new FieldCreeper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, creeper.getId());
         harness.passBothPriorities();
 
@@ -181,7 +174,7 @@ class AethershieldArtificerTest extends BaseCardTest {
     void noLegalTargetsDoesNotLeavePendingChoice() {
         harness.addToBattlefield(player1, new AethershieldArtificer());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -195,7 +188,7 @@ class AethershieldArtificerTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Murder()));
         harness.addMana(player2, ManaColor.BLACK, 3);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, creeper.getId());
         harness.addMana(player2, ManaColor.BLACK, 3);
         harness.castAndResolveInstant(player2, 0, artificer.getId());
@@ -216,7 +209,7 @@ class AethershieldArtificerTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Murder()));
         harness.addMana(player2, ManaColor.BLACK, 3);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, creeper.getId());
         harness.addMana(player2, ManaColor.BLACK, 3);
         harness.castAndResolveInstant(player2, 0, creeper.getId());

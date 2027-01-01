@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -38,7 +37,7 @@ class WeddingRingTestMarRegression extends BaseCardTest {
         harness.addToBattlefield(player2, new WeddingRing());
         int controllerHandBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(controllerHandBefore + 1);
@@ -74,14 +73,6 @@ class WeddingRingTestMarRegression extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     void enteringWithoutBeingCastDoesNotCreateCopy() {
         harness.enterBattlefieldAndReturn(player1, new WeddingRing());
@@ -99,7 +90,7 @@ class WeddingRingTestMarRegression extends BaseCardTest {
         harness.setLibrary(player2, java.util.List.of(new WeddingRing()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         assertThat(gd.stack).hasSize(1);
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, opponentRing));
         harness.passBothPriorities();
@@ -114,7 +105,7 @@ class WeddingRingTestMarRegression extends BaseCardTest {
         harness.setLibrary(player2, java.util.List.of(new WeddingRing()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
         assertThat(gd.stack).isEmpty();

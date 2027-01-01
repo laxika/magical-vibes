@@ -201,15 +201,12 @@ class TheMirariConjectureTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheMirariConjecture());
         saga.setCounterCount(CounterType.LORE, 2);
 
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // precombat main → chapter III triggers
+        advanceToPrecombatMain(); // precombat main → chapter III triggers
 
         assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(3);
 
-        harness.passBothPriorities(); // resolve chapter III
-        resolveAllTriggers();
+        resolveAllTriggersInStep(); // resolve chapter III
+        resolveAllTriggersInStep();
     }
 
     /** The chapter III copy ability on the stack. */
@@ -580,11 +577,7 @@ class TheMirariConjectureTest extends BaseCardTest {
     private void resolveFinalChapter() {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheMirariConjecture());
         saga.setCounterCount(CounterType.LORE, 2);
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        resolveAllTriggers();
+        advanceToPrecombatMainAndResolve();
         harness.assertNotOnBattlefield(player1, "The Mirari Conjecture");
     }
 }

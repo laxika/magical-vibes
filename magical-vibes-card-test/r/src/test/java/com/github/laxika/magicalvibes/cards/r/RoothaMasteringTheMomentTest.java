@@ -173,10 +173,4 @@ class RoothaMasteringTheMomentTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
     }
-
-    private void advanceToBeginningOfCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-    }
 }

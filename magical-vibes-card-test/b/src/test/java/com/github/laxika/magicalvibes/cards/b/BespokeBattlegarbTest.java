@@ -181,11 +181,4 @@ class BespokeBattlegarbTest extends BaseCardTest {
     private Permanent addEquipmentReady(Player player) {
         return addCreatureReady(player, new BespokeBattlegarb());
     }
-
-    private void advanceToBeginningOfCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
 }

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -30,7 +29,7 @@ class TymaretCallsTheDeadTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(milledCreature, milledEnchantment, milledLand));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, true);
@@ -64,7 +63,7 @@ class TymaretCallsTheDeadTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opponentCreature));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, false);
@@ -90,7 +89,7 @@ class TymaretCallsTheDeadTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opponentCreature));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         List<Card> graveyard = gd.playerGraveyards.get(player1.getId());
@@ -113,7 +112,7 @@ class TymaretCallsTheDeadTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new OmenOfTheSea()));
         harness.setLife(player1, 20);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(22);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class).cards())
@@ -154,7 +153,7 @@ class TymaretCallsTheDeadTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(enchantment, land));
         Permanent saga = addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(2);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -174,7 +173,7 @@ class TymaretCallsTheDeadTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(land));
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(land);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
@@ -192,7 +191,7 @@ class TymaretCallsTheDeadTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         harness.setLife(player1, 20);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
@@ -205,12 +204,5 @@ class TymaretCallsTheDeadTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TymaretCallsTheDead());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-        harness.passBothPriorities();
     }
 }

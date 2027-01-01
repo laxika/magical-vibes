@@ -26,7 +26,7 @@ class LakeTownToymakerTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         drawTwoCards(player1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, target.getId());
@@ -43,7 +43,7 @@ class LakeTownToymakerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LakeTownToymaker());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -58,7 +58,7 @@ class LakeTownToymakerTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         drawTwoCards(player1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(ownCreature.getId())
@@ -72,7 +72,7 @@ class LakeTownToymakerTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         drawTwoCards(player1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -91,7 +91,7 @@ class LakeTownToymakerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Island()));
         drawCard(player1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -105,7 +105,7 @@ class LakeTownToymakerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         drawTwoCards(player2);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -117,7 +117,7 @@ class LakeTownToymakerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         drawTwoCards(player1);
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -128,7 +128,7 @@ class LakeTownToymakerTest extends BaseCardTest {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new LakeTownToymaker());
         drawTwoCards(player1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -145,19 +145,13 @@ class LakeTownToymakerTest extends BaseCardTest {
         drawCard(player1);
         drawCard(player1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, target, Keyword.FIRST_STRIKE)).isTrue();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 
     private void drawTwoCards(Player player) {

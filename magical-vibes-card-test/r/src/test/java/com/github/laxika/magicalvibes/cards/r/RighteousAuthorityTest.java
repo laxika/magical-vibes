@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.c.CyclonicRift;
 import com.github.laxika.magicalvibes.cards.d.DrudgeBeetle;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -20,13 +19,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({RighteousAuthority.class, DrudgeBeetle.class, AzoriusKeyrune.class, CyclonicRift.class})
 class RighteousAuthorityTest extends BaseCardTest {
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.passUntil(activePlayer, TurnStep.DRAW);
-    }
 
     @Test
     @DisplayName("Casting Righteous Authority puts it on the stack")
@@ -92,7 +84,7 @@ class RighteousAuthorityTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         // Normal draw + Authority's additional draw.
@@ -109,7 +101,7 @@ class RighteousAuthorityTest extends BaseCardTest {
         int p1HandBefore = gd.playerHands.get(player1.getId()).size();
         int p2HandBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         // Only the normal draw for player1; Authority does not trigger.
@@ -126,7 +118,7 @@ class RighteousAuthorityTest extends BaseCardTest {
         int p1HandBefore = gd.playerHands.get(player1.getId()).size();
         int p2HandBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(p1HandBefore);
@@ -181,7 +173,7 @@ class RighteousAuthorityTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new DrudgeBeetle(), new DrudgeBeetle(),
                 new DrudgeBeetle(), new DrudgeBeetle()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.stack).hasSize(2);
@@ -207,7 +199,7 @@ class RighteousAuthorityTest extends BaseCardTest {
         harness.setHand(player2, List.of(new CyclonicRift()));
         harness.setLibrary(player2, List.of(new DrudgeBeetle(), new DrudgeBeetle(), new DrudgeBeetle()));
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
         assertThat(gd.stack).hasSize(1);

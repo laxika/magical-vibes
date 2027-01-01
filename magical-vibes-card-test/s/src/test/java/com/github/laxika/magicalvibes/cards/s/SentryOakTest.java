@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -23,13 +22,6 @@ class SentryOakTest extends BaseCardTest {
 
     private Permanent sentryOak() {
         return findPermanent(player1, "Sentry Oak");
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
     }
 
     private void keepBothRevealedCardsOnTop() {
@@ -50,7 +42,7 @@ class SentryOakTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(winningCard, ownNextCard));
         harness.setLibrary(player2, List.of(losingCard, opposingNextCard));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         gs.handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.ScryOrder(List.of(), List.of(0)));
@@ -70,7 +62,7 @@ class SentryOakTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setLibrary(player2, List.of());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         gs.handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.ScryOrder(List.of(0), List.of()));
@@ -87,7 +79,7 @@ class SentryOakTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         harness.setLibrary(player2, List.of(new Forest()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         gs.handleInteractionAnswer(gd, player2,
                 new InteractionAnswer.ScryOrder(List.of(0), List.of()));
@@ -103,7 +95,7 @@ class SentryOakTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new CloudgoatRanger()));
         harness.setLibrary(player2, List.of(new Forest()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
         keepBothRevealedCardsOnTop();
@@ -121,7 +113,7 @@ class SentryOakTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setLibrary(player2, List.of(new CloudgoatRanger()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         keepBothRevealedCardsOnTop();
 
@@ -137,7 +129,7 @@ class SentryOakTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new CloudgoatRanger()));
         harness.setLibrary(player2, List.of(new CloudgoatRanger()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         keepBothRevealedCardsOnTop();
 
@@ -153,7 +145,7 @@ class SentryOakTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new CloudgoatRanger()));
         harness.setLibrary(player2, List.of(new Forest()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, false);
 
         Permanent oak = sentryOak();
@@ -181,7 +173,7 @@ class SentryOakTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new CloudgoatRanger()));
         harness.setLibrary(player2, List.of(new Forest()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         keepBothRevealedCardsOnTop();
 

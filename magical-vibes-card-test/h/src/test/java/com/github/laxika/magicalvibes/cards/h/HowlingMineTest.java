@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -13,13 +12,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({HowlingMine.class})
 class HowlingMineTest extends BaseCardTest {
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.passUntil(activePlayer, TurnStep.DRAW);
-    }
-
     // ===== Triggering =====
 
     @Test
@@ -29,7 +21,7 @@ class HowlingMineTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities(); // resolve Howling Mine trigger
 
         // Normal draw + Howling Mine draw = 2 total
@@ -44,7 +36,7 @@ class HowlingMineTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(deckBefore - 1);
@@ -76,7 +68,7 @@ class HowlingMineTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player2.getId()).size();
         int deckBefore = gd.playerDecks.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities(); // resolve Howling Mine trigger
 
         // Normal draw + Howling Mine draw = 2 total
@@ -91,7 +83,7 @@ class HowlingMineTest extends BaseCardTest {
         int p1HandBefore = gd.playerHands.get(player1.getId()).size();
         int p2HandBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities(); // resolve Howling Mine trigger
 
         // Player1 (controller) should NOT draw
@@ -111,7 +103,7 @@ class HowlingMineTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         // Only the normal draw — no trigger was created
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
@@ -126,7 +118,7 @@ class HowlingMineTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         // Trigger is now on the stack — tap the Howling Mine before resolution
         howlingMine.tap();
         harness.passBothPriorities(); // resolve trigger — should fizzle
@@ -144,7 +136,7 @@ class HowlingMineTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         howlingMine.tap();
         howlingMine.untap();
         harness.passBothPriorities();
@@ -161,7 +153,7 @@ class HowlingMineTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         // Trigger is on the stack — destroy Howling Mine before resolution
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, howlingMine));
         harness.passBothPriorities(); // resolve trigger — should still draw (last known state was untapped)
@@ -178,7 +170,7 @@ class HowlingMineTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         howlingMine.tap();
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, howlingMine));
         harness.passBothPriorities();
@@ -218,7 +210,7 @@ class HowlingMineTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         resolveAllTriggers();
 
         // Normal draw + 2 Howling Mine draws = 3 total
@@ -234,7 +226,7 @@ class HowlingMineTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player2.getId()).size();
         int deckBefore = gd.playerDecks.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         howlingMine.untap();
 
         assertThat(gd.stack).isEmpty();
@@ -250,7 +242,7 @@ class HowlingMineTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player2.getId()).size();
         int deckBefore = gd.playerDecks.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         firstMine.tap();
         resolveAllTriggers();
 

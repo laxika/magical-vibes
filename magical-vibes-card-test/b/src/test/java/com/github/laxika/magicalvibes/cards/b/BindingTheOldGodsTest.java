@@ -36,7 +36,7 @@ class BindingTheOldGodsTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new MaskedVandal());
         addSaga(player1, 0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
 
         harness.handlePermanentChosen(player1, target.getId());
@@ -52,7 +52,7 @@ class BindingTheOldGodsTest extends BaseCardTest {
         Forest forest = new Forest();
         harness.setLibrary(player1, List.of(new MaskedVandal(), forest));
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.handleCardChosen(player1, 0);
@@ -74,7 +74,7 @@ class BindingTheOldGodsTest extends BaseCardTest {
         Permanent ownCreature = addCreatureReady(player1, new MaskedVandal());
         Permanent opponentsCreature = addCreatureReady(player2, new MaskedVandal());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.keywordsOf(gd, ownCreature)).contains(Keyword.DEATHTOUCH);
@@ -94,7 +94,7 @@ class BindingTheOldGodsTest extends BaseCardTest {
         Permanent legalTarget = addCreatureReady(player2, new MaskedVandal());
         addSaga(player1, 0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -108,7 +108,7 @@ class BindingTheOldGodsTest extends BaseCardTest {
         WoodlandChasm forest = new WoodlandChasm();
         harness.setLibrary(player1, List.of(new MaskedVandal(), forest));
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
@@ -124,7 +124,7 @@ class BindingTheOldGodsTest extends BaseCardTest {
         Forest forest = new Forest();
         harness.setLibrary(player1, List.of(forest));
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleCardChosen(player1, -1);
 
@@ -140,7 +140,7 @@ class BindingTheOldGodsTest extends BaseCardTest {
         MaskedVandal creature = new MaskedVandal();
         harness.setLibrary(player1, List.of(creature));
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(creature);
@@ -152,7 +152,7 @@ class BindingTheOldGodsTest extends BaseCardTest {
         Permanent saga = addSaga(player1, 2);
         Permanent creature = addCreatureReady(player1, new MaskedVandal());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         Permanent laterCreature = addCreatureReady(player1, new MaskedVandal());
 
@@ -171,7 +171,7 @@ class BindingTheOldGodsTest extends BaseCardTest {
         gd.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(), "Animator", null, player1.getId(),
                 new SetBasePowerToughnessEffect(4, 4), saga.getId(), null, null, Duration.PERMANENT, 0));
 
-        triggerChapter();
+        advanceToPrecombatMain();
         saga.setCounterCount(CounterType.LORE, 2);
         harness.passBothPriorities();
 
@@ -202,7 +202,7 @@ class BindingTheOldGodsTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new MaskedVandal());
         addSaga(player1, 0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player2.getId()).remove(target);
         gd.playerBattlefields.get(player1.getId()).add(target);
@@ -215,12 +215,5 @@ class BindingTheOldGodsTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player, new BindingTheOldGods());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

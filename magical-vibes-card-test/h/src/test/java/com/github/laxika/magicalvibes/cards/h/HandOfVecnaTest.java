@@ -30,7 +30,7 @@ class HandOfVecnaTest extends BaseCardTest {
         hand.setAttachedTo(bears.getId());
         harness.setHand(player1, List.of(new HillGiantHerdgorger(), new HillGiantHerdgorger(), new HillGiantHerdgorger()));
 
-        enterBeginningOfCombat();
+        advanceToBeginningOfCombat();
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(10);
@@ -44,7 +44,7 @@ class HandOfVecnaTest extends BaseCardTest {
         Permanent vecna = addVecna();
         harness.setHand(player1, List.of(new HillGiantHerdgorger(), new HillGiantHerdgorger()));
 
-        enterBeginningOfCombat();
+        advanceToBeginningOfCombat();
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, vecna)).isEqualTo(10);
@@ -59,7 +59,7 @@ class HandOfVecnaTest extends BaseCardTest {
         hand.setAttachedTo(vecna.getId());
         harness.setHand(player1, List.of(new HillGiantHerdgorger(), new HillGiantHerdgorger()));
 
-        enterBeginningOfCombat();
+        advanceToBeginningOfCombat();
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, vecna)).isEqualTo(10);
@@ -146,7 +146,7 @@ class HandOfVecnaTest extends BaseCardTest {
         hand.setAttachedTo(equipped.getId());
         harness.setHand(player1, List.of(new HillGiantHerdgorger(), new HillGiantHerdgorger()));
 
-        enterBeginningOfCombat();
+        advanceToBeginningOfCombat();
         resolveAllTriggers();
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
@@ -162,7 +162,7 @@ class HandOfVecnaTest extends BaseCardTest {
     void canChooseVecnaThatEntersAfterTheAbilityTriggers() {
         harness.addToBattlefield(player1, new HandOfVecna());
         harness.setHand(player1, List.of(new HillGiantHerdgorger()));
-        enterBeginningOfCombat();
+        advanceToBeginningOfCombat();
         Permanent vecna = addVecna();
 
         resolveAllTriggers();
@@ -177,7 +177,7 @@ class HandOfVecnaTest extends BaseCardTest {
         Permanent equipped = addCreatureReady(player1, new HillGiantHerdgorger());
         hand.setAttachedTo(equipped.getId());
         harness.setHand(player1, List.of(new HillGiantHerdgorger()));
-        enterBeginningOfCombat();
+        advanceToBeginningOfCombat();
         harness.setHand(player1, List.of(new HillGiantHerdgorger(), new HillGiantHerdgorger()));
 
         resolveAllTriggers();
@@ -195,7 +195,7 @@ class HandOfVecnaTest extends BaseCardTest {
         Permanent second = addCreatureReady(player1, new HillGiantHerdgorger());
         hand.setAttachedTo(first.getId());
         harness.setHand(player1, List.of(new HillGiantHerdgorger()));
-        enterBeginningOfCombat();
+        advanceToBeginningOfCombat();
 
         hand.setAttachedTo(second.getId());
         resolveAllTriggers();
@@ -270,7 +270,7 @@ class HandOfVecnaTest extends BaseCardTest {
         resolveAllTriggers();
         Permanent vecna = findPermanent(player1, "Vecna");
         harness.setHand(player1, List.of(new HillGiantHerdgorger(), new HillGiantHerdgorger()));
-        enterBeginningOfCombat();
+        advanceToBeginningOfCombat();
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, vecna)).isEqualTo(10);
@@ -283,7 +283,7 @@ class HandOfVecnaTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new HillGiantHerdgorger());
         hand.setAttachedTo(creature.getId());
         harness.setHand(player1, List.of(new HillGiantHerdgorger()));
-        enterBeginningOfCombat();
+        advanceToBeginningOfCombat();
         resolveAllTriggers();
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(8);
 
@@ -303,12 +303,5 @@ class HandOfVecnaTest extends BaseCardTest {
         vecna.setPower(8);
         vecna.setToughness(8);
         return addCreatureReady(player1, vecna);
-    }
-
-    private void enterBeginningOfCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -131,11 +130,5 @@ class SanctumOfFruitfulHarvestTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
-    }
-
-    private void advanceToPrecombatMain(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(player, TurnStep.PRECOMBAT_MAIN);
     }
 }

@@ -100,7 +100,7 @@ class DionBahamutTest extends BaseCardTest {
         addBahamutWithLore(2);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -127,7 +127,7 @@ class DionBahamutTest extends BaseCardTest {
         addBahamutWithLore(2);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player2.getId()).remove(target);
         harness.passBothPriorities();
@@ -141,7 +141,7 @@ class DionBahamutTest extends BaseCardTest {
         Permanent bahamut = addBahamutWithLore(1);
         Permanent otherCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         Permanent creatureBeforeResolution = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.passBothPriorities();
 
@@ -208,7 +208,7 @@ class DionBahamutTest extends BaseCardTest {
     void returnedDionCannotImmediatelyTransformAgain() {
         addBahamutWithLore(2);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -223,7 +223,7 @@ class DionBahamutTest extends BaseCardTest {
     void thirdChapterCanDestroyBahamutItselfWithoutReturningIt() {
         Permanent bahamut = addBahamutWithLore(2);
         Card physicalCard = bahamut.getOriginalCard();
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, bahamut.getId());
         harness.passBothPriorities();
 
@@ -262,13 +262,6 @@ class DionBahamutTest extends BaseCardTest {
         bahamut.setCounterCount(CounterType.LORE, loreCounters);
         gd.playerBattlefields.get(player1.getId()).add(bahamut);
         return bahamut;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private Permanent findPermanent(Player player, Class<?> cardClass) {

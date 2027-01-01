@@ -46,7 +46,7 @@ class OverencumberedTest extends BaseCardTest {
         giveManaSource(player2);
         addCreatureReady(player2, new SuntailHawk());
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         choosePayment(false);
@@ -61,7 +61,7 @@ class OverencumberedTest extends BaseCardTest {
         giveManaSource(player2);
         addCreatureReady(player2, new SuntailHawk());
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         harness.addMana(player2, ManaColor.COLORLESS, 3);
         choosePayment(true);
@@ -135,7 +135,7 @@ class OverencumberedTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new SolemnSimulacrum());
         harness.addToBattlefield(player1, new SolemnSimulacrum());
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         harness.addMana(player2, ManaColor.COLORLESS, 4);
         choosePayment(true);
 
@@ -150,7 +150,7 @@ class OverencumberedTest extends BaseCardTest {
         giveManaSource(player2);
         Permanent creature = addCreatureReady(player2, new SolemnSimulacrum());
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
         choosePayment(true);
 
@@ -165,7 +165,7 @@ class OverencumberedTest extends BaseCardTest {
         gd.playerBattlefields.get(player2.getId()).clear();
         Permanent creature = addCreatureReady(player2, new ErdwalIlluminator());
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         choosePayment(true);
 
         assertThat(als.canAttack(gd, creature, player2.getId())).isTrue();
@@ -178,7 +178,7 @@ class OverencumberedTest extends BaseCardTest {
         gd.playerBattlefields.get(player2.getId()).clear();
         Permanent creature = addCreatureReady(player2, new ErdwalIlluminator());
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         choosePayment(false);
 
         assertThat(als.canAttack(gd, creature, player2.getId())).isFalse();
@@ -190,7 +190,8 @@ class OverencumberedTest extends BaseCardTest {
         attachOverencumbered();
         Permanent creature = addCreatureReady(player1, new SolemnSimulacrum());
 
-        resolveCombatTrigger(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
+        harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
 
         assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.MayAbilityChoice.class);
         assertThat(als.canAttack(gd, creature, player1.getId())).isTrue();
@@ -273,7 +274,7 @@ class OverencumberedTest extends BaseCardTest {
         attachOverencumbered();
         Permanent creature = addCreatureReady(player3, new SolemnSimulacrum());
 
-        resolveCombatTrigger(player3);
+        advanceToBeginningOfCombatAndResolve(player3);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(als.canAttack(gd, creature, player3.getId())).isTrue();
@@ -311,13 +312,6 @@ class OverencumberedTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castEnchantment(player1, 0, player2.getId());
         harness.passBothPriorities();
-        harness.passBothPriorities();
-    }
-
-    private void resolveCombatTrigger(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
         harness.passBothPriorities();
     }
 

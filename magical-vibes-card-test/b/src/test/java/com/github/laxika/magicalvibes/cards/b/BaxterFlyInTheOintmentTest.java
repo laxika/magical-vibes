@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -69,12 +68,12 @@ class BaxterFlyInTheOintmentTest extends BaseCardTest {
     void drawsPutCountersOnlyForController() {
         Permanent baxter = harness.addToBattlefieldAndReturn(player1, new BaxterFlyInTheOintment());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(baxter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(baxter.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -138,13 +137,5 @@ class BaxterFlyInTheOintmentTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-    }
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -42,7 +42,7 @@ class KingNarfisBetrayalTest extends BaseCardTest {
         harness.setLibrary(player2, opponentMilledCards);
         Permanent saga = addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class))
@@ -72,7 +72,7 @@ class KingNarfisBetrayalTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(
@@ -93,7 +93,7 @@ class KingNarfisBetrayalTest extends BaseCardTest {
         gd.addToExile(player1.getId(), land, saga.getId());
         gd.turnNumber++;
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.forceActivePlayer(player1);
@@ -119,7 +119,7 @@ class KingNarfisBetrayalTest extends BaseCardTest {
         Card creature = new GrizzlyBears();
         gd.addToExile(player1.getId(), creature, saga.getId());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(ExilePlayPermissions.holders(gd)).containsEntry(creature.getId(), player1.getId());
 
@@ -143,7 +143,7 @@ class KingNarfisBetrayalTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
         Permanent saga = addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(planeswalker.getId()));
 
@@ -163,7 +163,7 @@ class KingNarfisBetrayalTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of());
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -183,7 +183,7 @@ class KingNarfisBetrayalTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
@@ -197,7 +197,7 @@ class KingNarfisBetrayalTest extends BaseCardTest {
         Card creature = new GrizzlyBears();
         gd.addToExile(player2.getId(), creature, saga.getId());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(saga);
@@ -221,7 +221,7 @@ class KingNarfisBetrayalTest extends BaseCardTest {
         gd.addToExile(player1.getId(), creature, saga.getId());
         gd.addToExile(player1.getId(), unrelatedCreature, java.util.UUID.randomUUID());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -247,12 +247,5 @@ class KingNarfisBetrayalTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new KingNarfisBetrayal());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

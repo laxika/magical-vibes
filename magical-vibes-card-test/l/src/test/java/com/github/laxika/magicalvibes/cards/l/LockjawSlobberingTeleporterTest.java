@@ -210,11 +210,4 @@ class LockjawSlobberingTeleporterTest extends BaseCardTest {
         assertThat(gqs.hasCantBeBlocked(gd, lockjaw)).isTrue();
         assertThat(gqs.hasCantBeBlocked(gd, otherCreature)).isTrue();
     }
-
-    private void advanceToBeginningOfCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
 }

@@ -40,7 +40,7 @@ class OriginOfSpiderManTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         saga.setCounterCount(CounterType.LORE, 1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .contains(bears.getId());
@@ -59,7 +59,7 @@ class OriginOfSpiderManTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         harness.handlePermanentChosen(player1, bears.getId());
         harness.passBothPriorities();
@@ -75,7 +75,7 @@ class OriginOfSpiderManTest extends BaseCardTest {
         Permanent opponentBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         saga.setCounterCount(CounterType.LORE, 1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .doesNotContain(opponentBears.getId());
@@ -87,7 +87,7 @@ class OriginOfSpiderManTest extends BaseCardTest {
         addAndResolveSaga();
         Permanent spider = findPermanent(player1, "Spider");
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -103,7 +103,7 @@ class OriginOfSpiderManTest extends BaseCardTest {
         Permanent spider = findPermanent(player1, "Spider");
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -118,7 +118,7 @@ class OriginOfSpiderManTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         saga.setCounterCount(CounterType.LORE, 1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, bears.getId());
         harness.passBothPriorities();
 
@@ -140,7 +140,7 @@ class OriginOfSpiderManTest extends BaseCardTest {
         Permanent spider = findPermanent(player1, "Spider");
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, spider.getId());
         harness.assertOnBattlefield(player1, "Origin of Spider-Man");
         harness.passBothPriorities();
@@ -164,7 +164,7 @@ class OriginOfSpiderManTest extends BaseCardTest {
         Permanent opponentBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
                 .containsExactly(bears.getId());
@@ -178,13 +178,6 @@ class OriginOfSpiderManTest extends BaseCardTest {
     private void addAndResolveSaga() {
         harness.castFromHand(player1, new OriginOfSpiderMan(), "{1}{W}");
         harness.passBothPriorities();
-        harness.passBothPriorities();
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
         harness.passBothPriorities();
     }
 }

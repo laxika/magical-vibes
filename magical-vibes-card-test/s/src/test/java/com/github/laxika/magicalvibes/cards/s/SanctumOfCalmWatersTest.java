@@ -136,10 +136,4 @@ class SanctumOfCalmWatersTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
-
-    private void advanceToPrecombatMain(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(player, TurnStep.PRECOMBAT_MAIN);
-    }
 }

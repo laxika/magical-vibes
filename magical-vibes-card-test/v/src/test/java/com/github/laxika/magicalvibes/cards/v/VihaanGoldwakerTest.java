@@ -44,7 +44,7 @@ class VihaanGoldwakerTest extends BaseCardTest {
         Permanent anotherOwnTreasure = harness.addToBattlefieldAndReturn(player1, new Treasure());
         Permanent opposingTreasure = harness.addToBattlefieldAndReturn(player2, new Treasure());
 
-        advanceToCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         assertAnimatedTreasure(ownTreasure);
@@ -58,7 +58,7 @@ class VihaanGoldwakerTest extends BaseCardTest {
         addCreatureReady(player1, new VihaanGoldwaker());
         Permanent treasure = harness.addToBattlefieldAndReturn(player1, new Treasure());
 
-        advanceToCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gqs.isCreature(gd, treasure)).isFalse();
@@ -72,7 +72,7 @@ class VihaanGoldwakerTest extends BaseCardTest {
         addCreatureReady(player1, new VihaanGoldwaker());
         Permanent treasure = harness.addToBattlefieldAndReturn(player1, new Treasure());
 
-        advanceToCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         assertAnimatedTreasure(treasure);
@@ -87,7 +87,7 @@ class VihaanGoldwakerTest extends BaseCardTest {
         addCreatureReady(player1, new VihaanGoldwaker());
         Permanent original = harness.addToBattlefieldAndReturn(player1, new Treasure());
 
-        advanceToCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         Permanent later = harness.addToBattlefieldAndReturn(player1, new Treasure());
 
@@ -103,7 +103,7 @@ class VihaanGoldwakerTest extends BaseCardTest {
         addCreatureReady(player1, new VihaanGoldwaker());
         Permanent treasure = harness.addToBattlefieldAndReturn(player1, new Treasure());
 
-        advanceToCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         assertAnimatedTreasure(treasure);
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
@@ -145,12 +145,5 @@ class VihaanGoldwakerTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, treasure)).isEqualTo(3);
         assertThat(gqs.hasEffectiveSubtype(gd, treasure, CardSubtype.CONSTRUCT)).isTrue();
         assertThat(gqs.hasEffectiveSubtype(gd, treasure, CardSubtype.ASSASSIN)).isTrue();
-    }
-
-    private void advanceToCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
     }
 }

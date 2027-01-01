@@ -25,7 +25,7 @@ class TheHorusHeresyTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent legendaryCreature = harness.addToBattlefieldAndReturn(player2, new MirriCatWarrior());
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -51,12 +51,12 @@ class TheHorusHeresyTest extends BaseCardTest {
         addSagaWithLore(0);
         Permanent stolenCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(stolenCreature.getId()));
         harness.passBothPriorities();
 
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Grizzly Bears");
@@ -71,7 +71,7 @@ class TheHorusHeresyTest extends BaseCardTest {
         Permanent playerTwoSurvivor = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice playerOneChoice =
@@ -105,7 +105,7 @@ class TheHorusHeresyTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, chosen.getId());
 
@@ -128,7 +128,7 @@ class TheHorusHeresyTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice choice =
@@ -149,7 +149,7 @@ class TheHorusHeresyTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -161,7 +161,7 @@ class TheHorusHeresyTest extends BaseCardTest {
         addSagaWithLore(0);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -174,7 +174,7 @@ class TheHorusHeresyTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(0);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.setHand(player1, List.of(new Naturalize()));
         harness.addMana(player1, com.github.laxika.magicalvibes.model.ManaColor.GREEN, 2);
@@ -199,19 +199,12 @@ class TheHorusHeresyTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.playerId()).isEqualTo(player1.getId());
         assertThat(harness.promptText(player1)).doesNotContain("you control").contains("choose a creature");
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -18,14 +17,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({RitesOfFlourishing.class, Forest.class, Naturalize.class})
 class RitesOfFlourishingTest extends BaseCardTest {
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.DRAW);
-    }
-
     @Test
     @DisplayName("Controller draws one additional card during their draw step")
     void triggersDrawForController() {
@@ -33,7 +24,7 @@ class RitesOfFlourishingTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities(); // resolve the trigger
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 2);
@@ -47,7 +38,7 @@ class RitesOfFlourishingTest extends BaseCardTest {
         int p1HandBefore = gd.playerHands.get(player1.getId()).size();
         int p2HandBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities(); // resolve the trigger
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(p1HandBefore);
@@ -91,7 +82,7 @@ class RitesOfFlourishingTest extends BaseCardTest {
         assertThat(gqs.getMaxLandsThisTurn(gd, player2.getId())).isEqualTo(3);
 
         int handBefore = gd.playerHands.get(player1.getId()).size();
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities(); // resolve first trigger
         harness.passBothPriorities(); // resolve second trigger
 
@@ -122,7 +113,7 @@ class RitesOfFlourishingTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Naturalize()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.addMana(player2, ManaColor.GREEN, 2);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);

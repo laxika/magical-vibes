@@ -23,7 +23,7 @@ class RoarOfEndlessSongTest extends BaseCardTest {
         Permanent saga = findSaga();
         saga.setCounterCount(CounterType.LORE, 0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent elephant = findElephants().getFirst();
@@ -40,7 +40,7 @@ class RoarOfEndlessSongTest extends BaseCardTest {
         Permanent saga = findSaga();
         saga.setCounterCount(CounterType.LORE, 1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findElephants()).hasSize(1);
@@ -57,7 +57,7 @@ class RoarOfEndlessSongTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, ownCreature)).isEqualTo(4);
@@ -84,11 +84,11 @@ class RoarOfEndlessSongTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(findElephants()).hasSize(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(findElephants()).hasSize(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         harness.passBothPriorities();
 
@@ -112,7 +112,7 @@ class RoarOfEndlessSongTest extends BaseCardTest {
         elephant.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, elephant)).isEqualTo(14);
         assertThat(gqs.getEffectiveToughness(gd, elephant)).isEqualTo(14);
@@ -128,12 +128,6 @@ class RoarOfEndlessSongTest extends BaseCardTest {
                 .filter(permanent -> permanent != elephant).findFirst().orElseThrow();
         assertThat(gqs.getEffectivePower(gd, lateElephant)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, lateElephant)).isEqualTo(5);
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passBothPriorities();
     }
 
     private Permanent findSaga() {

@@ -118,7 +118,7 @@ class VoldarenBloodcasterTest extends BaseCardTest {
 
         Permanent blood = findPermanent(player1, "Blood");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
         harness.handleMultiplePermanentsChosen(player1, List.of(blood.getId()));
         harness.passBothPriorities();
@@ -141,7 +141,7 @@ class VoldarenBloodcasterTest extends BaseCardTest {
 
         Permanent blood = findPermanent(player1, "Blood");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -199,7 +199,7 @@ class VoldarenBloodcasterTest extends BaseCardTest {
         transformCaster();
         Permanent blood = findPermanent(player1, "Blood");
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -210,7 +210,7 @@ class VoldarenBloodcasterTest extends BaseCardTest {
     void bloodAnimationPersistsAfterTurnAndSourceDies() {
         Permanent caster = transformCaster();
         Permanent blood = findPermanent(player1, "Blood");
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(blood.getId()));
         resolveAllTriggers();
         caster.setMarkedDamage(3);
@@ -241,13 +241,6 @@ class VoldarenBloodcasterTest extends BaseCardTest {
         resolveAllTriggers();
         assertThat(caster.isTransformed()).isTrue();
         return caster;
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private long bloodTokenCount(Player owner) {

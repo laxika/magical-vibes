@@ -38,7 +38,7 @@ class OriginOfTheHulkTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(1);
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .contains(bears.getId());
         harness.handlePermanentChosen(player1, bears.getId());
@@ -54,7 +54,7 @@ class OriginOfTheHulkTest extends BaseCardTest {
         addSagaWithLore(2);
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, bears.getId());
         harness.passBothPriorities();
 
@@ -78,7 +78,7 @@ class OriginOfTheHulkTest extends BaseCardTest {
         Permanent ownBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .contains(ownBears.getId())
@@ -90,7 +90,7 @@ class OriginOfTheHulkTest extends BaseCardTest {
         addAndResolveSaga();
         Permanent citizen = findPermanent(player1, "Citizen");
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(citizen.getId());
@@ -103,7 +103,7 @@ class OriginOfTheHulkTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         findPermanent(player1, "Origin of the Hulk").setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(citizen.getId());
@@ -115,13 +115,13 @@ class OriginOfTheHulkTest extends BaseCardTest {
         Permanent saga = findPermanent(player1, "Origin of the Hulk");
         Permanent citizen = findPermanent(player1, "Citizen");
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, citizen.getId());
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, citizen)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, citizen)).isEqualTo(3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, citizen.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         harness.passBothPriorities();
@@ -152,12 +152,5 @@ class OriginOfTheHulkTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new OriginOfTheHulk());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

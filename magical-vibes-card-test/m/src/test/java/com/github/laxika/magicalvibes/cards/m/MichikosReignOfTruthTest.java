@@ -31,7 +31,7 @@ class MichikosReignOfTruthTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TouchTheSpiritRealm());
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -50,7 +50,7 @@ class MichikosReignOfTruthTest extends BaseCardTest {
         harness.addToBattlefield(player1, new EcologistsTerrarium());
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -65,7 +65,7 @@ class MichikosReignOfTruthTest extends BaseCardTest {
         harness.addToBattlefield(player1, new EcologistsTerrarium());
         Permanent saga = addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         Permanent portrait = findPermanent(player1, "Portrait of Michiko");
         assertThat(portrait).isNotSameAs(saga);
@@ -82,7 +82,7 @@ class MichikosReignOfTruthTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, card);
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         Permanent portrait = findPermanent(player1, "Portrait of Michiko");
         assertThat(portrait.isTransformed()).isTrue();
@@ -94,7 +94,7 @@ class MichikosReignOfTruthTest extends BaseCardTest {
     void chapterICountsAtResolutionAndKeepsThatBoost() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new JukaiTrainee());
         addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handlePermanentChosen(player1, target.getId());
         harness.addToBattlefield(player1, new EcologistsTerrarium());
         harness.addToBattlefield(player2, new EcologistsTerrarium());
@@ -115,7 +115,7 @@ class MichikosReignOfTruthTest extends BaseCardTest {
     void portraitBonusAppliesAfterBasePowerToughnessSetting() {
         harness.addToBattlefield(player1, new EcologistsTerrarium());
         addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         Permanent portrait = findPermanent(player1, "Portrait of Michiko");
 
         harness.setHand(player1, List.of(new SuitUp()));
@@ -132,7 +132,7 @@ class MichikosReignOfTruthTest extends BaseCardTest {
     @DisplayName("Portrait's bonus updates with its controller's permanents")
     void portraitBonusUpdatesDynamically() {
         addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         Permanent portrait = findPermanent(player1, "Portrait of Michiko");
         assertThat(gqs.getEffectivePower(gd, portrait)).isEqualTo(1);
 
@@ -159,13 +159,5 @@ class MichikosReignOfTruthTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new MichikosReignOfTruth());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-        harness.passBothPriorities();
     }
 }

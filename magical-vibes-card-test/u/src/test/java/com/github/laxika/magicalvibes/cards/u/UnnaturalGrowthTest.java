@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.u;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -15,13 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({UnnaturalGrowth.class, GrizzlyBears.class})
 class UnnaturalGrowthTest extends BaseCardTest {
 
-    private void advanceToCombatAndResolve(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities(); // resolve trigger
-    }
-
     @Test
     @DisplayName("Doubles power and toughness of each creature you control")
     void doublesOwnCreatures() {
@@ -29,7 +21,7 @@ class UnnaturalGrowthTest extends BaseCardTest {
         Permanent other = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new UnnaturalGrowth());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(4);
@@ -44,7 +36,7 @@ class UnnaturalGrowthTest extends BaseCardTest {
         Permanent opp = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addToBattlefield(player1, new UnnaturalGrowth());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.getEffectivePower(gd, own)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, own)).isEqualTo(4);
@@ -58,7 +50,7 @@ class UnnaturalGrowthTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new UnnaturalGrowth());
 
-        advanceToCombatAndResolve(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(4);
@@ -70,7 +62,7 @@ class UnnaturalGrowthTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new UnnaturalGrowth());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(4);
 
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
@@ -85,7 +77,7 @@ class UnnaturalGrowthTest extends BaseCardTest {
         harness.addToBattlefield(player1, new UnnaturalGrowth());
         harness.addToBattlefield(player1, new UnnaturalGrowth());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(8);
@@ -97,8 +89,8 @@ class UnnaturalGrowthTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new UnnaturalGrowth());
 
-        advanceToCombatAndResolve(player1);
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(8);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(8);
@@ -110,7 +102,7 @@ class UnnaturalGrowthTest extends BaseCardTest {
         bears.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         harness.addToBattlefield(player1, new UnnaturalGrowth());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(6);

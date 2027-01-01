@@ -97,7 +97,7 @@ class FastingTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
         int opponentHandSize = gd.playerHands.get(player2.getId()).size();
 
-        advanceToDrawStep(player2);
+        advanceFromUntapToDrawStep(player2);
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(opponentHandSize + 1);
         harness.assertOnBattlefield(player1, "Fasting");
@@ -171,7 +171,7 @@ class FastingTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         int lifeBefore = gd.getLife(player1.getId());
 
-        advanceToDrawStep(player1);
+        advanceFromUntapToDrawStep(player1);
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -210,7 +210,7 @@ class FastingTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(card));
 
-        advanceToDrawStep(player1);
+        advanceFromUntapToDrawStep(player1);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(card);
@@ -221,12 +221,12 @@ class FastingTest extends BaseCardTest {
     }
 
     private void beginDrawStep(boolean skip) {
-        advanceToDrawStep(player1);
+        advanceFromUntapToDrawStep(player1);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, skip);
     }
 
-    private void advanceToDrawStep(Player activePlayer) {
+    private void advanceFromUntapToDrawStep(Player activePlayer) {
         gd.turnNumber = 2;
         advanceToUpkeep(activePlayer);
         resolveAllTriggers();

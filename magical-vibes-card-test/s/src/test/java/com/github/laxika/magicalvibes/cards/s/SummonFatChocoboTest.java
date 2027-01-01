@@ -25,7 +25,7 @@ class SummonFatChocoboTest extends BaseCardTest {
         addSagaWithLore(0);
         harness.setHand(player1, List.of(new Forest()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent bird = findBird();
@@ -44,7 +44,7 @@ class SummonFatChocoboTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(1);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new SazhsChocobo());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.keywordsOf(gd, creature)).contains(Keyword.TRAMPLE);
@@ -55,7 +55,7 @@ class SummonFatChocoboTest extends BaseCardTest {
         assertThat(PermanentGrants.keywordsOf(gd, creature)).doesNotContain(Keyword.TRAMPLE);
 
         saga.setCounterCount(CounterType.LORE, 2);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.keywordsOf(gd, creature)).contains(Keyword.TRAMPLE);
@@ -66,7 +66,7 @@ class SummonFatChocoboTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(3);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new SazhsChocobo());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
 
         harness.passBothPriorities();
@@ -82,7 +82,7 @@ class SummonFatChocoboTest extends BaseCardTest {
     void kerplunkAlsoGivesFatChocoboItselfTrample(int previousLore) {
         Permanent saga = addSagaWithLore(previousLore);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, saga, Keyword.TRAMPLE)).isTrue();
@@ -104,7 +104,7 @@ class SummonFatChocoboTest extends BaseCardTest {
     @Test
     void landfallBoostsAccumulateAndExpireAtEndOfTurn() {
         addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         Permanent bird = findBird();
 
@@ -125,7 +125,7 @@ class SummonFatChocoboTest extends BaseCardTest {
     @Test
     void opponentsLandDoesNotBoostBird() {
         addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         Permanent bird = findBird();
 
@@ -143,7 +143,7 @@ class SummonFatChocoboTest extends BaseCardTest {
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new SazhsChocobo());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         Permanent lateCreature = harness.addToBattlefieldAndReturn(player1, new SazhsChocobo());
 
@@ -157,13 +157,6 @@ class SummonFatChocoboTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new SummonFatChocobo());
         saga.setCounterCount(CounterType.LORE, lore);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private Permanent findBird() {

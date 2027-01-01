@@ -133,13 +133,10 @@ class UmaroRagingYetiTest extends BaseCardTest {
     }
 
     private void enterOwnCombatAndResolve() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
+        advanceToBeginningOfCombat();
         if (gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class) != null) {
             harness.handlePermanentChosen(player1, player2.getId());
         }
-        resolveAllTriggers();
+        resolveAllTriggersInStep();
     }
 }

@@ -195,13 +195,6 @@ class SidequestRaiseAChocoboTest extends BaseCardTest {
         return findPermanent(player1, "Sidequest: Raise a Chocobo");
     }
 
-    private void advanceToPrecombatMain() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     private Permanent birdToken() {
         return gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().isToken())

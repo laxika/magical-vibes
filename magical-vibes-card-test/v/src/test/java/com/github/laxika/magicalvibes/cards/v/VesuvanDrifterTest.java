@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -26,7 +25,7 @@ class VesuvanDrifterTest extends BaseCardTest {
         Permanent drifter = addDrifter();
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
@@ -44,7 +43,7 @@ class VesuvanDrifterTest extends BaseCardTest {
         Permanent drifter = addDrifter();
         harness.setLibrary(player1, List.of(new Island()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -58,7 +57,7 @@ class VesuvanDrifterTest extends BaseCardTest {
         Permanent drifter = addDrifter();
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         assertThat(drifter.getCard().getName()).isEqualTo("Grizzly Bears");
@@ -80,7 +79,7 @@ class VesuvanDrifterTest extends BaseCardTest {
         GrizzlyBears top = new GrizzlyBears();
         harness.setLibrary(player1, List.of(top));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -96,7 +95,7 @@ class VesuvanDrifterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(top));
         harness.setLibrary(player2, List.of(new Island()));
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
@@ -112,7 +111,7 @@ class VesuvanDrifterTest extends BaseCardTest {
         Permanent drifter = addDrifter();
         harness.setLibrary(player1, List.of());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -133,7 +132,7 @@ class VesuvanDrifterTest extends BaseCardTest {
         assertThat(harness.getConn2().getSentMessages())
                 .anyMatch(message -> message.contains("\"revealedLibraryTopCards\":[[],[]]"));
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.clearMessages();
@@ -147,7 +146,7 @@ class VesuvanDrifterTest extends BaseCardTest {
     void copyingDrifterCopiesFlyingException() {
         Permanent drifter = addDrifter();
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -167,11 +166,5 @@ class VesuvanDrifterTest extends BaseCardTest {
 
     private Permanent addDrifter() {
         return addCreatureReady(player1, new VesuvanDrifter());
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

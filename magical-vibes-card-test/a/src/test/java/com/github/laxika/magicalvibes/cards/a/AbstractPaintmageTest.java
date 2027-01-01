@@ -215,11 +215,4 @@ class AbstractPaintmageTest extends BaseCardTest {
     private void addReadyPaintmage(com.github.laxika.magicalvibes.model.Player player) {
         harness.addToBattlefield(player, new AbstractPaintmage());
     }
-
-    private void advanceToPrecombatMain(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
 }

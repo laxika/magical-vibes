@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -29,7 +28,7 @@ class MishraEminentOneTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentArtifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -64,7 +63,7 @@ class MishraEminentOneTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MishraEminentOne());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new FountainOfYouth());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, artifact.getId());
         harness.passBothPriorities();
 
@@ -82,16 +81,9 @@ class MishraEminentOneTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MishraEminentOne());
         harness.addToBattlefield(player1, new FountainOfYouth());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

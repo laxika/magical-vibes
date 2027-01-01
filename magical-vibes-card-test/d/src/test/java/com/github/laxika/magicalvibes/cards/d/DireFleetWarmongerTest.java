@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.f.FlickerOfFate;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -26,7 +25,7 @@ class DireFleetWarmongerTest extends BaseCardTest {
         Permanent warmonger = addCreatureReady(player1, new DireFleetWarmonger());
         Permanent watchdog = addCreatureReady(player1, new AlpineWatchdog());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -42,7 +41,7 @@ class DireFleetWarmongerTest extends BaseCardTest {
         Permanent warmonger = addCreatureReady(player1, new DireFleetWarmonger());
         Permanent watchdog = addCreatureReady(player1, new AlpineWatchdog());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -57,7 +56,7 @@ class DireFleetWarmongerTest extends BaseCardTest {
     void noOtherCreatureDoesNothing() {
         Permanent warmonger = addCreatureReady(player1, new DireFleetWarmonger());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
@@ -71,7 +70,7 @@ class DireFleetWarmongerTest extends BaseCardTest {
     void doesNotTriggerDuringOpponentCombat() {
         addCreatureReady(player1, new DireFleetWarmonger());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -83,7 +82,7 @@ class DireFleetWarmongerTest extends BaseCardTest {
         Permanent warmonger = addCreatureReady(player1, new DireFleetWarmonger());
         Permanent watchdog = addCreatureReady(player1, new AlpineWatchdog());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -106,7 +105,7 @@ class DireFleetWarmongerTest extends BaseCardTest {
         Permanent ownCreature = addCreatureReady(player1, new AlpineWatchdog());
         Permanent opponentCreature = addCreatureReady(player2, new AlpineWatchdog());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -126,7 +125,7 @@ class DireFleetWarmongerTest extends BaseCardTest {
         Permanent sacrificed = addCreatureReady(player1, new AlpineWatchdog());
         Permanent remaining = addCreatureReady(player1, new AlpineWatchdog());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, sacrificed.getId());
@@ -145,7 +144,7 @@ class DireFleetWarmongerTest extends BaseCardTest {
         Permanent original = addCreatureReady(player1, new DireFleetWarmonger());
         Permanent sacrifice = addCreatureReady(player1, new AlpineWatchdog());
         harness.setHand(player1, List.of(new FlickerOfFate()));
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castInstant(player1, 0, original.getId());
@@ -170,7 +169,7 @@ class DireFleetWarmongerTest extends BaseCardTest {
     void oldTriggerCanSacrificeReturnedWarmonger() {
         Permanent original = addCreatureReady(player1, new DireFleetWarmonger());
         harness.setHand(player1, List.of(new FlickerOfFate()));
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castInstant(player1, 0, original.getId());
@@ -185,12 +184,5 @@ class DireFleetWarmongerTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(returned);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(returned.getCard());
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

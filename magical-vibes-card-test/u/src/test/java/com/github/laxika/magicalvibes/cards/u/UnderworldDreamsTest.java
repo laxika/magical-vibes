@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.i.IvoryMask;
 import com.github.laxika.magicalvibes.cards.p.Pariah;
 import com.github.laxika.magicalvibes.cards.p.PlatinumAngel;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -20,20 +19,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({UnderworldDreams.class, CounselOfTheSoratami.class, GrizzlyBears.class, Pariah.class, PlatinumAngel.class, IvoryMask.class})
 class UnderworldDreamsTest extends BaseCardTest {
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.passUntil(activePlayer, TurnStep.DRAW);
-    }
-
     @Test
     @DisplayName("Opponent draw step draw causes 1 damage")
     void triggersOnOpponentDrawStepDraw() {
         harness.addToBattlefield(player1, new UnderworldDreams());
         harness.setLife(player2, 20);
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities(); // resolve Underworld Dreams trigger
 
         harness.assertLife(player2, 19);
@@ -45,7 +37,7 @@ class UnderworldDreamsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new UnderworldDreams());
         harness.setLife(player1, 20);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         harness.assertLife(player1, 20);
     }
@@ -58,7 +50,7 @@ class UnderworldDreamsTest extends BaseCardTest {
         harness.setLibrary(player2, List.of());
         harness.setLife(player2, 20);
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         harness.assertLife(player2, 20);
     }
@@ -86,7 +78,7 @@ class UnderworldDreamsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new UnderworldDreams());
         harness.setLife(player2, 20);
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         resolveAllTriggers();
 
         harness.assertLife(player2, 18);
@@ -103,7 +95,7 @@ class UnderworldDreamsTest extends BaseCardTest {
         Permanent pariah = harness.addToBattlefieldAndReturn(player2, new Pariah());
         pariah.setAttachedTo(enchantedCreature.getId());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities(); // resolve Underworld Dreams trigger
 
         harness.assertLife(player2, 20);
@@ -117,7 +109,7 @@ class UnderworldDreamsTest extends BaseCardTest {
         harness.addToBattlefield(player2, new IvoryMask());
         harness.setLife(player2, 20);
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities(); // resolve Underworld Dreams trigger
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);

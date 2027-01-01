@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.GameStateMessage;
 import com.github.laxika.magicalvibes.service.JacksonConfig;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -36,7 +35,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, chosen, third));
         Permanent saga = addSagaWithLore(0);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(22);
         PendingInteraction.LibrarySearch search =
@@ -60,7 +59,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
     void chapterIIITransformsIntoDragonKamisEgg() {
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.passBothPriorities();
 
         Permanent egg = gd.playerBattlefields.get(player1.getId()).stream()
@@ -135,7 +134,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(card));
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.assertLife(player1, 22);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -150,7 +149,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         addSagaWithLore(0);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.assertLife(player1, 22);
         assertThat(ExiledCards.withCounter(gd, CounterType.HATCHING).keySet()).isEmpty();
@@ -165,7 +164,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(chosen, remaining));
         addSagaWithLore(0);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleCardChosen(player1, 0);
 
         harness.assertLife(player1, 22);
@@ -181,7 +180,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         Card card = new Forest();
         harness.setLibrary(player1, List.of(card));
         Permanent saga = addSagaWithLore(0);
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
         harness.publishState();
 
@@ -363,7 +362,7 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         Card creature = new GrizzlyBears();
         harness.setLibrary(player1, List.of(creature));
         addSagaWithLore(0);
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(gd.findExiledCard(creature.getId()).faceDown()).isTrue();
         Permanent egg = addTransformedEgg();
 
@@ -422,12 +421,5 @@ class TheDragonKamiRebornTest extends BaseCardTest {
         egg.setCard(card.getBackFaceCard());
         egg.setTransformed(true);
         return egg;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-        harness.passBothPriorities();
     }
 }

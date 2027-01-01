@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.v.VislorTurlough;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -42,7 +41,7 @@ class HotPursuitTest extends BaseCardTest {
         recordFormerPlayerLoss();
         recordFormerPlayerLoss();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(target, suspectedOnly);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target, suspectedOnly);
@@ -68,7 +67,7 @@ class HotPursuitTest extends BaseCardTest {
         castHotPursuit(target);
         recordFormerPlayerLoss();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(target);
@@ -104,7 +103,7 @@ class HotPursuitTest extends BaseCardTest {
         recordFormerPlayerLoss();
         recordFormerPlayerLoss();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(vislor);
         assertThat(gqs.isGoaded(gd, vislor)).isFalse();
@@ -120,7 +119,7 @@ class HotPursuitTest extends BaseCardTest {
         recordFormerPlayerLoss();
         recordFormerPlayerLoss();
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
         assertThat(target.isTapped()).isTrue();
@@ -138,7 +137,7 @@ class HotPursuitTest extends BaseCardTest {
         recordFormerPlayerLoss();
         recordFormerPlayerLoss();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(unaffected);
         assertThat(unaffected.isTapped()).isTrue();
@@ -187,14 +186,6 @@ class HotPursuitTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castEnchantment(player1, 0, target.getId());
-        resolveAllTriggers();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
         resolveAllTriggers();
     }
 }

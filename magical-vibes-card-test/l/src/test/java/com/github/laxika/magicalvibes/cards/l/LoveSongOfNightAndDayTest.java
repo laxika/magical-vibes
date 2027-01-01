@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -34,7 +33,7 @@ class LoveSongOfNightAndDayTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         addSagaWithLore(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -51,7 +50,7 @@ class LoveSongOfNightAndDayTest extends BaseCardTest {
     void chapterIICreatesBirdToken() {
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent bird = gd.playerBattlefields.get(player1.getId()).stream()
@@ -73,7 +72,7 @@ class LoveSongOfNightAndDayTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new CoalitionWarbrute());
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -113,7 +112,7 @@ class LoveSongOfNightAndDayTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new CoalitionWarbrute());
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -129,7 +128,7 @@ class LoveSongOfNightAndDayTest extends BaseCardTest {
         Permanent unchosen = harness.addToBattlefieldAndReturn(player2, new CoalitionWarbrute());
         Permanent saga = addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         PendingInteraction.MultiPermanentChoice firstChoice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(firstChoice.validIds()).doesNotContain(saga.getId());
@@ -148,7 +147,7 @@ class LoveSongOfNightAndDayTest extends BaseCardTest {
         Permanent remaining = harness.addToBattlefieldAndReturn(player2, new CoalitionWarbrute());
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(removed.getId(), remaining.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(removed);
         harness.passBothPriorities();
@@ -161,13 +160,6 @@ class LoveSongOfNightAndDayTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new LoveSongOfNightAndDay());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
 }

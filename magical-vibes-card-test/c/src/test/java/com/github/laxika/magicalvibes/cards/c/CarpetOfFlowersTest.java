@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -203,17 +202,5 @@ class CarpetOfFlowersTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
-    }
-
-    private void advanceToPrecombatMain(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(player, TurnStep.PRECOMBAT_MAIN);
-    }
-
-    private void advanceToPostcombatMain(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.END_OF_COMBAT);
-        harness.passUntil(player, TurnStep.POSTCOMBAT_MAIN);
     }
 }

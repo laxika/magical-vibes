@@ -27,7 +27,7 @@ class VictoryOfThePyrohammerTest extends BaseCardTest {
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
         Permanent planeswalker = addTestPlaneswalker(player2);
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(ownCreature.getMarkedDamage()).isEqualTo(4);
@@ -49,7 +49,7 @@ class VictoryOfThePyrohammerTest extends BaseCardTest {
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent planeswalker = addTestPlaneswalker(player2);
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(ownCreature.getMarkedDamage()).isEqualTo(1);
@@ -64,7 +64,7 @@ class VictoryOfThePyrohammerTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(ownCreature.getMarkedDamage()).isEqualTo(1);
@@ -79,13 +79,13 @@ class VictoryOfThePyrohammerTest extends BaseCardTest {
         addSagaWithLore(0);
         Permanent originalCreature = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
         assertThat(originalCreature.getMarkedDamage()).isEqualTo(4);
 
         Permanent laterCreature = harness.addToBattlefieldAndReturn(player1, new ColossalDreadmaw());
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(originalCreature.getMarkedDamage()).isEqualTo(5);
         assertThat(laterCreature.getMarkedDamage()).isEqualTo(1);
@@ -93,7 +93,7 @@ class VictoryOfThePyrohammerTest extends BaseCardTest {
         assertThat(originalCreature.getMarkedDamage()).isEqualTo(5);
         assertThat(laterCreature.getMarkedDamage()).isEqualTo(1);
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.assertInGraveyard(player2, "Colossal Dreadmaw");
         harness.assertInGraveyard(player1, "Victory of the Pyrohammer");
@@ -110,7 +110,7 @@ class VictoryOfThePyrohammerTest extends BaseCardTest {
     void creaturesWithoutAbilitiesStillRetainDamage() {
         addSagaWithLore(0);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
 
@@ -145,13 +145,6 @@ class VictoryOfThePyrohammerTest extends BaseCardTest {
         return saga;
     }
 
-    private void advanceToChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     private Permanent addTestPlaneswalker(Player player) {
         Permanent permanent = harness.addToBattlefieldAndReturn(player, new GarrukPrimalHunter());
         permanent.setCounterCount(CounterType.LOYALTY, 5);
@@ -164,7 +157,7 @@ class VictoryOfThePyrohammerTest extends BaseCardTest {
     void sagaLosingAllAbilitiesEndsTheDamagePreservation() {
         addSagaWithLore(0);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         assertThat(creature.getMarkedDamage()).isEqualTo(4);

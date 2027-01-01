@@ -157,11 +157,4 @@ class ForebodingStatueTest extends BaseCardTest {
         statue.setTransformed(true);
         return statue;
     }
-
-    private void advanceToPrecombatMain(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
 }

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -84,8 +83,7 @@ class OldHobAlleycatBluesTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, token, Keyword.INDESTRUCTIBLE)).isTrue();
 
-        harness.forceStep(TurnStep.END_STEP);
-        harness.clearPriorityPassed();
+        advanceToEndStep();
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, token, Keyword.INDESTRUCTIBLE)).isFalse();
@@ -194,16 +192,9 @@ class OldHobAlleycatBluesTest extends BaseCardTest {
     }
 
     private Permanent addAttackingToken(Player player) {
-        advanceToBeginningOfCombat(player);
-        resolveAllTriggers();
+        advanceToBeginningOfCombatAndResolve(player);
         Permanent token = findPermanent(player, "Mutant");
         token.setAttacking(true);
         return token;
-    }
-
-    private void advanceToBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

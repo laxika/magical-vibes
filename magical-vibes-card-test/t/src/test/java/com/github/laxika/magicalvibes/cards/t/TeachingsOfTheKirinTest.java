@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -34,7 +33,7 @@ class TeachingsOfTheKirinTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(firstMilled, secondMilled, thirdMilled));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -49,7 +48,7 @@ class TeachingsOfTheKirinTest extends BaseCardTest {
         Permanent ownCreature = addCreatureReady(player1, new FangOfShigeki());
         Permanent opposingCreature = addCreatureReady(player2, new FangOfShigeki());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(ownCreature.getId());
@@ -65,7 +64,7 @@ class TeachingsOfTheKirinTest extends BaseCardTest {
     void chapterIIITransforms() {
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent backFace = findPermanent(player1, "Kirin-Touched Orochi");
@@ -123,7 +122,7 @@ class TeachingsOfTheKirinTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Spirit")).hasSize(1);
@@ -135,13 +134,13 @@ class TeachingsOfTheKirinTest extends BaseCardTest {
     void chapterIIWithoutCreatureStillAdvancesToChapterIII() {
         Permanent saga = addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(2);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Kirin-Touched Orochi").isTransformed()).isTrue();
@@ -154,7 +153,7 @@ class TeachingsOfTheKirinTest extends BaseCardTest {
         saga.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         saga.tap();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         Permanent kirin = findPermanent(player1, "Kirin-Touched Orochi");
@@ -270,12 +269,5 @@ class TeachingsOfTheKirinTest extends BaseCardTest {
         kirin.setTransformed(true);
         kirin.setSummoningSick(false);
         return kirin;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

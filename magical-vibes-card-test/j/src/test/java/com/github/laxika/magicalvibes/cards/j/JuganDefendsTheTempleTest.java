@@ -28,7 +28,7 @@ class JuganDefendsTheTempleTest extends BaseCardTest {
     void chapterICreatesManaMonk() {
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent monk = findPermanent(player1, "Human Monk");
@@ -45,7 +45,7 @@ class JuganDefendsTheTempleTest extends BaseCardTest {
         Permanent first = addCreatureReady(player1, new GrizzlyBears());
         Permanent second = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(first.getId(), second.getId());
 
@@ -62,7 +62,7 @@ class JuganDefendsTheTempleTest extends BaseCardTest {
     void chapterIIITransforms() {
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent remnant = findPermanent(player1, "Remnant of the Rising Star");
@@ -127,7 +127,7 @@ class JuganDefendsTheTempleTest extends BaseCardTest {
         addSagaWithLore(1);
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -141,7 +141,7 @@ class JuganDefendsTheTempleTest extends BaseCardTest {
         Permanent unchosen = addCreatureReady(player1, new GrizzlyBears());
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
@@ -156,7 +156,7 @@ class JuganDefendsTheTempleTest extends BaseCardTest {
         Permanent first = addCreatureReady(player1, new GrizzlyBears());
         Permanent second = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(first);
         gd.playerGraveyards.get(player1.getId()).add(first.getCard());
@@ -172,7 +172,7 @@ class JuganDefendsTheTempleTest extends BaseCardTest {
         saga.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent remnant = findPermanent(player1, "Remnant of the Rising Star");
@@ -271,13 +271,6 @@ class JuganDefendsTheTempleTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new JuganDefendsTheTemple());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     @Test

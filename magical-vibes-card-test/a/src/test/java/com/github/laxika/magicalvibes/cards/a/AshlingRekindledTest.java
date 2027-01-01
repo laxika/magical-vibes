@@ -182,7 +182,7 @@ class AshlingRekindledTest extends BaseCardTest {
     void rimeboundHasTwoIndependentMainPhaseTriggers() {
         addBackFace(player1);
 
-        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> advanceToPrecombatMain(player1));
+        advanceToPrecombatMain(player1);
 
         assertThat(gd.stack).hasSize(2);
     }
@@ -304,12 +304,5 @@ class AshlingRekindledTest extends BaseCardTest {
         permanent.setCard(card.getBackFaceCard());
         permanent.setTransformed(true);
         return permanent;
-    }
-
-    private void advanceToPrecombatMain(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

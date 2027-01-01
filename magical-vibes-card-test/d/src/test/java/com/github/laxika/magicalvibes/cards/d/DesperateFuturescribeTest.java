@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
@@ -17,19 +16,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({DesperateFuturescribe.class, GrizzlyBears.class})
 class DesperateFuturescribeTest extends BaseCardTest {
 
-    private void advanceToCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     @Test
     @DisplayName("Gives another creature you control +1/+1 until end of turn without scry or surveil")
     void boostsWithoutScryOrSurveil() {
         harness.addToBattlefield(player1, new DesperateFuturescribe());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
         harness.handlePermanentChosen(player1, bears.getId());
         harness.passBothPriorities();
 
@@ -44,7 +37,7 @@ class DesperateFuturescribeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DesperateFuturescribe());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
         LibraryHistoryFixtures.scried(gd, player1.getId());
         harness.handlePermanentChosen(player1, bears.getId());
         harness.passBothPriorities();
@@ -59,7 +52,7 @@ class DesperateFuturescribeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DesperateFuturescribe());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
         LibraryHistoryFixtures.surveilled(gd, player1.getId());
         harness.handlePermanentChosen(player1, bears.getId());
         harness.passBothPriorities();
@@ -74,7 +67,7 @@ class DesperateFuturescribeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DesperateFuturescribe());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
         LibraryHistoryFixtures.scried(gd, player2.getId());
         harness.handlePermanentChosen(player1, bears.getId());
         harness.passBothPriorities();
@@ -89,7 +82,7 @@ class DesperateFuturescribeTest extends BaseCardTest {
         Permanent scribe = harness.addToBattlefieldAndReturn(player1, new DesperateFuturescribe());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, scribe.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -102,7 +95,7 @@ class DesperateFuturescribeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         Permanent enemy = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, enemy.getId()))
                 .isInstanceOf(IllegalStateException.class);

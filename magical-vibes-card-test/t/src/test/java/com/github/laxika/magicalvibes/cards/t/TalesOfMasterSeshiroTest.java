@@ -28,7 +28,7 @@ class TalesOfMasterSeshiroTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new BearerOfMemory());
         Permanent opposingCreature = addCreatureReady(player2, new BearerOfMemory());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
                 .validIds()).contains(creature.getId()).doesNotContain(opposingCreature.getId());
@@ -46,7 +46,7 @@ class TalesOfMasterSeshiroTest extends BaseCardTest {
         Permanent vehicle = harness.addToBattlefieldAndReturn(player1, new MobilizerMech());
         Permanent opposingVehicle = harness.addToBattlefieldAndReturn(player2, new MobilizerMech());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
                 .validIds()).contains(vehicle.getId()).doesNotContain(opposingVehicle.getId());
@@ -61,7 +61,7 @@ class TalesOfMasterSeshiroTest extends BaseCardTest {
     void chapterIIITransformsIntoSeshirosLivingLegacy() {
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent transformed = findPermanent(player1, "Seshiro's Living Legacy");
@@ -88,7 +88,7 @@ class TalesOfMasterSeshiroTest extends BaseCardTest {
     void chaptersRequireTargetWhenCreatureIsAvailable(int initialLore) {
         addSagaWithLore(initialLore);
         Permanent creature = addCreatureReady(player1, new BearerOfMemory());
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, player1.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -102,7 +102,7 @@ class TalesOfMasterSeshiroTest extends BaseCardTest {
     void vigilanceExpiresButCounterRemains() {
         addSagaWithLore(0);
         Permanent creature = addCreatureReady(player1, new BearerOfMemory());
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, creature.getId());
         resolveAllTriggers();
         assertThat(gqs.hasKeyword(gd, creature, Keyword.VIGILANCE)).isTrue();
@@ -117,7 +117,7 @@ class TalesOfMasterSeshiroTest extends BaseCardTest {
     void chapterDoesNothingWhenTargetChangesControllerBeforeResolution() {
         addSagaWithLore(1);
         Permanent creature = addCreatureReady(player1, new BearerOfMemory());
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, creature.getId());
         gd.playerBattlefields.get(player1.getId()).remove(creature);
         gd.playerBattlefields.get(player2.getId()).add(creature);
@@ -132,7 +132,7 @@ class TalesOfMasterSeshiroTest extends BaseCardTest {
     void chapterStillResolvesWhenSagaLeavesBattlefield() {
         Permanent saga = addSagaWithLore(0);
         Permanent creature = addCreatureReady(player1, new BearerOfMemory());
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, creature.getId());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
 
@@ -147,7 +147,7 @@ class TalesOfMasterSeshiroTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(2);
         saga.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         saga.tap();
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         Permanent legacy = findPermanent(player1, "Seshiro's Living Legacy");
@@ -167,7 +167,7 @@ class TalesOfMasterSeshiroTest extends BaseCardTest {
     @Test
     void finalChapterDoesNotReturnSagaThatAlreadyLeftBattlefield() {
         Permanent saga = addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
 
         resolveAllTriggers();
@@ -180,12 +180,5 @@ class TalesOfMasterSeshiroTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TalesOfMasterSeshiro());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

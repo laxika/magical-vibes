@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -43,10 +42,10 @@ class BattleForBretagardTest extends BaseCardTest {
         Permanent saga = saga();
         saga.setCounterCount(CounterType.LORE, 0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(countOf("Human Warrior")).isEqualTo(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(countOf("Elf Warrior")).isEqualTo(1);
     }
 
@@ -62,7 +61,7 @@ class BattleForBretagardTest extends BaseCardTest {
 
         Permanent saga = saga();
         saga.setCounterCount(CounterType.LORE, 2);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(
@@ -86,7 +85,7 @@ class BattleForBretagardTest extends BaseCardTest {
         harness.addToBattlefield(player1, token("Bear Token", CardType.CREATURE, 2, 2));
         saga().setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of());
 
         assertThat(countOf("Bear Token")).isEqualTo(1);
@@ -105,7 +104,7 @@ class BattleForBretagardTest extends BaseCardTest {
         harness.addToBattlefield(player1, token("Land Token", CardType.LAND, 0, 0));
         saga().setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(countOf("Bear Token")).isEqualTo(1);
@@ -125,7 +124,7 @@ class BattleForBretagardTest extends BaseCardTest {
         original.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         saga().setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(original.getId()));
 
         Permanent copy = gd.playerBattlefields.get(player1.getId()).stream()
@@ -143,12 +142,12 @@ class BattleForBretagardTest extends BaseCardTest {
     void chapterIIICopiesTokensOfEarlierChapters() {
         harness.addToBattlefield(player1, new BattleForBretagard());
         saga().setCounterCount(CounterType.LORE, 0);
-        advanceToNextChapter();
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
+        advanceToPrecombatMainAndResolve();
         Permanent human = findPermanent(player1, "Human Warrior");
         Permanent elf = findPermanent(player1, "Elf Warrior");
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(human.getId(), elf.getId()));
 
         assertThat(countOf("Human Warrior")).isEqualTo(2);
@@ -165,7 +164,7 @@ class BattleForBretagardTest extends BaseCardTest {
         enchantWithWitnessProtection(renamedElf);
         saga().setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(elf.getId(), renamedElf.getId()));
 
         // The name Witness Protection sets isn't copiable, so both copies are Elf Warriors.
@@ -182,7 +181,7 @@ class BattleForBretagardTest extends BaseCardTest {
         enchantWithWitnessProtection(elf);
         saga().setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(
                 player1, List.of(bear.getId(), elf.getId())))
@@ -192,14 +191,6 @@ class BattleForBretagardTest extends BaseCardTest {
 
     private void enchantWithWitnessProtection(Permanent creature) {
         harness.addToBattlefieldAndReturn(player1, new WitnessProtection()).setAttachedTo(creature.getId());
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 
     private Permanent saga() {
@@ -234,7 +225,7 @@ class BattleForBretagardTest extends BaseCardTest {
         Permanent elf = harness.addToBattlefieldAndReturn(player1, token("Elf", CardType.CREATURE, 1, 1));
         saga().setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId(), elf.getId()));
 
         assertThat(countOf("Bear")).isEqualTo(2);
@@ -250,7 +241,7 @@ class BattleForBretagardTest extends BaseCardTest {
         Permanent faceDown = harness.addToBattlefieldAndReturn(player1, token("Elf Warrior", CardType.CREATURE, 1, 1));
         faceDown.setFaceDown(2, 2, Set.of(CardType.CREATURE));
         saga().setCounterCount(CounterType.LORE, 2);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(
                 player1, List.of(bear.getId(), faceDown.getId())))
@@ -271,7 +262,7 @@ class BattleForBretagardTest extends BaseCardTest {
         first.setFaceDown(2, 2, Set.of(CardType.CREATURE));
         second.setFaceDown(2, 2, Set.of(CardType.CREATURE));
         saga().setCounterCount(CounterType.LORE, 2);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(
                 player1, List.of(first.getId(), second.getId())))

@@ -3,8 +3,6 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.c.CoralMerfolk;
 import com.github.laxika.magicalvibes.cards.i.Inspiration;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
@@ -15,20 +13,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({CoralMerfolk.class, GraftedSkullcap.class, Inspiration.class})
 class GraftedSkullcapTest extends BaseCardTest {
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.passUntil(activePlayer, TurnStep.DRAW);
-    }
-
     @Test
     @DisplayName("Draw step draws an additional card")
     void drawStepDrawsAdditionalCard() {
         harness.addToBattlefield(player1, new GraftedSkullcap());
         harness.setHand(player1, List.of());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities(); // resolve draw trigger
 
         // Normal draw (1) + additional draw (1)
@@ -42,7 +33,7 @@ class GraftedSkullcapTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GraftedSkullcap());
         harness.setHand(player1, List.of());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         resolveAllTriggers();
 
         // Normal draw (1) + one draw for each Skullcap (2)
@@ -55,7 +46,7 @@ class GraftedSkullcapTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GraftedSkullcap());
         harness.setHand(player2, List.of());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         // Only the normal draw — no trigger on the opponent's draw step
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
@@ -95,7 +86,7 @@ class GraftedSkullcapTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new CoralMerfolk(), new CoralMerfolk()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         gd.playerBattlefields.get(player1.getId()).remove(skullcap);
         harness.passBothPriorities();
 

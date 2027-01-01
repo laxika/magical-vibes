@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.cards.h.HamletGlutton;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -28,7 +26,7 @@ class BoundaryLandsRangerTest extends BaseCardTest {
         harness.setHand(player1, List.of(discarded));
         harness.setLibrary(player1, List.of(drawn));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
@@ -49,7 +47,7 @@ class BoundaryLandsRangerTest extends BaseCardTest {
         harness.setHand(player1, List.of(discarded));
         harness.setLibrary(player1, List.of(drawn));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -63,7 +61,7 @@ class BoundaryLandsRangerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BoundaryLandsRanger());
         harness.addToBattlefield(player1, new BoundaryLandsRanger());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -74,7 +72,7 @@ class BoundaryLandsRangerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BoundaryLandsRanger());
         harness.addToBattlefield(player2, new HamletGlutton());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -85,7 +83,7 @@ class BoundaryLandsRangerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BoundaryLandsRanger());
         Permanent qualifyingCreature = harness.addToBattlefieldAndReturn(player1, new HamletGlutton());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
 
         gd.playerBattlefields.get(player1.getId()).remove(qualifyingCreature);
@@ -102,7 +100,7 @@ class BoundaryLandsRangerTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(drawn));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -121,7 +119,7 @@ class BoundaryLandsRangerTest extends BaseCardTest {
         harness.setHand(player1, List.of(discarded));
         harness.setLibrary(player1, List.of(drawn));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -136,7 +134,7 @@ class BoundaryLandsRangerTest extends BaseCardTest {
         Permanent ranger = harness.addToBattlefieldAndReturn(player1, new BoundaryLandsRanger());
         PermanentGrants.setPowerBoost(gd, ranger, 1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -147,7 +145,7 @@ class BoundaryLandsRangerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BoundaryLandsRanger());
         harness.addToBattlefield(player1, new HamletGlutton());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -162,7 +160,7 @@ class BoundaryLandsRangerTest extends BaseCardTest {
         harness.setHand(player1, List.of(inHand));
         harness.setLibrary(player1, List.of(inLibrary));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
         PermanentGrants.setPowerBoost(gd, ranger, 1);
         harness.passBothPriorities();
@@ -171,12 +169,5 @@ class BoundaryLandsRangerTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(inHand);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(inLibrary);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.forceActivePlayer(activePlayer);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

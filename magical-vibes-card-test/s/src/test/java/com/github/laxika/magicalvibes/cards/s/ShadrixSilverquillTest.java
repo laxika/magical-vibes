@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -32,7 +30,7 @@ class ShadrixSilverquillTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ShadrixSilverquill());
         int playerTwoHandSize = gd.playerHands.get(player2.getId()).size();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, TOKEN_MODE);
         harness.handleListChoice(player1, DRAW_MODE);
@@ -64,7 +62,7 @@ class ShadrixSilverquillTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new EagerFirstYear());
         int playerTwoHandSize = gd.playerHands.get(player2.getId()).size();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, COUNTER_MODE);
         harness.handleListChoice(player1, DRAW_MODE);
 
@@ -82,7 +80,7 @@ class ShadrixSilverquillTest extends BaseCardTest {
     void mayChooseNoModes() {
         harness.addToBattlefield(player1, new ShadrixSilverquill());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice.options()).contains(ChooseOneEffect.NO_MODE_LABEL);
         harness.handleListChoice(player1, ChooseOneEffect.NO_MODE_LABEL);
@@ -99,7 +97,7 @@ class ShadrixSilverquillTest extends BaseCardTest {
     void doesNotTriggerDuringOpponentCombat() {
         harness.addToBattlefield(player1, new ShadrixSilverquill());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -110,7 +108,7 @@ class ShadrixSilverquillTest extends BaseCardTest {
     void modesRequireDifferentPlayers() {
         harness.addToBattlefield(player1, new ShadrixSilverquill());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, TOKEN_MODE);
         harness.handleListChoice(player1, DRAW_MODE);
         harness.handlePermanentChosen(player1, player1.getId());
@@ -128,7 +126,7 @@ class ShadrixSilverquillTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player1, new EagerFirstYear());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new EagerFirstYear());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, COUNTER_MODE);
         harness.handleListChoice(player1, TOKEN_MODE);
         harness.handlePermanentChosen(player1, player2.getId());
@@ -149,7 +147,7 @@ class ShadrixSilverquillTest extends BaseCardTest {
     void counterModeCanTargetEmptyBattlefield() {
         harness.addToBattlefield(player1, new ShadrixSilverquill());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, TOKEN_MODE);
         harness.handleListChoice(player1, COUNTER_MODE);
         harness.handlePermanentChosen(player1, player1.getId());
@@ -168,7 +166,7 @@ class ShadrixSilverquillTest extends BaseCardTest {
         Permanent vorinclex = harness.addToBattlefieldAndReturn(player2, new VorinclexMonstrousRaider());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new EagerFirstYear());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, COUNTER_MODE);
         harness.handleListChoice(player1, DRAW_MODE);
         harness.handlePermanentChosen(player1, player1.getId());
@@ -177,11 +175,5 @@ class ShadrixSilverquillTest extends BaseCardTest {
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(vorinclex.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

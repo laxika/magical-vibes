@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -16,21 +15,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({FateUnraveler.class, Divination.class})
 class FateUnravelerTest extends BaseCardTest {
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.DRAW);
-    }
-
     @Test
     @DisplayName("Opponent draw step draw causes 1 damage")
     void triggersOnOpponentDrawStepDraw() {
         harness.addToBattlefield(player1, new FateUnraveler());
         harness.setLife(player2, 20);
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
@@ -42,7 +33,7 @@ class FateUnravelerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FateUnraveler());
         harness.setLife(player1, 20);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
     }
@@ -96,7 +87,7 @@ class FateUnravelerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FateUnraveler());
         harness.setLife(player2, 20);
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.assertLife(player2, 20);
         harness.passBothPriorities();
         harness.assertLife(player2, 19);

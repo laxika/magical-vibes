@@ -2,8 +2,6 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -21,7 +19,7 @@ class EvidenceExaminerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(giant));
         harness.addToBattlefield(player1, new EvidenceExaminer());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
@@ -40,7 +38,7 @@ class EvidenceExaminerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(giant));
         harness.addToBattlefield(player1, new EvidenceExaminer());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -55,7 +53,7 @@ class EvidenceExaminerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(first, second));
         harness.addToBattlefield(player1, new EvidenceExaminer());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
@@ -74,7 +72,7 @@ class EvidenceExaminerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(first, second));
         harness.addToBattlefield(player1, new EvidenceExaminer());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -90,7 +88,7 @@ class EvidenceExaminerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new EvidenceExaminer());
         harness.addToBattlefield(player2, new EvidenceExaminer());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
         harness.handleMultipleCardsChosen(player2, List.of(first.getId(), second.getId()));
@@ -108,7 +106,7 @@ class EvidenceExaminerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new EvidenceExaminer());
         harness.addToBattlefield(player1, new EvidenceExaminer());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
@@ -128,7 +126,7 @@ class EvidenceExaminerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(evidence));
         harness.addToBattlefield(player1, new EvidenceExaminer());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
             harness.handleMayAbilityChosen(player1, true);
@@ -139,11 +137,5 @@ class EvidenceExaminerTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Clue")).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(evidence);
         assertThat(gd.findExiledCard(evidence.getId())).isNull();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

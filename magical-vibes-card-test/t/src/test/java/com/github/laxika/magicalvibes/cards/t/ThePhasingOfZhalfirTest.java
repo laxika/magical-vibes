@@ -35,7 +35,7 @@ class ThePhasingOfZhalfirTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new MindStone());
         addSaga(player1, 0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         chooseTarget(target);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
@@ -66,7 +66,7 @@ class ThePhasingOfZhalfirTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new MindStone());
         Permanent saga = addSaga(player1, 0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -85,7 +85,7 @@ class ThePhasingOfZhalfirTest extends BaseCardTest {
         addCreatureReady(player1, new GrizzlyBears());
         addCreatureReady(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Grizzly Bears")).isEmpty();
@@ -143,9 +143,9 @@ class ThePhasingOfZhalfirTest extends BaseCardTest {
         harness.addToBattlefield(player2, new SalvagedManaworker());
         addSaga(player1, 1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         chooseTarget(protectedCreature);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.phasedOutPermanents.get(player1.getId())).contains(protectedCreature);
@@ -164,12 +164,12 @@ class ThePhasingOfZhalfirTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new MindStone());
         harness.addToBattlefield(player1, new SalvagedManaworker());
         addSaga(player1, 2);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         Permanent originalToken = findPermanent(player1, "Phyrexian");
 
         addSaga(player1, 2);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(originalToken);
@@ -183,13 +183,6 @@ class ThePhasingOfZhalfirTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, loreCounters);
         gd.playerBattlefields.get(player.getId()).add(saga);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private void chooseTarget(Permanent target) {

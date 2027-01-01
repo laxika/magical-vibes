@@ -197,10 +197,4 @@ class VentifactBottleTest extends BaseCardTest {
     private Permanent addBottle(Player player) {
         return harness.addToBattlefieldAndReturn(player, new VentifactBottle());
     }
-
-    private void advanceToPrecombatMain(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(player, TurnStep.PRECOMBAT_MAIN);
-    }
 }

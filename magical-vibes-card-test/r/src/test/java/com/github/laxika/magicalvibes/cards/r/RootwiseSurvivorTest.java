@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -223,12 +222,5 @@ class RootwiseSurvivorTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Forest");
         assertThat(gd.findExiledCard(forest.getOriginalCard().getId())).isNotNull();
-    }
-
-    private void advanceToPostcombatMain(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.END_OF_COMBAT);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.POSTCOMBAT_MAIN);
     }
 }

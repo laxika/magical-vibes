@@ -257,11 +257,8 @@ class FirjasRetributionTest extends BaseCardTest {
     }
 
     private void triggerAndResolveChapter(Permanent saga) {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
+        advanceToPrecombatMain();
         assertThat(saga.getCounterCount(CounterType.LORE)).isGreaterThan(0);
-        resolveAllTriggers();
+        resolveAllTriggersInStep();
     }
 }

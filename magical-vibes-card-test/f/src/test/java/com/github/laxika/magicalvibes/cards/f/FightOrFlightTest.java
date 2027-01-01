@@ -17,21 +17,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({FightOrFlight.class, RagingKavu.class, RazorfootGriffin.class})
 class FightOrFlightTest extends BaseCardTest {
 
-    private void advanceToOpponentCombat() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player2, TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("separates the active opponent's creatures at the beginning of combat")
     void separatesActiveOpponentsCreatures() {
         harness.addToBattlefield(player1, new FightOrFlight());
         Permanent kavu = addCreatureReady(player2, new RagingKavu());
 
-        advanceToOpponentCombat();
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
@@ -45,7 +37,7 @@ class FightOrFlightTest extends BaseCardTest {
         Permanent kavu = addCreatureReady(player2, new RagingKavu());
         Permanent griffin = addCreatureReady(player2, new RazorfootGriffin());
 
-        advanceToOpponentCombat();
+        advanceToBeginningOfCombatAndResolve(player2);
         harness.handleMultiplePermanentsChosen(player1, List.of(kavu.getId()));
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, true);
@@ -66,7 +58,7 @@ class FightOrFlightTest extends BaseCardTest {
         Permanent kavu = addCreatureReady(player2, new RagingKavu());
         addCreatureReady(player2, new RazorfootGriffin());
 
-        advanceToOpponentCombat();
+        advanceToBeginningOfCombatAndResolve(player2);
         harness.handleMultiplePermanentsChosen(player1, List.of(kavu.getId()));
         harness.handleMayAbilityChosen(player2, false);
 
@@ -84,7 +76,7 @@ class FightOrFlightTest extends BaseCardTest {
         Permanent kavu = addCreatureReady(player2, new RagingKavu());
         Permanent griffin = addCreatureReady(player2, new RazorfootGriffin());
 
-        advanceToOpponentCombat();
+        advanceToBeginningOfCombatAndResolve(player2);
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.handleMayAbilityChosen(player2, true);
 
@@ -102,7 +94,7 @@ class FightOrFlightTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FightOrFlight());
         Permanent kavu = addCreatureReady(player2, new RagingKavu());
 
-        advanceToOpponentCombat();
+        advanceToBeginningOfCombatAndResolve(player2);
         harness.handleMultiplePermanentsChosen(player1, List.of(kavu.getId()));
         harness.handleMayAbilityChosen(player2, true);
 
@@ -120,7 +112,7 @@ class FightOrFlightTest extends BaseCardTest {
     void creatureEnteringAfterEmptySplitCannotAttack() {
         harness.addToBattlefield(player1, new FightOrFlight());
 
-        advanceToOpponentCombat();
+        advanceToBeginningOfCombatAndResolve(player2);
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.MultiPermanentChoice) {
             harness.handleMultiplePermanentsChosen(player1, List.of());
             harness.handleMayAbilityChosen(player2, true);
@@ -142,7 +134,7 @@ class FightOrFlightTest extends BaseCardTest {
         Permanent kavu = addCreatureReady(player2, new RagingKavu());
         Permanent griffin = addCreatureReady(player2, new RazorfootGriffin());
 
-        advanceToOpponentCombat();
+        advanceToBeginningOfCombatAndResolve(player2);
         harness.handleMultiplePermanentsChosen(player1, List.of(kavu.getId()));
         harness.handleMayAbilityChosen(player2, true);
         gd.playerBattlefields.get(player1.getId()).clear();
@@ -159,7 +151,7 @@ class FightOrFlightTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FightOrFlight());
         harness.addToBattlefield(player2, new FightOrFlight());
 
-        advanceToOpponentCombat();
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
     }

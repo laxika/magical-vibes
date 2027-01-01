@@ -29,7 +29,7 @@ class HaraldUnitesTheElvesTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new HaraldUnitesTheElves());
         saga.setCounterCount(CounterType.LORE, 0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
@@ -48,7 +48,7 @@ class HaraldUnitesTheElvesTest extends BaseCardTest {
         Permanent opposingElf = addCreatureReady(player2, new JasperaSentinel());
         saga.setCounterCount(CounterType.LORE, 1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(elf.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -64,7 +64,7 @@ class HaraldUnitesTheElvesTest extends BaseCardTest {
         addCreatureReady(player1, new AxgardCavalry());
         Permanent opponentCreature = addCreatureReady(player2, new AxgardCavalry());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         declareAttackers(List.of(0, 1));
@@ -86,7 +86,7 @@ class HaraldUnitesTheElvesTest extends BaseCardTest {
         Permanent opposingElf = addCreatureReady(player2, new JasperaSentinel());
         addCreatureReady(player2, new AxgardCavalry());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         declareAttackers(player2, List.of(0));
@@ -104,7 +104,7 @@ class HaraldUnitesTheElvesTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new HaraldUnitesTheElves());
         saga.setCounterCount(CounterType.LORE, 0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
@@ -122,7 +122,7 @@ class HaraldUnitesTheElvesTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new HaraldUnitesTheElves());
         saga.setCounterCount(CounterType.LORE, 0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(0).getId()));
 
@@ -140,7 +140,7 @@ class HaraldUnitesTheElvesTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new HaraldUnitesTheElves());
         saga.setCounterCount(CounterType.LORE, 0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of());
 
@@ -160,7 +160,7 @@ class HaraldUnitesTheElvesTest extends BaseCardTest {
         Permanent firstTarget = addCreatureReady(player2, new AxgardCavalry());
         Permanent secondTarget = addCreatureReady(player2, new AxgardCavalry());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Harald Unites the Elves");
         harness.assertInGraveyard(player1, "Harald Unites the Elves");
@@ -184,7 +184,7 @@ class HaraldUnitesTheElvesTest extends BaseCardTest {
         addCreatureReady(player1, new JasperaSentinel());
         Permanent target = addCreatureReady(player2, new AxgardCavalry());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         declareAttackers(List.of(0));
         harness.handlePermanentChosen(player1, target.getId());
@@ -205,11 +205,5 @@ class HaraldUnitesTheElvesTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(PermanentGrants.powerBoostOf(gd, target)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, target)).isZero();
-    }
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

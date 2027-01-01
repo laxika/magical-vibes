@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -36,7 +35,7 @@ class TheThreeSeasonsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, second, third, fourth));
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first, second, third);
@@ -53,7 +52,7 @@ class TheThreeSeasonsTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(snowForest, nonsnowForest, snowIsland));
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.MultiGraveyardChoice choice =
@@ -77,7 +76,7 @@ class TheThreeSeasonsTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest()));
         Permanent saga = addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.MultiGraveyardChoice choice =
@@ -106,7 +105,7 @@ class TheThreeSeasonsTest extends BaseCardTest {
         harness.setGraveyard(player2, new ArrayList<>(opponentCards));
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
@@ -137,7 +136,7 @@ class TheThreeSeasonsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PsychogenicProbe());
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -153,7 +152,7 @@ class TheThreeSeasonsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, second));
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first, second);
@@ -168,7 +167,7 @@ class TheThreeSeasonsTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(snowForest));
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();
@@ -188,7 +187,7 @@ class TheThreeSeasonsTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opponentSnow));
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -210,7 +209,7 @@ class TheThreeSeasonsTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(snowForest, snowIsland));
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(snowForest.getId(), snowIsland.getId()));
         harness.setGraveyard(player1, List.of(snowIsland));
@@ -227,7 +226,7 @@ class TheThreeSeasonsTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of());
         Permanent saga = addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -239,12 +238,5 @@ class TheThreeSeasonsTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheThreeSeasons());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

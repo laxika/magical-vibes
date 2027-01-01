@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.cards.q.QalSismaBehemoth;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -19,14 +18,6 @@ import static org.assertj.core.api.Assertions.assertThat;
         ColossodonYearling.class, Opalescence.class})
 class SightOfTheScalelordsTest extends BaseCardTest {
 
-    private void advanceToCombatAndResolve(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, harness::passBothPriorities);
-    }
-
     @Test
     @DisplayName("Beginning of combat boosts and grants vigilance to qualifying creatures you control")
     void boostsCreaturesWithToughnessAtLeastFour() {
@@ -35,7 +26,7 @@ class SightOfTheScalelordsTest extends BaseCardTest {
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new QalSismaBehemoth());
         harness.addToBattlefield(player1, new SightOfTheScalelords());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.getEffectivePower(gd, eligible)).isEqualTo(7);
         assertThat(gqs.getEffectiveToughness(gd, eligible)).isEqualTo(7);
@@ -53,7 +44,7 @@ class SightOfTheScalelordsTest extends BaseCardTest {
         Permanent eligible = harness.addToBattlefieldAndReturn(player1, new QalSismaBehemoth());
         harness.addToBattlefield(player1, new SightOfTheScalelords());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         assertThat(gqs.getEffectivePower(gd, eligible)).isEqualTo(7);
         assertThat(gqs.hasKeyword(gd, eligible, Keyword.VIGILANCE)).isTrue();
 
@@ -71,7 +62,7 @@ class SightOfTheScalelordsTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new ColossodonYearling());
         harness.addToBattlefield(player1, new SightOfTheScalelords());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(6);
@@ -115,7 +106,7 @@ class SightOfTheScalelordsTest extends BaseCardTest {
     @DisplayName("Creatures entering after resolution do not receive the benefits")
     void doesNotAffectCreaturesEnteringAfterResolution() {
         harness.addToBattlefield(player1, new SightOfTheScalelords());
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new ColossodonYearling());
 
@@ -130,7 +121,7 @@ class SightOfTheScalelordsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Opalescence());
         Permanent sight = harness.addToBattlefieldAndReturn(player1, new SightOfTheScalelords());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.getEffectivePower(gd, sight)).isEqualTo(7);
         assertThat(gqs.getEffectiveToughness(gd, sight)).isEqualTo(7);

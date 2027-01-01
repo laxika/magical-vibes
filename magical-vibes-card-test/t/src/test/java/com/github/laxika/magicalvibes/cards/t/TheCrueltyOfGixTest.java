@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.l.LilianaOfTheVeil;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,7 +27,7 @@ class TheCrueltyOfGixTest extends BaseCardTest {
         harness.setHand(player2, List.of(land, creature));
         addSagaWithLore(0);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(player2.getId());
@@ -52,7 +51,7 @@ class TheCrueltyOfGixTest extends BaseCardTest {
         harness.setLife(player1, 20);
         addSagaWithLore(1);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
@@ -69,7 +68,7 @@ class TheCrueltyOfGixTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(creature));
         Permanent saga = addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
@@ -85,7 +84,7 @@ class TheCrueltyOfGixTest extends BaseCardTest {
         LilianaOfTheVeil planeswalker = new LilianaOfTheVeil();
         harness.setHand(player2, List.of(new Forest(), planeswalker));
         addSagaWithLore(0);
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.RevealedHandChoice.class).validIndices())
@@ -100,7 +99,7 @@ class TheCrueltyOfGixTest extends BaseCardTest {
         Forest land = new Forest();
         harness.setHand(player2, List.of(land));
         addSagaWithLore(0);
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(land);
@@ -113,7 +112,7 @@ class TheCrueltyOfGixTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         harness.setLife(player1, 20);
         addSagaWithLore(1);
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.assertLife(player1, 17);
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -124,7 +123,7 @@ class TheCrueltyOfGixTest extends BaseCardTest {
         NishobaBrawler creature = new NishobaBrawler();
         harness.setGraveyard(player1, List.of(new Forest(), creature));
         addSagaWithLore(2);
-        triggerNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
                 .containsExactly(creature.getId());
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
@@ -177,12 +176,5 @@ class TheCrueltyOfGixTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheCrueltyOfGix());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

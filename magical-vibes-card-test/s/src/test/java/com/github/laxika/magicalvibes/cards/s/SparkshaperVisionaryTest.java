@@ -34,7 +34,7 @@ class SparkshaperVisionaryTest extends BaseCardTest {
         Permanent teferi = addPlaneswalker(player1, new TeferiTemporalArchmage(), 5);
         Permanent guff = addPlaneswalker(player1, new CommodoreGuff(), 5);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(teferi.getId(), guff.getId()));
         harness.passBothPriorities();
 
@@ -66,7 +66,7 @@ class SparkshaperVisionaryTest extends BaseCardTest {
         Permanent teferi = addPlaneswalker(player1, new TeferiTemporalArchmage(), 5);
         harness.setLibrary(player1, List.of(new Forest()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(teferi.getId()));
         harness.passBothPriorities();
 
@@ -84,7 +84,7 @@ class SparkshaperVisionaryTest extends BaseCardTest {
         Permanent ownTeferi = addPlaneswalker(player1, new TeferiTemporalArchmage(), 5);
         Permanent opponentTeferi = addPlaneswalker(player2, new TeferiTemporalArchmage(), 5);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(opponentTeferi.getId())))
                 .isInstanceOf(IllegalStateException.class);
@@ -98,7 +98,7 @@ class SparkshaperVisionaryTest extends BaseCardTest {
         addCreatureReady(player1, new SparkshaperVisionary());
         Permanent teferi = addPlaneswalker(player1, new TeferiTemporalArchmage(), 5);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -112,7 +112,7 @@ class SparkshaperVisionaryTest extends BaseCardTest {
         Permanent teferi = addPlaneswalker(player1, new TeferiTemporalArchmage(), 5);
         Permanent guff = addPlaneswalker(player1, new CommodoreGuff(), 5);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(teferi.getId()));
         harness.passBothPriorities();
 
@@ -127,7 +127,7 @@ class SparkshaperVisionaryTest extends BaseCardTest {
         addCreatureReady(player1, new SparkshaperVisionary());
         Permanent teferi = addPlaneswalker(player1, new TeferiTemporalArchmage(), 5);
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gqs.isPlaneswalker(gd, teferi)).isTrue();
@@ -140,7 +140,7 @@ class SparkshaperVisionaryTest extends BaseCardTest {
         Permanent teferi = addPlaneswalker(player1, new TeferiTemporalArchmage(), 5);
         teferi.setSummoningSick(true);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(teferi.getId()));
         harness.passBothPriorities();
 
@@ -154,7 +154,7 @@ class SparkshaperVisionaryTest extends BaseCardTest {
         addCreatureReady(player1, new SparkshaperVisionary());
         Permanent teferi = addPlaneswalker(player1, new TeferiTemporalArchmage(), 5);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(teferi.getId()));
         harness.passBothPriorities();
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -175,7 +175,7 @@ class SparkshaperVisionaryTest extends BaseCardTest {
         Permanent teferi = addPlaneswalker(player1, new TeferiTemporalArchmage(), 5);
         teferi.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(teferi.getId()));
         harness.passBothPriorities();
 
@@ -199,11 +199,5 @@ class SparkshaperVisionaryTest extends BaseCardTest {
         Permanent permanent = addCreatureReady(player, card);
         permanent.setCounterCount(CounterType.LOYALTY, loyalty);
         return permanent;
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

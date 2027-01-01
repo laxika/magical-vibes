@@ -25,7 +25,7 @@ class DocOckEvilInventorTest extends BaseCardTest {
         addCreatureReady(player1, new DocOckEvilInventor());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -59,7 +59,7 @@ class DocOckEvilInventorTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentArtifact = harness.addToBattlefieldAndReturn(player2, new Millstone());
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -88,7 +88,7 @@ class DocOckEvilInventorTest extends BaseCardTest {
         Permanent creatureArtifact = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
         Permanent opponentArtifact = harness.addToBattlefieldAndReturn(player2, new Millstone());
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -102,12 +102,12 @@ class DocOckEvilInventorTest extends BaseCardTest {
         Permanent firstArtifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
         Permanent secondArtifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
         harness.handlePermanentChosen(player1, firstArtifact.getId());
         harness.passBothPriorities();
         declareAttackers(player1, List.of());
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -122,12 +122,5 @@ class DocOckEvilInventorTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, secondArtifact)).isEqualTo(8);
         assertThat(gqs.hasEffectiveSubtype(gd, secondArtifact, CardSubtype.ROBOT)).isTrue();
         assertThat(gqs.hasEffectiveSubtype(gd, secondArtifact, CardSubtype.VILLAIN)).isTrue();
-    }
-
-    private void advanceToCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> harness.passBothPriorities());
     }
 }

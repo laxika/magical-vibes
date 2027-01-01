@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.a.AraAHeartOfTheSpider;
 import com.github.laxika.magicalvibes.cards.t.TaxiDriver;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -24,7 +23,7 @@ class CosmicSpiderManTest extends BaseCardTest {
         Permanent nonSpider = harness.addToBattlefieldAndReturn(player1, new TaxiDriver());
         Permanent opposingSpider = harness.addToBattlefieldAndReturn(player2, new AraAHeartOfTheSpider());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.hasKeyword(gd, spider, Keyword.FLYING)).isTrue();
         assertThat(gqs.hasKeyword(gd, spider, Keyword.FIRST_STRIKE)).isTrue();
@@ -41,17 +40,9 @@ class CosmicSpiderManTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CosmicSpiderMan());
         Permanent spider = harness.addToBattlefieldAndReturn(player1, new AraAHeartOfTheSpider());
 
-        advanceToCombatAndResolve(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         assertThat(gqs.hasKeyword(gd, spider, Keyword.FLYING)).isFalse();
         assertThat(gqs.hasKeyword(gd, spider, Keyword.HASTE)).isFalse();
-    }
-
-    private void advanceToCombatAndResolve(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        resolveAllTriggers();
     }
 
     @Test
@@ -60,7 +51,7 @@ class CosmicSpiderManTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CosmicSpiderMan());
         Permanent spider = harness.addToBattlefieldAndReturn(player1, new AraAHeartOfTheSpider());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         assertGrantedKeywords(spider, true);
@@ -73,7 +64,7 @@ class CosmicSpiderManTest extends BaseCardTest {
     @DisplayName("A Spider entering after the trigger resolves does not gain keywords")
     void doesNotAffectSpidersEnteringAfterResolution() {
         harness.addToBattlefield(player1, new CosmicSpiderMan());
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         Permanent spider = harness.addToBattlefieldAndReturn(player1, new AraAHeartOfTheSpider());
 

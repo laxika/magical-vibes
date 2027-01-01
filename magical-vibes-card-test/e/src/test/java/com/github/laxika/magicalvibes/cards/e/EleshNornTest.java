@@ -93,7 +93,7 @@ class EleshNornTest extends BaseCardTest {
     void chapterICreatesAndTransformsIncubators() {
         Permanent saga = addBackFaceSaga(0);
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Incubator")).isEmpty();
@@ -113,7 +113,7 @@ class EleshNornTest extends BaseCardTest {
         Permanent saga = addBackFaceSaga(1);
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(2);
@@ -138,7 +138,7 @@ class EleshNornTest extends BaseCardTest {
         harness.addToBattlefield(player1, landCard);
         Permanent phyrexian = harness.addToBattlefieldAndReturn(player1, phyrexianCard);
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Elesh Norn")).isNotNull();
@@ -200,7 +200,7 @@ class EleshNornTest extends BaseCardTest {
         Permanent opposingIncubator = findPermanent(player2, "Incubator");
         addBackFaceSaga(0);
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(opposingIncubator.isTransformed()).isFalse();
@@ -216,7 +216,7 @@ class EleshNornTest extends BaseCardTest {
         Permanent existingIncubator = findPermanent(player1, "Incubator");
         addBackFaceSaga(0);
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(existingIncubator.isTransformed()).isTrue();
@@ -232,7 +232,7 @@ class EleshNornTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Opalescence());
         assertThat(gqs.isCreature(gd, saga)).isTrue();
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, saga)).isEqualTo(1);
@@ -248,7 +248,7 @@ class EleshNornTest extends BaseCardTest {
         Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
         Permanent opposingCreature = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         Permanent laterCreature = addCreatureReady(player1, new GrizzlyBears());
 
@@ -328,13 +328,6 @@ class EleshNornTest extends BaseCardTest {
         saga.setTransformed(true);
         saga.setCounterCount(CounterType.LORE, lore);
         return saga;
-    }
-
-    private void advanceSagaToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private Card card(String name, CardType type) {

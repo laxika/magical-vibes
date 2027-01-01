@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.o.OrcishVeteran;
 import com.github.laxika.magicalvibes.cards.z.ZhurTaaGoblin;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -119,12 +118,5 @@ class BolgEreborsReckoningTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, goblin)).isEqualTo(2);
         assertThat(gqs.getEffectivePower(gd, opponent)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, opponent)).isEqualTo(3);
-    }
-
-    private void advanceToBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -30,7 +30,7 @@ class TrialOfATimeLordTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new ClockworkDroid());
         Permanent opponentToken = harness.addToBattlefieldAndReturn(player2, tokenCreature());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -52,7 +52,7 @@ class TrialOfATimeLordTest extends BaseCardTest {
         resolveExileChapter(null);
 
         Player player3 = harness.addOpponent("Charlie");
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.handleListChoice(player1, TrialOfATimeLord.GUILTY);
@@ -78,7 +78,7 @@ class TrialOfATimeLordTest extends BaseCardTest {
 
         resolveExileChapter(target);
         saga.setCounterCount(CounterType.LORE, 3);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.handleListChoice(player1, TrialOfATimeLord.INNOCENT);
@@ -107,7 +107,7 @@ class TrialOfATimeLordTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new ClockworkDroid());
         Permanent enchantment = harness.addToBattlefieldAndReturn(player2, new TrialOfATimeLord());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -129,7 +129,7 @@ class TrialOfATimeLordTest extends BaseCardTest {
     void leavingBeforeExileChapterResolvesDoesNotExileTarget() {
         Permanent saga = addSagaWithLore(0);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ClockworkDroid());
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
 
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
@@ -159,7 +159,7 @@ class TrialOfATimeLordTest extends BaseCardTest {
         resolveExileChapter(target);
         Player player3 = harness.addOpponent("Charlie");
         saga.setCounterCount(CounterType.LORE, 3);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.handleListChoice(player1, TrialOfATimeLord.INNOCENT);
@@ -211,7 +211,7 @@ class TrialOfATimeLordTest extends BaseCardTest {
         resolveExileChapter(target);
         harness.setLibrary(player1, List.of());
         saga.setCounterCount(CounterType.LORE, 3);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.handleListChoice(player1, TrialOfATimeLord.GUILTY);
@@ -228,7 +228,7 @@ class TrialOfATimeLordTest extends BaseCardTest {
     void finishingTheVoteTriggersModelOfUnityForMatchingVoters() {
         harness.enterBattlefieldAndReturn(player1, new ModelOfUnity());
         addSagaWithLore(3);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.handleListChoice(player1, TrialOfATimeLord.INNOCENT);
@@ -253,17 +253,11 @@ class TrialOfATimeLordTest extends BaseCardTest {
     }
 
     private void resolveExileChapter(Permanent target) {
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         if (target != null) {
             harness.handlePermanentChosen(player1, target.getId());
         }
-        harness.passBothPriorities();
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
+        resolveAllTriggersInStep();
     }
 
     private Card tokenCreature() {

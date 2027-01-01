@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -25,7 +24,7 @@ class SummonGFIfritTest extends BaseCardTest {
         harness.setHand(player1, List.of(discardedCard));
         harness.setLibrary(player1, List.of(drawnCard));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -46,7 +45,7 @@ class SummonGFIfritTest extends BaseCardTest {
         harness.setHand(player1, List.of(cardInHand));
         harness.setLibrary(player1, List.of(new Forest()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -62,7 +61,7 @@ class SummonGFIfritTest extends BaseCardTest {
     void chapterIIIAddsRedMana() {
         Permanent saga = addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
@@ -73,7 +72,7 @@ class SummonGFIfritTest extends BaseCardTest {
     void chapterIVAddsRedManaThenSagaIsSacrificed() {
         Permanent saga = addSagaWithLore(3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
@@ -111,7 +110,7 @@ class SummonGFIfritTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(libraryCard));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
             harness.handleMayAbilityChosen(player1, true);
@@ -127,12 +126,5 @@ class SummonGFIfritTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new SummonGFIfrit());
         saga.setCounterCount(CounterType.LORE, lore);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

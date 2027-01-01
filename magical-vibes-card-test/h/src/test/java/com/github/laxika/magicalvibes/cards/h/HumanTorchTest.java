@@ -148,11 +148,4 @@ class HumanTorchTest extends BaseCardTest {
         resolveAllTriggers();
         harness.assertLife(player2, 17);
     }
-
-    private void advanceToBeginningOfCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-    }
 }

@@ -35,6 +35,12 @@ void      drawCard(Player player)                      // as an effect draws; it
 void prepareMainPhase(Player activePlayer)             // jumps to their precombat main with priority; no untap, trigger or draw
 void prepareMainPhase()                                // player1's
 void advanceToUpkeep(Player activePlayer)              // forces active player, UNTAP -> upkeep
+void advanceToDrawStep(Player activePlayer)            // their upkeep -> draw step, never the first turn's: the draw has happened
+void advanceToPrecombatMain(Player activePlayer)       // their draw step -> precombat main: a Saga's chapter ability is on the stack
+void advanceToBeginningOfCombat(Player activePlayer)   // their precombat main -> beginning of combat; what triggered is on the stack
+void advanceToPostcombatMain(Player activePlayer)      // their end of combat -> postcombat main; what triggered is on the stack
+void advanceToPrecombatMainAndResolve(Player activePlayer)     // and resolves it, still in that phase
+void advanceToBeginningOfCombatAndResolve(Player activePlayer) // and resolves it, still in that step; each of these six also () for player1
 void advanceToEndStep(Player activePlayer)             // their postcombat main -> end step; what triggered is on the stack
 void advanceToEndStep()                                // player1's
 void advanceToEndStepAndResolve(Player activePlayer)   // and resolves it, still in the end step; also () for player1

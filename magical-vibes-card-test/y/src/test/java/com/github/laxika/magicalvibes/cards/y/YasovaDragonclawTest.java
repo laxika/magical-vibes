@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -24,12 +23,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({YasovaDragonclaw.class, GrizzlyBears.class, HillGiant.class})
 class YasovaDragonclawTest extends BaseCardTest {
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     private Permanent findPermanent(Player owner, UUID id) {
         return gd.playerBattlefields.get(owner.getId()).stream()
                 .filter(p -> p.getId().equals(id))
@@ -44,7 +37,7 @@ class YasovaDragonclawTest extends BaseCardTest {
         UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
         findPermanent(player2, bearsId).tap();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, bearsId);
@@ -67,7 +60,7 @@ class YasovaDragonclawTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, bearsId);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -83,7 +76,7 @@ class YasovaDragonclawTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, bearsId);
         harness.addMana(player1, ManaColor.RED, 3);
         harness.passBothPriorities();
@@ -105,7 +98,7 @@ class YasovaDragonclawTest extends BaseCardTest {
         Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         PermanentGrants.setPowerBoost(gd, giant, 1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, giant.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -117,7 +110,7 @@ class YasovaDragonclawTest extends BaseCardTest {
         harness.addToBattlefield(player1, new YasovaDragonclaw());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -131,7 +124,7 @@ class YasovaDragonclawTest extends BaseCardTest {
         Permanent ownBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new HillGiant());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ownBears.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -143,7 +136,7 @@ class YasovaDragonclawTest extends BaseCardTest {
         harness.addToBattlefield(player1, new YasovaDragonclaw());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, bears.getId());
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.RED, 1);
@@ -162,7 +155,7 @@ class YasovaDragonclawTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         bears.tap();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, bears.getId());
         PermanentGrants.setPowerBoost(gd, bears, 2);
         harness.passBothPriorities();
@@ -179,7 +172,7 @@ class YasovaDragonclawTest extends BaseCardTest {
         Permanent yasova = harness.addToBattlefieldAndReturn(player1, new YasovaDragonclaw());
         Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, giant.getId());
         PermanentGrants.setPowerBoost(gd, yasova, -1);
         harness.passBothPriorities();

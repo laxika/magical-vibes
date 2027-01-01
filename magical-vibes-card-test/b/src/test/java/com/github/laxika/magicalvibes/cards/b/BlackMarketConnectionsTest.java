@@ -77,7 +77,7 @@ class BlackMarketConnectionsTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToPrecombatMain(player1);
+        advanceToPrecombatMainAndResolve(player1);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
         harness.handleListChoice(player1, SELL_CONTRABAND);
         harness.handleListChoice(player1, BUY_INFORMATION);
@@ -147,19 +147,11 @@ class BlackMarketConnectionsTest extends BaseCardTest {
     }
 
     private void resolveModes(Player player, String... modes) {
-        advanceToPrecombatMain(player);
+        advanceToPrecombatMainAndResolve(player);
         for (String mode : modes) {
             harness.handleListChoice(player, mode);
         }
         harness.handleListChoice(player, ChooseOneEffect.FINISH_MODE_SELECTION);
-        harness.passBothPriorities();
-    }
-
-    private void advanceToPrecombatMain(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player, TurnStep.PRECOMBAT_MAIN);
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
     }
 }

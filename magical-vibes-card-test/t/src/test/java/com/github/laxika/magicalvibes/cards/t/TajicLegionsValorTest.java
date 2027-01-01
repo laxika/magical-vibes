@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.cards.s.SwiftbladeVindicator;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -29,7 +28,7 @@ class TajicLegionsValorTest extends BaseCardTest {
     void firstCombatPutsACounterAndConjuresAOneManaSpellbookCreature() {
         Permanent tajic = addCreatureReady(player1, new TajicLegionsValor());
 
-        resolveBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(tajic.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         Permanent recruit = findPermanent(player1, "Boros Recruit");
@@ -50,7 +49,7 @@ class TajicLegionsValorTest extends BaseCardTest {
         Permanent tajic = addCreatureReady(player1, new TajicLegionsValor());
         tajic.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        resolveBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(tajic.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(findPermanents(player1, "Swiftblade Vindicator")).hasSize(1);
@@ -62,13 +61,5 @@ class TajicLegionsValorTest extends BaseCardTest {
         gs.advanceStep(gd);
         assertThat(gd.currentStep).isEqualTo(TurnStep.CLEANUP);
         assertThat(gqs.hasKeyword(gd, vindicator, Keyword.HASTE)).isFalse();
-    }
-
-    private void resolveBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

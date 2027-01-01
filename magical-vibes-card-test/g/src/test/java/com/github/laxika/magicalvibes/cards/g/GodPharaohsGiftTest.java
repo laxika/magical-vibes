@@ -32,13 +32,6 @@ import static org.assertj.core.api.Assertions.assertThat;
         AvenOfEnduringHope.class, HinterlandLogger.class, WoodlandChangeling.class, ApocalypseDemon.class})
 class GodPharaohsGiftTest extends BaseCardTest {
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     private Permanent findToken(Player owner, String name) {
         return gd.playerBattlefields.get(owner.getId()).stream()
                 .filter(p -> p.getCard().isToken() && p.getCard().getName().equals(name))
@@ -52,7 +45,7 @@ class GodPharaohsGiftTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GodPharaohsGift());
         harness.setGraveyard(player1, new ArrayList<>(List.of(new GrizzlyBears())));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
@@ -64,7 +57,7 @@ class GodPharaohsGiftTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GodPharaohsGift());
         harness.setGraveyard(player1, new ArrayList<>(List.of(new GrizzlyBears())));
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
@@ -80,7 +73,7 @@ class GodPharaohsGiftTest extends BaseCardTest {
         harness.setGraveyard(player1, new ArrayList<>(List.of(bears)));
         UUID bearsId = bears.getId();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(bearsId));
 
@@ -104,7 +97,7 @@ class GodPharaohsGiftTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GodPharaohsGift());
         harness.setGraveyard(player1, new ArrayList<>(List.of(new GrizzlyBears())));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of());
 
@@ -121,7 +114,7 @@ class GodPharaohsGiftTest extends BaseCardTest {
         Plains plains = new Plains();
         harness.setGraveyard(player1, new ArrayList<>(List.of(bears, plains)));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         PendingInteraction.MultiGraveyardChoice choice =
@@ -138,7 +131,7 @@ class GodPharaohsGiftTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(aven));
         harness.setLife(player1, 20);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(aven.getId()));
         harness.passBothPriorities();
@@ -157,7 +150,7 @@ class GodPharaohsGiftTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(bears));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
         Permanent token = findToken(player1, "Grizzly Bears");
@@ -180,7 +173,7 @@ class GodPharaohsGiftTest extends BaseCardTest {
     void graveyardChoiceIsMadeAtResolution() {
         harness.addToBattlefield(player1, new GodPharaohsGift());
         harness.setGraveyard(player1, List.of());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         GrizzlyBears bears = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(bears));
@@ -198,7 +191,7 @@ class GodPharaohsGiftTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of());
         harness.setGraveyard(player2, List.of(new GrizzlyBears()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -214,7 +207,7 @@ class GodPharaohsGiftTest extends BaseCardTest {
         HinterlandLogger logger = new HinterlandLogger();
         harness.setGraveyard(player1, List.of(logger));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(logger.getId()));
         Permanent token = findToken(player1, "Hinterland Logger");
@@ -244,7 +237,7 @@ class GodPharaohsGiftTest extends BaseCardTest {
         WoodlandChangeling changeling = new WoodlandChangeling();
         harness.setGraveyard(player1, List.of(changeling));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(changeling.getId()));
 
@@ -262,7 +255,7 @@ class GodPharaohsGiftTest extends BaseCardTest {
         ApocalypseDemon demon = new ApocalypseDemon();
         harness.setGraveyard(player1, List.of(demon, new Plains()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(demon.getId()));
 
@@ -321,8 +314,7 @@ class GodPharaohsGiftTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         harness.setGraveyard(player1, new ArrayList<>(List.of(bears)));
 
-        advanceToCombat(player1);
-        harness.passBothPriorities();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
     }
 

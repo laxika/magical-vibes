@@ -46,7 +46,7 @@ class ProftsEideticMemoryTest extends BaseCardTest {
         draw(player1);
         draw(player1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opponent.getId()))
                 .isInstanceOf(IllegalStateException.class);
         harness.handlePermanentChosen(player1, target.getId());
@@ -63,7 +63,7 @@ class ProftsEideticMemoryTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new SanitationAutomaton()));
         draw(player1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -110,7 +110,7 @@ class ProftsEideticMemoryTest extends BaseCardTest {
         draw(player1);
         harness.addToBattlefield(player1, new ProftsEideticMemory());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -126,7 +126,7 @@ class ProftsEideticMemoryTest extends BaseCardTest {
         draw(player1);
         draw(player1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         draw(player1);
         harness.passBothPriorities();
@@ -141,7 +141,7 @@ class ProftsEideticMemoryTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new SanitationAutomaton(), new SanitationAutomaton()));
         draw(player1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         draw(player1);
 
         assertThat(gd.stack).isEmpty();
@@ -157,7 +157,7 @@ class ProftsEideticMemoryTest extends BaseCardTest {
         draw(player1);
         draw(player1);
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -175,7 +175,7 @@ class ProftsEideticMemoryTest extends BaseCardTest {
         draw(player2);
         draw(player2);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -190,7 +190,7 @@ class ProftsEideticMemoryTest extends BaseCardTest {
         draw(player1);
         draw(player1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -206,11 +206,5 @@ class ProftsEideticMemoryTest extends BaseCardTest {
             harness.getDrawService().resolveDrawCard(gd, player.getId());
             harness.getPlayerInputService().processNextMayAbility(gd);
         });
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

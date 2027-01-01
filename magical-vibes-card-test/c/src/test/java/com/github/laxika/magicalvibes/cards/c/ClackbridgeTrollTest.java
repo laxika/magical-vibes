@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.ArrayList;
@@ -48,7 +47,7 @@ class ClackbridgeTrollTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setHand(player1, new ArrayList<>());
 
-        resolveBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, false);
@@ -68,7 +67,7 @@ class ClackbridgeTrollTest extends BaseCardTest {
         harness.setHand(player1, new ArrayList<>());
         harness.setLibrary(player1, List.of(new Gingerbrute()));
 
-        resolveBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player2, true);
 
         assertThat(troll.isTapped()).isTrue();
@@ -87,7 +86,7 @@ class ClackbridgeTrollTest extends BaseCardTest {
         harness.setHand(player1, new ArrayList<>());
         harness.setLibrary(player1, List.of(new Gingerbrute()));
 
-        resolveBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player2, true);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
@@ -105,7 +104,7 @@ class ClackbridgeTrollTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new ClackbridgeTroll());
         harness.addToBattlefield(player2, new Gingerbrute());
 
-        resolveBeginningOfCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction(
                 com.github.laxika.magicalvibes.model.PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -123,7 +122,7 @@ class ClackbridgeTrollTest extends BaseCardTest {
         harness.setHand(player2, new ArrayList<>());
         harness.setLibrary(player1, List.of(new Gingerbrute()));
 
-        resolveBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player2, true);
 
         assertThat(troll.isTapped()).isTrue();
@@ -143,7 +142,7 @@ class ClackbridgeTrollTest extends BaseCardTest {
         harness.setHand(player1, new ArrayList<>());
         harness.setLibrary(player1, List.of(new Gingerbrute()));
 
-        resolveBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction(
                 com.github.laxika.magicalvibes.model.PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -164,7 +163,7 @@ class ClackbridgeTrollTest extends BaseCardTest {
         harness.setHand(player1, new ArrayList<>());
         harness.setLibrary(player1, List.of(new Gingerbrute(), new Gingerbrute()));
 
-        resolveBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player2, true);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
@@ -191,7 +190,7 @@ class ClackbridgeTrollTest extends BaseCardTest {
         harness.setHand(player1, new ArrayList<>());
         harness.setLibrary(player1, List.of(new Gingerbrute()));
 
-        resolveBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player2, true);
         harness.handleMayAbilityChosen(player3, true);
 
@@ -202,13 +201,5 @@ class ClackbridgeTrollTest extends BaseCardTest {
             harness.handlePermanentChosen(player2, player1.getId());
         }
         assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals("Blood Artist")).hasSize(2);
-    }
-
-    private void resolveBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

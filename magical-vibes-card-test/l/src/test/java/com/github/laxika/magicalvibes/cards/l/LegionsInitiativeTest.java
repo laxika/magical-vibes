@@ -92,7 +92,8 @@ class LegionsInitiativeTest extends BaseCardTest {
         activateInitiative();
         assertThat(DelayedPermanentMoves.waitingExileReturns(gd)).hasSize(1);
 
-        advanceToBeginningOfCombat();
+        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
+        resolveAllTriggersInStep();
 
         Permanent giant = findPermanent(player1, "Hill Giant");
         Permanent vanguard = findPermanent(player1, "Elite Vanguard");
@@ -113,7 +114,8 @@ class LegionsInitiativeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LegionsInitiative());
 
         activateInitiative();
-        advanceToBeginningOfCombat();
+        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player1, "Hill Giant");
         harness.assertNotOnBattlefield(player1, "Legion's Initiative");
@@ -126,7 +128,8 @@ class LegionsInitiativeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LegionsInitiative());
 
         activateInitiative();
-        advanceToBeginningOfCombat();
+        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
+        resolveAllTriggersInStep();
 
         Permanent giant = findPermanent(player1, "Hill Giant");
         assertThat(gqs.getEffectivePower(gd, giant)).isEqualTo(3);
@@ -149,7 +152,8 @@ class LegionsInitiativeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LegionsInitiative());
 
         activateInitiative();
-        advanceToBeginningOfCombat();
+        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
+        resolveAllTriggersInStep();
         Permanent giant = findPermanent(player1, "Hill Giant");
         assertThat(gqs.hasKeyword(gd, giant, Keyword.HASTE)).isTrue();
         assertThat(als.canAttack(gd, giant, gd.findControllerOf(giant))).isTrue();
@@ -203,7 +207,8 @@ class LegionsInitiativeTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
 
         activateInitiative();
-        advanceToBeginningOfCombat();
+        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
+        resolveAllTriggersInStep();
 
         harness.assertOnBattlefield(player1, "Hill Giant");
         assertThat(gd.activePlayerId).isEqualTo(player2.getId());
@@ -219,10 +224,5 @@ class LegionsInitiativeTest extends BaseCardTest {
                 .indexOf(findPermanent(player1, "Legion's Initiative"));
         harness.activateAbility(player1, index, null, null);
         harness.passBothPriorities();
-    }
-
-    private void advanceToBeginningOfCombat() {
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
-        harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, this::resolveAllTriggers);
     }
 }

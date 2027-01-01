@@ -36,7 +36,7 @@ class SpellbookVendorTest extends BaseCardTest {
         addCreatureReady(player1, new SpellbookVendor());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
-        beginCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -61,7 +61,7 @@ class SpellbookVendorTest extends BaseCardTest {
     void decliningPaymentDoesNotCreateRole() {
         addCreatureReady(player1, new SpellbookVendor());
         addCreatureReady(player1, new GrizzlyBears());
-        beginCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.handleMayAbilityChosen(player1, false);
 
@@ -76,7 +76,7 @@ class SpellbookVendorTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new Forest()));
 
-        beginCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, target.getId());
@@ -95,7 +95,7 @@ class SpellbookVendorTest extends BaseCardTest {
     @DisplayName("Paying creates a separate trigger that can be responded to before the Role enters")
     void roleCreationUsesSeparateReflexiveTrigger() {
         Permanent vendor = addCreatureReady(player1, new SpellbookVendor());
-        beginCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> {
@@ -117,7 +117,7 @@ class SpellbookVendorTest extends BaseCardTest {
     @DisplayName("Spellbook Vendor can enchant itself")
     void canCreateRoleAttachedToItself() {
         Permanent vendor = addCreatureReady(player1, new SpellbookVendor());
-        beginCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, vendor.getId());
@@ -133,7 +133,7 @@ class SpellbookVendorTest extends BaseCardTest {
     @DisplayName("A new Sorcerer Role replaces the controller's older Role on the same creature")
     void newRoleReplacesOlderRole() {
         Permanent vendor = addCreatureReady(player1, new SpellbookVendor());
-        beginCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, vendor.getId());
@@ -141,7 +141,7 @@ class SpellbookVendorTest extends BaseCardTest {
         Permanent oldRole = findPermanent(player1, "Sorcerer");
         declareAttackers(player1, List.of());
 
-        beginCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, vendor.getId());
@@ -167,13 +167,5 @@ class SpellbookVendorTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Sorcerer")).isEmpty();
-    }
-
-    private void beginCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
     }
 }

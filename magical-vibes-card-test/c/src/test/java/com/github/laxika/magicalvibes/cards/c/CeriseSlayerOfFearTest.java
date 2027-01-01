@@ -25,7 +25,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new LlanowarElves(), new GrizzlyBears()));
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
-        advanceToPostcombatMain(player1);
+        advanceToSecondMainAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId()))
                 .extracting(Card::getName)
@@ -40,7 +40,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CeriseSlayerOfFear());
         harness.setLibrary(player1, List.of(new Forest(), new LlanowarElves(), new GrizzlyBears()));
 
-        advanceToPostcombatMain(player1);
+        advanceToSecondMainAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId()))
@@ -54,7 +54,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
-        advanceToPostcombatMain(player1);
+        advanceToSecondMainAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId()))
@@ -68,7 +68,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new LlanowarElves(), new GrizzlyBears()));
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
-        advanceToPostcombatMain(player1);
+        advanceToSecondMainAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
                 .containsExactly("Grizzly Bears");
@@ -80,7 +80,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new Forest()));
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
-        advanceToPostcombatMain(player1);
+        advanceToSecondMainAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
                 .containsExactly("Forest");
@@ -94,7 +94,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new Forest()));
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
-        advanceToPostcombatMain(player1);
+        advanceToSecondMainAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
                 .containsExactly("Grizzly Bears");
@@ -108,7 +108,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
-        advanceToPostcombatMain(player1);
+        advanceToSecondMainAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
@@ -119,7 +119,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         LifeHistoryFixtures.gainedLife(gd, player2.getId(), 2);
 
-        advanceToPostcombatMain(player1);
+        advanceToSecondMainAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
@@ -132,7 +132,7 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), 2);
 
-        advanceToPostcombatMain(player2);
+        advanceToSecondMainAndResolve(player2);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
@@ -180,12 +180,11 @@ class CeriseSlayerOfFearTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
     }
 
-    private void advanceToPostcombatMain(Player activePlayer) {
+    private void advanceToSecondMainAndResolve(Player activePlayer) {
         harness.setHand(activePlayer, List.of());
         harness.forceActivePlayer(activePlayer);
         PhaseFixtures.setMainPhasesBegun(gd, 1);
-        harness.forceStep(TurnStep.END_OF_COMBAT);
-        harness.passUntil(activePlayer, TurnStep.POSTCOMBAT_MAIN);
-        resolveAllTriggers();
+        advanceToPostcombatMain(activePlayer);
+        resolveAllTriggersInStep();
     }
 }

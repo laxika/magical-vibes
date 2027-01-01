@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -20,13 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({SkyriderPatrol.class, GreenwoodSentinel.class})
 class SkyriderPatrolTest extends BaseCardTest {
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Paying {G}{U} puts a counter on another creature and gives it flying")
     void payingManaBuffsAnotherCreature() {
@@ -37,7 +29,7 @@ class SkyriderPatrolTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GreenwoodSentinel());
         UUID opponentBearsId = harness.getPermanentId(player2, "Greenwood Sentinel");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -67,7 +59,7 @@ class SkyriderPatrolTest extends BaseCardTest {
     void decliningPaymentDoesNothing() {
         harness.addToBattlefield(player1, new SkyriderPatrol());
         harness.addToBattlefield(player1, new GreenwoodSentinel());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -84,7 +76,7 @@ class SkyriderPatrolTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GreenwoodSentinel());
         UUID bearsId = harness.getPermanentId(player1, "Greenwood Sentinel");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.passBothPriorities();
@@ -108,7 +100,7 @@ class SkyriderPatrolTest extends BaseCardTest {
     void triggersWithoutAnotherCreature() {
         harness.addToBattlefield(player1, new SkyriderPatrol());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).hasSize(1);
@@ -123,7 +115,7 @@ class SkyriderPatrolTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SkyriderPatrol());
         harness.addToBattlefield(player1, new GreenwoodSentinel());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         Permanent sentinel = findPermanent(player1, "Greenwood Sentinel");

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -27,7 +26,7 @@ class SigardianZealotTest extends BaseCardTest {
         Permanent elves = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
         Permanent zealot = harness.addToBattlefieldAndReturn(player1, new SigardianZealot());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -55,7 +54,7 @@ class SigardianZealotTest extends BaseCardTest {
         Permanent secondBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new SigardianZealot());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(
                 player1, List.of(firstBears.getId(), secondBears.getId())))
@@ -70,7 +69,7 @@ class SigardianZealotTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new SigardianZealot());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(5);
@@ -90,7 +89,7 @@ class SigardianZealotTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent zealot = harness.addToBattlefieldAndReturn(player1, new SigardianZealot());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(5);
@@ -105,7 +104,7 @@ class SigardianZealotTest extends BaseCardTest {
     void canChooseNoCreatures() {
         Permanent zealot = harness.addToBattlefieldAndReturn(player1, new SigardianZealot());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
@@ -119,18 +118,11 @@ class SigardianZealotTest extends BaseCardTest {
     void doesNotTriggerOnOpponentsTurn() {
         Permanent zealot = harness.addToBattlefieldAndReturn(player1, new SigardianZealot());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
         assertThat(gqs.getEffectivePower(gd, zealot)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, zealot, Keyword.VIGILANCE)).isFalse();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
     }
 }

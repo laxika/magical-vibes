@@ -46,7 +46,7 @@ class ElspethConquersDeathTest extends BaseCardTest {
     @DisplayName("Chapter II taxes opponents' noncreature spells by two until your next turn")
     void chapterIITaxesOpponentsNoncreatureSpells() {
         Permanent saga = addSagaWithLore(1);
-        triggerNextChapter();
+        advanceToPrecombatMain();
         assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(2);
         harness.passBothPriorities();
         gd.playerBattlefields.get(player1.getId()).remove(saga);
@@ -73,7 +73,7 @@ class ElspethConquersDeathTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(2);
         harness.setGraveyard(player1, List.of(creatureCard));
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -95,7 +95,7 @@ class ElspethConquersDeathTest extends BaseCardTest {
         addSagaWithLore(2);
         harness.setGraveyard(player1, List.of(planeswalkerCard));
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -114,7 +114,7 @@ class ElspethConquersDeathTest extends BaseCardTest {
     @DisplayName("Chapter II does not tax the controller's noncreature spells")
     void chapterIIDoesNotTaxController() {
         addSagaWithLore(1);
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.castFromHand(player1, new Opt(), "{U}");
@@ -126,7 +126,7 @@ class ElspethConquersDeathTest extends BaseCardTest {
     @DisplayName("Chapter II does not tax opponents' creature spells")
     void chapterIIDoesNotTaxCreatureSpells() {
         addSagaWithLore(1);
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -141,7 +141,7 @@ class ElspethConquersDeathTest extends BaseCardTest {
     @DisplayName("Chapter II expires when the controller's next turn begins")
     void chapterIITaxExpiresAtNextTurn() {
         Permanent saga = addSagaWithLore(1);
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         gd.playerBattlefields.get(player1.getId()).remove(saga);
         harness.forceActivePlayer(player2);
@@ -161,7 +161,7 @@ class ElspethConquersDeathTest extends BaseCardTest {
         GrizzlyBears creatureCard = new GrizzlyBears();
         addSagaWithLore(2);
         harness.setGraveyard(player1, List.of(creatureCard));
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(creatureCard.getId()));
         harness.passBothPriorities();
@@ -180,7 +180,7 @@ class ElspethConquersDeathTest extends BaseCardTest {
         ChandraNalaar planeswalkerCard = new ChandraNalaar();
         addSagaWithLore(2);
         harness.setGraveyard(player1, List.of(planeswalkerCard));
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(planeswalkerCard.getId()));
         harness.passBothPriorities();
@@ -201,7 +201,7 @@ class ElspethConquersDeathTest extends BaseCardTest {
         addSagaWithLore(2);
         harness.setGraveyard(player1, List.of(ownCreature, ownPlaneswalker, ownInstant));
         harness.setGraveyard(player2, List.of(opponentCreature));
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.MultiGraveyardChoice choice =
@@ -216,7 +216,7 @@ class ElspethConquersDeathTest extends BaseCardTest {
         GrizzlyBears creatureCard = new GrizzlyBears();
         Permanent saga = addSagaWithLore(2);
         harness.setGraveyard(player1, List.of(creatureCard));
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(creatureCard.getId()));
 
@@ -239,13 +239,6 @@ class ElspethConquersDeathTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new ElspethConquersDeath());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
 }

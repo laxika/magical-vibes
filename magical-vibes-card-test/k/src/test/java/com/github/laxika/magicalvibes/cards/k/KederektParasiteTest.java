@@ -3,8 +3,6 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -15,13 +13,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({KederektParasite.class, HillGiant.class, GrizzlyBears.class})
 class KederektParasiteTest extends BaseCardTest {
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.passUntil(activePlayer, TurnStep.DRAW);
-    }
-
     @Test
     @DisplayName("Opponent draw with a red permanent — accepting the may deals 1 damage to that player")
     void acceptingMayDealsOneDamageToDrawingOpponent() {
@@ -29,7 +20,7 @@ class KederektParasiteTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HillGiant()); // red permanent enables the trigger
         harness.setLife(player2, 20);
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities(); // resolve the trigger → may prompt
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -47,7 +38,7 @@ class KederektParasiteTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HillGiant());
         harness.setLife(player2, 20);
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         assertThat(gd.stack).hasSize(1);
 
         gd.playerBattlefields.get(player1.getId())
@@ -66,7 +57,7 @@ class KederektParasiteTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HillGiant());
         harness.setLife(player2, 20);
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities(); // resolve the trigger → may prompt
 
         harness.handleMayAbilityChosen(player1, false);
@@ -81,7 +72,7 @@ class KederektParasiteTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears()); // green, not red
         harness.setLife(player2, 20);
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
@@ -94,7 +85,7 @@ class KederektParasiteTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HillGiant());
         harness.setLife(player1, 20);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
@@ -105,7 +96,7 @@ class KederektParasiteTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KederektParasite());
         harness.addToBattlefield(player2, new HillGiant());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -116,7 +107,7 @@ class KederektParasiteTest extends BaseCardTest {
     void gainingRedPermanentAfterDrawDoesNotCreateTrigger() {
         harness.addToBattlefield(player1, new KederektParasite());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         assertThat(gd.stack).isEmpty();
         harness.addToBattlefield(player1, new HillGiant());
 
@@ -130,7 +121,7 @@ class KederektParasiteTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KederektParasite());
         harness.addToBattlefield(player1, new HillGiant());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId())
                 .removeIf(permanent -> permanent.getCard() instanceof KederektParasite);

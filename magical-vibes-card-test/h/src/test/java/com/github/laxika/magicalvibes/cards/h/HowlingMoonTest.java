@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -36,7 +35,7 @@ class HowlingMoonTest extends BaseCardTest {
         int initialPower = gqs.getEffectivePower(gd, werewolf);
         int initialToughness = gqs.getEffectiveToughness(gd, werewolf);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(
                 PendingInteraction.PermanentChoice.class);
@@ -57,7 +56,7 @@ class HowlingMoonTest extends BaseCardTest {
         Permanent ownWolf = harness.addToBattlefieldAndReturn(player1, new YoungWolf());
         Permanent opponentWolf = harness.addToBattlefieldAndReturn(player2, new YoungWolf());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(ownWolf.getId());
@@ -77,7 +76,7 @@ class HowlingMoonTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HowlingMoon());
         Permanent wolf = harness.addToBattlefieldAndReturn(player1, new YoungWolf());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, wolf.getId());
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, wolf)).isEqualTo(3);
@@ -136,7 +135,7 @@ class HowlingMoonTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HowlingMoon());
         Permanent wolf = harness.addToBattlefieldAndReturn(player1, new SnarlingWolf());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
@@ -152,7 +151,7 @@ class HowlingMoonTest extends BaseCardTest {
         Permanent chosen = harness.addToBattlefieldAndReturn(player1, new SnarlingWolf());
         Permanent other = harness.addToBattlefieldAndReturn(player1, new SnarlingWolf());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, chosen.getId());
         harness.passBothPriorities();
 
@@ -179,13 +178,6 @@ class HowlingMoonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Wolf")).isEqualTo(1);
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     @Test

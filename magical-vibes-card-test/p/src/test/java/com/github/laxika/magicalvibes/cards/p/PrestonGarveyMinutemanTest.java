@@ -23,7 +23,7 @@ class PrestonGarveyMinutemanTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PrestonGarveyMinuteman());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -42,7 +42,7 @@ class PrestonGarveyMinutemanTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PrestonGarveyMinuteman());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
         harness.passBothPriorities();
 
@@ -77,7 +77,7 @@ class PrestonGarveyMinutemanTest extends BaseCardTest {
         Permanent ownLand = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent opposingLand = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -94,7 +94,7 @@ class PrestonGarveyMinutemanTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PrestonGarveyMinuteman());
         harness.addToBattlefield(player1, new Forest());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
@@ -106,7 +106,7 @@ class PrestonGarveyMinutemanTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PrestonGarveyMinuteman());
         harness.addToBattlefield(player2, new Forest());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         resolveAllTriggers();
 
         assertThat(countPermanents(player1, "Settlement")).isZero();
@@ -117,7 +117,7 @@ class PrestonGarveyMinutemanTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PrestonGarveyMinuteman());
         harness.addToBattlefield(player1, new Forest());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         resolveAllTriggers();
 
         assertThat(countPermanents(player1, "Settlement")).isZero();
@@ -156,12 +156,5 @@ class PrestonGarveyMinutemanTest extends BaseCardTest {
 
         assertThat(ownLand.isTapped()).isFalse();
         assertThat(opposingLand.isTapped()).isTrue();
-    }
-
-    private void advanceToCombat(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,7 +27,7 @@ class MolecularModifierTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MolecularModifier());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, target.getId());
@@ -46,7 +45,7 @@ class MolecularModifierTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -60,7 +59,7 @@ class MolecularModifierTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MolecularModifier());
         Permanent telepathy = harness.addToBattlefieldAndReturn(player1, new Telepathy());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, telepathy.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -73,7 +72,7 @@ class MolecularModifierTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MolecularModifier());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -93,7 +92,7 @@ class MolecularModifierTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MolecularModifier());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -104,7 +103,7 @@ class MolecularModifierTest extends BaseCardTest {
     void canTargetItself() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new MolecularModifier());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, source.getId());
         harness.passBothPriorities();
 
@@ -120,7 +119,7 @@ class MolecularModifierTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player2, List.of(new Shock()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player2, ManaColor.RED, 1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passPriority(player1);
@@ -141,7 +140,7 @@ class MolecularModifierTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player2, List.of(new Shock()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player2, ManaColor.RED, 1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passPriority(player1);
@@ -154,11 +153,5 @@ class MolecularModifierTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, source)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, source)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, source, Keyword.FIRST_STRIKE)).isFalse();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

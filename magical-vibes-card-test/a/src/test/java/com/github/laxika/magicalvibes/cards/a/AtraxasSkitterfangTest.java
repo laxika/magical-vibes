@@ -44,7 +44,7 @@ class AtraxasSkitterfangTest extends BaseCardTest {
     void acceptsCombatTriggerAndGrantsChosenKeyword() {
         Permanent skitterfang = addSkitterfang(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new CrawlingChorus());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
@@ -62,7 +62,7 @@ class AtraxasSkitterfangTest extends BaseCardTest {
         addSkitterfang(player1);
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new CrawlingChorus());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new CrawlingChorus());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -77,7 +77,7 @@ class AtraxasSkitterfangTest extends BaseCardTest {
     @DisplayName("Declining the combat trigger leaves the oil counters and keywords unchanged")
     void decliningCombatTriggerDoesNothing() {
         Permanent skitterfang = addSkitterfang(player1);
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, false);
@@ -91,7 +91,7 @@ class AtraxasSkitterfangTest extends BaseCardTest {
     void chosenKeywordWearsOffAtEndOfTurn() {
         addSkitterfang(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new CrawlingChorus());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, target.getId());
@@ -111,7 +111,7 @@ class AtraxasSkitterfangTest extends BaseCardTest {
     @DisplayName("The trigger does not fire during an opponent's combat")
     void doesNotTriggerDuringOpponentsCombat() {
         addSkitterfang(player1);
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -123,7 +123,7 @@ class AtraxasSkitterfangTest extends BaseCardTest {
     void grantsEachKeywordToItself(Keyword keyword) {
         Permanent skitterfang = addSkitterfang(player1);
         skitterfang.setCounterCount(CounterType.OIL, 1);
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -147,7 +147,7 @@ class AtraxasSkitterfangTest extends BaseCardTest {
     void cannotGrantKeywordWithoutOil() {
         Permanent skitterfang = addSkitterfang(player1);
         skitterfang.setCounterCount(CounterType.OIL, 0);
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isNull();
 
@@ -163,7 +163,7 @@ class AtraxasSkitterfangTest extends BaseCardTest {
     void sourceDestroyedBeforeCounterRemoval() {
         addSkitterfang(player1);
         Permanent ally = harness.addToBattlefieldAndReturn(player1, new CrawlingChorus());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         destroySkitterfangInResponse();
         harness.passBothPriorities();
@@ -179,7 +179,7 @@ class AtraxasSkitterfangTest extends BaseCardTest {
     void reflexiveTriggerResolvesWithoutSource() {
         addSkitterfang(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new CrawlingChorus());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, target.getId());
@@ -196,7 +196,7 @@ class AtraxasSkitterfangTest extends BaseCardTest {
     @DisplayName("No keyword is chosen when the reflexive trigger's target is destroyed in response")
     void reflexiveTriggerDoesNotResolveWithoutItsTarget() {
         Permanent skitterfang = addSkitterfang(player1);
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, skitterfang.getId());
@@ -220,11 +220,5 @@ class AtraxasSkitterfangTest extends BaseCardTest {
         Permanent skitterfang = harness.addToBattlefieldAndReturn(player, new AtraxasSkitterfang());
         skitterfang.setCounterCount(CounterType.OIL, 3);
         return skitterfang;
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
     }
 }

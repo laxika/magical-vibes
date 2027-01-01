@@ -90,7 +90,7 @@ class PsychosisCrawlerTest extends BaseCardTest {
         gd.playerHands.get(player1.getId()).add(new GrizzlyBears()); // keep alive
         harness.setLife(player2, 20);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities(); // resolve Psychosis Crawler trigger
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
@@ -126,7 +126,7 @@ class PsychosisCrawlerTest extends BaseCardTest {
         gd.playerHands.get(player1.getId()).add(new GrizzlyBears()); // keep alive
         harness.setLife(player2, 20);
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
     }
@@ -141,7 +141,7 @@ class PsychosisCrawlerTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         assertThat(gd.stack).hasSize(2);
         harness.assertLife(player2, 20);
         harness.passBothPriorities();
@@ -159,7 +159,7 @@ class PsychosisCrawlerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         harness.setLife(player2, 20);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.setHand(player1, List.of());
         harness.runStateBasedActions();
         harness.assertInGraveyard(player1, "Psychosis Crawler");
@@ -191,14 +191,6 @@ class PsychosisCrawlerTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(gd.stack).isEmpty();
         harness.assertLife(player2, 20);
-    }
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // advances from UPKEEP to DRAW
     }
 
     private Permanent addCrawlerReady(Player player) {

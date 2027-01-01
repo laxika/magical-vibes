@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.i.IndomitableWill;
 import com.github.laxika.magicalvibes.cards.p.PheresBandBrawler;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -18,12 +17,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({NyxHerald.class, PheresBandBrawler.class, IndomitableWill.class, NyxbornCourser.class})
 class NyxHeraldTest extends BaseCardTest {
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     @Test
     @DisplayName("Boosts and grants trample to an enchanted creature")
     void boostsEnchantedCreature() {
@@ -32,7 +25,7 @@ class NyxHeraldTest extends BaseCardTest {
         aura.setAttachedTo(creature.getId());
         harness.addToBattlefield(player1, new NyxHerald());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
 
@@ -47,7 +40,7 @@ class NyxHeraldTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new NyxbornCourser());
         harness.addToBattlefield(player1, new NyxHerald());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
 
@@ -62,7 +55,7 @@ class NyxHeraldTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new PheresBandBrawler());
         harness.addToBattlefield(player1, new NyxHerald());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, creature.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -73,7 +66,7 @@ class NyxHeraldTest extends BaseCardTest {
     @DisplayName("Does not trigger during the opponent's combat")
     void doesNotTriggerOnOpponentTurn() {
         harness.addToBattlefield(player1, new NyxHerald());
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -84,7 +77,7 @@ class NyxHeraldTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new NyxbornCourser());
         harness.addToBattlefield(player1, new NyxHerald());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
         assertThat(PermanentGrants.powerBoostOf(gd, creature)).isEqualTo(1);
@@ -102,7 +95,7 @@ class NyxHeraldTest extends BaseCardTest {
     void canTargetItself() {
         Permanent herald = harness.addToBattlefieldAndReturn(player1, new NyxHerald());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, herald.getId());
         harness.passBothPriorities();
 
@@ -117,7 +110,7 @@ class NyxHeraldTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new NyxbornCourser());
         harness.addToBattlefield(player1, new NyxHerald());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, creature.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -132,7 +125,7 @@ class NyxHeraldTest extends BaseCardTest {
         aura.setAttachedTo(creature.getId());
         harness.addToBattlefield(player1, new NyxHerald());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, creature.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -147,7 +140,7 @@ class NyxHeraldTest extends BaseCardTest {
         aura.setAttachedTo(creature.getId());
         harness.addToBattlefield(player1, new NyxHerald());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, aura.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -162,7 +155,7 @@ class NyxHeraldTest extends BaseCardTest {
         aura.setAttachedTo(creature.getId());
         harness.addToBattlefield(player1, new NyxHerald());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
 
@@ -179,7 +172,7 @@ class NyxHeraldTest extends BaseCardTest {
         aura.setAttachedTo(creature.getId());
         harness.addToBattlefield(player1, new NyxHerald());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, creature.getId());
         gd.playerBattlefields.get(player1.getId()).remove(aura);
         gd.playerGraveyards.get(player1.getId()).add(aura.getCard());
@@ -198,7 +191,7 @@ class NyxHeraldTest extends BaseCardTest {
         aura.setAttachedTo(creature.getId());
         harness.addToBattlefield(player1, new NyxHerald());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, creature.getId());
         gd.playerBattlefields.get(player1.getId()).remove(aura);
         gd.playerGraveyards.get(player1.getId()).add(aura.getCard());
@@ -215,7 +208,7 @@ class NyxHeraldTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new NyxbornCourser());
         Permanent herald = harness.addToBattlefieldAndReturn(player1, new NyxHerald());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, creature.getId());
         gd.playerBattlefields.get(player1.getId()).remove(herald);
         gd.playerGraveyards.get(player1.getId()).add(herald.getCard());

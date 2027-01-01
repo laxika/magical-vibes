@@ -44,7 +44,7 @@ class RisingChicaneTest extends BaseCardTest {
         Permanent chicane = harness.addToBattlefieldAndReturn(player1, new RisingChicane());
         gd.playerSpeeds.put(player1.getId(), 4);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, chicane)).isTrue();
@@ -65,7 +65,7 @@ class RisingChicaneTest extends BaseCardTest {
         Permanent chicane = harness.addToBattlefieldAndReturn(player1, new RisingChicane());
         gd.playerSpeeds.put(player1.getId(), 3);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.isCreature(gd, chicane)).isFalse();
@@ -93,7 +93,7 @@ class RisingChicaneTest extends BaseCardTest {
         Permanent chicane = harness.addToBattlefieldAndReturn(player1, new RisingChicane());
         gd.playerSpeeds.put(player1.getId(), 4);
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.isCreature(gd, chicane)).isFalse();
@@ -105,7 +105,7 @@ class RisingChicaneTest extends BaseCardTest {
         gd.playerSpeeds.put(player1.getId(), 3);
         gd.playerSpeeds.put(player2.getId(), 4);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.isCreature(gd, chicane)).isFalse();
@@ -117,12 +117,6 @@ class RisingChicaneTest extends BaseCardTest {
         gd.currentStep = TurnStep.PRECOMBAT_MAIN;
         harness.clearPriorityPassed();
         harness.playLand(player, 0);
-    }
-
-    private void advanceToCombat(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 
     private Permanent findChicane(com.github.laxika.magicalvibes.model.Player player) {

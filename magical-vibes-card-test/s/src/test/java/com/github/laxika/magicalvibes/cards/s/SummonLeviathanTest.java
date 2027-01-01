@@ -24,7 +24,7 @@ class SummonLeviathanTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new CoralMerfolk());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Grizzly Bears");
@@ -39,7 +39,7 @@ class SummonLeviathanTest extends BaseCardTest {
         addCreatureReady(player2, new CoralMerfolk());
         addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         declareAttackers(player2, List.of(0, 1));
@@ -53,7 +53,7 @@ class SummonLeviathanTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new CoralMerfolk(), new CoralMerfolk()));
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -91,7 +91,7 @@ class SummonLeviathanTest extends BaseCardTest {
         addCreatureReady(player1, new CoralMerfolk());
         addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         int handSize = gd.playerHands.get(player1.getId()).size();
 
@@ -106,7 +106,7 @@ class SummonLeviathanTest extends BaseCardTest {
     void chapterIIITriggerExpiresBeforeNextTurn() {
         harness.setLibrary(player1, List.of(new CoralMerfolk(), new CoralMerfolk()));
         addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         harness.forceStep(TurnStep.END_STEP);
@@ -143,12 +143,5 @@ class SummonLeviathanTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new SummonLeviathan());
         saga.setCounterCount(CounterType.LORE, lore);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.e.ElvishMystic;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -35,7 +34,7 @@ class ChampionsOfMinasTirithTest extends BaseCardTest {
         harness.setHand(player2, List.of(new ElvishMystic(), new ElvishMystic()));
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player2.getId());
@@ -52,7 +51,7 @@ class ChampionsOfMinasTirithTest extends BaseCardTest {
         addCreatureReady(player2, new ElvishMystic());
         harness.setHand(player2, List.of(new ElvishMystic(), new ElvishMystic()));
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> harness.handleMayAbilityChosen(player2, false));
 
@@ -71,7 +70,7 @@ class ChampionsOfMinasTirithTest extends BaseCardTest {
         addCreatureReady(player2, new ElvishMystic());
         harness.setHand(player2, List.of(new ElvishMystic(), new ElvishMystic()));
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> harness.handleMayAbilityChosen(player2, true));
 
@@ -87,7 +86,7 @@ class ChampionsOfMinasTirithTest extends BaseCardTest {
         gd.monarchPlayerId = player2.getId();
         addCreatureReady(player2, new ElvishMystic());
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         declareAttackers(player2, List.of(0));
@@ -100,7 +99,7 @@ class ChampionsOfMinasTirithTest extends BaseCardTest {
         addCreatureReady(player2, new ElvishMystic());
         harness.setHand(player2, List.of());
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> harness.handleMayAbilityChosen(player2, true));
@@ -115,7 +114,7 @@ class ChampionsOfMinasTirithTest extends BaseCardTest {
         addCreatureReady(player2, new ElvishMystic());
         harness.setHand(player2, List.of());
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> harness.handleMayAbilityChosen(player2, false));
 
@@ -168,7 +167,7 @@ class ChampionsOfMinasTirithTest extends BaseCardTest {
     void doesNotTriggerOnControllersTurn() {
         addChampionsOfMinasTirith();
 
-        resolveCombatTrigger(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.stack).isEmpty();
@@ -194,13 +193,6 @@ class ChampionsOfMinasTirithTest extends BaseCardTest {
         assertThatThrownBy(() -> declareAttackers(player2, List.of(0)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
-    }
-
-    private void resolveCombatTrigger(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
     }
 
     private void addChampionsOfMinasTirith() {

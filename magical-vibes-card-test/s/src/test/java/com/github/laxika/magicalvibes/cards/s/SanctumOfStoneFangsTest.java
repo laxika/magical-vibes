@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.s;
 
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -99,11 +98,5 @@ class SanctumOfStoneFangsTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
-    }
-
-    private void advanceToPrecombatMain(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(player, TurnStep.PRECOMBAT_MAIN);
     }
 }

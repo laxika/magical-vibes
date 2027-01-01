@@ -28,7 +28,7 @@ class JolraelVoiceOfZhalfirTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         harness.setHand(player1, List.of(new Forest(), new Forest(), new Forest()));
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -55,7 +55,7 @@ class JolraelVoiceOfZhalfirTest extends BaseCardTest {
         Permanent ownBear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentForest = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -70,7 +70,7 @@ class JolraelVoiceOfZhalfirTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         harness.setHand(player1, List.of(new Forest()));
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
         harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
         harness.passBothPriorities();
 
@@ -93,7 +93,7 @@ class JolraelVoiceOfZhalfirTest extends BaseCardTest {
         Forest drawnCard = new Forest();
         harness.setLibrary(player1, List.of(drawnCard));
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
         harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
         harness.passBothPriorities();
 
@@ -110,7 +110,7 @@ class JolraelVoiceOfZhalfirTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         harness.setHand(player1, List.of(new Forest()));
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -124,7 +124,7 @@ class JolraelVoiceOfZhalfirTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         harness.setHand(player1, List.of(new Forest()));
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
         harness.setHand(player1, List.of(new Forest(), new Forest(), new Forest()));
         harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
         harness.passBothPriorities();
@@ -145,7 +145,7 @@ class JolraelVoiceOfZhalfirTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, card);
         harness.setHand(player1, List.of());
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
         harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId()));
         harness.passBothPriorities();
 
@@ -219,11 +219,5 @@ class JolraelVoiceOfZhalfirTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(19);
-    }
-
-    private void advanceToCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

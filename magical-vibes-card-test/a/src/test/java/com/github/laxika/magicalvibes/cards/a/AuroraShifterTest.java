@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -40,7 +39,7 @@ class AuroraShifterTest extends BaseCardTest {
         Permanent elemental = addCreatureReady(player1, new AirElemental());
         gd.playerEnergyCounters.put(player1.getId(), 2);
 
-        advanceToBeginningOfCombat(player1);
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -67,7 +66,7 @@ class AuroraShifterTest extends BaseCardTest {
         Permanent aurora = addCreatureReady(player1, new AuroraShifter());
         addCreatureReady(player1, new AirElemental());
 
-        advanceToBeginningOfCombat(player1);
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.passBothPriorities();
         if (gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class) != null) {
             harness.handleMayAbilityChosen(player1, false);
@@ -86,7 +85,7 @@ class AuroraShifterTest extends BaseCardTest {
         Permanent opposingBear = addCreatureReady(player2, new GrizzlyBears());
         gd.playerEnergyCounters.put(player1.getId(), 2);
 
-        advanceToBeginningOfCombat(player1);
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -104,7 +103,7 @@ class AuroraShifterTest extends BaseCardTest {
         gd.playerEnergyCounters.put(player1.getId(), 2);
 
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> {
-            advanceToBeginningOfCombat(player1);
+            harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);
             resolveAllTriggers();
@@ -122,7 +121,7 @@ class AuroraShifterTest extends BaseCardTest {
         gd.playerEnergyCounters.put(player1.getId(), 2);
 
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> {
-            advanceToBeginningOfCombat(player1);
+            harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
             assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, false);
@@ -143,7 +142,7 @@ class AuroraShifterTest extends BaseCardTest {
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        advanceToBeginningOfCombat(player2);
+        harness.passUntil(player2, TurnStep.BEGINNING_OF_COMBAT);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -235,13 +234,9 @@ class AuroraShifterTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, aurora)).isEqualTo(4);
     }
 
-    private void advanceToBeginningOfCombat(Player activePlayer) {
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     /** Pays for the beginning of combat ability and puts the reflexive ability on the stack targeting {@code target}. */
     private void payEnergyAndTarget(Permanent target) {
-        advanceToBeginningOfCombat(player1);
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, true);

@@ -35,7 +35,7 @@ class TheKamiWarTest extends BaseCardTest {
         Permanent opposingLand = harness.addToBattlefieldAndReturn(player2, new Forest());
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -62,7 +62,7 @@ class TheKamiWarTest extends BaseCardTest {
         harness.setHand(player2, List.of(discarded));
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -88,7 +88,7 @@ class TheKamiWarTest extends BaseCardTest {
         harness.setHand(player2, List.of(discarded));
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
         harness.handleCardChosen(player2, 0);
@@ -102,7 +102,7 @@ class TheKamiWarTest extends BaseCardTest {
     void chapterIIIReturnsTheSagaTransformed() {
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         Permanent transformed = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof OKagachiMadeManifest)
@@ -150,7 +150,7 @@ class TheKamiWarTest extends BaseCardTest {
         harness.setHand(player2, List.of(discarded));
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
         harness.handleCardChosen(player2, 0);
@@ -168,7 +168,7 @@ class TheKamiWarTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
@@ -193,7 +193,7 @@ class TheKamiWarTest extends BaseCardTest {
                 .findFirst().orElseThrow();
         copy.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(copy);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(copyCard);
@@ -254,7 +254,7 @@ class TheKamiWarTest extends BaseCardTest {
         Card retained = new HillGiant();
         harness.setHand(player2, List.of(new Shock(), retained));
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.addMana(player2, ManaColor.RED, 1);
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN,
                 () -> harness.handleMultiplePermanentsChosen(player1, List.of(target.getId())));
@@ -274,7 +274,7 @@ class TheKamiWarTest extends BaseCardTest {
         saga.tap();
         Card originalCard = saga.getOriginalCard();
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         Permanent kami = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getOriginalCard() == originalCard)
@@ -291,13 +291,5 @@ class TheKamiWarTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheKamiWar());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-        resolveAllTriggers();
     }
 }

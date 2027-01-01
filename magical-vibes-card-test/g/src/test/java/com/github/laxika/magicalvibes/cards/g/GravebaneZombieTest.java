@@ -2454,7 +2454,7 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KalitasTraitorOfGhet());
         harness.addToBattlefield(player1, new TheDalekEmperor());
         Permanent zombie = harness.addToBattlefieldAndReturn(player2, new GravebaneZombie());
-        resolveBeginningOfCombatTriggers();
+        advanceToBeginningOfCombatAndResolve();
 
         harness.handleListChoice(player2, "That player sacrifices a creature");
 
@@ -2476,7 +2476,7 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TheDalekEmperor());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent zombie = harness.addToBattlefieldAndReturn(player2, new GravebaneZombie());
-        resolveBeginningOfCombatTriggers();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleListChoice(player2, "That player sacrifices a creature");
 
         harness.handlePermanentChosen(player2, zombie.getId());
@@ -2648,14 +2648,6 @@ class GravebaneZombieTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).extracting(permanent -> permanent.getCard().getName())
                 .containsExactlyInAnyOrder("Kalitas, Traitor of Ghet", "Zombie");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-    }
-
-    private void resolveBeginningOfCombatTriggers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
     }
 
     /** The log lines of the Zombie being sacrificed. */

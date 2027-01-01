@@ -34,7 +34,7 @@ class TheLegendOfRokuTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, second, third, remaining));
         addSaga(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(first, second, third);
@@ -49,7 +49,7 @@ class TheLegendOfRokuTest extends BaseCardTest {
     void chapterTwoAddsOneManaOfChosenColor() {
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleListChoice(player1, "BLUE");
 
@@ -60,7 +60,7 @@ class TheLegendOfRokuTest extends BaseCardTest {
     void chapterThreeTransformsIntoAvatarRoku() {
         addSaga(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent avatar = findPermanent(player1, "Avatar Roku");
@@ -75,7 +75,7 @@ class TheLegendOfRokuTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, card);
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Avatar Roku");
@@ -103,7 +103,7 @@ class TheLegendOfRokuTest extends BaseCardTest {
         Card creature = new GrizzlyBears();
         harness.setLibrary(player1, List.of(land, creature));
         addSaga(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.castFromExile(player1, land.getId());
@@ -124,7 +124,7 @@ class TheLegendOfRokuTest extends BaseCardTest {
         Card creature = new GrizzlyBears();
         harness.setLibrary(player1, List.of(creature));
         addSaga(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.castFromExile(player1, creature.getId()))
@@ -137,7 +137,7 @@ class TheLegendOfRokuTest extends BaseCardTest {
         Card exiled = new Mountain();
         harness.setLibrary(player1, List.of(exiled));
         addSaga(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         gd.playerBattlefields.get(player1.getId()).clear();
         harness.setLibrary(player1, List.of(new Mountain(), new Mountain(), new Mountain()));
@@ -163,7 +163,7 @@ class TheLegendOfRokuTest extends BaseCardTest {
         Permanent saga = addSaga(2);
         saga.tap();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent avatar = findPermanent(player1, "Avatar Roku");
@@ -238,12 +238,5 @@ class TheLegendOfRokuTest extends BaseCardTest {
         avatar.setSummoningSick(false);
         gd.playerBattlefields.get(player1.getId()).add(avatar);
         return avatar;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

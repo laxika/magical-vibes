@@ -29,7 +29,7 @@ class TriarchStalkerTest extends BaseCardTest {
 
         assertFalse(gqs.hasKeyword(gd, attacker, Keyword.MENACE));
 
-        beginCombatAndResolveRelay(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         declareAttackersAndPrepareBlockers(player1, List.of(1));
 
         assertTrue(gqs.hasKeyword(gd, attacker, Keyword.MENACE));
@@ -40,7 +40,7 @@ class TriarchStalkerTest extends BaseCardTest {
         addCreatureReady(player1, new TriarchStalker());
         Permanent attacker = addCreatureReady(player2, new NecronDeathmark());
 
-        beginCombatAndResolveRelay(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         declareAttackersAndPrepareBlockers(player2, List.of(0));
 
         assertFalse(gqs.hasKeyword(gd, attacker, Keyword.MENACE));
@@ -50,7 +50,7 @@ class TriarchStalkerTest extends BaseCardTest {
     void stalkerItselfHasMenaceWhileAttackingChosenPlayer() {
         Permanent stalker = addCreatureReady(player1, new TriarchStalker());
 
-        beginCombatAndResolveRelay(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         assertFalse(gqs.hasKeyword(gd, stalker, Keyword.MENACE));
         declareAttackersAndPrepareBlockers(List.of(0));
 
@@ -72,7 +72,7 @@ class TriarchStalkerTest extends BaseCardTest {
         addCreatureReady(player1, new TriarchStalker());
         Permanent attacker = addCreatureReady(player1, new NecronDeathmark());
 
-        beginCombatAndResolveRelay(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         declareAttackersAndPrepareBlockers(player1, List.of(1));
 
         assertFalse(gqs.hasKeyword(gd, attacker, Keyword.MENACE));
@@ -83,7 +83,7 @@ class TriarchStalkerTest extends BaseCardTest {
         addCreatureReady(player1, new TriarchStalker());
         Permanent attacker = addCreatureReady(player1, new NecronDeathmark());
 
-        beginCombatAndResolveRelay(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         declareAttackersAndPrepareBlockers(List.of(1));
         assertTrue(gqs.hasKeyword(gd, attacker, Keyword.MENACE));
 
@@ -100,7 +100,7 @@ class TriarchStalkerTest extends BaseCardTest {
         Permanent stationary = addCreatureReady(player1, new NecronDeathmark());
         Permanent opposingCreature = addCreatureReady(player2, new NecronDeathmark());
 
-        beginCombatAndResolveRelay(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         declareAttackersAndPrepareBlockers(List.of(1));
 
         assertTrue(gqs.hasKeyword(gd, attacker, Keyword.MENACE));
@@ -114,7 +114,7 @@ class TriarchStalkerTest extends BaseCardTest {
         Permanent stalker = addCreatureReady(player1, new TriarchStalker());
         Permanent attacker = addCreatureReady(player1, new NecronDeathmark());
 
-        beginCombatAndResolveRelay(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         declareAttackersAndPrepareBlockers(List.of(1));
         assertTrue(gqs.hasKeyword(gd, attacker, Keyword.MENACE));
 
@@ -130,7 +130,7 @@ class TriarchStalkerTest extends BaseCardTest {
         Permanent firstBlocker = addCreatureReady(player2, new NecronDeathmark());
         Permanent secondBlocker = addCreatureReady(player2, new NecronDeathmark());
 
-        beginCombatAndResolveRelay(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         declareAttackersAndPrepareBlockers(List.of(1));
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
@@ -145,21 +145,13 @@ class TriarchStalkerTest extends BaseCardTest {
         assertThat(secondBlocker.isBlocking()).isTrue();
     }
 
-    private void beginCombatAndResolveRelay(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        resolveAllTriggers();
-    }
-
     @Test
     @DisplayName("With two opponents, only creatures attacking the chosen one have menace")
     void controllerChoosesTheOpponent() {
         Player player3 = harness.addOpponent("Charlie");
         addCreatureReady(player1, new TriarchStalker());
         Permanent attacker = addCreatureReady(player1, new NecronDeathmark());
-        beginCombatAndResolveRelay(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);

@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +30,7 @@ class DownDownToGoblinTownTest extends BaseCardTest {
         harness.setHand(player2, List.of(land, creature, instant));
         addSagaWithLore(0);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(player2.getId());
@@ -52,7 +51,7 @@ class DownDownToGoblinTownTest extends BaseCardTest {
     void chapterIIAmassesGoblins() {
         addSagaWithLore(1);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent army = findPermanent(player1, "Goblin Army");
@@ -68,7 +67,7 @@ class DownDownToGoblinTownTest extends BaseCardTest {
         PermanentGrants.subtype(gd, army, CardSubtype.ARMY);
         addSagaWithLore(1);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Goblin Army")).isEmpty();
@@ -83,7 +82,7 @@ class DownDownToGoblinTownTest extends BaseCardTest {
         harness.setLife(player2, 20);
         Permanent saga = addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(player2.getId());
         harness.handlePermanentChosen(player1, player2.getId());
@@ -93,7 +92,7 @@ class DownDownToGoblinTownTest extends BaseCardTest {
         harness.assertLife(player2, 19);
 
         saga.setCounterCount(CounterType.LORE, 3);
-        triggerNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(player2.getId());
         harness.handlePermanentChosen(player1, player2.getId());
@@ -110,7 +109,7 @@ class DownDownToGoblinTownTest extends BaseCardTest {
         harness.setHand(player2, List.of(land));
         addSagaWithLore(0);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -126,7 +125,7 @@ class DownDownToGoblinTownTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         addSagaWithLore(0);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -143,7 +142,7 @@ class DownDownToGoblinTownTest extends BaseCardTest {
         PermanentGrants.subtype(gd, opposingArmy, CardSubtype.ARMY);
         addSagaWithLore(1);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent army = findPermanent(player1, "Goblin Army");
@@ -160,7 +159,7 @@ class DownDownToGoblinTownTest extends BaseCardTest {
         harness.setLife(player2, 20);
         Permanent saga = addSagaWithLore(3);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
@@ -178,12 +177,5 @@ class DownDownToGoblinTownTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new DownDownToGoblinTown());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -162,11 +162,4 @@ class FourKnocksTest extends BaseCardTest {
     private Permanent addFourKnocks(Player player) {
         return harness.addToBattlefieldAndReturn(player, new FourKnocks());
     }
-
-    private void advanceToPrecombatMain(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player, TurnStep.PRECOMBAT_MAIN);
-    }
 }

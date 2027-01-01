@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +25,7 @@ class ReservoirKrakenTest extends BaseCardTest {
         Permanent kraken = harness.addToBattlefieldAndReturn(player1, new ReservoirKraken());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new BrokersVeteran());
 
-        resolveBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, false);
@@ -42,7 +41,7 @@ class ReservoirKrakenTest extends BaseCardTest {
         Permanent kraken = harness.addToBattlefieldAndReturn(player1, new ReservoirKraken());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new BrokersVeteran());
 
-        resolveBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player2, true);
 
         assertThat(kraken.isTapped()).isTrue();
@@ -60,7 +59,7 @@ class ReservoirKrakenTest extends BaseCardTest {
         harness.addToBattlefield(player2, new BrokersVeteran());
         int logStart = gd.gameLog.size();
 
-        resolveBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player2, true);
 
         List<String> lines = gd.gameLog.stream().skip(logStart).map(GameLogEntry::plainText).toList();
@@ -75,7 +74,7 @@ class ReservoirKrakenTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new BrokersVeteran());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new BrokersVeteran());
 
-        resolveBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player2, true);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
@@ -92,7 +91,7 @@ class ReservoirKrakenTest extends BaseCardTest {
         Permanent kraken = harness.addToBattlefieldAndReturn(player1, new ReservoirKraken());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new BrokersVeteran());
 
-        resolveBeginningOfCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         harness.handleMayAbilityChosen(player2, true);
 
         assertThat(kraken.isTapped()).isTrue();
@@ -107,7 +106,7 @@ class ReservoirKrakenTest extends BaseCardTest {
         kraken.tap();
         harness.addToBattlefield(player2, new BrokersVeteran());
 
-        resolveBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(findPermanents(player1, "Fish")).isEmpty();
@@ -120,7 +119,7 @@ class ReservoirKrakenTest extends BaseCardTest {
         kraken.tap();
         harness.addToBattlefield(player2, new BrokersVeteran());
 
-        enterBeginningOfCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -132,7 +131,7 @@ class ReservoirKrakenTest extends BaseCardTest {
         Permanent kraken = harness.addToBattlefieldAndReturn(player1, new ReservoirKraken());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new BrokersVeteran());
 
-        enterBeginningOfCombat(player1);
+        advanceToBeginningOfCombat(player1);
         kraken.tap();
         harness.passBothPriorities();
 
@@ -148,7 +147,7 @@ class ReservoirKrakenTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new BrokersVeteran());
         creature.tap();
 
-        resolveBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(kraken.isTapped()).isFalse();
@@ -160,7 +159,7 @@ class ReservoirKrakenTest extends BaseCardTest {
     void noOpposingCreaturesLeavesKrakenUntapped() {
         Permanent kraken = harness.addToBattlefieldAndReturn(player1, new ReservoirKraken());
 
-        resolveBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(kraken.isTapped()).isFalse();
@@ -175,7 +174,7 @@ class ReservoirKrakenTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new BrokersVeteran());
         harness.setHand(player1, List.of(new Murder()));
 
-        enterBeginningOfCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.BLACK, 3);
         harness.castAndResolveInstant(player1, 0, kraken.getId());
         harness.assertInGraveyard(player1, "Reservoir Kraken");
@@ -197,7 +196,7 @@ class ReservoirKrakenTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new BrokersVeteran());
         Permanent second = harness.addToBattlefieldAndReturn(player3, new BrokersVeteran());
 
-        resolveBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player2, true);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
@@ -211,17 +210,5 @@ class ReservoirKrakenTest extends BaseCardTest {
         assertThat(second.isTapped()).isTrue();
         assertThat(kraken.isTapped()).isTrue();
         assertThat(findPermanents(player1, "Fish")).hasSize(1);
-    }
-
-    private void enterBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
-    private void resolveBeginningOfCombat(Player activePlayer) {
-        enterBeginningOfCombat(activePlayer);
-        harness.passBothPriorities();
     }
 }

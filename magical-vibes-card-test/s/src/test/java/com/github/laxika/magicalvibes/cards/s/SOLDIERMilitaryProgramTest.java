@@ -23,7 +23,7 @@ class SOLDIERMilitaryProgramTest extends BaseCardTest {
     void withoutCommanderChoosesOneModeAndCreatesSoldierToken() {
         addProgram();
 
-        beginCombat();
+        advanceToBeginningOfCombat();
         harness.handleListChoice(player1, "Create a 1/1 white Soldier creature token");
         harness.passBothPriorities();
 
@@ -35,7 +35,7 @@ class SOLDIERMilitaryProgramTest extends BaseCardTest {
         addProgram();
         Permanent soldier = addSoldier(player1);
 
-        beginCombat();
+        advanceToBeginningOfCombat();
         harness.handleListChoice(player1, "Put a +1/+1 counter on each of up to two Soldiers you control");
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(soldier.getId()));
@@ -52,7 +52,7 @@ class SOLDIERMilitaryProgramTest extends BaseCardTest {
         gd.playerCommanders.put(player1.getId(), List.of(commander.getOriginalCard()));
         Permanent secondSoldier = addSoldier(player1);
 
-        beginCombat();
+        advanceToBeginningOfCombat();
         harness.handleListChoice(player1, "Create a 1/1 white Soldier creature token");
         harness.handleListChoice(player1, "Put a +1/+1 counter on each of up to two Soldiers you control");
         harness.passBothPriorities();
@@ -69,7 +69,7 @@ class SOLDIERMilitaryProgramTest extends BaseCardTest {
         addProgram();
         Permanent soldier = addSoldier(player1);
 
-        beginCombat();
+        advanceToBeginningOfCombat();
         harness.handleListChoice(player1, "Put a +1/+1 counter on each of up to two Soldiers you control");
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of());
@@ -81,7 +81,7 @@ class SOLDIERMilitaryProgramTest extends BaseCardTest {
     void counterModeWithNoSoldiersResolvesWithoutCreatingToken() {
         addProgram();
 
-        beginCombat();
+        advanceToBeginningOfCombat();
         harness.handleListChoice(player1, "Put a +1/+1 counter on each of up to two Soldiers you control");
         harness.passBothPriorities();
 
@@ -97,7 +97,7 @@ class SOLDIERMilitaryProgramTest extends BaseCardTest {
         commander.setCommander(true);
         gd.playerCommanders.put(player1.getId(), List.of(commander.getOriginalCard()));
 
-        beginCombat();
+        advanceToBeginningOfCombat();
         harness.handleListChoice(player1, "Create a 1/1 white Soldier creature token");
         harness.handleListChoice(player1, "Put a +1/+1 counter on each of up to two Soldiers you control");
         harness.passBothPriorities();
@@ -119,7 +119,7 @@ class SOLDIERMilitaryProgramTest extends BaseCardTest {
         Permanent commander = harness.addToBattlefieldAndReturn(player1, card);
         commander.setCommander(true);
 
-        beginCombat();
+        advanceToBeginningOfCombat();
         harness.handleListChoice(player1, "Create a 1/1 white Soldier creature token");
         harness.handleListChoice(player1, "Put a +1/+1 counter on each of up to two Soldiers you control");
         harness.passBothPriorities();
@@ -136,7 +136,7 @@ class SOLDIERMilitaryProgramTest extends BaseCardTest {
         commander.setCommander(true);
         gd.playerCommanders.put(player1.getId(), List.of(commander.getOriginalCard()));
 
-        beginCombat();
+        advanceToBeginningOfCombat();
         harness.handleListChoice(player1, "Create a 1/1 white Soldier creature token");
         harness.handleListChoice(player1, "Put a +1/+1 counter on each of up to two Soldiers you control");
         gd.playerBattlefields.get(player1.getId()).remove(commander);
@@ -177,11 +177,5 @@ class SOLDIERMilitaryProgramTest extends BaseCardTest {
         return gd.playerBattlefields.get(player.getId()).stream()
                 .filter(permanent -> permanent.getCard().getSubtypes().contains(CardSubtype.SOLDIER))
                 .toList();
-    }
-
-    private void beginCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
     }
 }

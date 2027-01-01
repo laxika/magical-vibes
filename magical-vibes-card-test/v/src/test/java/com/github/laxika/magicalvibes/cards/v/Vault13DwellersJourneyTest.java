@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -29,7 +28,7 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new InfestingRadroach());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new InfestingRadroach());
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         harness.passBothPriorities();
         PendingInteraction.MultiPermanentChoice choice =
@@ -50,7 +49,7 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
         harness.setLife(player1, 20);
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(22);
@@ -70,7 +69,7 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
         gd.addToExile(player2.getId(), opponentReturned, saga.getId());
         gd.addToExile(player1.getId(), ownBottom, saga.getId());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.MultiGraveyardChoice choice =
@@ -96,7 +95,7 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new InfestingRadroach());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new InfestingRadroach());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, 
                 List.of(enchantment.getId(), ownCreature.getId())))
@@ -114,7 +113,7 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
         addSagaWithLore(0);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new InfestingRadroach());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
@@ -133,7 +132,7 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
         PermanentGrants.keywordUntilEndOfTurn(gd, opponentHexproof, Keyword.HEXPROOF);
         PermanentGrants.keywordUntilEndOfTurn(gd, shroud, Keyword.SHROUD);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.MultiPermanentChoice choice =
@@ -147,7 +146,7 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(0);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new InfestingRadroach());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
@@ -164,7 +163,7 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(0);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new InfestingRadroach());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
@@ -180,7 +179,7 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
         InfestingRadroach creature = new InfestingRadroach();
         gd.addToExile(player2.getId(), creature, saga.getId());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findCardOnBattlefield(player2, creature.getId())).isNotNull();
@@ -192,7 +191,7 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
     void chapterIIIWithNoExiledCardsStillSacrificesSaga() {
         Permanent saga = addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findCardOnBattlefield(player1, saga.getCard().getId())).isNull();
@@ -211,7 +210,7 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
         gd.addToExile(player2.getId(), bottomCreature, saga.getId());
         gd.addToExile(player2.getId(), bottomEnchantment, saga.getId());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(ownReturned.getId(), opponentReturned.getId()));
 
@@ -229,14 +228,14 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new InfestingRadroach());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new InfestingRadroach());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(ownCreature.getId(), opponentCreature.getId()));
         harness.passBothPriorities();
         assertThat(gd.exiledCards).hasSize(2);
 
         saga.setCounterCount(CounterType.LORE, 2);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).extracting(p -> p.getCard().getId())
@@ -256,7 +255,7 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
         AlmostPerfect aura = new AlmostPerfect();
         gd.addToExile(player2.getId(), aura, saga.getId());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice choice =
@@ -277,7 +276,7 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
         AlmostPerfect aura = new AlmostPerfect();
         gd.addToExile(player2.getId(), aura, saga.getId());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player2.getId()).getLast().getId()).isEqualTo(aura.getId());
@@ -297,7 +296,7 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
         gd.addToExile(player2.getId(), first, saga.getId());
         gd.addToExile(player2.getId(), second, saga.getId());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findCardOnBattlefield(player2, first.getId())).isNotNull();
@@ -309,13 +308,6 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new Vault13DwellersJourney());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private Permanent findCardOnBattlefield(com.github.laxika.magicalvibes.model.Player player,
@@ -337,7 +329,7 @@ class Vault13DwellersJourneyTest extends BaseCardTest {
         gd.addToExile(player2.getId(), firstAura, saga.getId());
         gd.addToExile(player2.getId(), secondAura, saga.getId());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player2, first.getId());
         harness.handlePermanentChosen(player2, second.getId());

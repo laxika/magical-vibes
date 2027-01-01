@@ -3,8 +3,6 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.r.RiftSower;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +21,7 @@ class MountVelusManticoreTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MountVelusManticore());
         harness.setHand(player1, List.of(new RiftSower()));
 
-        triggerAtBeginningOfCombat(player1);
+        advanceToBeginningOfCombat(player1);
         resolveMayAndDiscard(0);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
@@ -39,7 +37,7 @@ class MountVelusManticoreTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MountVelusManticore());
         harness.setHand(player1, List.of(new MountVelusManticore()));
 
-        triggerAtBeginningOfCombat(player1);
+        advanceToBeginningOfCombat(player1);
         resolveMayAndDiscard(0);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
@@ -55,7 +53,7 @@ class MountVelusManticoreTest extends BaseCardTest {
         RiftSower card = new RiftSower();
         harness.setHand(player1, List.of(card));
 
-        triggerAtBeginningOfCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -69,7 +67,7 @@ class MountVelusManticoreTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MountVelusManticore());
         harness.setHand(player1, List.of(new RiftSower()));
 
-        triggerAtBeginningOfCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -81,7 +79,7 @@ class MountVelusManticoreTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MountVelusManticore());
         harness.setHand(player1, List.of());
 
-        triggerAtBeginningOfCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -97,7 +95,7 @@ class MountVelusManticoreTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MountVelusManticore()));
         var target = gd.playerBattlefields.get(player2.getId()).getFirst();
 
-        triggerAtBeginningOfCombat(player1);
+        advanceToBeginningOfCombat(player1);
         resolveMayAndDiscard(0);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
@@ -115,7 +113,7 @@ class MountVelusManticoreTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MountVelusManticore(), new MentalJourney()));
         harness.setLibrary(player1, List.of());
 
-        triggerAtBeginningOfCombat(player1);
+        advanceToBeginningOfCombat(player1);
         resolveMayAndDiscard(0);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
@@ -129,13 +127,6 @@ class MountVelusManticoreTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Mount Velus Manticore");
         harness.assertInGraveyard(player1, "Mental Journey");
         harness.assertLife(player2, 18);
-    }
-
-    private void triggerAtBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 
     private void resolveMayAndDiscard(int handIndex) {

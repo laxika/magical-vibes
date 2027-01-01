@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.a.AlleyStrangler;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.r.RenegadeMap;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -18,19 +17,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({WeldfastEngineer.class, Ornithopter.class, AlleyStrangler.class, RenegadeMap.class})
 class WeldfastEngineerTest extends BaseCardTest {
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     @Test
     @DisplayName("Boosts a target artifact creature you control by +2/+0")
     void boostsTargetArtifactCreature() {
         harness.addToBattlefield(player1, new WeldfastEngineer());
         Permanent familiar = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, familiar.getId());
         harness.passBothPriorities();
 
@@ -45,7 +38,7 @@ class WeldfastEngineerTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new Ornithopter());
         Permanent familiar = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, familiar.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -59,7 +52,7 @@ class WeldfastEngineerTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new Ornithopter());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new AlleyStrangler());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, bears.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -72,7 +65,7 @@ class WeldfastEngineerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WeldfastEngineer());
         Permanent familiar = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, familiar.getId());
         harness.passBothPriorities();
         assertThat(PermanentGrants.powerBoostOf(gd, familiar)).isEqualTo(2);
@@ -88,7 +81,7 @@ class WeldfastEngineerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WeldfastEngineer());
         Permanent thopter = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -102,7 +95,7 @@ class WeldfastEngineerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new RenegadeMap());
         harness.addToBattlefield(player2, new Ornithopter());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -115,7 +108,7 @@ class WeldfastEngineerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Ornithopter());
         Permanent map = harness.addToBattlefieldAndReturn(player1, new RenegadeMap());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, map.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -129,7 +122,7 @@ class WeldfastEngineerTest extends BaseCardTest {
         Permanent chosen = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
         Permanent other = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, chosen.getId());
         harness.passBothPriorities();
 
@@ -143,7 +136,7 @@ class WeldfastEngineerTest extends BaseCardTest {
         Permanent engineer = harness.addToBattlefieldAndReturn(player1, new WeldfastEngineer());
         Permanent thopter = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, thopter.getId());
         gd.playerBattlefields.get(player1.getId()).remove(engineer);
         gd.playerGraveyards.get(player1.getId()).add(engineer.getCard());
@@ -158,7 +151,7 @@ class WeldfastEngineerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WeldfastEngineer());
         Permanent thopter = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, thopter.getId());
         gd.playerBattlefields.get(player1.getId()).remove(thopter);
         gd.playerBattlefields.get(player2.getId()).add(thopter);

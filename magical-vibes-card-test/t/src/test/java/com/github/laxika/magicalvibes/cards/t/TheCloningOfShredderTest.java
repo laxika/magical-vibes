@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -33,7 +32,7 @@ class TheCloningOfShredderTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature));
         Permanent saga = addSaga(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -56,7 +55,7 @@ class TheCloningOfShredderTest extends BaseCardTest {
         creature.setSupertypes(Set.of(CardSupertype.LEGENDARY));
         gd.addToExile(player1.getId(), creature, saga.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent token = findPermanent(player1, "Grizzly Bears");
@@ -74,7 +73,7 @@ class TheCloningOfShredderTest extends BaseCardTest {
         gd.addToExile(player1.getId(), first, saga.getId());
         gd.addToExile(player1.getId(), second, saga.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.MultiGraveyardChoice choice =
@@ -94,7 +93,7 @@ class TheCloningOfShredderTest extends BaseCardTest {
         gd.addToExile(player1.getId(), first, saga.getId());
         gd.addToExile(player1.getId(), second, saga.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.MultiGraveyardChoice choice =
@@ -117,7 +116,7 @@ class TheCloningOfShredderTest extends BaseCardTest {
         Card creature = new GrizzlyBears();
         gd.addToExile(player1.getId(), creature, saga.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent token = findPermanent(player1, "Grizzly Bears");
@@ -136,7 +135,7 @@ class TheCloningOfShredderTest extends BaseCardTest {
         Card creature = new GrizzlyBears();
         gd.addToExile(player1.getId(), creature, otherSaga.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Grizzly Bears")).isEmpty();
@@ -152,7 +151,7 @@ class TheCloningOfShredderTest extends BaseCardTest {
         gd.removeFromExile(creature.getId());
         harness.setGraveyard(player1, List.of(creature));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Grizzly Bears")).isEmpty();
@@ -169,7 +168,7 @@ class TheCloningOfShredderTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opposingCreature));
         addSaga(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -212,7 +211,7 @@ class TheCloningOfShredderTest extends BaseCardTest {
         Card creature = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(creature));
         Permanent saga = addSaga(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         harness.setGraveyard(player1, List.of());
 
@@ -226,12 +225,5 @@ class TheCloningOfShredderTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheCloningOfShredder());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
     }
 }

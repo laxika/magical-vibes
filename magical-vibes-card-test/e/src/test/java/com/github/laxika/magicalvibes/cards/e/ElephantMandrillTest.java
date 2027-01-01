@@ -33,7 +33,7 @@ class ElephantMandrillTest extends BaseCardTest {
         harness.addToBattlefield(player2, new FountainOfYouth());
         harness.addToBattlefield(player2, new FountainOfYouth());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.getEffectivePower(gd, elephantMandrill)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, elephantMandrill)).isEqualTo(4);
@@ -45,7 +45,7 @@ class ElephantMandrillTest extends BaseCardTest {
         Permanent elephantMandrill = harness.addToBattlefieldAndReturn(player1, new ElephantMandrill());
         harness.addToBattlefield(player2, new FountainOfYouth());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         assertThat(gqs.getEffectivePower(gd, elephantMandrill)).isEqualTo(4);
 
         harness.forceStep(TurnStep.END_STEP);
@@ -83,7 +83,7 @@ class ElephantMandrillTest extends BaseCardTest {
         castElephantMandrill();
         Permanent elephantMandrill = findPermanent(player1, "Elephant-Mandrill");
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.getEffectivePower(gd, elephantMandrill)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, elephantMandrill)).isEqualTo(3);
@@ -95,7 +95,7 @@ class ElephantMandrillTest extends BaseCardTest {
         Permanent elephantMandrill = harness.addToBattlefieldAndReturn(player1, new ElephantMandrill());
         harness.addToBattlefield(player2, new ElephantMandrill());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.getEffectivePower(gd, elephantMandrill)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, elephantMandrill)).isEqualTo(2);
@@ -107,7 +107,7 @@ class ElephantMandrillTest extends BaseCardTest {
         castElephantMandrill();
         Permanent elephantMandrill = findPermanent(player1, "Elephant-Mandrill");
 
-        advanceToCombatAndResolve(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gqs.getEffectivePower(gd, elephantMandrill)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, elephantMandrill)).isEqualTo(2);
@@ -137,7 +137,7 @@ class ElephantMandrillTest extends BaseCardTest {
     void resolvedBoostDoesNotRecountArtifacts() {
         castElephantMandrill();
         Permanent elephantMandrill = findPermanent(player1, "Elephant-Mandrill");
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         Permanent food = findPermanent(player2, "Food");
         harness.addMana(player2, ManaColor.COLORLESS, 2);
@@ -170,14 +170,6 @@ class ElephantMandrillTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-        resolveAllTriggers();
-    }
-
-    private void advanceToCombatAndResolve(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
         resolveAllTriggers();
     }
 }

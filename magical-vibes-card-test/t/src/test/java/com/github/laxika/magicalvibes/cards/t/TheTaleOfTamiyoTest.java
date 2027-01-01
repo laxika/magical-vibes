@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -57,7 +56,7 @@ class TheTaleOfTamiyoTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, second, drawn, last));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .containsExactly(first, second, last);
@@ -78,7 +77,7 @@ class TheTaleOfTamiyoTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opponentInstant));
         addSagaWithLore(3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -93,7 +92,7 @@ class TheTaleOfTamiyoTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(shock));
         addSagaWithLore(3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
         harness.passBothPriorities();
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(2);
@@ -119,7 +118,7 @@ class TheTaleOfTamiyoTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(land, enchantment, remaining));
         addSagaWithLore(initialLore);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(land, enchantment);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -143,7 +142,7 @@ class TheTaleOfTamiyoTest extends BaseCardTest {
                 secondDraw, lastLand, lastEnchantment));
         addSagaWithLore(initialLore);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstDraw, secondDraw);
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -163,7 +162,7 @@ class TheTaleOfTamiyoTest extends BaseCardTest {
         harness.addToBattlefield(player2, new LeylineOfTheVoid());
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -178,7 +177,7 @@ class TheTaleOfTamiyoTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(shock));
         addSagaWithLore(3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of());
         resolveAllTriggers();
 
@@ -196,7 +195,7 @@ class TheTaleOfTamiyoTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(shock, divination));
         addSagaWithLore(3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of(shock.getId(), divination.getId()));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, false);
@@ -215,7 +214,7 @@ class TheTaleOfTamiyoTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(tamiyo));
         addSagaWithLore(3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of(tamiyo.getId()));
         resolveAllTriggers();
         harness.addMana(player1, ManaColor.BLUE, 5);
@@ -240,7 +239,7 @@ class TheTaleOfTamiyoTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(mindSpring));
         addSagaWithLore(3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of(mindSpring.getId()));
         resolveAllTriggers();
         harness.addMana(player1, ManaColor.BLUE, 4);
@@ -258,13 +257,5 @@ class TheTaleOfTamiyoTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheTaleOfTamiyo());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-        resolveAllTriggers();
     }
 }

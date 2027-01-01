@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +30,7 @@ class TheRavensWarningTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(0);
         int lifeBefore = gd.getLife(player1.getId());
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent bird = gd.playerBattlefields.get(player1.getId()).stream()
@@ -56,7 +55,7 @@ class TheRavensWarningTest extends BaseCardTest {
         harness.setHand(player2, new ArrayList<>(List.of(new MaskedVandal())));
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         int handBeforeCombat = gd.playerHands.get(player1.getId()).size();
@@ -79,7 +78,7 @@ class TheRavensWarningTest extends BaseCardTest {
         addCreatureReady(player1, new MaskedVandal());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         int handBeforeCombat = gd.playerHands.get(player1.getId()).size();
@@ -102,7 +101,7 @@ class TheRavensWarningTest extends BaseCardTest {
         Card existingTop = new Forest();
         harness.setLibrary(player1, List.of(existingTop));
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.MultiGraveyardChoice choice =
@@ -124,7 +123,7 @@ class TheRavensWarningTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         gd.playerBattlefields.get(player1.getId()).remove(saga);
         gd.playerGraveyards.get(player1.getId()).add(saga.getCard());
@@ -146,7 +145,7 @@ class TheRavensWarningTest extends BaseCardTest {
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(outsideCard)));
         harness.setLibrary(player1, List.of(existingTop));
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of());
 
@@ -165,7 +164,7 @@ class TheRavensWarningTest extends BaseCardTest {
         Card existingTop = new Forest();
         harness.setLibrary(player1, List.of(existingTop));
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(existingTop);
@@ -179,12 +178,5 @@ class TheRavensWarningTest extends BaseCardTest {
         Permanent saga = findPermanent(player1, "The Raven's Warning");
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceSagaToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

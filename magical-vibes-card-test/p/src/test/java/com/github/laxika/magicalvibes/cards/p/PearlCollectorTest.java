@@ -25,7 +25,7 @@ class PearlCollectorTest extends BaseCardTest {
         harness.setHand(player1, java.util.List.of());
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
 
-        enterPostcombatMain();
+        advanceToPostcombatMain();
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Mox Pearl");
@@ -37,7 +37,7 @@ class PearlCollectorTest extends BaseCardTest {
         addPearlCollector();
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), 3);
 
-        enterPostcombatMain();
+        advanceToPostcombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId()))
@@ -53,12 +53,12 @@ class PearlCollectorTest extends BaseCardTest {
         harness.setHand(player2, java.util.List.of());
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
 
-        enterPostcombatMain();
+        advanceToPostcombatMain();
         resolveAllTriggers();
 
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), 4);
-        enterPostcombatMain();
+        advanceToPostcombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).filteredOn(Card::getName, "Mox Pearl").hasSize(1);
@@ -90,12 +90,5 @@ class PearlCollectorTest extends BaseCardTest {
 
     private Permanent addPearlCollector() {
         return addCreatureReady(player1, new PearlCollector());
-    }
-
-    private void enterPostcombatMain() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.END_OF_COMBAT);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

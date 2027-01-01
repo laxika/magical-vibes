@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -31,7 +30,7 @@ class TheRestorationOfEiganjoTest extends BaseCardTest {
         Forest forest = new Forest();
         harness.setLibrary(player1, List.of(forest, plains));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.LibrarySearch choice =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
@@ -50,7 +49,7 @@ class TheRestorationOfEiganjoTest extends BaseCardTest {
         harness.setHand(player1, List.of(discardedCard));
         harness.setGraveyard(player1, List.of(returnedCard, ineligibleCard));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
@@ -77,7 +76,7 @@ class TheRestorationOfEiganjoTest extends BaseCardTest {
         GrizzlyBears returnedCard = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(returnedCard));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.handleMayAbilityChosen(player1, false);
 
@@ -90,7 +89,7 @@ class TheRestorationOfEiganjoTest extends BaseCardTest {
     void chapterIIITransformsIntoArchitect() {
         Permanent saga = addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         Permanent architect = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(p -> p.getCard() instanceof ArchitectOfRestoration)
@@ -132,7 +131,7 @@ class TheRestorationOfEiganjoTest extends BaseCardTest {
         harness.setHand(player1, List.of(plains));
         harness.setGraveyard(player1, List.of());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
 
@@ -157,7 +156,7 @@ class TheRestorationOfEiganjoTest extends BaseCardTest {
         harness.setHand(player1, List.of(plains));
         harness.setGraveyard(player1, List.of());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
         harness.handleMultipleCardsChosen(player1, List.of(plains.getId()));
@@ -176,7 +175,7 @@ class TheRestorationOfEiganjoTest extends BaseCardTest {
         harness.setHand(player1, List.of(shock));
         harness.setGraveyard(player1, List.of());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
         resolveAllTriggers();
@@ -191,13 +190,5 @@ class TheRestorationOfEiganjoTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheRestorationOfEiganjo());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

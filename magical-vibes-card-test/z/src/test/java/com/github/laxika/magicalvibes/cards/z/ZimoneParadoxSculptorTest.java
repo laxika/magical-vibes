@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GoldveinPick;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -27,7 +26,7 @@ class ZimoneParadoxSculptorTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new BearCub());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new BearCub());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
@@ -82,7 +81,7 @@ class ZimoneParadoxSculptorTest extends BaseCardTest {
     void combatTriggerMayChooseNoTargets() {
         Permanent zimone = harness.addToBattlefieldAndReturn(player1, new ZimoneParadoxSculptor());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -96,7 +95,7 @@ class ZimoneParadoxSculptorTest extends BaseCardTest {
         Permanent zimone = harness.addToBattlefieldAndReturn(player1, new ZimoneParadoxSculptor());
         Permanent other = harness.addToBattlefieldAndReturn(player1, new BearCub());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(zimone.getId()));
         harness.passBothPriorities();
 
@@ -109,7 +108,7 @@ class ZimoneParadoxSculptorTest extends BaseCardTest {
     void doesNotTriggerDuringOpponentsCombat() {
         Permanent zimone = harness.addToBattlefieldAndReturn(player1, new ZimoneParadoxSculptor());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -123,7 +122,7 @@ class ZimoneParadoxSculptorTest extends BaseCardTest {
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new BearCub());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new GoldveinPick());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(opponent.getId())))
                 .isInstanceOf(IllegalStateException.class);
@@ -194,7 +193,7 @@ class ZimoneParadoxSculptorTest extends BaseCardTest {
     void combatTriggerRechecksControlOnResolution() {
         Permanent zimone = harness.addToBattlefieldAndReturn(player1, new ZimoneParadoxSculptor());
         Permanent other = harness.addToBattlefieldAndReturn(player1, new BearCub());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(zimone.getId(), other.getId()));
 
         gd.playerBattlefields.get(player1.getId()).remove(other);
@@ -213,12 +212,5 @@ class ZimoneParadoxSculptorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
         return zimone;
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

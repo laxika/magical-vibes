@@ -32,7 +32,7 @@ class ArmorWarsTest extends BaseCardTest {
         int playerDeckBefore = gd.playerDecks.get(player1.getId()).size();
         int opponentDeckBefore = gd.playerDecks.get(player2.getId()).size();
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
@@ -52,7 +52,7 @@ class ArmorWarsTest extends BaseCardTest {
         int playerDeckBefore = gd.playerDecks.get(player1.getId()).size();
         int opponentDeckBefore = gd.playerDecks.get(player2.getId()).size();
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -66,7 +66,7 @@ class ArmorWarsTest extends BaseCardTest {
         addSagaWithLore(1);
         harness.setHand(player1, List.of(new ChromaticStar()));
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.castArtifact(player1, 0);
 
@@ -81,7 +81,7 @@ class ArmorWarsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ChromaticStar());
         harness.addToBattlefield(player1, new JhoirasFamiliar());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactly(player2.getId());
@@ -100,7 +100,7 @@ class ArmorWarsTest extends BaseCardTest {
         int playerDeckBefore = gd.playerDecks.get(player1.getId()).size();
         int opponentDeckBefore = gd.playerDecks.get(player2.getId()).size();
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -115,7 +115,7 @@ class ArmorWarsTest extends BaseCardTest {
         harness.addToBattlefield(player2, new JhoirasFamiliar());
         int playerDeckBefore = gd.playerDecks.get(player1.getId()).size();
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.addToBattlefield(player1, new ChromaticStar());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -129,7 +129,7 @@ class ArmorWarsTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(1);
         harness.setHand(player1, List.of(new ChromaticStar(), new ChromaticStar()));
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         gd.playerBattlefields.get(player1.getId()).remove(saga);
         harness.castArtifact(player1, 0);
@@ -147,7 +147,7 @@ class ArmorWarsTest extends BaseCardTest {
     void chapterIIDiscountExpiresAtEndOfTurn() {
         Permanent saga = addSagaWithLore(1);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         gd.playerBattlefields.get(player1.getId()).remove(saga);
         harness.setHand(player2, List.of());
@@ -166,7 +166,7 @@ class ArmorWarsTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(2);
         harness.addToBattlefield(player2, new JhoirasFamiliar());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -181,7 +181,7 @@ class ArmorWarsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ChromaticStar());
         Permanent familiar = harness.addToBattlefieldAndReturn(player1, new JhoirasFamiliar());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         gd.playerBattlefields.get(player1.getId()).remove(familiar);
         harness.passBothPriorities();
@@ -217,7 +217,7 @@ class ArmorWarsTest extends BaseCardTest {
         addSagaWithLore(1);
         harness.setHand(player1, List.of(new SpiritOfTheLabyrinth()));
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.WHITE, 1);
 
@@ -230,9 +230,9 @@ class ArmorWarsTest extends BaseCardTest {
         int playerDeckBefore = gd.playerDecks.get(player1.getId()).size();
         int opponentDeckBefore = gd.playerDecks.get(player2.getId()).size();
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.stack).hasSize(1);
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -244,12 +244,5 @@ class ArmorWarsTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new ArmorWars());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

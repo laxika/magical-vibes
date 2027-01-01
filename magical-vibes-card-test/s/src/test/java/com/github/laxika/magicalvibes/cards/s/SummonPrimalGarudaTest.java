@@ -24,7 +24,7 @@ class SummonPrimalGarudaTest extends BaseCardTest {
         tappedOpponentCreature.tap();
         Permanent untappedOpponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -44,7 +44,7 @@ class SummonPrimalGarudaTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -70,7 +70,7 @@ class SummonPrimalGarudaTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(2);
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -92,7 +92,7 @@ class SummonPrimalGarudaTest extends BaseCardTest {
                 previousLore == 0 ? player2 : player1, new GrizzlyBears());
         creature.tap();
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -128,7 +128,7 @@ class SummonPrimalGarudaTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         target.tap();
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         target.untap();
         harness.passBothPriorities();
@@ -141,12 +141,5 @@ class SummonPrimalGarudaTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new SummonPrimalGaruda());
         saga.setCounterCount(CounterType.LORE, lore);
         return saga;
-    }
-
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

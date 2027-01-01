@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.g.GoForTheThroat;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -17,20 +16,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({ConsecratedSphinx.class, CounselOfTheSoratami.class, GoForTheThroat.class})
 class ConsecratedSphinxTest extends BaseCardTest {
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // advances from UPKEEP to DRAW
-    }
-
     @Test
     @DisplayName("Opponent draw step triggers may ability for controller")
     void triggersOnOpponentDrawStep() {
         harness.addToBattlefield(player1, new ConsecratedSphinx());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities(); // resolve MayEffect → may prompt
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -45,7 +36,7 @@ class ConsecratedSphinxTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ConsecratedSphinx());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities(); // resolve MayEffect → may prompt
         harness.handleMayAbilityChosen(player1, true); // accept → inner effect resolves inline
 
@@ -58,7 +49,7 @@ class ConsecratedSphinxTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ConsecratedSphinx());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities(); // resolve MayEffect → may prompt
         harness.handleMayAbilityChosen(player1, false);
 
@@ -70,7 +61,7 @@ class ConsecratedSphinxTest extends BaseCardTest {
     void doesNotTriggerOnControllerDraw() {
         harness.addToBattlefield(player1, new ConsecratedSphinx());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.pendingMayAbilities).isEmpty();
     }
@@ -108,7 +99,7 @@ class ConsecratedSphinxTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ConsecratedSphinx());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         // Both sphinxes trigger, creating 2 MayEffects on stack
         harness.passBothPriorities(); // resolve first MayEffect → may prompt
@@ -127,7 +118,7 @@ class ConsecratedSphinxTest extends BaseCardTest {
         int firstHandBefore = gd.playerHands.get(player1.getId()).size();
         int secondHandBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -151,7 +142,7 @@ class ConsecratedSphinxTest extends BaseCardTest {
         harness.setHand(player2, List.of(new GoForTheThroat()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castAndResolveInstant(player2, 0,
                 findPermanent(player1, "Consecrated Sphinx").getId());

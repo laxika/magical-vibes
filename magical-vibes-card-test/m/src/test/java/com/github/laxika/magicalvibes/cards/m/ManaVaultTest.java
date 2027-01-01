@@ -165,12 +165,8 @@ class ManaVaultTest extends BaseCardTest {
     }
 
     private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid first-turn draw skip / empty-library loss
         harness.setLibrary(activePlayer, List.of(new GrizzlyBears()));
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.DRAW);
+        advanceToDrawStep(activePlayer);
     }
 
     private void advanceToNextTurn(Player currentActivePlayer) {

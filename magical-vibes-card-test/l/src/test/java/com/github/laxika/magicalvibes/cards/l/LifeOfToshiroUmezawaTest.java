@@ -24,7 +24,7 @@ class LifeOfToshiroUmezawaTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleListChoice(player1, "Target creature gets +2/+2 until end of turn.");
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -39,7 +39,7 @@ class LifeOfToshiroUmezawaTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleListChoice(player1, "Target creature gets -1/-1 until end of turn.");
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -53,7 +53,7 @@ class LifeOfToshiroUmezawaTest extends BaseCardTest {
     void chapterCanGainLifeWithoutCreatures() {
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleListChoice(player1, "You gain 2 life.");
         harness.passBothPriorities();
 
@@ -65,7 +65,7 @@ class LifeOfToshiroUmezawaTest extends BaseCardTest {
     void chapterIIITransformsIntoMemory() {
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent memory = findPermanent(player1, "Memory of Toshiro");
@@ -109,7 +109,7 @@ class LifeOfToshiroUmezawaTest extends BaseCardTest {
     void chapterBoostExpiresAtEndOfTurn() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleListChoice(player1, "Target creature gets +2/+2 until end of turn.");
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -126,7 +126,7 @@ class LifeOfToshiroUmezawaTest extends BaseCardTest {
     void transformationReturnsNewSummoningSickPermanent() {
         Permanent saga = addSagaWithLore(2);
         saga.tap();
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent memory = findPermanent(player1, "Memory of Toshiro");
@@ -142,12 +142,5 @@ class LifeOfToshiroUmezawaTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new LifeOfToshiroUmezawa());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
     }
 }

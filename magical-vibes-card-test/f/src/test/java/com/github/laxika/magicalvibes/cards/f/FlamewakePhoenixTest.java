@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.b.BallistaCharger;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -27,7 +26,7 @@ class FlamewakePhoenixTest extends BaseCardTest {
         addFerociousCreature();
         harness.setGraveyard(player1, List.of(new FlamewakePhoenix()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.passBothPriorities();
 
@@ -39,7 +38,7 @@ class FlamewakePhoenixTest extends BaseCardTest {
     void doesNotTriggerWithoutFerocious() {
         harness.setGraveyard(player1, List.of(new FlamewakePhoenix()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gd.pendingMayAbilities).isEmpty();
@@ -54,7 +53,7 @@ class FlamewakePhoenixTest extends BaseCardTest {
         addFerociousCreature();
         harness.setGraveyard(player1, List.of(phoenix));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -73,7 +72,7 @@ class FlamewakePhoenixTest extends BaseCardTest {
         addFerociousCreature();
         harness.setGraveyard(player1, List.of(phoenix));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
@@ -91,7 +90,7 @@ class FlamewakePhoenixTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(phoenix));
         harness.addMana(player1, ManaColor.RED, 1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         PermanentGrants.setPowerBoost(gd, ferociousCreature, -2);
         harness.passBothPriorities();
 
@@ -125,7 +124,7 @@ class FlamewakePhoenixTest extends BaseCardTest {
         addFerociousCreature();
         harness.setGraveyard(player1, List.of(new FlamewakePhoenix()));
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.pendingMayAbilities).isEmpty();
@@ -138,7 +137,7 @@ class FlamewakePhoenixTest extends BaseCardTest {
         PermanentGrants.setPowerBoost(gd, creature, 2);
         harness.setGraveyard(player1, List.of(new FlamewakePhoenix()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.pendingMayAbilities).isEmpty();
@@ -149,7 +148,7 @@ class FlamewakePhoenixTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BallistaCharger());
         harness.setGraveyard(player1, List.of(new FlamewakePhoenix()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.pendingMayAbilities).isEmpty();
@@ -160,7 +159,7 @@ class FlamewakePhoenixTest extends BaseCardTest {
         addFerociousCreature();
         harness.setGraveyard(player1, List.of(new FlamewakePhoenix()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -174,11 +173,5 @@ class FlamewakePhoenixTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new BearCub());
         PermanentGrants.setPowerBoost(gd, creature, 2);
         return creature;
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

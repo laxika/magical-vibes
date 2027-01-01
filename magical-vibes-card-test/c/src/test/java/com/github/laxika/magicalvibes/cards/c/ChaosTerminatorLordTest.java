@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.s.SicarianInfiltrator;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -22,7 +21,7 @@ class ChaosTerminatorLordTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ChaosTerminatorLord());
         Permanent ally = harness.addToBattlefieldAndReturn(player1, new SicarianInfiltrator());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, ally.getId());
         harness.passBothPriorities();
 
@@ -35,7 +34,7 @@ class ChaosTerminatorLordTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ChaosTerminatorLord());
         Permanent ally = harness.addToBattlefieldAndReturn(player1, new SicarianInfiltrator());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, ally.getId());
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, ally, Keyword.DOUBLE_STRIKE)).isTrue();
@@ -54,7 +53,7 @@ class ChaosTerminatorLordTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ChaosTerminatorLord());
         harness.addToBattlefield(player1, new SicarianInfiltrator());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -66,7 +65,7 @@ class ChaosTerminatorLordTest extends BaseCardTest {
         Permanent enemy = harness.addToBattlefieldAndReturn(player2, new SicarianInfiltrator());
         Permanent ally = harness.addToBattlefieldAndReturn(player1, new SicarianInfiltrator());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, lord.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -85,7 +84,7 @@ class ChaosTerminatorLordTest extends BaseCardTest {
         Permanent lord = harness.addToBattlefieldAndReturn(player1, new ChaosTerminatorLord());
         Permanent ally = harness.addToBattlefieldAndReturn(player1, new SicarianInfiltrator());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, ally.getId());
         gd.playerBattlefields.get(player1.getId()).remove(lord);
         gd.playerGraveyards.get(player1.getId()).add(lord.getCard());
@@ -100,7 +99,7 @@ class ChaosTerminatorLordTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ChaosTerminatorLord());
         Permanent ally = harness.addToBattlefieldAndReturn(player1, new SicarianInfiltrator());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, ally.getId());
         gd.playerBattlefields.get(player1.getId()).remove(ally);
         gd.playerBattlefields.get(player2.getId()).add(ally);
@@ -116,7 +115,7 @@ class ChaosTerminatorLordTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ChaosTerminatorLord());
         Permanent ally = harness.addToBattlefieldAndReturn(player1, new SicarianInfiltrator());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, ally.getId());
         gd.playerBattlefields.get(player1.getId()).remove(ally);
         gd.playerGraveyards.get(player1.getId()).add(ally.getCard());
@@ -132,16 +131,10 @@ class ChaosTerminatorLordTest extends BaseCardTest {
         Permanent lord = harness.addToBattlefieldAndReturn(player1, new ChaosTerminatorLord());
         harness.addToBattlefield(player2, new SicarianInfiltrator());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gqs.hasKeyword(gd, lord, Keyword.DOUBLE_STRIKE)).isFalse();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

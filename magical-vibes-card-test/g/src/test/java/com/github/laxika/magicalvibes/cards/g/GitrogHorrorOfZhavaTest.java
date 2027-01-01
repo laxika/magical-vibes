@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -20,14 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({GitrogHorrorOfZhava.class, GrizzlyBears.class, FieldOfRuin.class, Forest.class})
 class GitrogHorrorOfZhavaTest extends BaseCardTest {
 
-    private void advanceToCombatAndResolve(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        resolveAllTriggers();
-    }
-
     @Test
     @DisplayName("Opponent may sacrifice nontoken creature to tap Gitrog and seek land")
     void opponentMaySacrificeNontokenCreatureToTapGitrogAndSeekLand() {
@@ -35,7 +26,7 @@ class GitrogHorrorOfZhavaTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new FieldOfRuin()));
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, true);
@@ -54,7 +45,7 @@ class GitrogHorrorOfZhavaTest extends BaseCardTest {
         gitrog.tap();
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -111,7 +102,7 @@ class GitrogHorrorOfZhavaTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new Forest()));
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player2, false);
         resolveAllTriggers();
 
@@ -129,7 +120,7 @@ class GitrogHorrorOfZhavaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setLibrary(player2, List.of(new FieldOfRuin()));
 
-        advanceToCombatAndResolve(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         harness.handleMayAbilityChosen(player2, true);
         resolveAllTriggers();
 
@@ -163,7 +154,7 @@ class GitrogHorrorOfZhavaTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player2, true);
         resolveAllTriggers();
 
@@ -179,7 +170,7 @@ class GitrogHorrorOfZhavaTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new Forest()));
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT,
                 () -> harness.handleMayAbilityChosen(player2, true));
 
@@ -217,7 +208,7 @@ class GitrogHorrorOfZhavaTest extends BaseCardTest {
         Permanent secondBear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new Forest()));
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player2, true);
         harness.handlePermanentChosen(player2, secondBear.getId());
         resolveAllTriggers();
@@ -234,7 +225,7 @@ class GitrogHorrorOfZhavaTest extends BaseCardTest {
         Permanent gitrog = harness.addToBattlefieldAndReturn(player1, new GitrogHorrorOfZhava());
         harness.setLibrary(player1, List.of(new Forest()));
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gitrog.isTapped()).isFalse();

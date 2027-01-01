@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.m.MightOfTheMeek;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -27,7 +26,7 @@ class BrambleguardCaptainTest extends BaseCardTest {
         addCaptain();
         Permanent target = harness.addToBattlefieldAndReturn(player1, new HillGiant());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -43,7 +42,7 @@ class BrambleguardCaptainTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -57,7 +56,7 @@ class BrambleguardCaptainTest extends BaseCardTest {
         addCaptain();
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
@@ -76,7 +75,7 @@ class BrambleguardCaptainTest extends BaseCardTest {
         addCaptain();
         harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -87,7 +86,7 @@ class BrambleguardCaptainTest extends BaseCardTest {
     void boostsItselfByItsPowerBeforeTheBoost() {
         Permanent captain = addCaptain();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, captain.getId());
         harness.passBothPriorities();
 
@@ -102,7 +101,7 @@ class BrambleguardCaptainTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MightOfTheMeek()));
         harness.setLibrary(player1, List.of(new BrambleguardCaptain()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, captain.getId());
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, captain.getId());
@@ -120,7 +119,7 @@ class BrambleguardCaptainTest extends BaseCardTest {
         Permanent captain = addCaptain();
         PermanentGrants.setPowerBoost(gd, captain, -3);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, captain.getId());
         harness.passBothPriorities();
 
@@ -130,11 +129,5 @@ class BrambleguardCaptainTest extends BaseCardTest {
 
     private Permanent addCaptain() {
         return harness.addToBattlefieldAndReturn(player1, new BrambleguardCaptain());
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
     }
 }

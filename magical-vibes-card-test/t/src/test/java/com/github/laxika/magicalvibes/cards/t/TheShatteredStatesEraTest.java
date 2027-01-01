@@ -23,7 +23,7 @@ class TheShatteredStatesEraTest extends BaseCardTest {
         target.tap();
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -40,7 +40,7 @@ class TheShatteredStatesEraTest extends BaseCardTest {
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, ownCreature)).isEqualTo(3);
@@ -53,7 +53,7 @@ class TheShatteredStatesEraTest extends BaseCardTest {
     void chapterIIITransformsIntoNamelessConqueror() {
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent conqueror = findPermanent(player1, "Nameless Conqueror");
@@ -83,7 +83,7 @@ class TheShatteredStatesEraTest extends BaseCardTest {
     void chapterIExpiresAtEndOfTurn() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -102,7 +102,7 @@ class TheShatteredStatesEraTest extends BaseCardTest {
     void chapterIIBoostIsTemporaryAndDoesNotAffectLaterCreatures() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent laterCreature = harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -120,12 +120,5 @@ class TheShatteredStatesEraTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheShatteredStatesEra());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
     }
 }

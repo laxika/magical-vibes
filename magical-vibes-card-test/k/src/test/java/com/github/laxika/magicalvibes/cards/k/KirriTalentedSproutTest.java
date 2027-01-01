@@ -176,7 +176,7 @@ class KirriTalentedSproutTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(card));
         advanceToPostcombatMain(player1);
         harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(card);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(card);
@@ -184,11 +184,5 @@ class KirriTalentedSproutTest extends BaseCardTest {
 
     private Permanent addKirri(Player player) {
         return harness.addToBattlefieldAndReturn(player, new KirriTalentedSprout());
-    }
-
-    private void advanceToPostcombatMain(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.END_OF_COMBAT);
-        harness.passUntil(activePlayer, TurnStep.POSTCOMBAT_MAIN);
     }
 }

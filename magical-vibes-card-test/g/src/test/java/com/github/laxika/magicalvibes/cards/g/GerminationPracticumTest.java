@@ -1,7 +1,5 @@
 package com.github.laxika.magicalvibes.cards.g;
 
-import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.ParadigmCastCopyEffect;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.t.Twincast;
@@ -67,7 +65,7 @@ class GerminationPracticumTest extends BaseCardTest {
                 .filter(e -> e.card().getName().equals("Germination Practicum")).count()).isEqualTo(1);
 
         // The paradigm ability triggers as player1's precombat main phase begins.
-        advanceToFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         harness.passBothPriorities(); // resolve the trigger -> copy created in exile + may-cast prompt
 
         harness.handleMayAbilityChosen(player1, true); // cast the copy (no target)
@@ -102,7 +100,7 @@ class GerminationPracticumTest extends BaseCardTest {
 
         assertThat(findPermanent(player2, "Grizzly Bears")
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
-        advanceToFirstMainPhase(player2);
+        advanceToPrecombatMain(player2);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
@@ -120,7 +118,7 @@ class GerminationPracticumTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castAndResolveSorcery(player1, 0, 0);
-        advanceToFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -128,7 +126,7 @@ class GerminationPracticumTest extends BaseCardTest {
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gd.exiledCards).hasSize(1);
 
-        advanceToFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
@@ -150,18 +148,11 @@ class GerminationPracticumTest extends BaseCardTest {
 
         assertThat(gd.exiledCards).hasSize(2);
         harness.assertNotInGraveyard(player1, "Germination Practicum");
-        advanceToFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.exiledCards).hasSize(2);
-    }
-
-    private void advanceToFirstMainPhase(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player, TurnStep.PRECOMBAT_MAIN);
     }
 
     private long paradigmAbilityCount() {

@@ -204,11 +204,4 @@ class SabSunenLuxaEmbodiedTest extends BaseCardTest {
     private Permanent addSabSunen(Player player) {
         return harness.addToBattlefieldAndReturn(player, new SabSunenLuxaEmbodied());
     }
-
-    private void advanceToPrecombatMain(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
 }

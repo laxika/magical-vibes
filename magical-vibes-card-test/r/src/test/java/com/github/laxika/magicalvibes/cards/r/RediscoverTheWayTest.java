@@ -238,11 +238,7 @@ class RediscoverTheWayTest extends BaseCardTest {
     private void resolveChapterIII() {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new RediscoverTheWay());
         saga.setCounterCount(CounterType.LORE, 2);
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
-        harness.passBothPriorities();
+        advanceToPrecombatMainAndResolve();
         harness.assertNotOnBattlefield(player1, "Rediscover the Way");
     }
 

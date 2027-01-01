@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +22,7 @@ class Vault12TheNecropolisTest extends BaseCardTest {
     void chapterIGivesEachPlayerThreeRadCounters() {
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerRadCounters.get(player1.getId())).isEqualTo(3);
@@ -37,7 +36,7 @@ class Vault12TheNecropolisTest extends BaseCardTest {
         gd.playerRadCounters.put(player1.getId(), 2);
         gd.playerRadCounters.put(player2.getId(), 1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Zombie Mutant")).hasSize(3);
@@ -60,7 +59,7 @@ class Vault12TheNecropolisTest extends BaseCardTest {
         Permanent nonmatching = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposingZombie = harness.addToBattlefieldAndReturn(player2, new ZombieBrute());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(zombie.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -91,7 +90,7 @@ class Vault12TheNecropolisTest extends BaseCardTest {
         addSagaWithLore(1);
         gd.playerRadCounters.clear();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Zombie Mutant")).isEmpty();
@@ -105,7 +104,7 @@ class Vault12TheNecropolisTest extends BaseCardTest {
         gd.playerRadCounters.put(player1.getId(), 1);
         gd.playerRadCounters.put(player2.getId(), 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.stack).hasSize(2);
         gd.playerRadCounters.put(player1.getId(), 4);
         gd.playerRadCounters.put(player2.getId(), 1);
@@ -121,12 +120,12 @@ class Vault12TheNecropolisTest extends BaseCardTest {
         addSagaWithLore(1);
         gd.playerRadCounters.put(player1.getId(), 1);
         gd.playerRadCounters.put(player2.getId(), 0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         Permanent token = findPermanent(player1, "Zombie Mutant");
         gd.playerRadCounters.put(player1.getId(), 0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.stack).hasSize(1);
         harness.assertOnBattlefield(player1, "Vault 12: The Necropolis");
         assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -143,12 +142,5 @@ class Vault12TheNecropolisTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new Vault12TheNecropolis());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

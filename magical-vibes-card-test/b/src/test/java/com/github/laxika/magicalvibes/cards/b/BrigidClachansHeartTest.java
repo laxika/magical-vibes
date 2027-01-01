@@ -267,11 +267,4 @@ class BrigidClachansHeartTest extends BaseCardTest {
                 .filter(perm -> perm.getCard().getSubtypes().contains(CardSubtype.KITHKIN))
                 .count();
     }
-
-    private void advanceToPrecombatMain(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player, TurnStep.PRECOMBAT_MAIN);
-    }
 }

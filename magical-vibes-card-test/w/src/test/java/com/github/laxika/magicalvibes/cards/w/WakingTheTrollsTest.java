@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +26,7 @@ class WakingTheTrollsTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Forest());
         addSaga(player1, 0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
                 .validPermanentIds()).containsExactly(target.getId());
@@ -45,7 +44,7 @@ class WakingTheTrollsTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(target));
         addSaga(player1, 1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -70,7 +69,7 @@ class WakingTheTrollsTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Forest());
         addSaga(player1, 2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -102,7 +101,7 @@ class WakingTheTrollsTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Forest());
         addSaga(player1, 2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -119,7 +118,7 @@ class WakingTheTrollsTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opposingLand));
         addSaga(player1, 1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)
                 .validCardIds()).containsExactlyInAnyOrder(ownLand.getId(), opposingLand.getId());
@@ -139,7 +138,7 @@ class WakingTheTrollsTest extends BaseCardTest {
         Forest land = new Forest();
         harness.setGraveyard(player2, List.of(land));
         addSaga(player1, 1);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
 
         harness.setGraveyard(player2, List.of());
@@ -157,7 +156,7 @@ class WakingTheTrollsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         harness.addToBattlefield(player2, new Forest());
         Permanent saga = addSaga(player1, 2);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -173,7 +172,7 @@ class WakingTheTrollsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         harness.addToBattlefield(player2, new Forest());
         addSaga(player1, 2);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
 
         harness.addToBattlefield(player1, new Forest());
@@ -187,12 +186,5 @@ class WakingTheTrollsTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player, new WakingTheTrolls());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

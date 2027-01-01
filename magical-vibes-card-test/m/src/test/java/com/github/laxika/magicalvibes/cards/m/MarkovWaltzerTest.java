@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.a.AmbushViper;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -19,13 +18,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({MarkovWaltzer.class, AmbushViper.class})
 class MarkovWaltzerTest extends BaseCardTest {
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // advance to BEGINNING_OF_COMBAT, triggers fire
-    }
-
     @Test
     @DisplayName("Boosts two chosen creatures you control by +1/+0")
     void boostsTwoOwnCreatures() {
@@ -33,7 +25,7 @@ class MarkovWaltzerTest extends BaseCardTest {
         Permanent viper1 = harness.addToBattlefieldAndReturn(player1, new AmbushViper());
         Permanent viper2 = harness.addToBattlefieldAndReturn(player1, new AmbushViper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         chooseTargets(viper1.getId(), viper2.getId());
         harness.passBothPriorities(); // resolve trigger
 
@@ -49,7 +41,7 @@ class MarkovWaltzerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MarkovWaltzer());
         Permanent viper = harness.addToBattlefieldAndReturn(player1, new AmbushViper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         chooseTargets(viper.getId());
         harness.passBothPriorities();
 
@@ -62,7 +54,7 @@ class MarkovWaltzerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MarkovWaltzer());
         Permanent enemy = harness.addToBattlefieldAndReturn(player2, new AmbushViper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(enemy.getId())))
                 .isInstanceOf(IllegalStateException.class);
@@ -74,7 +66,7 @@ class MarkovWaltzerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MarkovWaltzer());
         harness.addToBattlefield(player1, new AmbushViper());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -85,7 +77,7 @@ class MarkovWaltzerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MarkovWaltzer());
         Permanent viper = harness.addToBattlefieldAndReturn(player1, new AmbushViper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         chooseTargets(viper.getId());
         harness.passBothPriorities();
         assertThat(PermanentGrants.powerBoostOf(gd, viper)).isEqualTo(1);
@@ -104,7 +96,7 @@ class MarkovWaltzerTest extends BaseCardTest {
         Permanent waltzer = harness.addToBattlefieldAndReturn(player1, new MarkovWaltzer());
         Permanent viper = harness.addToBattlefieldAndReturn(player1, new AmbushViper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         chooseTargets();
         harness.passBothPriorities();
 
@@ -118,7 +110,7 @@ class MarkovWaltzerTest extends BaseCardTest {
     void canBoostItself() {
         Permanent waltzer = harness.addToBattlefieldAndReturn(player1, new MarkovWaltzer());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         chooseTargets(waltzer.getId());
         harness.passBothPriorities();
 
@@ -132,7 +124,7 @@ class MarkovWaltzerTest extends BaseCardTest {
         Permanent waltzer = harness.addToBattlefieldAndReturn(player1, new MarkovWaltzer());
         Permanent viper = harness.addToBattlefieldAndReturn(player1, new AmbushViper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(viper.getId(), viper.getId())))
                 .isInstanceOf(IllegalStateException.class);
         harness.handleMultiplePermanentsChosen(player1, List.of(viper.getId(), waltzer.getId()));
@@ -149,7 +141,7 @@ class MarkovWaltzerTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new AmbushViper());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new AmbushViper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         chooseTargets(first.getId(), second.getId());
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, first));
         harness.passBothPriorities();
@@ -165,7 +157,7 @@ class MarkovWaltzerTest extends BaseCardTest {
         Permanent waltzer = harness.addToBattlefieldAndReturn(player1, new MarkovWaltzer());
         Permanent viper = harness.addToBattlefieldAndReturn(player1, new AmbushViper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         chooseTargets(viper.getId());
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, waltzer));
         harness.passBothPriorities();

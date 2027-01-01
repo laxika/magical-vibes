@@ -44,7 +44,7 @@ class GrubStoriedMatriarchTest extends BaseCardTest {
     void paysRedToTransformToBackFace() {
         Permanent grub = addFrontFace(player1);
 
-        advanceToFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -60,7 +60,7 @@ class GrubStoriedMatriarchTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(goblin));
         Permanent grub = addBackFace(player1);
 
-        advanceToFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -120,7 +120,7 @@ class GrubStoriedMatriarchTest extends BaseCardTest {
     @Test
     void decliningRedPaymentLeavesFrontFaceAndManaUnchanged() {
         Permanent grub = addFrontFace(player1);
-        advanceToFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -132,7 +132,7 @@ class GrubStoriedMatriarchTest extends BaseCardTest {
     @Test
     void decliningBlackPaymentLeavesBackFaceAndManaUnchanged() {
         Permanent grub = addBackFace(player1);
-        advanceToFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -144,7 +144,7 @@ class GrubStoriedMatriarchTest extends BaseCardTest {
     @Test
     void doesNotTransformAtOpponentsFirstMainPhase() {
         Permanent grub = addFrontFace(player1);
-        advanceToFirstMainPhase(player2);
+        advanceToPrecombatMain(player2);
 
         assertThat(grub.isTransformed()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -215,13 +215,6 @@ class GrubStoriedMatriarchTest extends BaseCardTest {
         permanent.setCard(card.getBackFaceCard());
         permanent.setTransformed(true);
         return permanent;
-    }
-
-    private void advanceToFirstMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     @Test

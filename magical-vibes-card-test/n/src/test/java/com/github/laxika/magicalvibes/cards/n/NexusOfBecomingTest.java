@@ -26,7 +26,7 @@ class NexusOfBecomingTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.setLibrary(player1, List.of(new Forest()));
 
-        resolveBeginningOfCombatTrigger();
+        advanceToBeginningOfCombatAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         harness.handleMayAbilityChosen(player1, true);
@@ -51,7 +51,7 @@ class NexusOfBecomingTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Forest(), new Spellbook()));
         harness.setLibrary(player1, List.of(new Forest()));
 
-        resolveBeginningOfCombatTrigger();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         harness.handleCardChosen(player1, 0);
@@ -71,7 +71,7 @@ class NexusOfBecomingTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.setLibrary(player1, List.of(new Forest()));
 
-        resolveBeginningOfCombatTrigger();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
@@ -84,7 +84,7 @@ class NexusOfBecomingTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        resolveBeginningOfCombatTrigger();
+        advanceToBeginningOfCombatAndResolve();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
@@ -110,7 +110,7 @@ class NexusOfBecomingTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Forest()));
         harness.setLibrary(player1, List.of(new Forest()));
 
-        resolveBeginningOfCombatTrigger();
+        advanceToBeginningOfCombatAndResolve();
         if (gd.interaction.isAwaitingInput()) {
             harness.handleMayAbilityChosen(player1, true);
         }
@@ -142,7 +142,7 @@ class NexusOfBecomingTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Spellbook()));
         harness.setLibrary(player1, List.of(new Forest()));
 
-        resolveBeginningOfCombatTrigger();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
 
@@ -158,12 +158,5 @@ class NexusOfBecomingTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class)).isNull();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(8);
-    }
-
-    private void resolveBeginningOfCombatTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
-        resolveAllTriggers();
     }
 }

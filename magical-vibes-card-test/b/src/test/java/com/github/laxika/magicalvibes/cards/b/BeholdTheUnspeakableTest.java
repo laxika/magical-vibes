@@ -27,7 +27,7 @@ class BeholdTheUnspeakableTest extends BaseCardTest {
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new JukaiTrainee());
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, ownCreature)).isEqualTo(2);
@@ -43,7 +43,7 @@ class BeholdTheUnspeakableTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new ClawingTorment(), new ClawingTorment(), new ClawingTorment(), new ClawingTorment(), new ClawingTorment()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
@@ -57,7 +57,7 @@ class BeholdTheUnspeakableTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ClawingTorment(), new ClawingTorment()));
         harness.setLibrary(player1, List.of(new ClawingTorment(), new ClawingTorment(), new ClawingTorment(), new ClawingTorment(), new ClawingTorment()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
@@ -74,7 +74,7 @@ class BeholdTheUnspeakableTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ClawingTorment()));
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent vision = findPermanent(player1, "Vision of the Unspeakable");
@@ -104,7 +104,7 @@ class BeholdTheUnspeakableTest extends BaseCardTest {
         JukaiTrainee next = new JukaiTrainee();
         harness.setLibrary(player1, List.of(bottomed, kept, next));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.ScryOrder(List.of(1), List.of(0)));
@@ -119,7 +119,7 @@ class BeholdTheUnspeakableTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ClawingTorment(), new ClawingTorment()));
         harness.setLibrary(player1, List.of(new ClawingTorment(), new ClawingTorment(), new ClawingTorment(), new ClawingTorment()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.setHand(player1, List.of(new ClawingTorment()));
         harness.passBothPriorities();
 
@@ -133,7 +133,7 @@ class BeholdTheUnspeakableTest extends BaseCardTest {
         Permanent affected = harness.addToBattlefieldAndReturn(player2, new JukaiTrainee());
         harness.setLibrary(player2, List.of(new ClawingTorment(), new ClawingTorment()));
         Permanent saga = addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         gd.playerBattlefields.get(player1.getId()).remove(saga);
         Permanent laterCreature = harness.addToBattlefieldAndReturn(player2, new JukaiTrainee());
@@ -154,7 +154,7 @@ class BeholdTheUnspeakableTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, card);
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Vision of the Unspeakable");
@@ -165,7 +165,7 @@ class BeholdTheUnspeakableTest extends BaseCardTest {
     void returnedVisionCannotAttackUntilItsControllersNextTurn() {
         harness.setHand(player1, List.of(new ClawingTorment()));
         addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent vision = findPermanent(player1, "Vision of the Unspeakable");
@@ -179,7 +179,7 @@ class BeholdTheUnspeakableTest extends BaseCardTest {
     void transformedVisionTracksHandChangesAndDiesWithAnEmptyHand() {
         harness.setHand(player1, List.of(new ClawingTorment(), new ClawingTorment(), new ClawingTorment()));
         addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         Permanent vision = findPermanent(player1, "Vision of the Unspeakable");
         assertThat(vision).isNotNull();
@@ -200,12 +200,5 @@ class BeholdTheUnspeakableTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new BeholdTheUnspeakable());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
     }
 }

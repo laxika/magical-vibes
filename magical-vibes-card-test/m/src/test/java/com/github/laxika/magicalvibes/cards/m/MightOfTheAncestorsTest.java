@@ -111,12 +111,6 @@ class MightOfTheAncestorsTest extends BaseCardTest {
     private void resolveBeginningOfCombat(Player activePlayer, Permanent target) {
         advanceToBeginningOfCombat(activePlayer);
         harness.handlePermanentChosen(player1, target.getId());
-        harness.passBothPriorities();
-    }
-
-    private void advanceToBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
+        resolveAllTriggersInStep();
     }
 }

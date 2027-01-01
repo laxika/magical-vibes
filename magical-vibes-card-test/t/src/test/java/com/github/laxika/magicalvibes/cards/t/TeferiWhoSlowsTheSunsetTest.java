@@ -105,7 +105,7 @@ class TeferiWhoSlowsTheSunsetTest extends BaseCardTest {
         harness.performUntapStep(player2);
         assertThat(permanent.isTapped()).isFalse();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnByEmblem);
     }
@@ -235,7 +235,7 @@ class TeferiWhoSlowsTheSunsetTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(normalDraw);
@@ -252,7 +252,7 @@ class TeferiWhoSlowsTheSunsetTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnByEmblem);
@@ -265,13 +265,5 @@ class TeferiWhoSlowsTheSunsetTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return permanent;
-    }
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

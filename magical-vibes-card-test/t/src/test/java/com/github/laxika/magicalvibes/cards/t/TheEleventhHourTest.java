@@ -32,7 +32,7 @@ class TheEleventhHourTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(nonDoctor, doctor));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
@@ -69,7 +69,7 @@ class TheEleventhHourTest extends BaseCardTest {
     @Test
     void chapterIIFoodCanBeSacrificedForThreeLife() {
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         Permanent food = findPermanent(player1, "Food");
         int startingLife = gd.playerLifeTotals.get(player1.getId());
         int foodIndex = gd.playerBattlefields.get(player1.getId()).indexOf(food);
@@ -87,7 +87,7 @@ class TheEleventhHourTest extends BaseCardTest {
     void chapterIICreatesFoodAndAHumanThatReducesDoctorSpellCosts() {
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(findPermanents(player1, "Food")).hasSize(1);
         Permanent human = findPermanent(player1, "Human");
@@ -106,7 +106,7 @@ class TheEleventhHourTest extends BaseCardTest {
     @Test
     void humanDoesNotReduceNonDoctorCreatureSpellCosts() {
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.setHand(player1, List.of(new AdiposeOffspring()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -119,7 +119,7 @@ class TheEleventhHourTest extends BaseCardTest {
     @Test
     void humanDoesNotReduceOpponentsDoctorSpellCosts() {
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -139,7 +139,7 @@ class TheEleventhHourTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -164,21 +164,13 @@ class TheEleventhHourTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, lore);
     }
 
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-        harness.passBothPriorities();
-    }
-
     @Test
     @CardUsed({Ornithopter.class})
     @DisplayName("Chapter III's copy of an artifact creature is still an artifact")
     void prisonerZeroKeepsTheCopiedCardTypes() {
         Permanent thopter = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
         addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.handlePermanentChosen(player1, thopter.getId());
         harness.passBothPriorities();

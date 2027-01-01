@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -27,7 +26,7 @@ class TheComingOfGalactusTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(0);
         Permanent fountain = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -64,7 +63,7 @@ class TheComingOfGalactusTest extends BaseCardTest {
         Permanent opposingTroll = harness.addToBattlefieldAndReturn(player2, new TrollAscetic());
         Permanent controlledTroll = harness.addToBattlefieldAndReturn(player1, new TrollAscetic());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -81,7 +80,7 @@ class TheComingOfGalactusTest extends BaseCardTest {
     void chapterIVDoesNotSacrificeTheSagaBeforeItsAbilityResolves() {
         Permanent saga = addSagaWithLore(3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         assertThat(countPermanents(player1, "Galactus")).isZero();
@@ -99,9 +98,9 @@ class TheComingOfGalactusTest extends BaseCardTest {
         int controllerLife = gd.playerLifeTotals.get(player1.getId());
         int opponentLife = gd.playerLifeTotals.get(player2.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertLife(player1, controllerLife);
@@ -111,7 +110,7 @@ class TheComingOfGalactusTest extends BaseCardTest {
     @Test
     void galactusMustTargetALandEvenWhenOnlyItsControllerHasOne() {
         addSagaWithLore(3);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent galactus = findPermanent(player1, "Galactus");
@@ -137,7 +136,7 @@ class TheComingOfGalactusTest extends BaseCardTest {
         Permanent fountain = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -154,7 +153,7 @@ class TheComingOfGalactusTest extends BaseCardTest {
         addSagaWithLore(1);
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 2);
@@ -165,7 +164,7 @@ class TheComingOfGalactusTest extends BaseCardTest {
         addSagaWithLore(2);
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 2);
@@ -175,7 +174,7 @@ class TheComingOfGalactusTest extends BaseCardTest {
     void chapterIVCreatesTheLegendaryGalactusToken() {
         Permanent saga = addSagaWithLore(3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent galactus = findPermanent(player1, "Galactus");
@@ -191,7 +190,7 @@ class TheComingOfGalactusTest extends BaseCardTest {
     @Test
     void GalactusDestroysOnlyAChosenLandWhenItAttacks() {
         addSagaWithLore(3);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent galactus = findPermanent(player1, "Galactus");
@@ -215,12 +214,5 @@ class TheComingOfGalactusTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheComingOfGalactus());
         saga.setCounterCount(CounterType.LORE, lore);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

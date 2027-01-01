@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -32,7 +31,7 @@ class SummonYojimboTest extends BaseCardTest {
         Permanent untappedCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         tappedCreature.tap();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -49,7 +48,7 @@ class SummonYojimboTest extends BaseCardTest {
     @Test
     void chapterIIChargesTwoManaForEachCreatureAttackingControllerUntilNextTurn() {
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         addCreatureReady(player2, new GrizzlyBears());
@@ -67,7 +66,7 @@ class SummonYojimboTest extends BaseCardTest {
     void chapterIITaxDoesNotApplyToAttacksAgainstPlaneswalkers() {
         addSagaWithLore(1);
         Permanent planeswalker = addPlaneswalker(player1, 4);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         addCreatureReady(player2, new GrizzlyBears());
@@ -79,7 +78,7 @@ class SummonYojimboTest extends BaseCardTest {
     @Test
     void chapterIIIRepeatsTheAttackTax() {
         addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         addCreatureReady(player2, new GrizzlyBears());
@@ -94,7 +93,7 @@ class SummonYojimboTest extends BaseCardTest {
         addSagaWithLore(3);
         harness.addToBattlefield(player2, testCreature("Test 4/4", 4, 4));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -108,7 +107,7 @@ class SummonYojimboTest extends BaseCardTest {
         addSagaWithLore(0);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SummonYojimbo());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -119,7 +118,7 @@ class SummonYojimboTest extends BaseCardTest {
     @Test
     void chapterIIChargesSeparatelyForTwoAttackersEvenAfterSagaLeaves() {
         Permanent saga = addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         gd.playerBattlefields.get(player1.getId()).remove(saga);
         gd.playerGraveyards.get(player1.getId()).add(saga.getCard());
@@ -146,7 +145,7 @@ class SummonYojimboTest extends BaseCardTest {
         first.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         second.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         harness.passBothPriorities();
 
@@ -164,7 +163,7 @@ class SummonYojimboTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -175,13 +174,6 @@ class SummonYojimboTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new SummonYojimbo());
         saga.setCounterCount(CounterType.LORE, lore);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private Permanent addPlaneswalker(Player player, int loyalty) {

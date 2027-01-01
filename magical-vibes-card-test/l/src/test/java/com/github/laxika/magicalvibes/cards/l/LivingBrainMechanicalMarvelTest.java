@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.w.WebShooters;
 import com.github.laxika.magicalvibes.cards.h.HotDogCart;
 import com.github.laxika.magicalvibes.cards.s.SpiderBot;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -24,7 +23,7 @@ class LivingBrainMechanicalMarvelTest extends BaseCardTest {
         Permanent cart = harness.addToBattlefieldAndReturn(player1, new HotDogCart());
         cart.tap();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -46,7 +45,7 @@ class LivingBrainMechanicalMarvelTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new WebShooters());
         Permanent opponentArtifact = harness.addToBattlefieldAndReturn(player2, new HotDogCart());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -59,7 +58,7 @@ class LivingBrainMechanicalMarvelTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LivingBrainMechanicalMarvel());
         Permanent cart = harness.addToBattlefieldAndReturn(player1, new HotDogCart());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, cart.getId());
         harness.passBothPriorities();
         assertThat(gqs.isCreature(gd, cart)).isTrue();
@@ -78,7 +77,7 @@ class LivingBrainMechanicalMarvelTest extends BaseCardTest {
         Permanent brain = harness.addToBattlefieldAndReturn(player1, new LivingBrainMechanicalMarvel());
         brain.tap();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, brain.getId());
         harness.passBothPriorities();
 
@@ -93,7 +92,7 @@ class LivingBrainMechanicalMarvelTest extends BaseCardTest {
         Permanent bot = harness.addToBattlefieldAndReturn(player1, new SpiderBot());
         bot.tap();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, bot.getId());
         harness.passBothPriorities();
 
@@ -117,19 +116,12 @@ class LivingBrainMechanicalMarvelTest extends BaseCardTest {
         brain.tap();
         cart.tap();
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gqs.isCreature(gd, cart)).isFalse();
         assertThat(cart.isTapped()).isTrue();
         assertThat(brain.isTapped()).isTrue();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

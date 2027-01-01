@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.l;
 
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -16,7 +15,7 @@ class LukeCageHeroForHireTest extends BaseCardTest {
     void createsTreasureAtBeginningOfCombatOnYourTurn() {
         harness.addToBattlefield(player1, new LukeCageHeroForHire());
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
     }
@@ -25,17 +24,9 @@ class LukeCageHeroForHireTest extends BaseCardTest {
     void doesNotCreateTreasureAtBeginningOfCombatOnOpponentsTurn() {
         harness.addToBattlefield(player1, new LukeCageHeroForHire());
 
-        advanceToBeginningOfCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
-    }
-
-    private void advanceToBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        resolveAllTriggers();
     }
 
     @Test
@@ -59,7 +50,7 @@ class LukeCageHeroForHireTest extends BaseCardTest {
     @Test
     void treasureCanBeSacrificedImmediatelyForColoredMana() {
         harness.addToBattlefield(player1, new LukeCageHeroForHire());
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         var treasure = findPermanent(player1, "Treasure");
         assertThat(treasure.isTapped()).isFalse();
 

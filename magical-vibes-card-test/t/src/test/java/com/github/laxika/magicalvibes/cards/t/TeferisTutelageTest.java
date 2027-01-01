@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.r.RunedHalo;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -26,7 +25,7 @@ class TeferisTutelageTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TeferisTutelage());
         harness.setLibrary(player2, List.of(new Island(), new Forest(), new GrizzlyBears()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
@@ -68,7 +67,7 @@ class TeferisTutelageTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Island(), new Island()));
         int opponentDeckSizeBefore = gd.playerDecks.get(player1.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(opponentDeckSizeBefore);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -84,7 +83,7 @@ class TeferisTutelageTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Island()));
         harness.setLibrary(player2, List.of(top, second));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(top, second);
@@ -99,7 +98,7 @@ class TeferisTutelageTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Island()));
         harness.setLibrary(player2, List.of(remaining));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
@@ -116,7 +115,7 @@ class TeferisTutelageTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Island()));
         harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
@@ -126,13 +125,5 @@ class TeferisTutelageTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(4);
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
-    }
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

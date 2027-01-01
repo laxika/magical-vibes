@@ -18,14 +18,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({StandOrFall.class, RagingKavu.class, RazorfootGriffin.class})
 class StandOrFallTest extends BaseCardTest {
 
-    private void advanceToControllerCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("separates the defending player's creatures at the beginning of combat")
     void separatesDefendingPlayersCreatures() {
@@ -33,7 +25,7 @@ class StandOrFallTest extends BaseCardTest {
         addCreatureReady(player1, new RagingKavu());
         Permanent kavu = addCreatureReady(player2, new RagingKavu());
 
-        advanceToControllerCombat();
+        advanceToBeginningOfCombatAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
@@ -47,7 +39,7 @@ class StandOrFallTest extends BaseCardTest {
         Permanent kavu = addCreatureReady(player2, new RagingKavu());
         Permanent griffin = addCreatureReady(player2, new RazorfootGriffin());
 
-        advanceToControllerCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(kavu.getId()));
         harness.handleMayAbilityChosen(player2, true);
 
@@ -63,7 +55,7 @@ class StandOrFallTest extends BaseCardTest {
         Permanent kavu = addCreatureReady(player2, new RagingKavu());
         addCreatureReady(player2, new RazorfootGriffin());
 
-        advanceToControllerCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(kavu.getId()));
         harness.handleMayAbilityChosen(player2, false);
 
@@ -79,7 +71,7 @@ class StandOrFallTest extends BaseCardTest {
         Permanent kavu = addCreatureReady(player2, new RagingKavu());
         Permanent griffin = addCreatureReady(player2, new RazorfootGriffin());
 
-        advanceToControllerCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.handleMayAbilityChosen(player2, true);
 
@@ -95,7 +87,7 @@ class StandOrFallTest extends BaseCardTest {
         harness.addToBattlefield(player1, new StandOrFall());
         Permanent kavu = addCreatureReady(player2, new RagingKavu());
 
-        advanceToControllerCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(kavu.getId()));
         harness.handleMayAbilityChosen(player2, true);
 
@@ -111,7 +103,7 @@ class StandOrFallTest extends BaseCardTest {
     void doesNotPromptWithoutCreatures() {
         harness.addToBattlefield(player1, new StandOrFall());
 
-        advanceToControllerCombat();
+        advanceToBeginningOfCombatAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
@@ -121,7 +113,7 @@ class StandOrFallTest extends BaseCardTest {
     void creatureEnteringAfterEmptySplitCannotBlock() {
         harness.addToBattlefield(player1, new StandOrFall());
 
-        advanceToControllerCombat();
+        advanceToBeginningOfCombatAndResolve();
 
         Permanent laterCreature = addCreatureReady(player2, new RagingKavu());
 
@@ -136,7 +128,7 @@ class StandOrFallTest extends BaseCardTest {
         harness.addToBattlefield(player1, new StandOrFall());
         Permanent kavu = addCreatureReady(player2, new RagingKavu());
 
-        advanceToControllerCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.handleMayAbilityChosen(player2, true);
 
@@ -171,7 +163,7 @@ class StandOrFallTest extends BaseCardTest {
         Permanent thirdKavu = addCreatureReady(player3, new RagingKavu());
         Permanent thirdGriffin = addCreatureReady(player3, new RazorfootGriffin());
 
-        advanceToControllerCombat();
+        advanceToBeginningOfCombatAndResolve();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .containsExactlyInAnyOrder(kavu.getId(), griffin.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of(kavu.getId()));

@@ -201,11 +201,7 @@ class WaveOfTerrorTest extends BaseCardTest {
     }
 
     private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
         harness.setLibrary(activePlayer, List.of(new GrizzlyBears()));
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.DRAW);
+        advanceToDrawStep(activePlayer);
     }
 }

@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.d;
 
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -15,14 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({DictateOfKruphix.class})
 class DictateOfKruphixTest extends BaseCardTest {
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.DRAW);
-    }
-
     @Test
     @DisplayName("Each player draws an additional card during their draw step")
     void triggersDrawForTheActivePlayer() {
@@ -31,7 +22,7 @@ class DictateOfKruphixTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player2.getId()).size();
         int deckBefore = gd.playerDecks.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore + 2);
@@ -45,7 +36,7 @@ class DictateOfKruphixTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int opponentHandBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
         assertThat(gd.stack).hasSize(1);
@@ -62,7 +53,7 @@ class DictateOfKruphixTest extends BaseCardTest {
         harness.addToBattlefield(player2, new DictateOfKruphix());
         int handBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore + 3);
@@ -73,7 +64,7 @@ class DictateOfKruphixTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DictateOfKruphix());
         int handBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         gd.playerBattlefields.get(player1.getId()).clear();
         resolveAllTriggers();
 
@@ -103,7 +94,7 @@ class DictateOfKruphixTest extends BaseCardTest {
 
     @Test
     void enteringDuringDrawStepDoesNotTriggerRetroactively() {
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         int handBefore = gd.playerHands.get(player2.getId()).size();
         harness.setHand(player1, List.of(new DictateOfKruphix()));
         harness.addMana(player1, ManaColor.BLUE, 3);

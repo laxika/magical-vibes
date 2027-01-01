@@ -39,21 +39,13 @@ class TheLocustGodTest extends BaseCardTest {
                 .orElseThrow();
     }
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // advances from UPKEEP to DRAW
-    }
-
     @Test
     @DisplayName("Draw step draw creates a 1/1 blue-red Insect with flying and haste")
     void drawCreatesInsectToken() {
         harness.addToBattlefield(player1, new TheLocustGod());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities(); // resolve the draw trigger
 
         assertThat(insectTokenCount(player1)).isEqualTo(1);
@@ -92,7 +84,7 @@ class TheLocustGodTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TheLocustGod());
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(insectTokenCount(player1)).isZero();
     }

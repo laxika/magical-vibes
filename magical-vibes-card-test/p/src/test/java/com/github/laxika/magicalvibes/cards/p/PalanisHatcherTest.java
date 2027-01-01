@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -46,7 +45,7 @@ class PalanisHatcherTest extends BaseCardTest {
         castAndResolveEtb();
         Permanent sacrificedEgg = eggs(player1).getFirst();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
@@ -70,7 +69,7 @@ class PalanisHatcherTest extends BaseCardTest {
     void noEggMeansNoBeginningOfCombatToken() {
         harness.addToBattlefield(player1, new PalanisHatcher());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
@@ -82,7 +81,7 @@ class PalanisHatcherTest extends BaseCardTest {
     void doesNotTriggerDuringOpponentsCombat() {
         castAndResolveEtb();
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(eggs(player1)).hasSize(2);
@@ -93,7 +92,7 @@ class PalanisHatcherTest extends BaseCardTest {
     void noEggAtTriggerTimeMeansNoAbilityOnStack() {
         harness.addToBattlefield(player1, new PalanisHatcher());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -109,7 +108,7 @@ class PalanisHatcherTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(eggs(player1)).hasSize(1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
         harness.addMana(player2, ManaColor.RED, 2);
         harness.castInstant(player2, 0, 0, lastEgg.getId());
@@ -126,7 +125,7 @@ class PalanisHatcherTest extends BaseCardTest {
         Permanent hatcher = findPermanent(player1, "Palani's Hatcher");
         Permanent egg = eggs(player1).getFirst();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.setHand(player2, List.of(new Abrade()));
         harness.addMana(player2, ManaColor.RED, 2);
         harness.castInstant(player2, 0, 0, hatcher.getId());
@@ -169,12 +168,5 @@ class PalanisHatcherTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().isToken())
                 .filter(permanent -> permanent.getCard().getSubtypes().contains(CardSubtype.EGG))
                 .toList();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

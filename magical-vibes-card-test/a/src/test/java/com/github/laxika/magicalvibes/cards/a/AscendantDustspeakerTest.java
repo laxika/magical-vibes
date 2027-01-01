@@ -8,9 +8,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -24,13 +22,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AscendantDustspeaker.class, GrizzlyBears.class, GroundSeal.class, Shock.class})
 class AscendantDustspeakerTest extends BaseCardTest {
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
 
     @Test
     @DisplayName("ETB puts a +1/+1 counter on another creature you control")
@@ -81,7 +72,7 @@ class AscendantDustspeakerTest extends BaseCardTest {
         harness.setGraveyard(player2, new ArrayList<>(List.of(bears)));
         harness.addToBattlefield(player1, new AscendantDustspeaker());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
@@ -99,7 +90,7 @@ class AscendantDustspeakerTest extends BaseCardTest {
         harness.setGraveyard(player1, new ArrayList<>(List.of(shock)));
         harness.addToBattlefield(player1, new AscendantDustspeaker());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
         harness.passBothPriorities();
 
@@ -115,7 +106,7 @@ class AscendantDustspeakerTest extends BaseCardTest {
         harness.setGraveyard(player2, new ArrayList<>(List.of(bears)));
         harness.addToBattlefield(player1, new AscendantDustspeaker());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -128,7 +119,7 @@ class AscendantDustspeakerTest extends BaseCardTest {
     void beginningOfCombatWithEmptyGraveyards() {
         harness.addToBattlefield(player1, new AscendantDustspeaker());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.TRIGGERED_ABILITY);
@@ -146,7 +137,7 @@ class AscendantDustspeakerTest extends BaseCardTest {
         harness.setGraveyard(player2, new ArrayList<>(List.of(bears)));
         harness.addToBattlefield(player1, new AscendantDustspeaker());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -162,7 +153,7 @@ class AscendantDustspeakerTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opponentCard));
         harness.addToBattlefield(player1, new AscendantDustspeaker());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultipleCardsChosen(player1, List.of(ownCard.getId()));
         harness.passBothPriorities();
 
@@ -178,7 +169,7 @@ class AscendantDustspeakerTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(target));
         harness.addToBattlefield(player1, new AscendantDustspeaker());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
         harness.setGraveyard(player2, List.of());
         harness.setHand(player2, List.of(target));
@@ -213,7 +204,7 @@ class AscendantDustspeakerTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(target));
         harness.addToBattlefield(player1, new AscendantDustspeaker());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
         gd.markGraveyardExit(target.getId());
         gd.markGraveyardEntry(target);
@@ -231,7 +222,7 @@ class AscendantDustspeakerTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GroundSeal());
         harness.addToBattlefield(player1, new AscendantDustspeaker());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).hasSize(1);
@@ -283,7 +274,7 @@ class AscendantDustspeakerTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(target));
         harness.addToBattlefield(player1, source);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
         gd.playerBattlefields.get(player1.getId()).clear();
         harness.setGraveyard(player1, List.of(source));

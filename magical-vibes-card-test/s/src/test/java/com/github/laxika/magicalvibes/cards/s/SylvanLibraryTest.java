@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -48,21 +47,6 @@ class SylvanLibraryTest extends BaseCardTest {
         harness.setLife(player1, 20);
     }
 
-    /** Advances player1 to their draw step, which performs the turn-based draw and fires triggers. */
-    private void advanceToDrawStep() {
-        harness.forceActivePlayer(player1);
-        gd.turnNumber = 2; // avoid first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.DRAW);
-    }
-
-    /** Advances player1 to their draw step and resolves the Sylvan Library may prompt. */
-    private void advanceToDrawAndTrigger() {
-        advanceToDrawStep();
-        harness.passBothPriorities(); // resolve the draw-step MayEffect from the stack -> may prompt
-    }
-
     private List<Card> hand() {
         return gd.playerHands.get(player1.getId());
     }
@@ -75,7 +59,8 @@ class SylvanLibraryTest extends BaseCardTest {
     @DisplayName("Accepting draws two additional cards and prompts the resolve choice")
     void acceptingDrawsTwoAndPrompts() {
         setup();
-        advanceToDrawAndTrigger();
+        advanceToDrawStep();
+        resolveAllTriggersInStep();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
@@ -111,7 +96,8 @@ class SylvanLibraryTest extends BaseCardTest {
     void multipleLibrariesResolveInSequence() {
         setup();
         harness.addToBattlefield(player1, new SylvanLibrary());
-        advanceToDrawAndTrigger();
+        advanceToDrawStep();
+        resolveAllTriggersInStep();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultipleCardsChosen(player1, List.of());
 
@@ -133,7 +119,8 @@ class SylvanLibraryTest extends BaseCardTest {
         setup();
         Permanent narset = harness.addToBattlefieldAndReturn(player2, new NarsetParterOfVeils());
         narset.setCounterCount(CounterType.LOYALTY, 5);
-        advanceToDrawAndTrigger();
+        advanceToDrawStep();
+        resolveAllTriggersInStep();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(hand()).extracting(Card::getId).containsExactly(bears.getId());
@@ -144,7 +131,8 @@ class SylvanLibraryTest extends BaseCardTest {
     @DisplayName("Putting both chosen cards on top of the library costs no life")
     void putBothOnTop() {
         setup();
-        advanceToDrawAndTrigger();
+        advanceToDrawStep();
+        resolveAllTriggersInStep();
         harness.handleMayAbilityChosen(player1, true);
 
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), elves.getId()));
@@ -160,7 +148,8 @@ class SylvanLibraryTest extends BaseCardTest {
     @DisplayName("Putting no cards back pays 4 life per resolved card and keeps them in hand")
     void payForBoth() {
         setup();
-        advanceToDrawAndTrigger();
+        advanceToDrawStep();
+        resolveAllTriggersInStep();
         harness.handleMayAbilityChosen(player1, true);
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -174,7 +163,8 @@ class SylvanLibraryTest extends BaseCardTest {
     @DisplayName("Topping one card pays 4 life for the other resolved card")
     void topOnePayOne() {
         setup();
-        advanceToDrawAndTrigger();
+        advanceToDrawStep();
+        resolveAllTriggersInStep();
         harness.handleMayAbilityChosen(player1, true);
 
         harness.handleMultipleCardsChosen(player1, List.of(thirdCard.getId()));
@@ -190,7 +180,8 @@ class SylvanLibraryTest extends BaseCardTest {
         setup();
         Card heldCard = new GrizzlyBears();
         harness.setHand(player1, List.of(heldCard));
-        advanceToDrawAndTrigger();
+        advanceToDrawStep();
+        resolveAllTriggersInStep();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(heldCard.getId(), bears.getId())))
@@ -277,7 +268,8 @@ class SylvanLibraryTest extends BaseCardTest {
     void payingForKeptCardsTriggersLifePayment() {
         setup();
         harness.addToBattlefield(player1, new FontOfAgonies());
-        advanceToDrawAndTrigger();
+        advanceToDrawStep();
+        resolveAllTriggersInStep();
         harness.handleMayAbilityChosen(player1, true);
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -295,7 +287,8 @@ class SylvanLibraryTest extends BaseCardTest {
     void cannotPayLifeWhenLifeTotalCannotChange() {
         setup();
         harness.addToBattlefield(player1, new PlatinumEmperion());
-        advanceToDrawAndTrigger();
+        advanceToDrawStep();
+        resolveAllTriggersInStep();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
@@ -315,7 +308,8 @@ class SylvanLibraryTest extends BaseCardTest {
     void mustPutBackTheCardLifeCannotPayFor() {
         setup();
         harness.setLife(player1, 7);
-        advanceToDrawAndTrigger();
+        advanceToDrawStep();
+        resolveAllTriggersInStep();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
@@ -331,7 +325,8 @@ class SylvanLibraryTest extends BaseCardTest {
     @DisplayName("Naming the same card twice is refused")
     void refusesTheSameCardTwice() {
         setup();
-        advanceToDrawAndTrigger();
+        advanceToDrawStep();
+        resolveAllTriggersInStep();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), bears.getId())))
@@ -345,7 +340,8 @@ class SylvanLibraryTest extends BaseCardTest {
     void drawingFromEmptyLibraryLosesAfterFollowUpChoice() {
         setup();
         harness.setLibrary(player1, List.of(bears, elves));
-        advanceToDrawAndTrigger();
+        advanceToDrawStep();
+        resolveAllTriggersInStep();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.CardPick.class);
@@ -360,7 +356,8 @@ class SylvanLibraryTest extends BaseCardTest {
     void choosesBothCardsWhenLifeIsInsufficient() {
         setup();
         harness.setLife(player1, 3);
-        advanceToDrawAndTrigger();
+        advanceToDrawStep();
+        resolveAllTriggersInStep();
         harness.handleMayAbilityChosen(player1, true);
 
         harness.handleMultipleCardsChosen(player1, List.of(thirdCard.getId(), elves.getId()));
@@ -380,7 +377,8 @@ class SylvanLibraryTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(bears, elves, thirdCard, filler1, filler2, lastCard));
         harness.addToBattlefieldAndReturn(player1, new AshiokWickedManipulator())
                 .setCounterCount(CounterType.LOYALTY, 3);
-        advanceToDrawAndTrigger();
+        advanceToDrawStep();
+        resolveAllTriggersInStep();
         harness.handleMayAbilityChosen(player1, true);
 
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
@@ -396,7 +394,8 @@ class SylvanLibraryTest extends BaseCardTest {
     @DisplayName("Declining the may draws only the normal card and prompts no choice")
     void decliningMay() {
         setup();
-        advanceToDrawAndTrigger();
+        advanceToDrawStep();
+        resolveAllTriggersInStep();
 
         harness.handleMayAbilityChosen(player1, false);
 
@@ -409,7 +408,8 @@ class SylvanLibraryTest extends BaseCardTest {
     @DisplayName("The opponent sees neither the cards offered nor those put back")
     void drawnCardsStayHidden() {
         setup();
-        advanceToDrawAndTrigger();
+        advanceToDrawStep();
+        resolveAllTriggersInStep();
         harness.handleMayAbilityChosen(player1, true);
         assertHiddenFrom(player2, bears, elves, thirdCard);
 

@@ -21,8 +21,6 @@ import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Pyroclasm;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
@@ -46,13 +44,6 @@ import static org.assertj.core.api.Assertions.assertThat;
         AuraOfSilence.class, Artillerize.class, GitaxianProbe.class})
 class OmenMachineTest extends BaseCardTest {
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.passUntil(activePlayer, TurnStep.DRAW);
-    }
-
     @Test
     @DisplayName("Normal draw step draw is prevented")
     void normalDrawIsPrevented() {
@@ -61,7 +52,7 @@ class OmenMachineTest extends BaseCardTest {
         Card topCard = new GrizzlyBears();
         gd.playerDecks.get(player1.getId()).addFirst(topCard);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         // The normal draw should not have added any cards to hand
         // (Omen Machine trigger may have changed the deck, but hand should not grow from draw)
@@ -76,7 +67,7 @@ class OmenMachineTest extends BaseCardTest {
         Card topCard = new GrizzlyBears();
         gd.playerDecks.get(player2.getId()).addFirst(topCard);
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         // Opponent should not draw the card into hand
         assertThat(gd.playerHands.get(player2.getId())).doesNotContain(topCard);
@@ -90,7 +81,7 @@ class OmenMachineTest extends BaseCardTest {
         Card plains = new Plains();
         gd.playerDecks.get(player1.getId()).addFirst(plains);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities(); // resolve Omen Machine trigger
 
         // Plains should be on the battlefield
@@ -113,7 +104,7 @@ class OmenMachineTest extends BaseCardTest {
         Card pyroclasm = new Pyroclasm();
         gd.playerDecks.get(player1.getId()).addFirst(pyroclasm);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities(); // resolve Omen Machine trigger — Pyroclasm goes on stack
 
         // Pyroclasm should be on the stack
@@ -141,7 +132,7 @@ class OmenMachineTest extends BaseCardTest {
         Card shock = new Shock();
         gd.playerDecks.get(player1.getId()).addFirst(shock);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities(); // resolve Omen Machine trigger — prompts for target
 
         // Should be prompting for a target
@@ -169,7 +160,7 @@ class OmenMachineTest extends BaseCardTest {
         Card bears = new GrizzlyBears();
         gd.playerDecks.get(player1.getId()).addFirst(bears);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities(); // resolve Omen Machine trigger — creature goes on stack
 
         // Grizzly Bears should be on the stack
@@ -191,7 +182,7 @@ class OmenMachineTest extends BaseCardTest {
         Card plains = new Plains();
         gd.playerDecks.get(player2.getId()).addFirst(plains);
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities(); // resolve Omen Machine trigger
 
         // Plains should be on opponent's battlefield
@@ -205,7 +196,7 @@ class OmenMachineTest extends BaseCardTest {
         harness.addToBattlefield(player1, new OmenMachine());
         gd.playerDecks.get(player1.getId()).clear();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities(); // resolve Omen Machine trigger — nothing happens
 
         // No crash, game continues normally
@@ -219,7 +210,7 @@ class OmenMachineTest extends BaseCardTest {
         Card dismember = new Dismember();
         harness.setLibrary(player1, List.of(dismember));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(dismember);
@@ -234,7 +225,7 @@ class OmenMachineTest extends BaseCardTest {
         Card pyroclasm = new Pyroclasm();
         gd.playerDecks.get(player1.getId()).addFirst(pyroclasm);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities(); // resolve trigger — Pyroclasm goes on stack
 
         assertThat(gd.getSpellsCastThisTurnCount(player1.getId())).isEqualTo(1);
@@ -249,7 +240,7 @@ class OmenMachineTest extends BaseCardTest {
         gd.playerDecks.get(player1.getId()).addFirst(bears);
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities(); // resolve Omen Machine trigger
 
         // Bears should not be in hand — it was cast from exile directly to stack
@@ -265,7 +256,7 @@ class OmenMachineTest extends BaseCardTest {
         Card surgicalExtraction = new SurgicalExtraction();
         harness.setLibrary(player1, List.of(surgicalExtraction));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
@@ -280,7 +271,7 @@ class OmenMachineTest extends BaseCardTest {
         Card dismember = new Dismember();
         harness.setLibrary(player1, List.of(dismember));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(dismember);
@@ -297,7 +288,7 @@ class OmenMachineTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(pyroclasm));
         harness.setHand(player1, List.of(new Shock()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, player2.getId());
         harness.passBothPriorities();
@@ -316,7 +307,7 @@ class OmenMachineTest extends BaseCardTest {
         Card artifact = new OmenMachine();
         harness.setLibrary(player1, List.of(artifact));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(artifact);
@@ -331,7 +322,7 @@ class OmenMachineTest extends BaseCardTest {
         Card artillerize = new Artillerize();
         harness.setLibrary(player1, List.of(artillerize));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
 
@@ -366,7 +357,7 @@ class OmenMachineTest extends BaseCardTest {
         Card secondLand = new Plains();
         harness.setLibrary(player1, List.of(firstLand, secondLand));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -387,7 +378,7 @@ class OmenMachineTest extends BaseCardTest {
         WearTear wearTear = new WearTear();
         gd.playerDecks.get(player1.getId()).addFirst(wearTear);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities(); // resolve Omen Machine trigger
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
@@ -414,7 +405,7 @@ class OmenMachineTest extends BaseCardTest {
         Card pyroclasm = new Pyroclasm();
         gd.playerDecks.get(player1.getId()).addFirst(pyroclasm);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.stack).noneMatch(se -> se.getCard() == pyroclasm);
@@ -431,7 +422,7 @@ class OmenMachineTest extends BaseCardTest {
         Card pyroclasm = new Pyroclasm();
         harness.setLibrary(player1, List.of(pyroclasm));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.passBothPriorities();
 
@@ -449,7 +440,7 @@ class OmenMachineTest extends BaseCardTest {
         Card rites = new VillageRites();
         harness.setLibrary(player1, List.of(rites));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, bears.getId());
 
@@ -465,7 +456,7 @@ class OmenMachineTest extends BaseCardTest {
         Card beast = new LovestruckBeast();
         harness.setLibrary(player1, List.of(beast));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
@@ -487,7 +478,7 @@ class OmenMachineTest extends BaseCardTest {
         Card pyroclasm = new Pyroclasm();
         harness.setLibrary(player1, List.of(pyroclasm));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
@@ -511,7 +502,7 @@ class OmenMachineTest extends BaseCardTest {
         Card pyroclasm = new Pyroclasm();
         harness.setLibrary(player1, List.of(pyroclasm));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
         harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
@@ -529,7 +520,7 @@ class OmenMachineTest extends BaseCardTest {
         Card burst = new BurstLightning();
         harness.setLibrary(player1, List.of(burst));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.addMana(player1, ManaColor.RED, 4);
         harness.passBothPriorities();
 
@@ -553,7 +544,7 @@ class OmenMachineTest extends BaseCardTest {
         Card burst = new BurstLightning();
         harness.setLibrary(player1, List.of(burst));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
@@ -584,7 +575,7 @@ class OmenMachineTest extends BaseCardTest {
         Card shock = new Shock();
         harness.setLibrary(player1, List.of(shock));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
@@ -611,7 +602,7 @@ class OmenMachineTest extends BaseCardTest {
         Card shock = new Shock();
         harness.setLibrary(player1, List.of(shock));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
@@ -631,7 +622,7 @@ class OmenMachineTest extends BaseCardTest {
         Shock shock = new Shock();
         harness.setLibrary(player1, List.of(shock));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, regent.getId());
 

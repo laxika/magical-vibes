@@ -23,7 +23,7 @@ class LoyalDrakeTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new LoyalDrake()));
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToBeginningOfCombat();
+        advanceToBeginningOfCombatAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 1);
     }
@@ -34,7 +34,7 @@ class LoyalDrakeTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new LoyalDrake()));
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToBeginningOfCombat();
+        advanceToBeginningOfCombatAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore);
     }
@@ -142,12 +142,5 @@ class LoyalDrakeTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 1);
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void advanceToBeginningOfCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
     }
 }

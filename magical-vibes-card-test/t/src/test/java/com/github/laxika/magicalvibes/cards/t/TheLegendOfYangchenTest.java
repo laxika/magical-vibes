@@ -30,7 +30,7 @@ class TheLegendOfYangchenTest extends BaseCardTest {
         Permanent tooSmall = harness.addToBattlefieldAndReturn(player2, new RuneclawBear());
         Permanent saga = addSaga(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
@@ -53,7 +53,7 @@ class TheLegendOfYangchenTest extends BaseCardTest {
                 new LightningBolt()));
         harness.setLibrary(player2, List.of(new LightningBolt(), new LightningBolt(), new LightningBolt()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -71,7 +71,7 @@ class TheLegendOfYangchenTest extends BaseCardTest {
     void chapterIIITransformsTheSaga() {
         addSaga(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent avatar = findPermanent(player1, "Avatar Yangchen");
@@ -107,7 +107,7 @@ class TheLegendOfYangchenTest extends BaseCardTest {
         Permanent controllers = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         Permanent saga = addSaga(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
 
@@ -132,7 +132,7 @@ class TheLegendOfYangchenTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new LightningBolt(), new LightningBolt(), new LightningBolt()));
         addSaga(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
         harness.handleMultiplePermanentsChosen(player2, List.of(second.getId()));
@@ -148,7 +148,7 @@ class TheLegendOfYangchenTest extends BaseCardTest {
                 new LightningBolt(), new LightningBolt()));
         harness.setLibrary(player2, List.of(new LightningBolt(), new LightningBolt(), new LightningBolt()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         int controllerHand = gd.playerHands.get(player1.getId()).size();
@@ -167,7 +167,7 @@ class TheLegendOfYangchenTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, sagaCard);
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Avatar Yangchen");
@@ -243,19 +243,12 @@ class TheLegendOfYangchenTest extends BaseCardTest {
         return saga;
     }
 
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Chapter II can target only an opponent")
     void chapterIICanTargetOnlyAnOpponent() {
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(player2.getId());

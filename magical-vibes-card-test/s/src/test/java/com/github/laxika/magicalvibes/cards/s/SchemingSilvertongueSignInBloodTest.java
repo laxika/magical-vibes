@@ -120,10 +120,4 @@ class SchemingSilvertongueSignInBloodTest extends BaseCardTest {
         assertThat(silvertongue.getPreparedSpellCardId()).isEqualTo(copyId);
         assertThat(gd.findExiledCard(copyId)).isNotNull();
     }
-
-    private void advanceToPostcombatMain() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.END_OF_COMBAT);
-        harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
-    }
 }

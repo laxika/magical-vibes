@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -41,7 +39,7 @@ class IrohTeaMasterTest extends BaseCardTest {
         Permanent donated = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.handlePermanentChosen(player1, donated.getId());
@@ -61,7 +59,7 @@ class IrohTeaMasterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new IrohTeaMaster());
         Permanent donated = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.handlePermanentChosen(player1, donated.getId());
         harness.passBothPriorities();
@@ -80,7 +78,7 @@ class IrohTeaMasterTest extends BaseCardTest {
         harness.addToBattlefield(player2, previouslyDonated);
         Permanent donated = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.handlePermanentChosen(player1, donated.getId());
         harness.passBothPriorities();
@@ -99,7 +97,7 @@ class IrohTeaMasterTest extends BaseCardTest {
         borrowed.setOwnerId(player2.getId());
         Permanent donated = harness.addToBattlefieldAndReturn(player1, borrowed);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.handlePermanentChosen(player1, donated.getId());
         harness.passBothPriorities();
@@ -116,7 +114,7 @@ class IrohTeaMasterTest extends BaseCardTest {
     void donatingIrohCreatesAllyForOriginalController() {
         Permanent iroh = harness.addToBattlefieldAndReturn(player1, new IrohTeaMaster());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.handlePermanentChosen(player1, iroh.getId());
         harness.passBothPriorities();
@@ -139,7 +137,7 @@ class IrohTeaMasterTest extends BaseCardTest {
         resolveAllTriggers();
         Permanent food = findPermanent(player1, "Food");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.handlePermanentChosen(player1, food.getId());
         harness.passBothPriorities();
@@ -165,7 +163,7 @@ class IrohTeaMasterTest extends BaseCardTest {
         resolveAllTriggers();
         Permanent food = findPermanent(player1, "Food");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.handlePermanentChosen(player1, food.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -187,7 +185,7 @@ class IrohTeaMasterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new IrohTeaMaster());
         Permanent donated = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.handlePermanentChosen(player1, donated.getId());
         harness.addToBattlefield(player2, new LeylineOfSanctity());
@@ -206,7 +204,7 @@ class IrohTeaMasterTest extends BaseCardTest {
         Permanent donated = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.handlePermanentChosen(player1, donated.getId());
         gd.playerBattlefields.get(player1.getId()).remove(donated);
@@ -224,17 +222,10 @@ class IrohTeaMasterTest extends BaseCardTest {
     void doesNotTriggerDuringOpponentsCombat() {
         harness.addToBattlefield(player1, new IrohTeaMaster());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(findPermanents(player1, "Ally")).isEmpty();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -58,7 +57,7 @@ class SummonMagusSistersTest extends BaseCardTest {
             Permanent opponent = harness.addToBattlefieldAndReturn(player2, new BirdsOfParadise());
             int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-            advanceToNextChapter();
+            advanceToPrecombatMain();
 
             boolean counterMode = !fightWasChosen();
             if (counterMode) {
@@ -98,7 +97,7 @@ class SummonMagusSistersTest extends BaseCardTest {
             int ownCountersBefore = ownCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE);
             int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-            advanceToNextChapter();
+            advanceToPrecombatMain();
 
             chooseTarget(fightWasChosen() ? opposingCreature : ownCreature);
             harness.passBothPriorities();
@@ -136,20 +135,13 @@ class SummonMagusSistersTest extends BaseCardTest {
         }
     }
 
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Each chapter resolves, and the Saga is sacrificed after the third")
     void eachChapterResolvesAndTheThirdSacrificesTheSaga() {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new SummonMagusSisters());
 
         for (int chapter = 1; chapter <= 3; chapter++) {
-            advanceToNextChapter();
+            advanceToPrecombatMain();
             assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(chapter);
             assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
 
@@ -176,7 +168,7 @@ class SummonMagusSistersTest extends BaseCardTest {
             Permanent saga = harness.addToBattlefieldAndReturn(player1, new SummonMagusSisters());
             Permanent opponent = harness.addToBattlefieldAndReturn(player2, new BirdsOfParadise());
 
-            advanceToNextChapter();
+            advanceToPrecombatMain();
             boolean fight = fightWasChosen();
             chooseTarget(fight ? opponent : saga);
             if (fight) {

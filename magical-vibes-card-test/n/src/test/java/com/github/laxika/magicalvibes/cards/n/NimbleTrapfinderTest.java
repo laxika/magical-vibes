@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.cards.s.SoulWarden;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -86,7 +85,7 @@ class NimbleTrapfinderTest extends BaseCardTest {
         trapfinder.setAttacking(true);
         otherCreature.setAttacking(true);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         resolveUnblockedCombat();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
@@ -103,7 +102,7 @@ class NimbleTrapfinderTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FaerieMiscreant());
         trapfinder.setAttacking(true);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         resolveUnblockedCombat();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -153,7 +152,7 @@ class NimbleTrapfinderTest extends BaseCardTest {
         Permanent trapfinder = addCreatureReady(player1, new NimbleTrapfinder());
         Permanent otherCreature = addCreatureReady(player1, new GrizzlyBears());
         addFullParty();
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         gd.playerBattlefields.get(player1.getId()).removeIf(
                 permanent -> permanent != trapfinder && permanent != otherCreature);
         trapfinder.setAttacking(true);
@@ -171,7 +170,7 @@ class NimbleTrapfinderTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         Permanent trapfinder = addCreatureReady(player1, new NimbleTrapfinder());
         addFullParty();
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         Permanent lateCreature = harness.enterBattlefieldAndReturn(player1, new NimbleTrapfinder());
         lateCreature.setSummoningSick(false);
         lateCreature.setAttacking(true);
@@ -191,7 +190,7 @@ class NimbleTrapfinderTest extends BaseCardTest {
         addCreatureReady(player1, new NimbleTrapfinder());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         addFullParty();
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         harness.setHand(player1, List.of(new TurnToFrog()));
         harness.addMana(player1, ManaColor.BLUE, 2);
@@ -242,13 +241,6 @@ class NimbleTrapfinderTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FaerieMiscreant());
         harness.addToBattlefield(player1, new BoggartBrute());
         harness.addToBattlefield(player1, new FugitiveWizard());
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
     }
 
     private void resolveUnblockedCombat() {

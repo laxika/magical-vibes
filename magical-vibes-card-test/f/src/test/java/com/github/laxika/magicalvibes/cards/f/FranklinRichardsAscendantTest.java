@@ -26,7 +26,7 @@ class FranklinRichardsAscendantTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(discovered));
 
         castNoncreatureSpell();
-        advanceToBeginningOfCombat();
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
@@ -45,7 +45,7 @@ class FranklinRichardsAscendantTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(discovered));
 
         castNoncreatureSpell();
-        advanceToBeginningOfCombat();
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, -1);
 
@@ -68,7 +68,7 @@ class FranklinRichardsAscendantTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        advanceToBeginningOfCombat();
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
@@ -86,7 +86,7 @@ class FranklinRichardsAscendantTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        advanceToBeginningOfCombat();
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(top);
@@ -120,7 +120,7 @@ class FranklinRichardsAscendantTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(discovered, remaining));
 
         castNoncreatureSpell();
-        advanceToBeginningOfCombat();
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, -1);
 
@@ -136,7 +136,7 @@ class FranklinRichardsAscendantTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(discovered));
 
         castNoncreatureSpell();
-        advanceToBeginningOfCombat();
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
@@ -153,9 +153,5 @@ class FranklinRichardsAscendantTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.castAndResolveInstant(player1, 0, player2.getId());
-    }
-
-    private void advanceToBeginningOfCombat() {
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

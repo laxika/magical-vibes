@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -39,7 +38,7 @@ class SummonGFCerberusTest extends BaseCardTest {
     @DisplayName("Chapter II copies the next instant once")
     void chapterIICopiesNextInstantOnce() {
         addSagaWithLoreCounters(1);
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         castShockWithPendingCopies(1);
@@ -51,7 +50,7 @@ class SummonGFCerberusTest extends BaseCardTest {
     @DisplayName("Chapter III copies the next instant twice")
     void chapterIIICopiesNextInstantTwice() {
         addSagaWithLoreCounters(2);
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         castShockWithPendingCopies(2);
@@ -78,7 +77,7 @@ class SummonGFCerberusTest extends BaseCardTest {
     @Test
     void chapterIIOnlyCopiesTheFirstInstant() {
         addSagaWithLoreCounters(1);
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         castShockWithPendingCopies(1);
 
@@ -92,7 +91,7 @@ class SummonGFCerberusTest extends BaseCardTest {
     @Test
     void chapterIIICreatesOneDelayedTriggerForBothCopies() {
         addSagaWithLoreCounters(2);
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Summon: G.F. Cerberus");
         harness.assertInGraveyard(player1, "Summon: G.F. Cerberus");
@@ -111,7 +110,7 @@ class SummonGFCerberusTest extends BaseCardTest {
         SummonGFCerberus cerberus = new SummonGFCerberus();
         Permanent saga = harness.addToBattlefieldAndReturn(player1, cerberus);
         saga.setCounterCount(CounterType.LORE, 1);
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.setHand(player1, List.of(new Shock()));
@@ -128,7 +127,7 @@ class SummonGFCerberusTest extends BaseCardTest {
     void chapterIICopyCanChooseANewTarget() {
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLoreCounters(1);
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -146,7 +145,7 @@ class SummonGFCerberusTest extends BaseCardTest {
     @Test
     void chapterIIDoesNotCopyOrConsumeItsTriggerForACreature() {
         addSagaWithLoreCounters(1);
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -163,13 +162,6 @@ class SummonGFCerberusTest extends BaseCardTest {
     private void addSagaWithLoreCounters(int count) {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new SummonGFCerberus());
         saga.setCounterCount(CounterType.LORE, count);
-    }
-
-    private void advanceToChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private void castShockWithPendingCopies(int copyCount) {

@@ -78,7 +78,7 @@ class JinGitaxiasTest extends BaseCardTest {
         Permanent opponentBear = addCreatureReady(player2, new GrizzlyBears());
         Permanent phyrexian = addCreatureReady(player1, new PhyrexianCensor());
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(ownBear);
@@ -98,7 +98,7 @@ class JinGitaxiasTest extends BaseCardTest {
         Forest forest = new Forest();
         harness.setHand(player1, List.of(bears, giant, forest));
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
@@ -227,7 +227,7 @@ class JinGitaxiasTest extends BaseCardTest {
         addBackFaceSaga(0);
         harness.setHand(player1, List.of(new Forest()));
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.setHand(player1, List.of(new Forest(), new Forest(), new Forest()));
 
         resolveAllTriggers();
@@ -253,7 +253,7 @@ class JinGitaxiasTest extends BaseCardTest {
         addBackFaceSaga(2);
         GrizzlyBears bear = new GrizzlyBears();
         harness.setHand(player1, List.of(bear));
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, false);
@@ -269,7 +269,7 @@ class JinGitaxiasTest extends BaseCardTest {
         addBackFaceSaga(2);
         Forest forest = new Forest();
         harness.setHand(player1, List.of(forest));
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
 
         resolveAllTriggers();
 
@@ -284,12 +284,6 @@ class JinGitaxiasTest extends BaseCardTest {
         saga.setTransformed(true);
         saga.setCounterCount(CounterType.LORE, lore);
         return saga;
-    }
-
-    private void advanceSagaToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passBothPriorities();
     }
 
     private List<Card> cards(int count) {

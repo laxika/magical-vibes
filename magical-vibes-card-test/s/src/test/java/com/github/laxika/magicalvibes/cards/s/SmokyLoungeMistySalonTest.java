@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.l.LeylineOfResonance;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -75,13 +74,6 @@ class SmokyLoungeMistySalonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 3);
         harness.castModalSorcery(player1, 0, 0, List.of());
         harness.passBothPriorities();
-    }
-
-    private void advanceToPrecombatMain(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player, TurnStep.PRECOMBAT_MAIN);
     }
 
     @Test

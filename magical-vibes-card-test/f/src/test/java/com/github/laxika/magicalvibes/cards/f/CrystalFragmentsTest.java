@@ -196,13 +196,6 @@ class CrystalFragmentsTest extends BaseCardTest {
         harness.assertLife(player1, lifeBefore - 2);
     }
 
-    private void advanceToPrecombatMain() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     private Permanent addCrystalReady(Player player) {
         return addCreatureReady(player, new CrystalFragments());
     }

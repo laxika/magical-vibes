@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -51,7 +50,7 @@ class DecorumDissertationTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         int opponentHandBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToFirstMainPhase();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player1.getId());
@@ -73,7 +72,7 @@ class DecorumDissertationTest extends BaseCardTest {
         castDecorumDissertationTargeting(player2.getId());
         int opponentHandBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToFirstMainPhase();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -82,7 +81,7 @@ class DecorumDissertationTest extends BaseCardTest {
         assertThat(gd.exiledCards.stream()
                 .filter(e -> e.card() instanceof DecorumDissertation)).hasSize(1);
 
-        advanceToFirstMainPhase();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player2.getId());
@@ -99,7 +98,7 @@ class DecorumDissertationTest extends BaseCardTest {
         castDecorumDissertationTargeting(player2.getId());
         int opponentHandBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToFirstMainPhase();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player2.getId());
@@ -111,13 +110,6 @@ class DecorumDissertationTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.exiledCards.stream()
                 .filter(e -> e.card() instanceof DecorumDissertation)).hasSize(2);
-    }
-
-    private void advanceToFirstMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
     }
 
     private void castDecorumDissertationTargeting(UUID targetPlayerId) {
@@ -135,7 +127,7 @@ class DecorumDissertationTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player2, new TeferiTimeRaveler()).setCounterCount(CounterType.LOYALTY, 4);
         int opponentHandBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToFirstMainPhase();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

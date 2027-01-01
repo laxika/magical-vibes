@@ -36,7 +36,7 @@ class FallOfTheImpostorTest extends BaseCardTest {
         Permanent legalCreature = harness.addToBattlefieldAndReturn(player1, new BeskirShieldmate());
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new FallOfTheImpostor());
         saga.setCounterCount(CounterType.LORE, previousLoreCount);
-        beginNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -62,7 +62,7 @@ class FallOfTheImpostorTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new FallOfTheImpostor());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new BeskirShieldmate());
         saga.setCounterCount(CounterType.LORE, 1);
-        beginNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
@@ -79,7 +79,7 @@ class FallOfTheImpostorTest extends BaseCardTest {
         shieldmate.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
         ownHulk.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 5);
         saga.setCounterCount(CounterType.LORE, 2);
-        beginNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -93,20 +93,13 @@ class FallOfTheImpostorTest extends BaseCardTest {
     void chapterIIIWithNoOpposingCreaturesStillSacrificesSaga() {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new FallOfTheImpostor());
         saga.setCounterCount(CounterType.LORE, 2);
-        beginNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(saga);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(saga.getCard());
-    }
-
-    private void beginNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     @Test

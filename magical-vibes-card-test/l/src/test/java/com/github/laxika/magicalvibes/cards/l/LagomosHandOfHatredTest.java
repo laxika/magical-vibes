@@ -27,7 +27,7 @@ class LagomosHandOfHatredTest extends BaseCardTest {
     void createsElementalAtBeginningOfCombat() {
         harness.addToBattlefield(player1, new LagomosHandOfHatred());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         Permanent elemental = findPermanent(player1, "Elemental");
@@ -44,7 +44,7 @@ class LagomosHandOfHatredTest extends BaseCardTest {
     void sacrificesElementalAtNextEndStep() {
         harness.addToBattlefield(player1, new LagomosHandOfHatred());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         assertThat(findPermanents(player1, "Elemental")).hasSize(1);
 
@@ -88,7 +88,7 @@ class LagomosHandOfHatredTest extends BaseCardTest {
     void doesNotTriggerDuringOpponentsCombat() {
         harness.addToBattlefield(player1, new LagomosHandOfHatred());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Elemental")).isEmpty();
@@ -148,7 +148,7 @@ class LagomosHandOfHatredTest extends BaseCardTest {
     @DisplayName("The delayed sacrifice still happens after Lagomos dies")
     void sacrificesTokenAfterLagomosDies() {
         Permanent lagomos = harness.addToBattlefieldAndReturn(player1, new LagomosHandOfHatred());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         lagomos.setMarkedDamage(3);
         harness.runStateBasedActions();
@@ -163,12 +163,5 @@ class LagomosHandOfHatredTest extends BaseCardTest {
 
     private Permanent addReadyLagomos(Player player) {
         return addCreatureReady(player, new LagomosHandOfHatred());
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

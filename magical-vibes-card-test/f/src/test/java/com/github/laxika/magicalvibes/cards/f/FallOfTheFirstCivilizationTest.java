@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -27,7 +26,7 @@ class FallOfTheFirstCivilizationTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
         harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest()));
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice target =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -45,7 +44,7 @@ class FallOfTheFirstCivilizationTest extends BaseCardTest {
     @Test
     void chapterIRejectsNonOpponentTarget() {
         addSagaWithLore(0);
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, player1.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -57,7 +56,7 @@ class FallOfTheFirstCivilizationTest extends BaseCardTest {
         Permanent ownArtifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
         Permanent opponentArtifact = harness.addToBattlefieldAndReturn(player2, new Millstone());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice target =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -85,7 +84,7 @@ class FallOfTheFirstCivilizationTest extends BaseCardTest {
         Permanent player1Forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent player2Forest = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.MultiPermanentChoice player1Choice =
@@ -120,7 +119,7 @@ class FallOfTheFirstCivilizationTest extends BaseCardTest {
         addSagaWithLore(0);
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
         harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest()));
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         int logSizeBefore = gd.gameLog.size();
 
@@ -156,7 +155,7 @@ class FallOfTheFirstCivilizationTest extends BaseCardTest {
     void chapterIICannotSkipWhenAnOpponentControlsAnArtifact() {
         addSagaWithLore(1);
         harness.addToBattlefield(player2, new Millstone());
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, player1.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -168,7 +167,7 @@ class FallOfTheFirstCivilizationTest extends BaseCardTest {
         Permanent ownArtifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent opponentArtifact = harness.addToBattlefieldAndReturn(player2, new Millstone());
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ownArtifact.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -189,7 +188,7 @@ class FallOfTheFirstCivilizationTest extends BaseCardTest {
         Permanent controllerLand = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent opponentLand = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -206,7 +205,7 @@ class FallOfTheFirstCivilizationTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new Millstone());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new Millstone());
         Permanent third = harness.addToBattlefieldAndReturn(player1, new Millstone());
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1,
@@ -224,11 +223,5 @@ class FallOfTheFirstCivilizationTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new FallOfTheFirstCivilization());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
     }
 }

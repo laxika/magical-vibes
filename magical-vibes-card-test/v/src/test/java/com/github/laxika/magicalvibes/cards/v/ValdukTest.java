@@ -25,13 +25,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({Valduk.class, ShortSword.class, Dub.class, BalothGorger.class, BlinkOfAnEye.class})
 class ValdukTest extends BaseCardTest {
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     private Permanent attachEquipment(Player player, ShortSword equipment, UUID attachToId) {
         Permanent equipPerm = harness.addToBattlefieldAndReturn(player, equipment);
         equipPerm.setAttachedTo(attachToId);
@@ -56,7 +49,7 @@ class ValdukTest extends BaseCardTest {
     void noTokensWhenNoAttachments() {
         harness.addToBattlefield(player1, new Valduk());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities(); // resolve trigger
 
         assertThat(getTokens()).isEmpty();
@@ -70,7 +63,7 @@ class ValdukTest extends BaseCardTest {
 
         attachEquipment(player1, new ShortSword(), valdukId);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities(); // resolve trigger
 
         List<Permanent> tokens = getTokens();
@@ -96,7 +89,7 @@ class ValdukTest extends BaseCardTest {
 
         attachAura(player1, valdukId);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities(); // resolve trigger
 
         assertThat(getTokens()).hasSize(1);
@@ -112,7 +105,7 @@ class ValdukTest extends BaseCardTest {
         attachEquipment(player1, new ShortSword(), valdukId);
         attachAura(player1, valdukId);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities(); // resolve trigger
 
         // 2 Equipment + 1 Aura = 3 tokens
@@ -128,7 +121,7 @@ class ValdukTest extends BaseCardTest {
 
         attachEquipment(player1, new ShortSword(), gorgerId);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities(); // resolve trigger
 
         assertThat(getTokens()).isEmpty();
@@ -142,7 +135,7 @@ class ValdukTest extends BaseCardTest {
 
         attachEquipment(player1, new ShortSword(), valdukId);
 
-        advanceToCombat(player2); // opponent's combat
+        advanceToBeginningOfCombat(player2); // opponent's combat
         harness.passBothPriorities();
 
         assertThat(getTokens()).isEmpty();
@@ -156,7 +149,7 @@ class ValdukTest extends BaseCardTest {
 
         attachEquipment(player1, new ShortSword(), valdukId);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities(); // resolve trigger
 
         List<Permanent> tokens = getTokens();
@@ -177,7 +170,7 @@ class ValdukTest extends BaseCardTest {
 
         attachEquipment(player1, new ShortSword(), valdukId);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities(); // resolve trigger
 
         assertThat(getTokens()).hasSize(1);
@@ -194,7 +187,7 @@ class ValdukTest extends BaseCardTest {
         Permanent valduk = harness.addToBattlefieldAndReturn(player1, new Valduk());
         attachAura(player2, valduk.getId());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(getTokens()).hasSize(1);
@@ -208,7 +201,7 @@ class ValdukTest extends BaseCardTest {
         Permanent sword = attachEquipment(player1, new ShortSword(), valduk.getId());
         harness.setHand(player1, List.of(new BlinkOfAnEye()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castInstant(player1, 0, sword.getId());
         harness.passBothPriorities();
@@ -225,7 +218,7 @@ class ValdukTest extends BaseCardTest {
         attachAura(player1, valduk.getId());
         harness.setHand(player1, List.of(new BlinkOfAnEye()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castInstant(player1, 0, valduk.getId());
         harness.passBothPriorities();
@@ -241,7 +234,7 @@ class ValdukTest extends BaseCardTest {
         attachEquipment(player1, new ShortSword(), valduk.getId());
         harness.setHand(player1, List.of(new BlinkOfAnEye()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         assertThat(getTokens()).hasSize(1);
 

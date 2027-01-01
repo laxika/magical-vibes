@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.t.Telepathy;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -18,19 +17,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({BattleRattleShaman.class, GrizzlyBears.class, Telepathy.class})
 class BattleRattleShamanTest extends BaseCardTest {
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     @Test
     @DisplayName("Accepting the may gives a target creature +2/+0")
     void acceptingMayBoostsTargetCreature() {
         harness.addToBattlefield(player1, new BattleRattleShaman());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, bears.getId());
@@ -47,7 +40,7 @@ class BattleRattleShamanTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BattleRattleShaman());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, bears.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -62,7 +55,7 @@ class BattleRattleShamanTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BattleRattleShaman());
         Permanent telepathy = harness.addToBattlefieldAndReturn(player1, new Telepathy());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, telepathy.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -75,7 +68,7 @@ class BattleRattleShamanTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BattleRattleShaman());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, bears.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -97,7 +90,7 @@ class BattleRattleShamanTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BattleRattleShaman());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -108,7 +101,7 @@ class BattleRattleShamanTest extends BaseCardTest {
     void canTargetItself() {
         Permanent shaman = harness.addToBattlefieldAndReturn(player1, new BattleRattleShaman());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, shaman.getId());
         assertThat(PermanentGrants.powerBoostOf(gd, shaman)).isZero();
         harness.passBothPriorities();
@@ -124,7 +117,7 @@ class BattleRattleShamanTest extends BaseCardTest {
         Permanent shaman = harness.addToBattlefieldAndReturn(player1, new BattleRattleShaman());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, bears.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

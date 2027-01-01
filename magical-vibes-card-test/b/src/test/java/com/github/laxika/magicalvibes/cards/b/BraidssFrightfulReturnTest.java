@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +26,7 @@ class BraidssFrightfulReturnTest extends BaseCardTest {
         harness.setHand(player2, List.of(discarded));
         addSagaWithLore(0);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player2, 0);
@@ -45,7 +44,7 @@ class BraidssFrightfulReturnTest extends BaseCardTest {
         harness.setHand(player2, List.of(retained));
         addSagaWithLore(0);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -60,7 +59,7 @@ class BraidssFrightfulReturnTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(returned));
         addSagaWithLore(1);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         harness.handleMultipleCardsChosen(player1, List.of(returned.getId()));
         harness.passBothPriorities();
@@ -76,7 +75,7 @@ class BraidssFrightfulReturnTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -98,7 +97,7 @@ class BraidssFrightfulReturnTest extends BaseCardTest {
         Permanent permanent = harness.addToBattlefieldAndReturn(player2, new LotusPetal());
         addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, false);
@@ -133,7 +132,7 @@ class BraidssFrightfulReturnTest extends BaseCardTest {
         harness.setHand(player2, List.of(retained));
         addSagaWithLore(0);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
@@ -149,7 +148,7 @@ class BraidssFrightfulReturnTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(targeted));
         addSagaWithLore(1);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultipleCardsChosen(player1, List.of(targeted.getId()));
         harness.setGraveyard(player1, List.of());
         harness.passBothPriorities();
@@ -166,7 +165,7 @@ class BraidssFrightfulReturnTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn));
         addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -186,7 +185,7 @@ class BraidssFrightfulReturnTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opposingCreature));
         addSagaWithLore(1);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 (PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction();
@@ -204,11 +203,5 @@ class BraidssFrightfulReturnTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new BraidssFrightfulReturn());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passBothPriorities();
     }
 }

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,7 +27,7 @@ class DeepfathomEchoTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new HillGiant());
         harness.setLibrary(player1, List.of(new Forest()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
@@ -45,7 +44,7 @@ class DeepfathomEchoTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new HillGiant());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
@@ -63,7 +62,7 @@ class DeepfathomEchoTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new HillGiant());
         harness.setLibrary(player1, List.of(new Forest()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(echo.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -79,7 +78,7 @@ class DeepfathomEchoTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new HillGiant());
         harness.setLibrary(player1, List.of(new Forest()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gqs.getEffectivePower(gd, echo)).isEqualTo(3);
@@ -103,7 +102,7 @@ class DeepfathomEchoTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new Forest()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         PendingInteraction.PermanentChoice choice =
@@ -119,7 +118,7 @@ class DeepfathomEchoTest extends BaseCardTest {
         addEcho();
         harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -134,7 +133,7 @@ class DeepfathomEchoTest extends BaseCardTest {
         bodyguard.setLinkedChoice(LinkedChoice.CHOSEN_PERMANENT, giant.getId());
         harness.setLibrary(player1, List.of(new Forest()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, bodyguard.getId());
 
@@ -153,7 +152,7 @@ class DeepfathomEchoTest extends BaseCardTest {
         DeepfathomEcho revealed = new DeepfathomEcho();
         harness.setLibrary(player1, List.of(revealed));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, false);
         harness.handleMayAbilityChosen(player1, false);
 
@@ -171,7 +170,7 @@ class DeepfathomEchoTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HillGiant());
         harness.setLibrary(player1, List.of());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(echo.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -189,7 +188,7 @@ class DeepfathomEchoTest extends BaseCardTest {
         Forest revealed = new Forest();
         harness.setLibrary(player1, List.of(revealed));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(revealed);
@@ -208,7 +207,7 @@ class DeepfathomEchoTest extends BaseCardTest {
         giant.tap();
         harness.setLibrary(player1, List.of(new Forest()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(echo.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -225,20 +224,12 @@ class DeepfathomEchoTest extends BaseCardTest {
         Forest secondLand = new Forest();
         harness.setLibrary(player1, List.of(new Forest(), secondLand));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(secondLand);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        resolveAllTriggers();
     }
 }

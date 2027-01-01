@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +30,7 @@ class NikoDefiesDestinyTest extends BaseCardTest {
         harness.setLife(player1, 20);
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(22);
@@ -49,7 +48,7 @@ class NikoDefiesDestinyTest extends BaseCardTest {
         harness.setLife(player2, 20);
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertLife(player1, 24);
@@ -66,7 +65,7 @@ class NikoDefiesDestinyTest extends BaseCardTest {
         harness.setLife(player1, 20);
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
@@ -79,7 +78,7 @@ class NikoDefiesDestinyTest extends BaseCardTest {
         harness.setHand(player1, List.of(oracle));
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.foretell(player1, 0);
 
@@ -93,7 +92,7 @@ class NikoDefiesDestinyTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DoomskarOracle()));
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castCreature(player1, 0);
@@ -112,7 +111,7 @@ class NikoDefiesDestinyTest extends BaseCardTest {
         gd.turnNumber++;
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.castFromExile(player1, raven.getId());
         harness.passBothPriorities();
@@ -126,7 +125,7 @@ class NikoDefiesDestinyTest extends BaseCardTest {
         harness.setHand(player1, List.of(new NikoDefiesDestiny()));
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -144,7 +143,7 @@ class NikoDefiesDestinyTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(nonForetellCard, foretellCard));
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -165,7 +164,7 @@ class NikoDefiesDestinyTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opposingCard));
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -188,7 +187,7 @@ class NikoDefiesDestinyTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(raven));
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultipleCardsChosen(player1, List.of(raven.getId()));
         harness.setGraveyard(player1, List.of());
         harness.setExile(player1, List.of(raven));
@@ -202,12 +201,5 @@ class NikoDefiesDestinyTest extends BaseCardTest {
     private void addSaga(int loreCounters) {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new NikoDefiesDestiny());
         saga.setCounterCount(CounterType.LORE, loreCounters);
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
     }
 }

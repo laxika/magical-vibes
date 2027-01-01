@@ -33,7 +33,7 @@ class AgeOfUltronTest extends BaseCardTest {
         Permanent nonartifactCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent artifactCreature = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -53,7 +53,7 @@ class AgeOfUltronTest extends BaseCardTest {
     void chapterIICreatesRobotVillainForEachOpponent() {
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Robot")).hasSize(1);
@@ -74,7 +74,7 @@ class AgeOfUltronTest extends BaseCardTest {
         Permanent nonartifactCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentArtifactCreature = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(artifactCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -91,7 +91,7 @@ class AgeOfUltronTest extends BaseCardTest {
         addSagaWithLore(0);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -105,7 +105,7 @@ class AgeOfUltronTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -124,7 +124,7 @@ class AgeOfUltronTest extends BaseCardTest {
         Permanent chosen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent unchosen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -139,7 +139,7 @@ class AgeOfUltronTest extends BaseCardTest {
         addSagaWithLore(2);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.DEATHTOUCH)).isTrue();
@@ -161,7 +161,7 @@ class AgeOfUltronTest extends BaseCardTest {
         addSagaWithLore(0);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.addToBattlefield(player1, new MycosynthLattice());
         harness.passBothPriorities();
@@ -175,7 +175,7 @@ class AgeOfUltronTest extends BaseCardTest {
         addSagaWithLore(0);
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.passBothPriorities();
 
@@ -190,7 +190,7 @@ class AgeOfUltronTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MycosynthLattice());
         Permanent saga = addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         saga.setCounterCount(CounterType.LORE, 2);
         harness.passBothPriorities();
 
@@ -220,7 +220,7 @@ class AgeOfUltronTest extends BaseCardTest {
         addSagaWithLore(0);
         Permanent hexproofCreature = harness.addToBattlefieldAndReturn(player2, new SlipperyBogle());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.passBothPriorities();
 
@@ -234,7 +234,7 @@ class AgeOfUltronTest extends BaseCardTest {
         addSagaWithLore(0);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.setHand(player1, List.of(new RayOfCommand()));
         harness.addMana(player1, ManaColor.BLUE, 4);
@@ -252,12 +252,5 @@ class AgeOfUltronTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new AgeOfUltron());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
     }
 }

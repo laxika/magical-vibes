@@ -20,14 +20,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({WeddingRing.class, Revitalize.class, GrizzlyBears.class, MirrormindCrown.class})
 class WeddingRingTest extends BaseCardTest {
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     private void castWeddingRingPair() {
         harness.setHand(player1, List.of(new WeddingRing()));
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -109,7 +101,7 @@ class WeddingRingTest extends BaseCardTest {
 
         int controllerHandBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(controllerHandBefore + 1);
@@ -145,7 +137,7 @@ class WeddingRingTest extends BaseCardTest {
         castWeddingRingPair();
         int opponentHandBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(opponentHandBefore + 1);

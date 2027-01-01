@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -33,7 +32,7 @@ class SummonEsperValigarmandaTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opposingRitual, opposingCreature, otherOpposingRitual));
 
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new SummonEsperValigarmanda());
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -56,7 +55,7 @@ class SummonEsperValigarmandaTest extends BaseCardTest {
         DarkRitual ritual = new DarkRitual();
         gd.addToExile(player1.getId(), ritual, saga.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
@@ -78,7 +77,7 @@ class SummonEsperValigarmandaTest extends BaseCardTest {
         Shock shock = new Shock();
         gd.addToExile(player2.getId(), shock, saga.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player2.getId());
 
@@ -93,7 +92,7 @@ class SummonEsperValigarmandaTest extends BaseCardTest {
     void chapterIIIAddsManaEqualToItsLoreCounters() {
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(3);
     }
@@ -105,7 +104,7 @@ class SummonEsperValigarmandaTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new DarkRitual()));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
@@ -119,7 +118,7 @@ class SummonEsperValigarmandaTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new DarkRitual(), new DarkRitual()));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(ownRitual.getId())))
                 .isInstanceOf(IllegalStateException.class);
@@ -134,7 +133,7 @@ class SummonEsperValigarmandaTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of());
         Permanent saga = addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(creature);
@@ -147,7 +146,7 @@ class SummonEsperValigarmandaTest extends BaseCardTest {
         DarkRitual ritual = new DarkRitual();
         gd.addToExile(player2.getId(), ritual, saga.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(4);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -164,7 +163,7 @@ class SummonEsperValigarmandaTest extends BaseCardTest {
         DarkRitual ritual = new DarkRitual();
         gd.addToExile(player2.getId(), ritual, saga.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
@@ -182,7 +181,7 @@ class SummonEsperValigarmandaTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(creature));
         Permanent saga = addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         harness.passBothPriorities();
 
@@ -195,12 +194,5 @@ class SummonEsperValigarmandaTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new SummonEsperValigarmanda());
         saga.setCounterCount(CounterType.LORE, lore);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
-        harness.passBothPriorities();
     }
 }

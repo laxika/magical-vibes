@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.p.PredationSteward;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -18,14 +17,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({ZopandrelHungerDominus.class, PredationSteward.class})
 class ZopandrelHungerDominusTest extends BaseCardTest {
 
-    private void advanceToCombatAndResolve(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        resolveAllTriggers();
-    }
-
     @Test
     @DisplayName("Doubles the power and toughness of your creatures, but not an opponent's")
     void doublesOwnCreaturesOnly() {
@@ -33,7 +24,7 @@ class ZopandrelHungerDominusTest extends BaseCardTest {
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new PredationSteward());
         harness.addToBattlefield(player1, new ZopandrelHungerDominus());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.getEffectivePower(gd, own)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, own)).isEqualTo(4);
@@ -47,7 +38,7 @@ class ZopandrelHungerDominusTest extends BaseCardTest {
         Permanent own = harness.addToBattlefieldAndReturn(player1, new PredationSteward());
         harness.addToBattlefield(player1, new ZopandrelHungerDominus());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         assertThat(gqs.getEffectivePower(gd, own)).isEqualTo(4);
 
         gd.interaction.clearAwaitingInput();
@@ -94,7 +85,7 @@ class ZopandrelHungerDominusTest extends BaseCardTest {
         Permanent own = harness.addToBattlefieldAndReturn(player1, new PredationSteward());
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new PredationSteward());
 
-        advanceToCombatAndResolve(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gqs.getEffectivePower(gd, zopandrel)).isEqualTo(8);
         assertThat(gqs.getEffectiveToughness(gd, zopandrel)).isEqualTo(12);
@@ -109,8 +100,8 @@ class ZopandrelHungerDominusTest extends BaseCardTest {
         Permanent zopandrel = harness.addToBattlefieldAndReturn(player1, new ZopandrelHungerDominus());
         Permanent own = harness.addToBattlefieldAndReturn(player1, new PredationSteward());
 
-        advanceToCombatAndResolve(player1);
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.getEffectivePower(gd, own)).isEqualTo(8);
         assertThat(gqs.getEffectiveToughness(gd, own)).isEqualTo(8);
@@ -124,7 +115,7 @@ class ZopandrelHungerDominusTest extends BaseCardTest {
         own.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         harness.addToBattlefield(player1, new ZopandrelHungerDominus());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.getEffectivePower(gd, own)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, own)).isEqualTo(6);
@@ -139,7 +130,7 @@ class ZopandrelHungerDominusTest extends BaseCardTest {
         PermanentGrants.setPowerBoost(gd, own, -4);
         harness.addToBattlefield(player1, new ZopandrelHungerDominus());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.getEffectivePower(gd, own)).isEqualTo(-4);
         assertThat(gqs.getEffectiveToughness(gd, own)).isEqualTo(4);

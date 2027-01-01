@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -18,12 +17,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({FurybladeVampire.class, Mountain.class})
 class FurybladeVampireTest extends BaseCardTest {
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     private Permanent addVampire() {
         return harness.addToBattlefieldAndReturn(player1, new FurybladeVampire());
     }
@@ -34,7 +27,7 @@ class FurybladeVampireTest extends BaseCardTest {
         Permanent vampire = addVampire();
         harness.setHand(player1, List.of(new Mountain()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities(); // Resolve the trigger to open the optional discard prompt.
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -54,7 +47,7 @@ class FurybladeVampireTest extends BaseCardTest {
         Permanent vampire = addVampire();
         harness.setHand(player1, List.of(new Mountain()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -68,7 +61,7 @@ class FurybladeVampireTest extends BaseCardTest {
         Permanent vampire = addVampire();
         harness.setHand(player1, List.of());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -83,7 +76,7 @@ class FurybladeVampireTest extends BaseCardTest {
         Permanent vampire = addVampire();
         harness.setHand(player1, List.of(new Mountain()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
@@ -103,7 +96,7 @@ class FurybladeVampireTest extends BaseCardTest {
         Permanent vampire = addVampire();
         harness.setHand(player1, List.of(new Mountain()));
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -117,7 +110,7 @@ class FurybladeVampireTest extends BaseCardTest {
         Permanent second = addVampire();
         harness.setHand(player1, List.of(new Mountain(), new Mountain()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -142,7 +135,7 @@ class FurybladeVampireTest extends BaseCardTest {
     void canDiscardAfterSourceLeavesBattlefield() {
         Permanent vampire = addVampire();
         harness.setHand(player1, List.of(new Mountain()));
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         gd.playerBattlefields.get(player1.getId()).remove(vampire);
         gd.playerGraveyards.get(player1.getId()).add(vampire.getCard());

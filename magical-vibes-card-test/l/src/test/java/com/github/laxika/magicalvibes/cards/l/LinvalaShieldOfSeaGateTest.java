@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -37,7 +36,7 @@ class LinvalaShieldOfSeaGateTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.passPriority(player1);
@@ -56,7 +55,7 @@ class LinvalaShieldOfSeaGateTest extends BaseCardTest {
         harness.addToBattlefield(player2, new FountainOfYouth());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Plains());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, land.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -71,7 +70,7 @@ class LinvalaShieldOfSeaGateTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FaerieMiscreant());
         harness.addToBattlefield(player2, new FountainOfYouth());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
     }
@@ -117,7 +116,7 @@ class LinvalaShieldOfSeaGateTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BoggartBrute());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -132,7 +131,7 @@ class LinvalaShieldOfSeaGateTest extends BaseCardTest {
         addFullParty();
         harness.addToBattlefield(player2, new FountainOfYouth());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
@@ -146,7 +145,7 @@ class LinvalaShieldOfSeaGateTest extends BaseCardTest {
         Permanent ownArtifact = harness.addToBattlefieldAndReturn(player1, new FountainOfYouth());
         Permanent opponentArtifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ownArtifact.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -164,7 +163,7 @@ class LinvalaShieldOfSeaGateTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BoggartBrute());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -182,7 +181,7 @@ class LinvalaShieldOfSeaGateTest extends BaseCardTest {
         addFullParty();
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.activateAbility(player1, 0, null, null);
@@ -230,7 +229,7 @@ class LinvalaShieldOfSeaGateTest extends BaseCardTest {
         addFullParty();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SkyclaveRelic());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.passPriority(player1);
@@ -271,12 +270,5 @@ class LinvalaShieldOfSeaGateTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FaerieMiscreant());
         harness.addToBattlefield(player1, new BoggartBrute());
         harness.addToBattlefield(player1, new FugitiveWizard());
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

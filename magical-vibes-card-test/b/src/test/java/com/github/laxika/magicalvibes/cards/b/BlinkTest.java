@@ -24,7 +24,7 @@ class BlinkTest extends BaseCardTest {
         int librarySizeBefore = gd.playerDecks.get(player2.getId()).size();
         addSagaWithLore(0);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -42,7 +42,7 @@ class BlinkTest extends BaseCardTest {
     @DisplayName("Chapter II creates an Alien Angel that stops being a creature when an opponent casts a creature spell")
     void chapterIITokenBecomesNoncreatureUntilEndOfTurn() {
         addSagaWithLore(1);
-        resolveNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         Permanent alienAngel = findPermanent(player1, "Alien Angel");
         assertThat(gqs.isCreature(gd, alienAngel)).isTrue();
@@ -73,7 +73,7 @@ class BlinkTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new CybermanPatrol());
         addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -84,7 +84,7 @@ class BlinkTest extends BaseCardTest {
     @Test
     void tokenRetainsOtherCardTypesWhenItStopsBeingCreature() {
         addSagaWithLore(1);
-        resolveNextChapter();
+        advanceToPrecombatMainAndResolve();
         Permanent token = findPermanent(player1, "Alien Angel");
         harness.addToBattlefield(player1, new EnchantedEvening());
         assertThat(gqs.isEnchantment(gd, token)).isTrue();
@@ -104,7 +104,7 @@ class BlinkTest extends BaseCardTest {
     void chapterIVCreatesTokenAndSacrificesSagaAfterResolution() {
         Permanent saga = addSagaWithLore(3);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         harness.passBothPriorities();
 
@@ -118,7 +118,7 @@ class BlinkTest extends BaseCardTest {
     @Test
     void controllersCreatureSpellDoesNotTurnTokenIntoNoncreature() {
         addSagaWithLore(1);
-        resolveNextChapter();
+        advanceToPrecombatMainAndResolve();
         Permanent token = findPermanent(player1, "Alien Angel");
 
         harness.castFromHand(player1, new CybermanPatrol(), "{2}");
@@ -130,7 +130,7 @@ class BlinkTest extends BaseCardTest {
     @Test
     void opponentsNoncreatureSpellDoesNotTriggerToken() {
         addSagaWithLore(1);
-        resolveNextChapter();
+        advanceToPrecombatMainAndResolve();
         Permanent token = findPermanent(player1, "Alien Angel");
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -149,7 +149,7 @@ class BlinkTest extends BaseCardTest {
         int ownersLibrarySize = gd.playerDecks.get(player2.getId()).size();
         addSagaWithLore(0);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -163,7 +163,7 @@ class BlinkTest extends BaseCardTest {
     void illegalTargetDoesNotInvestigate() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new CybermanPatrol());
         addSagaWithLore(0);
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player2.getId()).remove(target);
 
@@ -177,17 +177,5 @@ class BlinkTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new Blink());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
-    private void resolveNextChapter() {
-        triggerNextChapter();
-        harness.passBothPriorities();
     }
 }

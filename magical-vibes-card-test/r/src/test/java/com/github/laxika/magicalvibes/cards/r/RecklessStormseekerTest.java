@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.s.StormChargedSlasher;
 import com.github.laxika.magicalvibes.model.DayNight;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -26,7 +25,7 @@ class RecklessStormseekerTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new RecklessStormseeker());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -42,7 +41,7 @@ class RecklessStormseekerTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
         assertThat(source.isTransformed()).isTrue();
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -58,7 +57,7 @@ class RecklessStormseekerTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new RecklessStormseeker());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opponentCreature.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -71,7 +70,7 @@ class RecklessStormseekerTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new RecklessStormseeker());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);
@@ -91,7 +90,7 @@ class RecklessStormseekerTest extends BaseCardTest {
         Permanent source = harness.enterBattlefieldAndReturn(player1, new RecklessStormseeker());
 
         assertThat(gd.dayNight).isEqualTo(DayNight.DAY);
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, source.getId());
         harness.passBothPriorities();
 
@@ -105,7 +104,7 @@ class RecklessStormseekerTest extends BaseCardTest {
         gd.dayNight = DayNight.NIGHT;
         Permanent source = harness.enterBattlefieldAndReturn(player1, new RecklessStormseeker());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, source.getId());
         harness.passBothPriorities();
 
@@ -126,7 +125,7 @@ class RecklessStormseekerTest extends BaseCardTest {
             gd.dayNight = designation;
             Permanent source = harness.enterBattlefieldAndReturn(player1, new RecklessStormseeker());
 
-            advanceToCombat(player2);
+            advanceToBeginningOfCombat(player2);
 
             assertThat(gd.stack).isEmpty();
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -152,18 +151,11 @@ class RecklessStormseekerTest extends BaseCardTest {
 
         assertThat(gd.dayNight).isEqualTo(DayNight.DAY);
         assertThat(source.isTransformed()).isFalse();
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, source.getId());
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, source)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, source, Keyword.HASTE)).isTrue();
         assertThat(gqs.hasKeyword(gd, source, Keyword.TRAMPLE)).isFalse();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

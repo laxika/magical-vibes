@@ -27,7 +27,7 @@ class YotiaDeclaresWarTest extends BaseCardTest {
     void chapterICreatesOrnithopterToken() {
         addSagaWithLore(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
@@ -51,7 +51,7 @@ class YotiaDeclaresWarTest extends BaseCardTest {
         Permanent invalidTarget = harness.addToBattlefieldAndReturn(player2, new Millstone());
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         PendingInteraction.MultiPermanentChoice tapChoice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -80,7 +80,7 @@ class YotiaDeclaresWarTest extends BaseCardTest {
         Permanent opponentArtifact = harness.addToBattlefieldAndReturn(player2, new Millstone());
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         PendingInteraction.MultiPermanentChoice targetChoice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(targetChoice.validIds()).contains(artifact.getId());
@@ -109,7 +109,7 @@ class YotiaDeclaresWarTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -144,7 +144,7 @@ class YotiaDeclaresWarTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of());
 
@@ -168,7 +168,7 @@ class YotiaDeclaresWarTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice choice =
@@ -192,7 +192,7 @@ class YotiaDeclaresWarTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -212,7 +212,7 @@ class YotiaDeclaresWarTest extends BaseCardTest {
         artifact.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
@@ -238,7 +238,7 @@ class YotiaDeclaresWarTest extends BaseCardTest {
         Permanent jaya = harness.enterBattlefieldAndReturn(player2, new JayaFieryNegotiator());
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.handlePermanentChosen(player1, jaya.getId());
@@ -254,12 +254,5 @@ class YotiaDeclaresWarTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new YotiaDeclaresWar());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

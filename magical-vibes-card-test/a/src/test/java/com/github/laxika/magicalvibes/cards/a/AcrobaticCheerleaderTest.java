@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
@@ -27,7 +26,7 @@ class AcrobaticCheerleaderTest extends BaseCardTest {
         Permanent cheerleader = harness.addToBattlefieldAndReturn(player1, new AcrobaticCheerleader());
         cheerleader.tap();
 
-        advanceToPostcombatMain(player1);
+        advanceToSecondMain(player1);
 
         assertThat(gd.stack).singleElement().satisfies(entry ->
                 assertThat(entry.getEntryType()).isEqualTo(StackEntryType.TRIGGERED_ABILITY));
@@ -43,14 +42,14 @@ class AcrobaticCheerleaderTest extends BaseCardTest {
     void untappedCreatureCanTriggerAtALaterSecondMainPhase() {
         Permanent cheerleader = harness.addToBattlefieldAndReturn(player1, new AcrobaticCheerleader());
 
-        advanceToPostcombatMain(player1);
+        advanceToSecondMain(player1);
 
         assertThat(gd.stack).isEmpty();
         cheerleader.tap();
         assertThat(gd.stack).isEmpty();
         assertThat(cheerleader.getCounterCount(CounterType.FLYING)).isZero();
 
-        advanceToPostcombatMain(player1);
+        advanceToSecondMain(player1);
 
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
@@ -63,7 +62,7 @@ class AcrobaticCheerleaderTest extends BaseCardTest {
         Permanent cheerleader = harness.addToBattlefieldAndReturn(player1, new AcrobaticCheerleader());
         cheerleader.tap();
 
-        advanceToPostcombatMain(player1);
+        advanceToSecondMain(player1);
         cheerleader.untap();
         harness.passBothPriorities();
 
@@ -76,12 +75,12 @@ class AcrobaticCheerleaderTest extends BaseCardTest {
         Permanent cheerleader = harness.addToBattlefieldAndReturn(player1, new AcrobaticCheerleader());
         cheerleader.tap();
 
-        advanceToPostcombatMain(player1);
+        advanceToSecondMain(player1);
         harness.passBothPriorities();
 
         cheerleader.untap();
         cheerleader.tap();
-        advanceToPostcombatMain(player1);
+        advanceToSecondMain(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(cheerleader.getCounterCount(CounterType.FLYING)).isEqualTo(1);
@@ -93,12 +92,12 @@ class AcrobaticCheerleaderTest extends BaseCardTest {
         Permanent cheerleader = harness.addToBattlefieldAndReturn(player1, new AcrobaticCheerleader());
         cheerleader.tap();
 
-        advanceToPostcombatMain(player2);
+        advanceToSecondMain(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(cheerleader.getCounterCount(CounterType.FLYING)).isZero();
 
-        advanceToPostcombatMain(player1);
+        advanceToSecondMain(player1);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
@@ -111,14 +110,14 @@ class AcrobaticCheerleaderTest extends BaseCardTest {
         Permanent cheerleader = harness.addToBattlefieldAndReturn(player1, new AcrobaticCheerleader());
         cheerleader.tap();
 
-        advanceToPostcombatMain(player1);
+        advanceToSecondMain(player1);
         assertThat(gd.stack).hasSize(1);
         cheerleader.untap();
         harness.passBothPriorities();
         assertThat(cheerleader.getCounterCount(CounterType.FLYING)).isZero();
 
         cheerleader.tap();
-        advanceToPostcombatMain(player1);
+        advanceToSecondMain(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(cheerleader.getCounterCount(CounterType.FLYING)).isZero();
@@ -129,12 +128,12 @@ class AcrobaticCheerleaderTest extends BaseCardTest {
     void eachPermanentHasItsOwnOnceOnlyTrigger() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new AcrobaticCheerleader());
         first.tap();
-        advanceToPostcombatMain(player1);
+        advanceToSecondMain(player1);
         harness.passBothPriorities();
 
         Permanent second = harness.addToBattlefieldAndReturn(player1, new AcrobaticCheerleader());
         second.tap();
-        advanceToPostcombatMain(player1);
+        advanceToSecondMain(player1);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
@@ -148,7 +147,7 @@ class AcrobaticCheerleaderTest extends BaseCardTest {
         Permanent cheerleader = harness.addToBattlefieldAndReturn(player1, new AcrobaticCheerleader());
         cheerleader.tap();
 
-        advanceToPostcombatMain(player1, 2);
+        advanceToMainAfter(player1, 2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(cheerleader.getCounterCount(CounterType.FLYING)).isZero();
@@ -159,7 +158,7 @@ class AcrobaticCheerleaderTest extends BaseCardTest {
     void returnedCreatureIsANewObjectThatCanTriggerAgain() {
         Permanent original = harness.addToBattlefieldAndReturn(player1, new AcrobaticCheerleader());
         original.tap();
-        advanceToPostcombatMain(player1);
+        advanceToSecondMain(player1);
         assertThat(gd.stack).hasSize(1);
 
         harness.setHand(player1, List.of(new Cloudshift()));
@@ -174,7 +173,7 @@ class AcrobaticCheerleaderTest extends BaseCardTest {
         assertThat(returned.getCounterCount(CounterType.FLYING)).isZero();
 
         returned.tap();
-        advanceToPostcombatMain(player1);
+        advanceToSecondMain(player1);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
@@ -182,16 +181,14 @@ class AcrobaticCheerleaderTest extends BaseCardTest {
     }
 
     /** Moves to the second main phase of a new turn of {@code activePlayer}, whose first main phase has begun. */
-    private void advanceToPostcombatMain(Player activePlayer) {
-        advanceToPostcombatMain(activePlayer, 1);
+    private void advanceToSecondMain(Player activePlayer) {
+        advanceToMainAfter(activePlayer, 1);
     }
 
     /** Moves to a postcombat main phase of {@code activePlayer} that follows {@code mainPhasesBegun} main phases. */
-    private void advanceToPostcombatMain(Player activePlayer, int mainPhasesBegun) {
+    private void advanceToMainAfter(Player activePlayer, int mainPhasesBegun) {
         harness.forceActivePlayer(activePlayer);
         PhaseFixtures.setMainPhasesBegun(gd, mainPhasesBegun);
-        harness.forceStep(TurnStep.END_OF_COMBAT);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.POSTCOMBAT_MAIN);
+        advanceToPostcombatMain(activePlayer);
     }
 }

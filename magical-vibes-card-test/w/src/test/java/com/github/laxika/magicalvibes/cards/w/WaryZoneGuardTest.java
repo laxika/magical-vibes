@@ -5,8 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.PhaseFixtures;
@@ -248,12 +246,5 @@ class WaryZoneGuardTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, guard)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, guard)).isEqualTo(4);
-    }
-
-    private void advanceToPostcombatMain(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.END_OF_COMBAT);
-        harness.passUntil(activePlayer, TurnStep.POSTCOMBAT_MAIN);
-        assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
     }
 }

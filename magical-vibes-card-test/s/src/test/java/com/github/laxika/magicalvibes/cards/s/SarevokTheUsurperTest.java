@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -34,7 +33,7 @@ class SarevokTheUsurperTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -57,7 +56,7 @@ class SarevokTheUsurperTest extends BaseCardTest {
         Permanent sarevok = findPermanent(player1, "Sarevok, Mighty Usurper");
         assertThat(gqs.hasKeyword(gd, sarevok, Keyword.TRAMPLE)).isTrue();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -96,7 +95,7 @@ class SarevokTheUsurperTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Sarevok, Divine Usurper"), Keyword.FIRST_STRIKE)).isTrue();
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -119,7 +118,7 @@ class SarevokTheUsurperTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Sarevok, Ferocious Usurper"), Keyword.MENACE)).isTrue();
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -145,7 +144,7 @@ class SarevokTheUsurperTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -160,7 +159,7 @@ class SarevokTheUsurperTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
         harness.setGraveyard(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.setGraveyard(player1, List.of(new GrizzlyBears(), new GrizzlyBears(),
                 new Forest(), new ShockingGrasp(), new CounselOfTheSoratami()));
@@ -175,7 +174,7 @@ class SarevokTheUsurperTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SarevokTheUsurper());
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -215,7 +214,7 @@ class SarevokTheUsurperTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -235,18 +234,12 @@ class SarevokTheUsurperTest extends BaseCardTest {
 
         Permanent sarevok = findPermanent(player1, "Sarevok, Mighty Usurper");
         harness.assertInGraveyard(player1, "Grizzly Bears");
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, sarevok.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, sarevok)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, sarevok)).isEqualTo(4);
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 
     @Test

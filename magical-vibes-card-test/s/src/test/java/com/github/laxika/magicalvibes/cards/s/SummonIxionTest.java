@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -24,7 +23,7 @@ class SummonIxionTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent saga = addSagaWithLore(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -51,7 +50,7 @@ class SummonIxionTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -73,7 +72,7 @@ class SummonIxionTest extends BaseCardTest {
         Permanent secondCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         harness.handleMultiplePermanentsChosen(player1, List.of(firstCreature.getId(), secondCreature.getId()));
         harness.passBothPriorities();
@@ -101,7 +100,7 @@ class SummonIxionTest extends BaseCardTest {
     void chapterIDoesNotExileIfSagaLeavesBeforeResolution() {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent saga = addSagaWithLore(0);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, opponentCreature.getId());
 
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
@@ -114,7 +113,7 @@ class SummonIxionTest extends BaseCardTest {
     @Test
     void chapterIICanChooseZeroTargetsAndStillGainLife() {
         Permanent saga = addSagaWithLore(1);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -125,7 +124,7 @@ class SummonIxionTest extends BaseCardTest {
     @Test
     void chapterIICanTargetSagaItselfOnlyOnce() {
         Permanent saga = addSagaWithLore(1);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(saga.getId()));
         harness.passBothPriorities();
 
@@ -137,7 +136,7 @@ class SummonIxionTest extends BaseCardTest {
     void chapterIIDoesNotGainLifeWhenItsOnlyTargetLeaves() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         addSagaWithLore(1);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
 
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
@@ -150,7 +149,7 @@ class SummonIxionTest extends BaseCardTest {
     void chapterIIResolvesForRemainingLegalTarget() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent saga = addSagaWithLore(1);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId(), saga.getId()));
 
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
@@ -164,12 +163,12 @@ class SummonIxionTest extends BaseCardTest {
     void finalChapterSacrificesSagaAndReturnsExiledCreature() {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent saga = addSagaWithLore(0);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, opponentCreature.getId());
         harness.passBothPriorities();
         saga.setCounterCount(CounterType.LORE, 2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(saga.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(opponentCreature.getCard());
@@ -187,12 +186,5 @@ class SummonIxionTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new SummonIxion());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

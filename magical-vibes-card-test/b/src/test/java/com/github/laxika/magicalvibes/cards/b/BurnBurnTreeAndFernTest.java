@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -43,7 +42,7 @@ class BurnBurnTreeAndFernTest extends BaseCardTest {
         Permanent opponentArtifact = harness.addToBattlefieldAndReturn(player2, new FireDiamond());
         Permanent saga = addSagaWithLore(1);
 
-        advanceToChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -63,7 +62,7 @@ class BurnBurnTreeAndFernTest extends BaseCardTest {
     void chapterIIIAddsRedMana() {
         Permanent saga = addSagaWithLore(2);
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
@@ -76,7 +75,7 @@ class BurnBurnTreeAndFernTest extends BaseCardTest {
     void chapterIVAddsRedManaAndSacrificesSaga() {
         Permanent saga = addSagaWithLore(3);
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
@@ -103,7 +102,7 @@ class BurnBurnTreeAndFernTest extends BaseCardTest {
     void chapterIIRechecksTargetController() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new FireDiamond());
         addSagaWithLore(1);
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
 
         gd.playerBattlefields.get(player2.getId()).remove(target);
@@ -118,7 +117,7 @@ class BurnBurnTreeAndFernTest extends BaseCardTest {
     @DisplayName("The final chapter uses the stack and the Saga remains until it resolves")
     void finalChapterWaitsForResolution() {
         Permanent saga = addSagaWithLore(3);
-        advanceToChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
         assertThat(gd.stack).hasSize(1);
@@ -141,12 +140,5 @@ class BurnBurnTreeAndFernTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new BurnBurnTreeAndFern());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

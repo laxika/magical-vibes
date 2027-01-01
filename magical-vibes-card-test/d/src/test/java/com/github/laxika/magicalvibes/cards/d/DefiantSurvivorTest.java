@@ -167,10 +167,4 @@ class DefiantSurvivorTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
-
-    private void advanceToPostcombatMain() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.END_OF_COMBAT);
-        harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
-    }
 }

@@ -270,11 +270,7 @@ class RiteOfBelzenlokTest extends BaseCardTest {
         harness.addToBattlefield(player, new RiteOfBelzenlok());
         Permanent saga = findPermanent(player, "Rite of Belzenlok");
         saga.setCounterCount(CounterType.LORE, 2);
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        advanceToPrecombatMainAndResolve(player);
         return findPermanent(player, "Demon");
     }
 }

@@ -76,7 +76,7 @@ class CliveIfritsDominantTest extends BaseCardTest {
     void chapterTwoAddsFourRedMana() {
         Permanent ifrit = addIfritWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(ifrit.getCounterCount(CounterType.LORE)).isEqualTo(2);
@@ -87,7 +87,7 @@ class CliveIfritsDominantTest extends BaseCardTest {
     void chapterThreeAddsManaThenReturnsIfritToItsFrontFace() {
         addIfritWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent clive = findPermanent(player1, "Clive, Ifrit's Dominant");
@@ -146,7 +146,7 @@ class CliveIfritsDominantTest extends BaseCardTest {
     void returnedCliveCannotTransformAgainBeforeItsControllersNextTurn() {
         addIfritWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -164,7 +164,7 @@ class CliveIfritsDominantTest extends BaseCardTest {
     void chapterTwoChecksLoreCountWhenItResolves() {
         Permanent ifrit = addIfritWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         ifrit.setCounterCount(CounterType.LORE, 3);
         harness.passBothPriorities();
 
@@ -186,13 +186,6 @@ class CliveIfritsDominantTest extends BaseCardTest {
         ifrit.setCounterCount(CounterType.LORE, loreCounters);
         gd.playerBattlefields.get(player1.getId()).add(ifrit);
         return ifrit;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
 }

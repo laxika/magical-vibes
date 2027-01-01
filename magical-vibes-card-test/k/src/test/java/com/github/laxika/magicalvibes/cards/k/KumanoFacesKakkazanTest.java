@@ -34,7 +34,7 @@ class KumanoFacesKakkazanTest extends BaseCardTest {
         Permanent opposingPlaneswalker = addPlaneswalker(player2, 3);
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
@@ -48,7 +48,7 @@ class KumanoFacesKakkazanTest extends BaseCardTest {
     void chapterIIEmpowersNextCreatureSpell() {
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -75,7 +75,7 @@ class KumanoFacesKakkazanTest extends BaseCardTest {
         addCreatureReady(player1, new ProdigalPyromancer());
         Permanent elves = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent etching = findPermanent(player1, "Etching of Kumano");
@@ -107,7 +107,7 @@ class KumanoFacesKakkazanTest extends BaseCardTest {
     @Test
     void chapterIICreatesASeparateTriggerAboveTheCreatureSpell() {
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -217,7 +217,7 @@ class KumanoFacesKakkazanTest extends BaseCardTest {
     void chapterIIStacksAcrossSagasAndIgnoresNoncreatureSpells() {
         addSagaWithLore(1);
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         harness.setHand(player1, List.of(new Shock(), new GrizzlyBears()));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -233,8 +233,7 @@ class KumanoFacesKakkazanTest extends BaseCardTest {
 
     private Permanent transformSaga() {
         addSagaWithLore(2);
-        advanceToNextChapter();
-        resolveAllTriggers();
+        advanceToPrecombatMainAndResolve();
         return findPermanent(player1, "Etching of Kumano");
     }
 
@@ -255,12 +254,5 @@ class KumanoFacesKakkazanTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard() == card)
                 .findFirst()
                 .orElseThrow();
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

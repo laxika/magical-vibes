@@ -242,10 +242,7 @@ class SanarInnovativeFirstYearTest extends BaseCardTest {
     }
 
     private void trigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
+        advanceToPrecombatMain();
         assertThat(gd.stack).hasSize(1);
     }
 

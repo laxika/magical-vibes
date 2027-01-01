@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -48,7 +47,7 @@ class GardenizeTest extends BaseCardTest {
         Permanent gardenize = harness.addToBattlefieldAndReturn(player1, new Gardenize());
         gardenize.setCounterCount(CounterType.CHARGE, 3);
 
-        advanceToFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(3);
@@ -60,7 +59,7 @@ class GardenizeTest extends BaseCardTest {
         Permanent gardenize = harness.addToBattlefieldAndReturn(player1, new Gardenize());
         gardenize.setCounterCount(CounterType.CHARGE, 3);
 
-        advanceToFirstMainPhase(player2);
+        advanceToPrecombatMain(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
@@ -71,12 +70,5 @@ class GardenizeTest extends BaseCardTest {
         harness.setHand(caster, List.of(new Shock()));
         harness.addMana(caster, ManaColor.RED, 1);
         harness.castAndResolveInstant(caster, 0, creature.getId());
-    }
-
-    private void advanceToFirstMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.PRECOMBAT_MAIN);
     }
 }

@@ -49,7 +49,7 @@ class BaxterStockmanTest extends BaseCardTest {
         Permanent nonArtifactCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentArtifactCreature = harness.addToBattlefieldAndReturn(player2, new Memnite());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -74,7 +74,7 @@ class BaxterStockmanTest extends BaseCardTest {
         addBaxter(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new Memnite());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -97,7 +97,7 @@ class BaxterStockmanTest extends BaseCardTest {
         addBaxter(player1);
         harness.addToBattlefield(player1, new Memnite());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -111,7 +111,7 @@ class BaxterStockmanTest extends BaseCardTest {
         resolveAllTriggers();
         Permanent robot = findPermanent(player1, "Robot");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, robot.getId());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, baxter));
         resolveAllTriggers();
@@ -146,7 +146,7 @@ class BaxterStockmanTest extends BaseCardTest {
     void combatWithoutArtifactCreatureDoesNotAskForTarget() {
         addBaxter(player1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -158,12 +158,5 @@ class BaxterStockmanTest extends BaseCardTest {
 
     private Permanent addBaxter(Player controller) {
         return harness.addToBattlefieldAndReturn(controller, new BaxterStockman());
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

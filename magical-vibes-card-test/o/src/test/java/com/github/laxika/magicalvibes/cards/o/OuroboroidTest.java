@@ -3,8 +3,6 @@ package com.github.laxika.magicalvibes.cards.o;
 import com.github.laxika.magicalvibes.cards.i.IntrepidTenderfoot;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +21,7 @@ class OuroboroidTest extends BaseCardTest {
         Permanent ownCreature = addCreatureReady(player1, new IntrepidTenderfoot());
         Permanent opposingCreature = addCreatureReady(player2, new IntrepidTenderfoot());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(ouroboroid.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(5);
@@ -37,24 +35,18 @@ class OuroboroidTest extends BaseCardTest {
         Permanent ouroboroid = addCreatureReady(player1, new Ouroboroid());
         Permanent ownCreature = addCreatureReady(player1, new IntrepidTenderfoot());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.passBothPriorities();
 
         assertThat(ouroboroid.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(ownCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     @Test
     void usesPowerAtResolution() {
         Permanent ouroboroid = addCreatureReady(player1, new Ouroboroid());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         ouroboroid.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         harness.passBothPriorities();
 
@@ -66,7 +58,7 @@ class OuroboroidTest extends BaseCardTest {
         Permanent ouroboroid = addCreatureReady(player1, new Ouroboroid());
         ouroboroid.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(ouroboroid.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -78,7 +70,7 @@ class OuroboroidTest extends BaseCardTest {
         Permanent first = addCreatureReady(player1, new Ouroboroid());
         Permanent second = addCreatureReady(player1, new Ouroboroid());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -91,7 +83,7 @@ class OuroboroidTest extends BaseCardTest {
         Permanent ouroboroid = addCreatureReady(player1, new Ouroboroid());
         Permanent survivor = addCreatureReady(player1, new IntrepidTenderfoot());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         ouroboroid.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         harness.inMutationScope(() ->
                 harness.getPermanentRemovalService().removePermanentToHand(gd, ouroboroid));

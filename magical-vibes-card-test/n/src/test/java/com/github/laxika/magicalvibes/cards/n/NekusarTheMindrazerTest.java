@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -26,7 +25,7 @@ class NekusarTheMindrazerTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest()));
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
@@ -59,19 +58,11 @@ class NekusarTheMindrazerTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         resolveAllTriggers();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
-    }
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     @Test
@@ -82,7 +73,7 @@ class NekusarTheMindrazerTest extends BaseCardTest {
         int deckBefore = gd.playerDecks.get(player2.getId()).size();
         harness.setLife(player2, 20);
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         resolveAllTriggers();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -99,7 +90,7 @@ class NekusarTheMindrazerTest extends BaseCardTest {
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
         harness.setLife(player1, 20);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 2);
@@ -118,7 +109,7 @@ class NekusarTheMindrazerTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest()));
         harness.setLife(player2, 20);
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);

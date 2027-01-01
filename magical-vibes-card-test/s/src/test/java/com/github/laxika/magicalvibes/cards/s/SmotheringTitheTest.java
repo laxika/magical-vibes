@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.m.Mortify;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,19 +27,12 @@ class SmotheringTitheTest extends BaseCardTest {
         giveManaSource(player2);
     }
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.passUntil(activePlayer, TurnStep.DRAW);
-    }
-
     @Test
     @DisplayName("Opponent declines to pay and creates a Treasure token for Smothering Tithe's controller")
     void decliningToPayCreatesTreasure() {
         harness.addToBattlefield(player1, new SmotheringTithe());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -58,7 +50,7 @@ class SmotheringTitheTest extends BaseCardTest {
     void payingPreventsTreasure() {
         harness.addToBattlefield(player1, new SmotheringTithe());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.passBothPriorities();
 
@@ -73,7 +65,7 @@ class SmotheringTitheTest extends BaseCardTest {
     void doesNotTriggerOnControllerDraw() {
         harness.addToBattlefield(player1, new SmotheringTithe());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -114,7 +106,7 @@ class SmotheringTitheTest extends BaseCardTest {
     void twoTithesRequireIndependentPaymentsForOneDraw() {
         harness.addToBattlefield(player1, new SmotheringTithe());
         harness.addToBattlefield(player1, new SmotheringTithe());
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
         assertThat(gd.stack).hasSize(2);
@@ -133,7 +125,7 @@ class SmotheringTitheTest extends BaseCardTest {
     @Test
     void triggerStillCreatesTreasureAfterTitheIsDestroyed() {
         harness.addToBattlefield(player1, new SmotheringTithe());
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.setHand(player1, List.of(new Mortify()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -152,7 +144,7 @@ class SmotheringTitheTest extends BaseCardTest {
     @Test
     void createdTreasureCanBeSacrificedForManaImmediately() {
         harness.addToBattlefield(player1, new SmotheringTithe());
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, false);
 

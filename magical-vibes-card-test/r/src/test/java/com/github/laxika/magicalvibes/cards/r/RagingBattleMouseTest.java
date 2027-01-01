@@ -53,7 +53,7 @@ class RagingBattleMouseTest extends BaseCardTest {
         castRagingBattleMouse();
         Permanent bear = castGrizzlyBears();
 
-        advanceToBeginningOfCombat();
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.handlePermanentChosen(player1, bear.getId());
         harness.passBothPriorities();
 
@@ -67,7 +67,7 @@ class RagingBattleMouseTest extends BaseCardTest {
         castRagingBattleMouse();
         harness.addToBattlefield(player1, new Forest());
 
-        advanceToBeginningOfCombat();
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -80,7 +80,7 @@ class RagingBattleMouseTest extends BaseCardTest {
         Permanent ownBear = castGrizzlyBears();
         Permanent opposingBear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToBeginningOfCombat();
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -136,7 +136,7 @@ class RagingBattleMouseTest extends BaseCardTest {
         castRagingBattleMouse();
         harness.enterBattlefieldAndReturn(player1, new Forest());
 
-        advanceToBeginningOfCombat();
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -148,7 +148,7 @@ class RagingBattleMouseTest extends BaseCardTest {
         castRagingBattleMouse();
         harness.enterBattlefieldAndReturn(player2, new RagingBattleMouse());
 
-        advanceToBeginningOfCombat();
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -176,7 +176,7 @@ class RagingBattleMouseTest extends BaseCardTest {
         Permanent bear = castGrizzlyBears();
         harness.departures().toGraveyard(gd, bear);
 
-        advanceToBeginningOfCombat();
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.handlePermanentChosen(player1, mouse.getId());
         harness.passBothPriorities();
 
@@ -190,7 +190,7 @@ class RagingBattleMouseTest extends BaseCardTest {
         castRagingBattleMouse();
         Permanent mouse = findPermanent(player1, "Raging Battle Mouse");
         Permanent bear = castGrizzlyBears();
-        advanceToBeginningOfCombat();
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.handlePermanentChosen(player1, bear.getId());
         harness.departures().toGraveyard(gd, mouse);
         harness.passBothPriorities();
@@ -204,7 +204,7 @@ class RagingBattleMouseTest extends BaseCardTest {
     void celebrationBonusExpiresAtEndOfTurn() {
         castRagingBattleMouse();
         Permanent bear = castGrizzlyBears();
-        advanceToBeginningOfCombat();
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.handlePermanentChosen(player1, bear.getId());
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(3);
@@ -230,9 +230,5 @@ class RagingBattleMouseTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         return findPermanent(player1, "Grizzly Bears");
-    }
-
-    private void advanceToBeginningOfCombat() {
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

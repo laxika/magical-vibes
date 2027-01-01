@@ -55,7 +55,7 @@ class IrohDragonOfTheWestTest extends BaseCardTest {
         countered.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         Permanent withoutCounter = addCreatureReady(player1, new FugitiveWizard());
 
-        advanceToBeginningOfCombat();
+        advanceToBeginningOfCombatAndResolve();
 
         assertThat(gqs.hasKeyword(gd, countered, Keyword.FIREBENDING)).isTrue();
         assertThat(gqs.hasKeyword(gd, withoutCounter, Keyword.FIREBENDING)).isFalse();
@@ -69,14 +69,6 @@ class IrohDragonOfTheWestTest extends BaseCardTest {
 
         harness.passUntil(TurnStep.POSTCOMBAT_MAIN);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
-    }
-
-    private void advanceToBeginningOfCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 
     @Test
@@ -97,7 +89,7 @@ class IrohDragonOfTheWestTest extends BaseCardTest {
         addCreatureReady(player1, new IrohDragonOfTheWest());
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToBeginningOfCombat();
+        advanceToBeginningOfCombatAndResolve();
         declareAttackers(List.of(0, 1));
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passUntil(TurnStep.END_OF_COMBAT);
@@ -114,7 +106,7 @@ class IrohDragonOfTheWestTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
         opponentCreature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        advanceToBeginningOfCombat();
+        advanceToBeginningOfCombatAndResolve();
 
         assertThat(gqs.hasKeyword(gd, iroh, Keyword.FIREBENDING)).isTrue();
         assertThat(gqs.hasKeyword(gd, opponentCreature, Keyword.FIREBENDING)).isFalse();
@@ -130,7 +122,7 @@ class IrohDragonOfTheWestTest extends BaseCardTest {
         addCreatureReady(player1, new IrohDragonOfTheWest());
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToBeginningOfCombat();
+        advanceToBeginningOfCombatAndResolve();
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.FIREBENDING)).isFalse();
@@ -145,7 +137,7 @@ class IrohDragonOfTheWestTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        advanceToBeginningOfCombat();
+        advanceToBeginningOfCombatAndResolve();
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 0);
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.FIREBENDING)).isTrue();
@@ -160,7 +152,7 @@ class IrohDragonOfTheWestTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        advanceToBeginningOfCombat();
+        advanceToBeginningOfCombatAndResolve();
         assertThat(gqs.hasKeyword(gd, creature, Keyword.FIREBENDING)).isTrue();
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
         assertThat(gqs.hasKeyword(gd, creature, Keyword.FIREBENDING)).isFalse();
@@ -177,7 +169,7 @@ class IrohDragonOfTheWestTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        advanceToBeginningOfCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.setHand(player1, List.of(new DressDown()));
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.BLUE, 1);

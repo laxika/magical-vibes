@@ -284,7 +284,7 @@ class TheEldestRebornTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 1);
         harness.setHand(player1, List.of(new BalothGorger()));
         harness.setHand(player2, List.of(new BalothGorger(), new KarnScionOfUrza()));
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleCardChosen(player2, 1);
         harness.assertInHand(player1, "Baloth Gorger");
@@ -298,7 +298,7 @@ class TheEldestRebornTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 2);
         KarnScionOfUrza planeswalker = new KarnScionOfUrza();
         harness.setGraveyard(player2, List.of(new TheEldestReborn(), planeswalker));
-        triggerNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).validCardIds())
                 .containsExactly(planeswalker.getId());
         harness.handleMultipleCardsChosen(player1, List.of(planeswalker.getId()));
@@ -315,7 +315,7 @@ class TheEldestRebornTest extends BaseCardTest {
         BalothGorger creature = new BalothGorger();
         KarnScionOfUrza alternative = new KarnScionOfUrza();
         harness.setGraveyard(player2, List.of(creature, alternative));
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         harness.setGraveyard(player2, List.of(alternative));
         harness.setExile(player2, List.of(creature));
@@ -333,18 +333,11 @@ class TheEldestRebornTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 2);
         harness.setGraveyard(player1, List.of());
         harness.setGraveyard(player2, List.of(new TheEldestReborn()));
-        triggerNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertNotOnBattlefield(player1, "The Eldest Reborn");
         harness.assertInGraveyard(player1, "The Eldest Reborn");
-    }
-
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
 }

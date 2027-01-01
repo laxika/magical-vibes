@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -39,7 +38,7 @@ class SummonAnimaTest extends BaseCardTest {
         Permanent secondCreature = harness.addToBattlefieldAndReturn(player2, new SazhsChocobo());
         int opponentLifeBefore = gd.playerLifeTotals.get(player2.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -75,7 +74,7 @@ class SummonAnimaTest extends BaseCardTest {
         int opponentLifeBefore = gd.playerLifeTotals.get(player2.getId());
         int controllerLifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(opponentLifeBefore - 3);
@@ -92,7 +91,7 @@ class SummonAnimaTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
         int opponentLifeBefore = gd.playerLifeTotals.get(player2.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         resolveAllTriggers();
 
@@ -110,14 +109,6 @@ class SummonAnimaTest extends BaseCardTest {
 
     private void resolveNextChapter(Permanent saga, int lore) {
         saga.setCounterCount(CounterType.LORE, lore);
-        advanceToNextChapter();
-        harness.passBothPriorities();
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
+        advanceToPrecombatMainAndResolve();
     }
 }

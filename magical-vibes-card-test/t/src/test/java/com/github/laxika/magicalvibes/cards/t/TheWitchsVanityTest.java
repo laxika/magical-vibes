@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -42,7 +41,7 @@ class TheWitchsVanityTest extends BaseCardTest {
     void chapterIICreatesFoodThatCanBeSacrificedForLife() {
         addSagaWithLoreCounter(1);
 
-        advanceToNextMainPhase();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Food")).isEqualTo(1);
@@ -62,7 +61,7 @@ class TheWitchsVanityTest extends BaseCardTest {
         addCreatureReady(player2, new GrizzlyBears());
         addSagaWithLoreCounter(2);
 
-        advanceToNextMainPhase();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(
                 PendingInteraction.PermanentChoice.class);
@@ -95,7 +94,7 @@ class TheWitchsVanityTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertOnBattlefield(player1, "The Witch's Vanity");
 
-        advanceToNextMainPhase();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Food")).isEqualTo(1);
@@ -105,7 +104,7 @@ class TheWitchsVanityTest extends BaseCardTest {
     void chapterIIICreatesNoRoleWhenTargetLeavesBeforeResolution() {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         addSagaWithLoreCounter(2);
-        advanceToNextMainPhase();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
 
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
@@ -119,13 +118,13 @@ class TheWitchsVanityTest extends BaseCardTest {
     void newestWickedRoleReplacesOlderRoleAndTriggersLifeLoss() {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         addSagaWithLoreCounter(2);
-        advanceToNextMainPhase();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         Permanent oldRole = findPermanent(player1, "Wicked");
 
         addSagaWithLoreCounter(2);
-        advanceToNextMainPhase();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         resolveAllTriggers();
@@ -143,7 +142,7 @@ class TheWitchsVanityTest extends BaseCardTest {
         addCreatureReady(player2, new GrizzlyBears());
         addSagaWithLoreCounter(2);
 
-        advanceToNextMainPhase();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -159,12 +158,5 @@ class TheWitchsVanityTest extends BaseCardTest {
     private void addSagaWithLoreCounter(int loreCounters) {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheWitchsVanity());
         saga.setCounterCount(CounterType.LORE, loreCounters);
-    }
-
-    private void advanceToNextMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -24,13 +22,6 @@ import static org.assertj.core.api.Assertions.assertThat;
         GrizzlyBears.class, Plains.class, Swamp.class, PsychogenicProbe.class})
 class MornsongAriaTest extends BaseCardTest {
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.passUntil(activePlayer, TurnStep.DRAW);
-    }
-
     @Test
     @DisplayName("The normal draw-step draw is prevented for the active player")
     void normalDrawIsPrevented() {
@@ -39,7 +30,7 @@ class MornsongAriaTest extends BaseCardTest {
         Card topCard = new GrizzlyBears();
         gd.playerDecks.get(player1.getId()).addFirst(topCard);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(topCard);
     }
@@ -52,7 +43,7 @@ class MornsongAriaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Plains(), new Swamp(), new GrizzlyBears()));
         int lifeBefore = gd.getLife(player1.getId());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore - 3);
@@ -78,7 +69,7 @@ class MornsongAriaTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Plains(), new Swamp()));
         int lifeBefore = gd.getLife(player2.getId());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore - 3);
@@ -146,7 +137,7 @@ class MornsongAriaTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
         harness.assertLife(player1, 17);
         assertThat(gd.interaction.activeInteraction()).isNull();

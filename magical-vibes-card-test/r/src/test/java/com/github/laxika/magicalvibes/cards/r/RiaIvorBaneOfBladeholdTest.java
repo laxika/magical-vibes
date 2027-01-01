@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.t.TheFairBasilica;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -31,7 +30,7 @@ class RiaIvorBaneOfBladeholdTest extends BaseCardTest {
         addCreatureReady(player1, new RiaIvorBaneOfBladehold());
         Permanent attacker = addCreatureReady(player1, new ChromeProwler());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, attacker.getId());
         harness.passBothPriorities();
 
@@ -60,7 +59,7 @@ class RiaIvorBaneOfBladeholdTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new ChromeProwler());
         Permanent blocker = addCreatureReady(player2, new OrthodoxyEnforcer());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, attacker.getId());
         harness.passBothPriorities();
 
@@ -80,7 +79,7 @@ class RiaIvorBaneOfBladeholdTest extends BaseCardTest {
         addCreatureReady(player1, new RiaIvorBaneOfBladehold());
         addCreatureReady(player1, new ChromeProwler());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -91,7 +90,7 @@ class RiaIvorBaneOfBladeholdTest extends BaseCardTest {
         addCreatureReady(player1, new RiaIvorBaneOfBladehold());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new TheFairBasilica());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, land.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -103,7 +102,7 @@ class RiaIvorBaneOfBladeholdTest extends BaseCardTest {
         addCreatureReady(player1, new RiaIvorBaneOfBladehold());
         Permanent attacker = addCreatureReady(player1, new ChromeProwler());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, attacker.getId());
         harness.passBothPriorities();
 
@@ -120,7 +119,7 @@ class RiaIvorBaneOfBladeholdTest extends BaseCardTest {
     void canTargetItself() {
         Permanent ria = addCreatureReady(player1, new RiaIvorBaneOfBladehold());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, ria.getId());
         harness.passBothPriorities();
 
@@ -140,7 +139,7 @@ class RiaIvorBaneOfBladeholdTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new ChromeProwler());
         opponentCreature.tap();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, opponentCreature.getId());
         harness.passBothPriorities();
 
@@ -157,7 +156,7 @@ class RiaIvorBaneOfBladeholdTest extends BaseCardTest {
         addCreatureReady(player1, new RiaIvorBaneOfBladehold());
         Permanent attacker = addCreatureReady(player1, new DuelistOfDeepFaith());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, attacker.getId());
         harness.passBothPriorities();
 
@@ -177,7 +176,7 @@ class RiaIvorBaneOfBladeholdTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new BladeholdWarWhip());
         equipment.setAttachedTo(attacker.getId());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, attacker.getId());
         harness.passBothPriorities();
 
@@ -195,7 +194,7 @@ class RiaIvorBaneOfBladeholdTest extends BaseCardTest {
         addCreatureReady(player1, new RiaIvorBaneOfBladehold());
         Permanent attacker = addCreatureReady(player1, new ChromeProwler());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, attacker.getId());
         harness.passBothPriorities();
         declareAttackers(List.of(1));
@@ -222,18 +221,11 @@ class RiaIvorBaneOfBladeholdTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new ChromeProwler());
         attacker.setFaceDown(2, 2, java.util.Set.of(CardType.CREATURE));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, attacker.getId());
         harness.passBothPriorities();
 
         assertThat(gameLogContains("will prevent combat damage from")).isTrue();
         assertThat(gameLogContains("Chrome Prowler")).isFalse();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

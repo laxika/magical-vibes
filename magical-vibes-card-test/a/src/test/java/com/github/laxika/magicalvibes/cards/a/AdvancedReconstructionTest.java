@@ -38,7 +38,7 @@ class AdvancedReconstructionTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         Card bears = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(bears));
-        advanceToFirstMainPhaseFromDraw();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -52,7 +52,7 @@ class AdvancedReconstructionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AdvancedReconstruction());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         harness.setGraveyard(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
-        advanceToFirstMainPhaseFromDraw();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -68,7 +68,7 @@ class AdvancedReconstructionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AdvancedReconstruction());
         Card mountain = new Mountain();
         harness.setLibrary(player1, List.of(mountain));
-        advanceToFirstMainPhaseFromDraw();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.castFromExile(player1, mountain.getId());
@@ -398,12 +398,5 @@ class AdvancedReconstructionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.activateAbility(player1, battlefieldIndex(reconstruction), 1, null, null);
         harness.passBothPriorities();
-    }
-
-    private void advanceToFirstMainPhaseFromDraw() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
     }
 }

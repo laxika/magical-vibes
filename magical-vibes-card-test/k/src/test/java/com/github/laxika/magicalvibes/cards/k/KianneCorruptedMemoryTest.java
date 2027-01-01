@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.n.NightsWhisper;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -53,7 +52,7 @@ class KianneCorruptedMemoryTest extends BaseCardTest {
     void drawingPutsCounterOnKianne() {
         Permanent kianne = harness.addToBattlefieldAndReturn(player1, new KianneCorruptedMemory());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(kianne.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -63,7 +62,7 @@ class KianneCorruptedMemoryTest extends BaseCardTest {
     @DisplayName("At odd power, Kianne grants flash to creature spells")
     void oddPowerGrantsCreatureFlash() {
         harness.addToBattlefield(player1, new KianneCorruptedMemory());
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
         prepareOpponentTurn();
 
@@ -93,7 +92,7 @@ class KianneCorruptedMemoryTest extends BaseCardTest {
         Permanent kianne = harness.addToBattlefieldAndReturn(player1, new KianneCorruptedMemory());
         harness.setLibrary(player2, List.of(new BurnishedHart()));
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(kianne.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -103,7 +102,7 @@ class KianneCorruptedMemoryTest extends BaseCardTest {
     void drawDoesNotChangeParityUntilTriggerResolves() {
         Permanent kianne = harness.addToBattlefieldAndReturn(player1, new KianneCorruptedMemory());
         harness.setLibrary(player1, List.of(new BurnishedHart()));
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.setHand(player1, List.of(new BurnishedHart()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
@@ -159,7 +158,7 @@ class KianneCorruptedMemoryTest extends BaseCardTest {
         assertThat(gqs.hasLostAllAbilities(gd, kianne)).isTrue();
         harness.setLibrary(player1, List.of(new BurnishedHart()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(kianne.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -169,12 +168,5 @@ class KianneCorruptedMemoryTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.ensurePriority(player1);
-    }
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.passUntil(activePlayer, TurnStep.DRAW);
     }
 }

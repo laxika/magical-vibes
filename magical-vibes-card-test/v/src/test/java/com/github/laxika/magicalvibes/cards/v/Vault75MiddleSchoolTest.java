@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -21,7 +20,7 @@ class Vault75MiddleSchoolTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AirElemental());
         harness.addToBattlefield(player2, new AirElemental());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -37,7 +36,7 @@ class Vault75MiddleSchoolTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(ownCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -49,7 +48,7 @@ class Vault75MiddleSchoolTest extends BaseCardTest {
         addSagaWithLore(2);
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(ownCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -68,7 +67,7 @@ class Vault75MiddleSchoolTest extends BaseCardTest {
         belowThreshold.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         Permanent reachesThreshold = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         reachesThreshold.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         resolveAllTriggers();
 
@@ -85,7 +84,7 @@ class Vault75MiddleSchoolTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player1, new AirElemental());
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -93,7 +92,7 @@ class Vault75MiddleSchoolTest extends BaseCardTest {
         assertThat(saga.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         harness.assertOnBattlefield(player1, "Vault 75: Middle School");
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.assertOnBattlefield(player1, "Vault 75: Middle School");
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         resolveAllTriggers();
@@ -119,12 +118,5 @@ class Vault75MiddleSchoolTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Air Elemental");
         assertThat(gd.exiledCards).extracting(entry -> entry.card().getName())
                 .containsExactly("Air Elemental");
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

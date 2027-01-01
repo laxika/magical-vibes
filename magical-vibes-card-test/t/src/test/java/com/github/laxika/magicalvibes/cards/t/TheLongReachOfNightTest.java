@@ -35,7 +35,7 @@ class TheLongReachOfNightTest extends BaseCardTest {
         harness.setHand(player2, List.of(new VoltageSurge()));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, true);
@@ -53,7 +53,7 @@ class TheLongReachOfNightTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -71,7 +71,7 @@ class TheLongReachOfNightTest extends BaseCardTest {
     void chapterIIITransformsIntoAnimus() {
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         Permanent animus = findPermanent(player1, "Animus of Night's Reach");
         assertThat(animus).isNotNull();
@@ -98,7 +98,7 @@ class TheLongReachOfNightTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Forest()));
         addSagaWithLore(initialLore);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, false);
@@ -116,7 +116,7 @@ class TheLongReachOfNightTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Forest());
         addSagaWithLore(initialLore);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.assertOnBattlefield(player2, "Forest");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -145,7 +145,7 @@ class TheLongReachOfNightTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(2);
         saga.tap();
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         Permanent animus = findPermanent(player1, "Animus of Night's Reach");
         assertThat(animus.getId()).isNotEqualTo(saga.getId());
@@ -233,7 +233,7 @@ class TheLongReachOfNightTest extends BaseCardTest {
         harness.setHand(player3, List.of(new VoltageSurge()));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player2, false);
 
         harness.assertOnBattlefield(player2, "Bearer of Memory");
@@ -255,7 +255,7 @@ class TheLongReachOfNightTest extends BaseCardTest {
         harness.setHand(player2, List.of(temper));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player2, true);
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).anyMatch(card -> card.getId().equals(temper.getId()));
@@ -273,7 +273,7 @@ class TheLongReachOfNightTest extends BaseCardTest {
         harness.setHand(player3, List.of(new VoltageSurge()));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player2, true);
 
         // Player 2's card stays in hand while player 3 chooses: the actions come after every choice.
@@ -301,7 +301,7 @@ class TheLongReachOfNightTest extends BaseCardTest {
         harness.setHand(player3, new ArrayList<>(List.of(third)));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player2, true);
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(second);
@@ -319,13 +319,5 @@ class TheLongReachOfNightTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheLongReachOfNight());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-        resolveAllTriggers();
     }
 }

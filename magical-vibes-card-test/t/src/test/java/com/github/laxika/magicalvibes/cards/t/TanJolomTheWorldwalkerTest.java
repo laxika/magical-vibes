@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -33,7 +32,7 @@ class TanJolomTheWorldwalkerTest extends BaseCardTest {
         Permanent artifactCreature = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
         Permanent token = harness.addToBattlefieldAndReturn(player1, noncreatureArtifactToken());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -64,7 +63,7 @@ class TanJolomTheWorldwalkerTest extends BaseCardTest {
         addCreatureReady(player1, new TanJolomTheWorldwalker());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -77,7 +76,7 @@ class TanJolomTheWorldwalkerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TanJolomTheWorldwalker());
         Permanent land = addCreatureReady(player1, new Forest());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
         harness.passBothPriorities();
 
@@ -99,7 +98,7 @@ class TanJolomTheWorldwalkerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TanJolomTheWorldwalker());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
@@ -112,7 +111,7 @@ class TanJolomTheWorldwalkerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TanJolomTheWorldwalker());
         Permanent land = addCreatureReady(player1, new Forest());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
         harness.passBothPriorities();
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttackers(List.of(1)));
@@ -121,7 +120,7 @@ class TanJolomTheWorldwalkerTest extends BaseCardTest {
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
         harness.performUntapStep(player1);
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
         harness.passBothPriorities();
 
@@ -137,18 +136,11 @@ class TanJolomTheWorldwalkerTest extends BaseCardTest {
     void resolvesWithoutAnEligiblePermanent() {
         harness.addToBattlefield(player1, new TanJolomTheWorldwalker());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         resolveAllTriggers();
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private Card noncreatureArtifactToken() {

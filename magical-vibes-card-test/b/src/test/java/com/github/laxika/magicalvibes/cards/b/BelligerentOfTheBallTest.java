@@ -161,11 +161,4 @@ class BelligerentOfTheBallTest extends BaseCardTest {
         harness.passBothPriorities();
         return findPermanent(player1, "Grizzly Bears");
     }
-
-    private void advanceToBeginningOfCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-    }
 }

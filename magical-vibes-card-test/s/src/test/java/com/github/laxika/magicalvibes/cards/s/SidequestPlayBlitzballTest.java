@@ -29,7 +29,7 @@ class SidequestPlayBlitzballTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SidequestPlayBlitzball());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -64,7 +64,7 @@ class SidequestPlayBlitzballTest extends BaseCardTest {
         Permanent source = addCreatureReady(player1, new SidequestPlayBlitzball());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, attacker.getId());
         harness.passBothPriorities();
         attacker.setAttacking(true);
@@ -156,17 +156,10 @@ class SidequestPlayBlitzballTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SidequestPlayBlitzball());
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private Permanent addTransformedWeapon(Player player) {

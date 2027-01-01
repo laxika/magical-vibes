@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -32,7 +30,7 @@ class HakbalOfTheSurgingSoulTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(landBeforeNonland, nonland));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handlePermanentChosen(player1, hakbal.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
@@ -88,7 +86,7 @@ class HakbalOfTheSurgingSoulTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(land, nonland));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -116,7 +114,7 @@ class HakbalOfTheSurgingSoulTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(nonland));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(hakbal.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -135,7 +133,7 @@ class HakbalOfTheSurgingSoulTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).add(bear);
         harness.setLibrary(player1, List.of());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(hakbal.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(opponentMerfolk.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -150,7 +148,7 @@ class HakbalOfTheSurgingSoulTest extends BaseCardTest {
         Card nonland = new GrizzlyBears();
         harness.setLibrary(player1, List.of(nonland));
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(hakbal.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonland);
@@ -174,13 +172,5 @@ class HakbalOfTheSurgingSoulTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(nonlandInHand, topCard);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard() == topCard);
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        resolveAllTriggers();
     }
 }

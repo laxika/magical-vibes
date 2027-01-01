@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.ExiledCards;
@@ -33,7 +32,7 @@ class ThePartingOfTheWaysTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(0);
         harness.setLibrary(player1, List.of(suspended, creature, land, anotherCreature, anotherLand));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -53,7 +52,7 @@ class ThePartingOfTheWaysTest extends BaseCardTest {
         gd.addToExile(player1.getId(), suspended);
         gd.setExiledCardCounters(suspended.getId(), CounterType.TIME, 1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
@@ -70,7 +69,7 @@ class ThePartingOfTheWaysTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new PyriteSpellbomb());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .containsExactly(artifact.getId())
@@ -90,7 +89,7 @@ class ThePartingOfTheWaysTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topFive.get(0), topFive.get(1), topFive.get(2),
                 topFive.get(3), topFive.get(4), sixth));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyElementsOf(topFive);
@@ -104,7 +103,7 @@ class ThePartingOfTheWaysTest extends BaseCardTest {
         Card artifact = new SolRing();
         harness.setLibrary(player1, List.of(land, artifact));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(land, artifact);
@@ -118,10 +117,10 @@ class ThePartingOfTheWaysTest extends BaseCardTest {
         addSagaWithLore(0);
         Card zeroMana = new ProfaneTutor();
         harness.setLibrary(player1, List.of(zeroMana));
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -134,10 +133,10 @@ class ThePartingOfTheWaysTest extends BaseCardTest {
         addSagaWithLore(0);
         Card artifact = new SolRing();
         harness.setLibrary(player1, List.of(artifact));
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleListChoice(player1, "REMOVE");
         harness.passBothPriorities();
@@ -159,7 +158,7 @@ class ThePartingOfTheWaysTest extends BaseCardTest {
         ownArtifact.setCounterCount(CounterType.TIME, 1);
         opposingArtifact.setCounterCount(CounterType.TIME, 1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleListChoice(player1, "SKIP");
         harness.handleListChoice(player1, "SKIP");
@@ -175,7 +174,7 @@ class ThePartingOfTheWaysTest extends BaseCardTest {
         Permanent ownArtifact = harness.addToBattlefieldAndReturn(player1, new SolRing());
         Permanent opposingArtifact = harness.addToBattlefieldAndReturn(player2, new SolRing());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .containsExactly(opposingArtifact.getId())
@@ -194,7 +193,7 @@ class ThePartingOfTheWaysTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new SolRing());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new SolRing());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
         harness.passBothPriorities();
 
@@ -206,11 +205,5 @@ class ThePartingOfTheWaysTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new ThePartingOfTheWays());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
     }
 }

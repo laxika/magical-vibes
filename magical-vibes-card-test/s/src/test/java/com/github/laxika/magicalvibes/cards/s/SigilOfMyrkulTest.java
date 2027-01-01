@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -27,7 +26,7 @@ class SigilOfMyrkulTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new SteadfastPaladin(), new SteadfastPaladin(), new SteadfastPaladin()));
         harness.setLibrary(player1, List.of(new SteadfastPaladin()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         PendingInteraction.PermanentChoice interaction =
                 (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
@@ -48,7 +47,7 @@ class SigilOfMyrkulTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new SteadfastPaladin(), new SteadfastPaladin()));
         harness.setLibrary(player1, List.of(new Forest()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -64,7 +63,7 @@ class SigilOfMyrkulTest extends BaseCardTest {
                 new SteadfastPaladin(), new SteadfastPaladin()));
         harness.setLibrary(player1, List.of());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
@@ -80,7 +79,7 @@ class SigilOfMyrkulTest extends BaseCardTest {
                 new SteadfastPaladin(), new SteadfastPaladin()));
         harness.setLibrary(player1, List.of(new Forest()));
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -97,7 +96,7 @@ class SigilOfMyrkulTest extends BaseCardTest {
                 new SteadfastPaladin()));
         harness.setLibrary(player1, List.of(new SteadfastPaladin()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
@@ -113,7 +112,7 @@ class SigilOfMyrkulTest extends BaseCardTest {
                 new SteadfastPaladin()));
         harness.setLibrary(player1, List.of(new SteadfastPaladin()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT,
                 () -> harness.handlePermanentChosen(player1, target.getId()));
         harness.setGraveyard(player1, List.of(new SteadfastPaladin(), new SteadfastPaladin(),
@@ -134,7 +133,7 @@ class SigilOfMyrkulTest extends BaseCardTest {
                 new SteadfastPaladin(), new SteadfastPaladin()));
         harness.setLibrary(player1, List.of(new Forest()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -151,7 +150,7 @@ class SigilOfMyrkulTest extends BaseCardTest {
                 new SteadfastPaladin()));
         harness.setLibrary(player1, List.of(new SteadfastPaladin()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT,
                 () -> harness.handlePermanentChosen(player1, target.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(target);
@@ -170,7 +169,7 @@ class SigilOfMyrkulTest extends BaseCardTest {
                 new SteadfastPaladin(), new SteadfastPaladin()));
         harness.setLibrary(player1, List.of(new Forest()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT,
                 () -> harness.handlePermanentChosen(player1, target.getId()));
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, this::resolveAllTriggers);
@@ -184,13 +183,5 @@ class SigilOfMyrkulTest extends BaseCardTest {
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, target, Keyword.DEATHTOUCH)).isFalse();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, this::resolveAllTriggers);
     }
 }

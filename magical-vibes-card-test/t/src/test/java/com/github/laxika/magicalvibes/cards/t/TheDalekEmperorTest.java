@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -45,7 +44,7 @@ class TheDalekEmperorTest extends BaseCardTest {
     void otherDaleksHaveHaste() {
         Permanent emperor = harness.addToBattlefieldAndReturn(player1, new TheDalekEmperor());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleListChoice(player2, CREATE_DALEK);
 
         Permanent dalek = gd.playerBattlefields.get(player1.getId()).stream()
@@ -63,7 +62,7 @@ class TheDalekEmperorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TheDalekEmperor());
         harness.addToBattlefield(player2, new ClockworkDroid());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player2, SACRIFICE);
@@ -79,7 +78,7 @@ class TheDalekEmperorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TheDalekEmperor());
         harness.addToBattlefield(player2, new DalekDrone());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleListChoice(player2, CREATE_DALEK);
 
         harness.assertOnBattlefield(player2, "Dalek Drone");
@@ -130,7 +129,7 @@ class TheDalekEmperorTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new DalekDrone());
         Permanent chosen = harness.addToBattlefieldAndReturn(player2, new ClockworkDroid());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleListChoice(player2, SACRIFICE);
         harness.handlePermanentChosen(player2, chosen.getId());
 
@@ -145,7 +144,7 @@ class TheDalekEmperorTest extends BaseCardTest {
     void creaturelessOpponentMayChooseTheImpossibleSacrifice() {
         harness.addToBattlefield(player1, new TheDalekEmperor());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
@@ -164,7 +163,7 @@ class TheDalekEmperorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TheValeyard());
         harness.addToBattlefield(player2, new ClockworkDroid());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleListChoice(player2, SACRIFICE);
         harness.assertInGraveyard(player2, "Clockwork Droid");
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
@@ -174,12 +173,5 @@ class TheDalekEmperorTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard().isToken());
         assertThat(gd.interaction.activeInteraction()).isNull();
-    }
-
-    private void advanceToCombatAndResolve(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
     }
 }

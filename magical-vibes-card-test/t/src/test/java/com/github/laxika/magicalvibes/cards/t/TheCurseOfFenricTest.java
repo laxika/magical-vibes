@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -35,7 +34,7 @@ class TheCurseOfFenricTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(ownCreature.getId(), opposingCreature.getId());
@@ -57,7 +56,7 @@ class TheCurseOfFenricTest extends BaseCardTest {
         addSaga(1);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
 
@@ -78,7 +77,7 @@ class TheCurseOfFenricTest extends BaseCardTest {
         aura.setAttachedTo(creature.getId());
         assertThat(gqs.getEffectiveName(gd, creature)).isEqualTo("Legitimate Businessperson");
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
 
@@ -92,7 +91,7 @@ class TheCurseOfFenricTest extends BaseCardTest {
         Permanent mutant = harness.addToBattlefieldAndReturn(player1, creature("Mutant", CardSubtype.MUTANT));
         Permanent fenric = harness.addToBattlefieldAndReturn(player2, creature("Fenric"));
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, mutant.getId());
         harness.handlePermanentChosen(player1, fenric.getId());
         harness.passBothPriorities();
@@ -108,17 +107,17 @@ class TheCurseOfFenricTest extends BaseCardTest {
         Permanent victim = harness.addToBattlefieldAndReturn(player1, new ClockworkDroid());
         Permanent futureFenric = harness.addToBattlefieldAndReturn(player1, new ClockworkDroid());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         harness.passBothPriorities();
         Permanent mutant = mutants(player1).getFirst();
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, futureFenric.getId());
         harness.passBothPriorities();
         assertThat(gqs.getEffectiveName(gd, futureFenric)).isEqualTo("Fenric");
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, mutant.getId());
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .contains(futureFenric.getId());
@@ -134,13 +133,13 @@ class TheCurseOfFenricTest extends BaseCardTest {
     void chapterICreatesReplacementMutantForDestroyedToken() {
         Permanent saga = addSaga(0);
         Permanent victim = harness.addToBattlefieldAndReturn(player1, new ClockworkDroid());
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         harness.passBothPriorities();
         Permanent originalMutant = mutants(player1).getFirst();
 
         saga.setCounterCount(CounterType.LORE, 0);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(originalMutant.getId()));
         harness.passBothPriorities();
 
@@ -154,13 +153,13 @@ class TheCurseOfFenricTest extends BaseCardTest {
     void chapterIIReplacesArtifactTypeAndPersistsAfterSagaLeaves() {
         Permanent saga = addSaga(1);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new ClockworkDroid());
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.isArtifact(gd, creature)).isFalse();
         assertThat(gqs.hasEffectiveSupertype(gd, creature, CardSupertype.LEGENDARY)).isTrue();
-        triggerChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(saga);
         assertThat(gqs.getEffectiveName(gd, creature)).isEqualTo("Fenric");
@@ -175,15 +174,15 @@ class TheCurseOfFenricTest extends BaseCardTest {
         addSaga(0);
         Permanent victim = harness.addToBattlefieldAndReturn(player1, new ClockworkDroid());
         Permanent fenric = harness.addToBattlefieldAndReturn(player2, new ClockworkDroid());
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(victim.getId()));
         harness.passBothPriorities();
         Permanent mutant = mutants(player1).getFirst();
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, fenric.getId());
         harness.passBothPriorities();
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, mutant.getId());
         harness.handlePermanentChosen(player1, fenric.getId());
         gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
@@ -201,7 +200,7 @@ class TheCurseOfFenricTest extends BaseCardTest {
     void chapterICanChooseNoCreatures() {
         addSaga(0);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new ClockworkDroid());
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -214,13 +213,6 @@ class TheCurseOfFenricTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheCurseOfFenric());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private java.util.List<Permanent> mutants(com.github.laxika.magicalvibes.model.Player player) {
@@ -246,7 +238,7 @@ class TheCurseOfFenricTest extends BaseCardTest {
         addSaga(2);
         harness.addToBattlefield(player1, creature("Mutant", CardSubtype.MUTANT));
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();

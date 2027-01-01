@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.s.SporeCrawler;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -108,7 +107,7 @@ class GloriousSunriseTest extends BaseCardTest {
         addSunrise();
         harness.setLife(player1, 10);
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -150,7 +149,7 @@ class GloriousSunriseTest extends BaseCardTest {
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> {
-            advanceToCombat(player1);
+            advanceToBeginningOfCombat(player1);
             harness.handleListChoice(player1, DRAW_MODE);
             assertThat(gd.stack).hasSize(1);
             PermanentGrants.setPowerBoost(gd, creature, 1);
@@ -168,7 +167,7 @@ class GloriousSunriseTest extends BaseCardTest {
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> {
-            advanceToCombat(player1);
+            advanceToBeginningOfCombat(player1);
             harness.handleListChoice(player1, DRAW_MODE);
             assertThat(gd.stack).hasSize(1);
             PermanentGrants.setPowerBoost(gd, creature, -1);
@@ -218,17 +217,10 @@ class GloriousSunriseTest extends BaseCardTest {
     }
 
     private void choose(String mode) {
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, mode);
         if (!gd.interaction.isAwaitingInput()) {
             harness.passBothPriorities();
         }
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
     }
 }

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.m.MillennialGargoyle;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -22,7 +21,7 @@ class AngelicSkirmisherTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new MillennialGargoyle());
         Permanent opposingBear = addCreatureReady(player2, new MillennialGargoyle());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "First strike");
 
@@ -38,7 +37,7 @@ class AngelicSkirmisherTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new MillennialGargoyle());
 
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> {
-            advanceToCombat(player1);
+            advanceToBeginningOfCombat(player1);
             harness.passBothPriorities();
             harness.handleListChoice(player1, "Vigilance");
         });
@@ -59,7 +58,7 @@ class AngelicSkirmisherTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new MillennialGargoyle());
         Permanent opposingBear = addCreatureReady(player2, new MillennialGargoyle());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.passBothPriorities();
         harness.handleListChoice(player1, "Lifelink");
 
@@ -74,7 +73,7 @@ class AngelicSkirmisherTest extends BaseCardTest {
         addCreatureReady(player1, new AngelicSkirmisher());
         Permanent creature = addCreatureReady(player1, new MillennialGargoyle());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).hasSize(1);
@@ -91,7 +90,7 @@ class AngelicSkirmisherTest extends BaseCardTest {
     @DisplayName("Only creatures present at resolution gain the chosen ability")
     void snapshotsCreaturesAtResolution() {
         addCreatureReady(player1, new AngelicSkirmisher());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         Permanent beforeResolution = harness.enterBattlefieldAndReturn(player1, new MillennialGargoyle());
         harness.passBothPriorities();
         harness.handleListChoice(player1, "First strike");
@@ -106,7 +105,7 @@ class AngelicSkirmisherTest extends BaseCardTest {
     void resolvesAfterSourceLeavesBattlefield() {
         Permanent skirmisher = addCreatureReady(player1, new AngelicSkirmisher());
         Permanent creature = addCreatureReady(player1, new MillennialGargoyle());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         gd.playerBattlefields.get(player1.getId()).remove(skirmisher);
         gd.playerGraveyards.get(player1.getId()).add(skirmisher.getCard());
         harness.passBothPriorities();
@@ -120,7 +119,7 @@ class AngelicSkirmisherTest extends BaseCardTest {
     void excludesSourceControlledByOpponentAtResolution() {
         Permanent skirmisher = addCreatureReady(player1, new AngelicSkirmisher());
         Permanent creature = addCreatureReady(player1, new MillennialGargoyle());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         gd.playerBattlefields.get(player1.getId()).remove(skirmisher);
         gd.playerBattlefields.get(player2.getId()).add(skirmisher);
         harness.passBothPriorities();
@@ -128,12 +127,5 @@ class AngelicSkirmisherTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.FIRST_STRIKE)).isTrue();
         assertThat(gqs.hasKeyword(gd, skirmisher, Keyword.FIRST_STRIKE)).isFalse();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

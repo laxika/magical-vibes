@@ -115,11 +115,4 @@ class TerritorialHellkiteTest extends BaseCardTest {
     private Permanent addReadyHellkite(Player player) {
         return addCreatureReady(player, new TerritorialHellkite());
     }
-
-    private void advanceToBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
 }

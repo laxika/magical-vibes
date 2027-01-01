@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -25,13 +24,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({OdricLunarchMarshal.class, GrizzlyBears.class, CloudSprite.class})
 class OdricLunarchMarshalTest extends BaseCardTest {
 
-    private void advanceToCombatAndResolve(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities(); // resolve trigger
-    }
-
     @Test
     @DisplayName("Shares flying from one creature to all creatures you control at beginning of combat")
     void sharesFlyingAtBeginningOfCombat() {
@@ -39,7 +31,7 @@ class OdricLunarchMarshalTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent sprite = harness.addToBattlefieldAndReturn(player1, new CloudSprite());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.hasKeyword(gd, odric, Keyword.FLYING)).isTrue();
         assertThat(gqs.hasKeyword(gd, bears, Keyword.FLYING)).isTrue();
@@ -55,7 +47,7 @@ class OdricLunarchMarshalTest extends BaseCardTest {
         PermanentGrants.keywordUntilEndOfTurn(gd, bears, Keyword.VIGILANCE);
         PermanentGrants.keywordUntilEndOfTurn(gd, odric, Keyword.LIFELINK);
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.FLYING)).isTrue();
         assertThat(gqs.hasKeyword(gd, bears, Keyword.LIFELINK)).isTrue();
@@ -71,7 +63,7 @@ class OdricLunarchMarshalTest extends BaseCardTest {
         Permanent odric = harness.addToBattlefieldAndReturn(player1, new OdricLunarchMarshal());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(PermanentGrants.keywordsOf(gd, odric)).isEmpty();
         assertThat(PermanentGrants.keywordsOf(gd, bears)).isEmpty();
@@ -84,7 +76,7 @@ class OdricLunarchMarshalTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new CloudSprite());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.hasKeyword(gd, odric, Keyword.FLYING)).isFalse();
         assertThat(gqs.hasKeyword(gd, bears, Keyword.FLYING)).isFalse();
@@ -97,7 +89,7 @@ class OdricLunarchMarshalTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new CloudSprite());
 
-        advanceToCombatAndResolve(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gqs.hasKeyword(gd, odric, Keyword.FLYING)).isTrue();
         assertThat(gqs.hasKeyword(gd, bears, Keyword.FLYING)).isTrue();
@@ -110,7 +102,7 @@ class OdricLunarchMarshalTest extends BaseCardTest {
         harness.addToBattlefield(player1, new OdricLunarchMarshal());
         harness.addToBattlefield(player1, new CloudSprite());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         assertThat(gqs.hasKeyword(gd, bears, Keyword.FLYING)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
@@ -131,7 +123,7 @@ class OdricLunarchMarshalTest extends BaseCardTest {
         Permanent highPowerBlocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         PermanentGrants.setPowerBoost(gd, highPowerBlocker, 2); // 4 power > attacker 2
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         Permanent odric = findPermanent(player1, "Odric, Lunarch Marshal");
         assertThat(gqs.hasKeyword(gd, odric, Keyword.SKULK)).isTrue();
@@ -158,7 +150,7 @@ class OdricLunarchMarshalTest extends BaseCardTest {
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         PermanentGrants.keywordUntilEndOfTurn(gd, donor, keyword);
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.hasKeyword(gd, odric, keyword)).isTrue();
         assertThat(gqs.hasKeyword(gd, recipient, keyword)).isTrue();
@@ -197,7 +189,7 @@ class OdricLunarchMarshalTest extends BaseCardTest {
     void creaturesEnteringAfterResolutionDoNotGainKeywords() {
         Permanent odric = harness.addToBattlefieldAndReturn(player1, new OdricLunarchMarshal());
         harness.addToBattlefield(player1, new CloudSprite());
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         Permanent lateCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
@@ -212,7 +204,7 @@ class OdricLunarchMarshalTest extends BaseCardTest {
         Permanent elenda = harness.addToBattlefieldAndReturn(player1, new ElendaSaintOfDusk());
         assertThat(harness.opponentsSpellCanTarget(elenda, CardType.INSTANT)).isFalse();
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(harness.opponentsSpellCanTarget(odric, CardType.INSTANT)).isFalse();
         assertThat(harness.opponentsSpellCanTarget(odric, CardType.SORCERY)).isTrue();

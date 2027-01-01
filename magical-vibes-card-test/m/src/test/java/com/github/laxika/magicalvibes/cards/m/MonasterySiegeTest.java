@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -30,7 +29,7 @@ class MonasterySiegeTest extends BaseCardTest {
         castSiege(player1, "Khans");
         harness.setHand(player1, List.of(new Disfigure(), new Disfigure()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
@@ -48,7 +47,7 @@ class MonasterySiegeTest extends BaseCardTest {
         castSiege(player1, "Khans");
         int handBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore + 1);
@@ -82,7 +81,7 @@ class MonasterySiegeTest extends BaseCardTest {
         castSiege(player1, "Dragons");
         harness.setHand(player1, List.of());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -158,7 +157,7 @@ class MonasterySiegeTest extends BaseCardTest {
     void khansTriggerSurvivesSourceRemoval() {
         Permanent siege = castSiege(player1, "Khans");
         harness.setHand(player1, List.of(new Naturalize()));
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -200,13 +199,5 @@ class MonasterySiegeTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.setHand(player2, List.of(card));
         harness.addMana(player2, color, amount);
-    }
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.DRAW);
     }
 }

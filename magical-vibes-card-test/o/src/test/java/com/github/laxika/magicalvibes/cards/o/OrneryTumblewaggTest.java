@@ -25,7 +25,7 @@ class OrneryTumblewaggTest extends BaseCardTest {
         addCreatureReady(player1, new OrneryTumblewagg());
         Permanent target = addCreatureReady(player1, new PatientNaturalist());
 
-        advanceToBeginningOfCombat();
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -80,7 +80,7 @@ class OrneryTumblewaggTest extends BaseCardTest {
         addCreatureReady(player1, new OrneryTumblewagg());
         Permanent target = addCreatureReady(player2, new PatientNaturalist());
 
-        advanceToBeginningOfCombat();
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.handlePermanentChosen(player1, target.getId());
         resolveAllTriggers();
 
@@ -91,7 +91,7 @@ class OrneryTumblewaggTest extends BaseCardTest {
     void beginningOfCombatCanTargetItself() {
         Permanent tumblewagg = addCreatureReady(player1, new OrneryTumblewagg());
 
-        advanceToBeginningOfCombat();
+        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
         harness.handlePermanentChosen(player1, tumblewagg.getId());
         resolveAllTriggers();
 
@@ -211,8 +211,5 @@ class OrneryTumblewaggTest extends BaseCardTest {
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(tumblewagg.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
-    }
-    private void advanceToBeginningOfCombat() {
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

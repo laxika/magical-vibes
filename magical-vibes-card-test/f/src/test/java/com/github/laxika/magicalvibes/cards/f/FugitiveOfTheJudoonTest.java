@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -35,7 +34,7 @@ class FugitiveOfTheJudoonTest extends BaseCardTest {
         harness.addToBattlefield(player2, new LiquimetalCoating());
         harness.setLibrary(player1, List.of(new TheFourthDoctor()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.activateAbility(player2, 0, 0, null, human.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -51,7 +50,7 @@ class FugitiveOfTheJudoonTest extends BaseCardTest {
     void chaptersOneAndTwoCreateThePrintedTokens() {
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent humanToken = findPermanents(player1, "Human").getFirst();
@@ -66,7 +65,7 @@ class FugitiveOfTheJudoonTest extends BaseCardTest {
         assertThat(gqs.hasEffectiveSubtype(gd, rhinoToken, CardSubtype.ALIEN)).isTrue();
         assertThat(gqs.hasEffectiveSubtype(gd, rhinoToken, CardSubtype.RHINO)).isTrue();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Clue")).hasSize(1);
@@ -83,7 +82,7 @@ class FugitiveOfTheJudoonTest extends BaseCardTest {
         TheFourthDoctor doctor = new TheFourthDoctor();
         harness.setLibrary(player1, List.of(doctor));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -119,7 +118,7 @@ class FugitiveOfTheJudoonTest extends BaseCardTest {
         Permanent human = harness.addToBattlefieldAndReturn(player1, new SarahJaneSmith());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new AccordersShield());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -183,7 +182,7 @@ class FugitiveOfTheJudoonTest extends BaseCardTest {
         TheFourthDoctor doctor = new TheFourthDoctor();
         harness.setLibrary(player1, List.of(doctor));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -203,7 +202,7 @@ class FugitiveOfTheJudoonTest extends BaseCardTest {
         MarthaJones nonDoctor = new MarthaJones();
         harness.setLibrary(player1, List.of(nonDoctor));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -224,7 +223,7 @@ class FugitiveOfTheJudoonTest extends BaseCardTest {
         TheFourthDoctor doctor = new TheFourthDoctor();
         harness.setLibrary(player1, List.of(doctor));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.activateAbility(player2, 0, 0, null, human.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -246,7 +245,7 @@ class FugitiveOfTheJudoonTest extends BaseCardTest {
         TheFourthDoctor doctor = new TheFourthDoctor();
         harness.setLibrary(player1, List.of(doctor));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.activateAbility(player2, 0, 0, null, human.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -265,7 +264,7 @@ class FugitiveOfTheJudoonTest extends BaseCardTest {
         Permanent human = harness.addToBattlefieldAndReturn(player1, new SarahJaneSmith());
         Permanent otherHuman = harness.addToBattlefieldAndReturn(player1, new MarthaJones());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -276,19 +275,12 @@ class FugitiveOfTheJudoonTest extends BaseCardTest {
 
     private Permanent createChapterOneHuman() {
         addSagaWithLore(0);
-        advanceToNextChapter();
-        harness.passBothPriorities();
+        advanceToPrecombatMainAndResolve();
         return findPermanents(player1, "Human").getFirst();
     }
     private Permanent addSagaWithLore(int loreCounters) {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new FugitiveOfTheJudoon());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passBothPriorities();
     }
 }

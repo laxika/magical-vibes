@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.cards.l.LoxodonWarhammer;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.Map;
@@ -72,7 +70,7 @@ class CaptainAmericaFirstAvengerTest extends BaseCardTest {
         Permanent captain = addCreatureReady(player1, new CaptainAmericaFirstAvenger());
         Permanent scimitar = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -151,7 +149,7 @@ class CaptainAmericaFirstAvengerTest extends BaseCardTest {
         Permanent own = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
         Permanent opposing = harness.addToBattlefieldAndReturn(player2, new LeoninScimitar());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -168,7 +166,7 @@ class CaptainAmericaFirstAvengerTest extends BaseCardTest {
         addCreatureReady(player1, new CaptainAmericaFirstAvenger());
         Permanent scimitar = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -182,20 +180,13 @@ class CaptainAmericaFirstAvengerTest extends BaseCardTest {
         Permanent scimitar = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
         scimitar.setAttachedTo(previousBearer.getId());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(scimitar.getId()));
         harness.passBothPriorities();
 
         assertThat(scimitar.getAttachedTo()).isEqualTo(captain.getId());
         assertThat(gqs.getEffectivePower(gd, previousBearer)).isEqualTo(4);
         assertThat(gqs.getEffectivePower(gd, captain)).isEqualTo(5);
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 
     @Test

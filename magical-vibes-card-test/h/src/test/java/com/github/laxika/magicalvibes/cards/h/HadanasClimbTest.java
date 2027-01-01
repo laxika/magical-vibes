@@ -23,12 +23,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({HadanasClimb.class, SwaggeringCorsair.class, ExpelFromOrazca.class})
 class HadanasClimbTest extends BaseCardTest {
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     @Test
     @DisplayName("Puts a counter on the target creature and transforms at three counters")
     void transformsWhenTargetReachesThreeCounters() {
@@ -36,7 +30,7 @@ class HadanasClimbTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new SwaggeringCorsair());
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, creature.getId());
@@ -54,7 +48,7 @@ class HadanasClimbTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new SwaggeringCorsair());
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
 
@@ -68,7 +62,7 @@ class HadanasClimbTest extends BaseCardTest {
         Permanent climb = harness.addToBattlefieldAndReturn(player1, new HadanasClimb());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new SwaggeringCorsair());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -126,7 +120,7 @@ class HadanasClimbTest extends BaseCardTest {
         Permanent other = harness.addToBattlefieldAndReturn(player1, new SwaggeringCorsair());
         other.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, chosen.getId());
         harness.passBothPriorities();
 
@@ -141,7 +135,7 @@ class HadanasClimbTest extends BaseCardTest {
         Permanent climb = harness.addToBattlefieldAndReturn(player1, new HadanasClimb());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new SwaggeringCorsair());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -157,7 +151,7 @@ class HadanasClimbTest extends BaseCardTest {
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
         harness.setHand(player2, List.of(new ExpelFromOrazca()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, creature.getId());
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.addMana(player2, ManaColor.BLUE, 1);
@@ -176,7 +170,7 @@ class HadanasClimbTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new SwaggeringCorsair());
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, creature.getId());
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 0);
         harness.passBothPriorities();
@@ -192,7 +186,7 @@ class HadanasClimbTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new SwaggeringCorsair());
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
         harness.activateAbility(player1, battlefieldIndex(player1, climb), 0, null, null);

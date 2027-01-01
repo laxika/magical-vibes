@@ -41,7 +41,7 @@ class MidnightOilTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int libraryBefore = gd.playerDecks.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 2);
@@ -95,7 +95,7 @@ class MidnightOilTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
@@ -108,7 +108,7 @@ class MidnightOilTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
@@ -122,7 +122,7 @@ class MidnightOilTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest()));
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -191,13 +191,5 @@ class MidnightOilTest extends BaseCardTest {
         Permanent oil = harness.addToBattlefieldAndReturn(player, new MidnightOil());
         oil.setCounterCount(CounterType.HOUR, hourCounters);
         return oil;
-    }
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

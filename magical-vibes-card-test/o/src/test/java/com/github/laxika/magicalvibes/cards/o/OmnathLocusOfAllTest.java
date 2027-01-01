@@ -53,7 +53,7 @@ class OmnathLocusOfAllTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         addOmnath();
 
-        resolveOmnathTrigger();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
@@ -67,7 +67,7 @@ class OmnathLocusOfAllTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         addOmnath();
 
-        resolveOmnathTrigger();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -82,7 +82,7 @@ class OmnathLocusOfAllTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         addOmnath();
 
-        resolveOmnathTrigger();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleListChoice(player1, "BLUE");
         harness.handleListChoice(player1, "RED");
@@ -117,7 +117,7 @@ class OmnathLocusOfAllTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         addOmnath();
 
-        resolveOmnathTrigger();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
@@ -131,7 +131,7 @@ class OmnathLocusOfAllTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         addOmnath();
 
-        resolveOmnathTrigger();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleListChoice(player1, "BLUE");
         harness.handleListChoice(player1, "BLUE");
@@ -148,7 +148,7 @@ class OmnathLocusOfAllTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         addOmnath();
 
-        resolveOmnathTrigger();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
@@ -161,7 +161,7 @@ class OmnathLocusOfAllTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         addOmnath();
 
-        resolveOmnathTrigger();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -197,7 +197,7 @@ class OmnathLocusOfAllTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0,
                 harness.getPermanentId(player1, "Omnath, Locus of All"));
 
-        resolveOmnathTrigger();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(topCard);
@@ -205,14 +205,6 @@ class OmnathLocusOfAllTest extends BaseCardTest {
 
     private void addOmnath() {
         harness.addToBattlefield(player1, new OmnathLocusOfAll());
-    }
-
-    private void resolveOmnathTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-        resolveAllTriggers();
     }
 
 }

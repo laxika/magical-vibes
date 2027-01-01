@@ -23,14 +23,14 @@ class TributeToHorobiTest extends BaseCardTest {
     @DisplayName("Chapters I and II create a Rat Rogue token for each opponent")
     void chaptersOneAndTwoCreateRatRogueTokensForEachOpponent() {
         addSagaWithLore(0);
-        advanceToNextChapter(player1);
+        advanceToPrecombatMain(player1);
         harness.passBothPriorities();
 
         assertRatTokens(player2, 1);
 
         Permanent saga = findSaga(player1);
         saga.setCounterCount(CounterType.LORE, 1);
-        advanceToNextChapter(player1);
+        advanceToPrecombatMain(player1);
         harness.passBothPriorities();
 
         assertRatTokens(player2, 2);
@@ -40,7 +40,7 @@ class TributeToHorobiTest extends BaseCardTest {
     @DisplayName("Chapter III exiles the Saga and returns it transformed")
     void chapterThreeTransformsIntoEchoOfDeathsWail() {
         addSagaWithLore(2);
-        advanceToNextChapter(player1);
+        advanceToPrecombatMain(player1);
         harness.passBothPriorities();
 
         Permanent echo = findPermanent(player1, "Echo of Death's Wail");
@@ -52,7 +52,7 @@ class TributeToHorobiTest extends BaseCardTest {
     @DisplayName("Echo of Death's Wail gains control of all Rat tokens when it enters")
     void echoGainsControlOfAllRatTokensWhenItEnters() {
         addSagaWithLore(0);
-        advanceToNextChapter(player1);
+        advanceToPrecombatMain(player1);
         harness.passBothPriorities();
 
         Permanent ratToken = findRatTokens(player2).getFirst();
@@ -149,14 +149,14 @@ class TributeToHorobiTest extends BaseCardTest {
     @DisplayName("The transformed Saga captures both Rat tokens and can attack right away")
     void transformingSagaCapturesBothRatTokensAndCanAttackImmediately() {
         addSagaWithLore(0);
-        advanceToNextChapter(player1);
+        advanceToPrecombatMain(player1);
         harness.passBothPriorities();
-        advanceToNextChapter(player1);
+        advanceToPrecombatMain(player1);
         harness.passBothPriorities();
         List<Permanent> rats = findRatTokens(player2);
         assertThat(rats).hasSize(2);
 
-        advanceToNextChapter(player1);
+        advanceToPrecombatMain(player1);
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsAll(rats);
@@ -191,12 +191,5 @@ class TributeToHorobiTest extends BaseCardTest {
         assertThat(findRatTokens(player)).hasSize(count);
         assertThat(findRatTokens(player)).allMatch(permanent ->
                 permanent.getCard().getSubtypes().contains(CardSubtype.ROGUE));
-    }
-
-    private void advanceToNextChapter(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

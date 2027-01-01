@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -34,7 +33,7 @@ class DeathInHeavenTest extends BaseCardTest {
 
         Permanent saga = addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         chooseTargetPlayer();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
@@ -42,10 +41,10 @@ class DeathInHeavenTest extends BaseCardTest {
         assertThat(gd.getCardsExiledByPermanent(saga.getId()))
                 .containsExactlyInAnyOrder(graveyardCreature, graveyardLand, milledCreature, milledLand);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         chooseTargetPlayer();
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.passBothPriorities();
 
         List<Permanent> cybermen = gd.playerBattlefields.get(player1.getId()).stream()
@@ -76,7 +75,7 @@ class DeathInHeavenTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opponentLand));
         Permanent saga = addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handlePermanentChosen(player1, player1.getId());
         harness.passBothPriorities();
 
@@ -92,11 +91,11 @@ class DeathInHeavenTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(creature));
         harness.setLibrary(player2, List.of());
         Permanent saga = addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         chooseTargetPlayer();
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).singleElement().satisfies(permanent -> {
@@ -115,16 +114,16 @@ class DeathInHeavenTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(firstCreature));
         harness.setLibrary(player2, List.of());
         Permanent saga = addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         chooseTargetPlayer();
 
         harness.setLibrary(player2, List.of(secondCreature));
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         chooseTargetPlayer();
         assertThat(gd.getCardsExiledByPermanent(saga.getId()))
                 .containsExactlyInAnyOrder(firstCreature, secondCreature);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -139,11 +138,11 @@ class DeathInHeavenTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(creature));
         harness.setLibrary(player2, List.of());
         Permanent saga = addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         chooseTargetPlayer();
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -163,14 +162,6 @@ class DeathInHeavenTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
                 .validIds()).contains(player2.getId());
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.passBothPriorities();
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
         harness.passBothPriorities();
     }
 }

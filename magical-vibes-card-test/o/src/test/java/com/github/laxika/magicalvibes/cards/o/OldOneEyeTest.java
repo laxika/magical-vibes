@@ -152,10 +152,4 @@ class OldOneEyeTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
     }
-
-    private void advanceToPrecombatMain(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
-    }
 }

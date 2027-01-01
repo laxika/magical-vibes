@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.m.ModelOfUnity;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +25,7 @@ class Vault11VotersDilemmaTest extends BaseCardTest {
     void chapterICreatesOneHumanSoldierForEachOpponent() {
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(countPermanents(player1, "Human Soldier")).isEqualTo(1);
     }
@@ -37,7 +36,7 @@ class Vault11VotersDilemmaTest extends BaseCardTest {
         Permanent second = addCreatureReady(player2, new GrizzlyBears());
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(activeVote().playerId()).isEqualTo(player1.getId());
         assertThat(activeVote().validIds()).containsExactly(first.getId(), second.getId());
@@ -59,7 +58,7 @@ class Vault11VotersDilemmaTest extends BaseCardTest {
         addCreatureReady(player1, new GrizzlyBears());
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.handleMultiplePermanentsChosen(player2, List.of());
@@ -84,7 +83,7 @@ class Vault11VotersDilemmaTest extends BaseCardTest {
         Permanent unselected = addCreatureReady(player2, new GrizzlyBears());
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(selected.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(selected);
@@ -101,7 +100,7 @@ class Vault11VotersDilemmaTest extends BaseCardTest {
         Permanent selected = addCreatureReady(player2, new GrizzlyBears());
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.handleMultiplePermanentsChosen(player2, List.of(selected.getId()));
 
@@ -116,7 +115,7 @@ class Vault11VotersDilemmaTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(secondDraw));
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
         assertThat(gd.playerHands.get(player1.getId())).contains(firstDraw);
@@ -130,7 +129,7 @@ class Vault11VotersDilemmaTest extends BaseCardTest {
         resolveAllTriggers();
         Permanent soldier = findPermanent(player1, "Human Soldier");
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(soldier.getId()));
         harness.handleMultiplePermanentsChosen(player2, List.of(soldier.getId()));
         resolveAllTriggers();
@@ -158,7 +157,7 @@ class Vault11VotersDilemmaTest extends BaseCardTest {
         Permanent gravebane = harness.addToBattlefieldAndReturn(player2, new GravebaneZombie());
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(gravebane.getId()));
         harness.handleMultiplePermanentsChosen(player2, List.of(gravebane.getId()));
 
@@ -180,14 +179,6 @@ class Vault11VotersDilemmaTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new Vault11VotersDilemma());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        resolveAllTriggers();
     }
 
     private PendingInteraction.MultiPermanentChoice activeVote() {

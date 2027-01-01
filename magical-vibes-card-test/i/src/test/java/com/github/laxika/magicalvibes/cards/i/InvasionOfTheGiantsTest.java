@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -28,7 +27,7 @@ class InvasionOfTheGiantsTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 0);
         harness.setLibrary(player1, List.of(new Shock(), new Forest()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class).cards()).hasSize(2);
@@ -41,7 +40,7 @@ class InvasionOfTheGiantsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Shock()));
         harness.setHand(player1, List.of(new HillGiant()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -65,7 +64,7 @@ class InvasionOfTheGiantsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Shock()));
         harness.setHand(player1, List.of(new HillGiant()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, planeswalker.getId());
@@ -81,7 +80,7 @@ class InvasionOfTheGiantsTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 2);
         harness.setHand(player1, List.of(new HillGiant()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.addMana(player1, ManaColor.RED, 1);
@@ -101,7 +100,7 @@ class InvasionOfTheGiantsTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.passBothPriorities();
 
@@ -117,7 +116,7 @@ class InvasionOfTheGiantsTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new HillGiant()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.assertInHand(player1, "Hill Giant");
         harness.handleMayAbilityChosen(player1, false);
@@ -133,7 +132,7 @@ class InvasionOfTheGiantsTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 2);
         harness.setHand(player1, List.of(new Shock(), new HillGiant()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -151,7 +150,7 @@ class InvasionOfTheGiantsTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 2);
         harness.setHand(player1, List.of(new HillGiant(), new HillGiant()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.assertInGraveyard(player1, "Invasion of the Giants");
 
@@ -163,12 +162,5 @@ class InvasionOfTheGiantsTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "Hill Giant");
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

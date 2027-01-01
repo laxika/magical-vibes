@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -28,7 +27,7 @@ class EdeaPossessedSorceressTest extends BaseCardTest {
         Permanent opposingCreature = addCreatureReady(player2, new GrizzlyBears());
         opposingCreature.tap();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -49,7 +48,7 @@ class EdeaPossessedSorceressTest extends BaseCardTest {
         harness.addToBattlefield(player1, new EdeaPossessedSorceress());
         Permanent opposingCreature = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, opposingCreature.getId());
         harness.passBothPriorities();
         gs.declareAttackers(gd, player1, List.of(), null, null);
@@ -71,7 +70,7 @@ class EdeaPossessedSorceressTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(drawnCard));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, opposingCreature.getId());
         harness.passBothPriorities();
         gs.declareAttackers(gd, player1, List.of(), null, null);
@@ -107,13 +106,6 @@ class EdeaPossessedSorceressTest extends BaseCardTest {
                 .doesNotContain(ownCreature.getId());
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(ownCreature.getCard());
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     @Test

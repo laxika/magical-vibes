@@ -183,13 +183,6 @@ class OkaunEyeOfChaosTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, okaun)).isEqualTo(5);
     }
 
-    private void advanceToBeginningOfCombat(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     private List<Card> cards(int count) {
         return IntStream.range(0, count)
                 .mapToObj(index -> (Card) new ZndrspltEyeOfWisdom())

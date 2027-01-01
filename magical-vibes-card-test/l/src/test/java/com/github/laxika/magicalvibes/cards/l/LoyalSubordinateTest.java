@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.d.DaxosOfMeletis;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -20,7 +19,7 @@ class LoyalSubordinateTest extends BaseCardTest {
         int controllerLifeBefore = gd.getLife(player1.getId());
         int opponentLifeBefore = gd.getLife(player2.getId());
 
-        advanceToBeginningOfCombat();
+        advanceToBeginningOfCombatAndResolve();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(controllerLifeBefore);
         assertThat(gd.getLife(player2.getId())).isEqualTo(opponentLifeBefore - 3);
@@ -31,7 +30,7 @@ class LoyalSubordinateTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LoyalSubordinate());
         int opponentLifeBefore = gd.getLife(player2.getId());
 
-        advanceToBeginningOfCombat();
+        advanceToBeginningOfCombatAndResolve();
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.getLife(player2.getId())).isEqualTo(opponentLifeBefore);
@@ -43,7 +42,7 @@ class LoyalSubordinateTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LoyalSubordinate());
         int opponentLifeBefore = gd.getLife(player2.getId());
 
-        enterBeginningOfCombat(player2);
+        advanceToBeginningOfCombat(player2);
         resolveAllTriggers();
 
         assertThat(gd.stack).isEmpty();
@@ -56,7 +55,7 @@ class LoyalSubordinateTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LoyalSubordinate());
         int opponentLifeBefore = gd.getLife(player2.getId());
 
-        enterBeginningOfCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId()).remove(findPermanent(player1, "Daxos of Meletis"));
         resolveAllTriggers();
@@ -70,7 +69,7 @@ class LoyalSubordinateTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LoyalSubordinate());
         int opponentLifeBefore = gd.getLife(player2.getId());
 
-        enterBeginningOfCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId()).remove(findPermanent(player1, "Loyal Subordinate"));
         resolveAllTriggers();
@@ -86,7 +85,7 @@ class LoyalSubordinateTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LoyalSubordinate());
         int opponentLifeBefore = gd.getLife(player2.getId());
 
-        enterBeginningOfCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.getLife(player2.getId())).isEqualTo(opponentLifeBefore);
@@ -98,7 +97,7 @@ class LoyalSubordinateTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LoyalSubordinate());
         int opponentLifeBefore = gd.getLife(player2.getId());
 
-        enterBeginningOfCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.getLife(player2.getId())).isEqualTo(opponentLifeBefore);
@@ -108,17 +107,5 @@ class LoyalSubordinateTest extends BaseCardTest {
         Card commander = new DaxosOfMeletis();
         gd.makeCommander(player.getId(), commander);
         harness.addToBattlefield(player, commander);
-    }
-
-    private void advanceToBeginningOfCombat() {
-        enterBeginningOfCombat(player1);
-        resolveAllTriggers();
-    }
-
-    private void enterBeginningOfCombat(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

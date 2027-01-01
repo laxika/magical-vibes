@@ -22,7 +22,7 @@ class TheWarGamesTest extends BaseCardTest {
     void chapterICreatesTappedWarriorsAndGoadsThemWhileSagaRemains() {
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         List<Permanent> ownWarriors = warriors(player1);
         List<Permanent> opposingWarriors = warriors(player2);
@@ -40,29 +40,29 @@ class TheWarGamesTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(0);
         Permanent nonWarrior = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         List<Permanent> warriors = warriors(player1);
         saga.setCounterCount(CounterType.LORE, 1);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(warriors).allMatch(warrior -> warrior.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) == 1);
         assertThat(nonWarrior.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
         saga.setCounterCount(CounterType.LORE, 2);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(warriors).allMatch(warrior -> warrior.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) == 2);
     }
 
     @Test
     void chapterIVExilesChosenCreatureAndAllWarriors() {
         Permanent saga = addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         List<Permanent> warriors = warriors(player1);
         List<Permanent> opposingWarriors = warriors(player2);
 
         Permanent chosen = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent remaining = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         saga.setCounterCount(CounterType.LORE, 3);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, true);
@@ -85,24 +85,24 @@ class TheWarGamesTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(1);
         Permanent axe = harness.addToBattlefieldAndReturn(player2, new ObsidianBattleAxe());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(axe.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
         saga.setCounterCount(CounterType.LORE, 2);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(axe.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     @Test
     void chapterIVCreatesASeparateTriggerBeforeExilingWarriors() {
         Permanent saga = addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         List<Permanent> ownWarriors = warriors(player1);
         List<Permanent> opposingWarriors = warriors(player2);
         Permanent chosen = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent other = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         saga.setCounterCount(CounterType.LORE, 3);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
             harness.handleMayAbilityChosen(player1, true);
@@ -127,12 +127,12 @@ class TheWarGamesTest extends BaseCardTest {
     @Test
     void decliningChapterIVKeepsCreaturesAndEndsGoad() {
         Permanent saga = addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         List<Permanent> ownWarriors = warriors(player1);
         List<Permanent> opposingWarriors = warriors(player2);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         saga.setCounterCount(CounterType.LORE, 3);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.handleMayAbilityChosen(player1, false);
 
@@ -146,12 +146,12 @@ class TheWarGamesTest extends BaseCardTest {
     @Test
     void chapterIVCannotExileWarriorsWithoutANontokenCreature() {
         Permanent saga = addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         List<Permanent> ownWarriors = warriors(player1);
         List<Permanent> opposingWarriors = warriors(player2);
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         saga.setCounterCount(CounterType.LORE, 3);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         if (gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class) != null) {
             harness.handleMayAbilityChosen(player1, true);
@@ -169,7 +169,7 @@ class TheWarGamesTest extends BaseCardTest {
         Permanent chosen = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent axe = harness.addToBattlefieldAndReturn(player2, new ObsidianBattleAxe());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
@@ -180,15 +180,15 @@ class TheWarGamesTest extends BaseCardTest {
     @Test
     void chaptersIIAndIIIAlsoPutCountersOnOpposingWarriors() {
         Permanent saga = addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         List<Permanent> opposingWarriors = warriors(player2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(opposingWarriors).hasSize(3)
                 .allMatch(warrior -> warrior.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) == 1);
 
         saga.setCounterCount(CounterType.LORE, 2);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(opposingWarriors)
                 .allMatch(warrior -> warrior.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) == 2);
     }
@@ -203,13 +203,5 @@ class TheWarGamesTest extends BaseCardTest {
         return gd.playerBattlefields.get(player.getId()).stream()
                 .filter(permanent -> permanent.getCard().getSubtypes().contains(CardSubtype.WARRIOR))
                 .toList();
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        resolveAllTriggers();
     }
 }

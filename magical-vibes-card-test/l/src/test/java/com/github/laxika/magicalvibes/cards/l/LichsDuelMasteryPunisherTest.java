@@ -445,7 +445,7 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
     @DisplayName("Genesis of the Daleks's loss after the Daleks die asks the Mastery before any life is lost")
     void lossAfterTheDaleksDieAsksTheMasteryBeforeAnyLifeIsLost() {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new GenesisOfTheDaleks());
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         Permanent dalek = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().getName().equals("Dalek"))
@@ -453,7 +453,7 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
         saga.setCounterCount(CounterType.LORE, 3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player2, GENESIS_DESTROY_DALEKS);
@@ -852,12 +852,6 @@ class LichsDuelMasteryPunisherTest extends BaseCardTest {
         harness.assertLife(player2, 20);
         harness.assertOnBattlefield(player2, "Phyrexian Processor");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
     }
 
     /** The two replacements also compete for player 2's card {@code cardName} going to the graveyard. */

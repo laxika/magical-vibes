@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.k.KondasBanner;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -29,7 +28,7 @@ class BeatrixLoyalGeneralTest extends BaseCardTest {
         Permanent illegalEquipment = harness.addToBattlefieldAndReturn(player1, new KondasBanner());
         Permanent opponentEquipment = harness.addToBattlefieldAndReturn(player2, new LeoninScimitar());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice targetChoice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -59,7 +58,7 @@ class BeatrixLoyalGeneralTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -76,7 +75,7 @@ class BeatrixLoyalGeneralTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice targetChoice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -95,7 +94,7 @@ class BeatrixLoyalGeneralTest extends BaseCardTest {
         Permanent beatrix = addCreatureReady(player1, new BeatrixLoyalGeneral());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, beatrix.getId());
         harness.passBothPriorities();
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT,
@@ -115,7 +114,7 @@ class BeatrixLoyalGeneralTest extends BaseCardTest {
         chosen.setAttachedTo(oldHost.getId());
         unchosen.setAttachedTo(oldHost.getId());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, beatrix.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -133,7 +132,7 @@ class BeatrixLoyalGeneralTest extends BaseCardTest {
         Permanent beatrix = addCreatureReady(player1, new BeatrixLoyalGeneral());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new KondasBanner());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, beatrix.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -147,7 +146,7 @@ class BeatrixLoyalGeneralTest extends BaseCardTest {
     void resolvesWithNoEquipment() {
         Permanent beatrix = addCreatureReady(player1, new BeatrixLoyalGeneral());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, beatrix.getId());
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, harness::passBothPriorities);
 
@@ -161,16 +160,10 @@ class BeatrixLoyalGeneralTest extends BaseCardTest {
         addCreatureReady(player1, new BeatrixLoyalGeneral());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
         assertThat(equipment.getAttachedTo()).isNull();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

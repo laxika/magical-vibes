@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -47,7 +46,7 @@ class SummonBahamutTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new Forest(), new FountainOfYouth()));
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(3);
@@ -63,7 +62,7 @@ class SummonBahamutTest extends BaseCardTest {
         int opponentLifeBefore = gd.playerLifeTotals.get(player2.getId());
         int controllerLifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(opponentLifeBefore - 3);
@@ -92,7 +91,7 @@ class SummonBahamutTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(1);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
@@ -106,7 +105,7 @@ class SummonBahamutTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         for (int chapter = 1; chapter <= 2; chapter++) {
-            advanceToNextChapter();
+            advanceToPrecombatMain();
             harness.handleMultiplePermanentsChosen(player1, List.of());
             harness.passBothPriorities();
 
@@ -122,7 +121,7 @@ class SummonBahamutTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertLife(player2, lifeBefore);
@@ -137,7 +136,7 @@ class SummonBahamutTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.passBothPriorities();
@@ -159,12 +158,6 @@ class SummonBahamutTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
         saga.setCounterCount(CounterType.LORE, loreCount);
-        advanceToNextChapter();
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passBothPriorities();
+        advanceToPrecombatMain();
     }
 }

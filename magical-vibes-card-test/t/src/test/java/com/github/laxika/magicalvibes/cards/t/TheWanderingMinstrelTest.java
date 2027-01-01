@@ -38,7 +38,7 @@ class TheWanderingMinstrelTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TheWanderingMinstrel());
         addTowns(player1, 5);
 
-        beginCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
@@ -60,7 +60,7 @@ class TheWanderingMinstrelTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TheWanderingMinstrel());
         addTowns(player1, 4);
 
-        beginCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -112,7 +112,7 @@ class TheWanderingMinstrelTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TheWanderingMinstrel());
         addTowns(player1, 5);
 
-        beginCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -125,7 +125,7 @@ class TheWanderingMinstrelTest extends BaseCardTest {
         addTowns(player1, 4);
         addTowns(player2, 5);
 
-        beginCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -134,7 +134,7 @@ class TheWanderingMinstrelTest extends BaseCardTest {
     void rechecksTownThresholdOnResolution() {
         harness.addToBattlefield(player1, new TheWanderingMinstrel());
         addTowns(player1, 5);
-        beginCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
 
         gd.playerBattlefields.get(player1.getId()).removeLast();
@@ -148,7 +148,7 @@ class TheWanderingMinstrelTest extends BaseCardTest {
     void gainingFifthTownAfterBeginningOfCombatDoesNotCreateTrigger() {
         harness.addToBattlefield(player1, new TheWanderingMinstrel());
         addTowns(player1, 4);
-        beginCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).isEmpty();
 
         addTowns(player1, 1);
@@ -203,12 +203,6 @@ class TheWanderingMinstrelTest extends BaseCardTest {
         for (int i = 0; i < count; i++) {
             harness.addToBattlefield(player, new TrenoDarkCity());
         }
-    }
-
-    private void beginCombat(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 
     private void addManaForAbility() {

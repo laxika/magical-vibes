@@ -34,7 +34,7 @@ class HERBIELovableRobotTest extends BaseCardTest {
         harness.castInstant(player1, 0, herbie.getId());
         harness.passBothPriorities();
 
-        advanceToBeginningOfCombat();
+        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
@@ -54,7 +54,7 @@ class HERBIELovableRobotTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        advanceToBeginningOfCombat();
+        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -90,7 +90,7 @@ class HERBIELovableRobotTest extends BaseCardTest {
         harness.castInstant(player1, 0, herbie.getId());
         harness.passBothPriorities();
 
-        advanceToBeginningOfCombat();
+        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, false);
@@ -106,7 +106,7 @@ class HERBIELovableRobotTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        advanceToBeginningOfCombat();
+        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -119,7 +119,7 @@ class HERBIELovableRobotTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        advanceToBeginningOfCombat();
+        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
         assertThat(gd.stack).isEmpty();
 
         harness.setHand(player1, List.of(new BurstOfStrength()));
@@ -144,7 +144,7 @@ class HERBIELovableRobotTest extends BaseCardTest {
         harness.castInstant(player1, 0, herbie.getId());
         harness.passBothPriorities();
 
-        advanceToBeginningOfCombat();
+        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -153,9 +153,5 @@ class HERBIELovableRobotTest extends BaseCardTest {
 
     private Permanent addReadyHerbie() {
         return addCreatureReady(player1, new HERBIELovableRobot());
-    }
-
-    private void advanceToBeginningOfCombat() {
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
     }
 }

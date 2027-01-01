@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
@@ -33,7 +32,7 @@ class AvabruckCaretakerTest extends BaseCardTest {
         Permanent caretaker = harness.enterBattlefieldAndReturn(player1, new AvabruckCaretaker());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new DawnhartDisciple());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -49,7 +48,7 @@ class AvabruckCaretakerTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new DawnhartDisciple());
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new DawnhartDisciple());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, caretaker.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -75,7 +74,7 @@ class AvabruckCaretakerTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, land, Keyword.HEXPROOF)).isTrue();
         assertThat(gqs.hasKeyword(gd, opponentCreature, Keyword.HEXPROOF)).isFalse();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(huntmaster.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -166,7 +165,7 @@ class AvabruckCaretakerTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent caretaker = harness.enterBattlefieldAndReturn(player1, new AvabruckCaretaker());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(caretaker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -179,7 +178,7 @@ class AvabruckCaretakerTest extends BaseCardTest {
         Permanent caretaker = harness.enterBattlefieldAndReturn(player1, new AvabruckCaretaker());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new DawnhartDisciple());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(caretaker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -193,7 +192,7 @@ class AvabruckCaretakerTest extends BaseCardTest {
         Permanent huntmaster = harness.enterBattlefieldAndReturn(player1, new AvabruckCaretaker());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new DawnhartDisciple());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(huntmaster.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -205,7 +204,7 @@ class AvabruckCaretakerTest extends BaseCardTest {
     void huntmasterIncludesCreaturesThatEnterBeforeItsTriggerResolves() {
         gd.dayNight = DayNight.NIGHT;
         Permanent huntmaster = harness.enterBattlefieldAndReturn(player1, new AvabruckCaretaker());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new DawnhartDisciple());
 
         harness.passBothPriorities();
@@ -255,7 +254,7 @@ class AvabruckCaretakerTest extends BaseCardTest {
         Permanent caretaker = harness.enterBattlefieldAndReturn(player1, new AvabruckCaretaker());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new DawnhartDisciple());
         Permanent bystander = harness.addToBattlefieldAndReturn(player1, new DawnhartDisciple());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
 
         giveDownfall(player2);
@@ -275,7 +274,7 @@ class AvabruckCaretakerTest extends BaseCardTest {
         gd.dayNight = DayNight.DAY;
         Permanent caretaker = harness.enterBattlefieldAndReturn(player1, new AvabruckCaretaker());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new DawnhartDisciple());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
 
         giveDownfall(player1);
@@ -292,7 +291,7 @@ class AvabruckCaretakerTest extends BaseCardTest {
         gd.dayNight = DayNight.NIGHT;
         Permanent huntmaster = harness.enterBattlefieldAndReturn(player1, new AvabruckCaretaker());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new DawnhartDisciple());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         giveDownfall(player1);
         harness.castAndResolveInstant(player1, 0, huntmaster.getId());
@@ -307,12 +306,5 @@ class AvabruckCaretakerTest extends BaseCardTest {
         harness.setHand(player, List.of(new HerosDownfall()));
         harness.addMana(player, ManaColor.COLORLESS, 1);
         harness.addMana(player, ManaColor.BLACK, 2);
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
     }
 }

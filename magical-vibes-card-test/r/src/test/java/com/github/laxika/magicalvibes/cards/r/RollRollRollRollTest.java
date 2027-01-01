@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -54,7 +53,7 @@ class RollRollRollRollTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         saga.setCounterCount(CounterType.LORE, 1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(land.getId())
@@ -89,7 +88,7 @@ class RollRollRollRollTest extends BaseCardTest {
         land.tap();
         saga.setCounterCount(CounterType.LORE, initialLore);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
         harness.passBothPriorities();
 
@@ -151,7 +150,7 @@ class RollRollRollRollTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         saga.setCounterCount(CounterType.LORE, 3);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Roll-Roll-Roll-Roll");
@@ -166,13 +165,6 @@ class RollRollRollRollTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castEnchantment(player1, 0);
-        harness.passBothPriorities();
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
         harness.passBothPriorities();
     }
 

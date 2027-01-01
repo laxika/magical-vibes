@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -28,7 +27,7 @@ class SummonValeforTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         Permanent saga = addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -47,7 +46,7 @@ class SummonValeforTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(target.getId());
@@ -63,7 +62,7 @@ class SummonValeforTest extends BaseCardTest {
         harness.setHand(player2, java.util.List.of());
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
@@ -92,7 +91,7 @@ class SummonValeforTest extends BaseCardTest {
         target.setCounterCount(CounterType.STUN, 1);
         Permanent saga = addSagaWithLore(startingLore);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
@@ -114,7 +113,7 @@ class SummonValeforTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(startingLore);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -127,7 +126,7 @@ class SummonValeforTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
@@ -141,14 +140,6 @@ class SummonValeforTest extends BaseCardTest {
         return saga;
     }
 
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Chapter I judges a face-down creature by its mana value of 0")
     void chapterIJudgesFaceDownCreatureByManaValueZero() {
@@ -157,7 +148,7 @@ class SummonValeforTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(hidden).doesNotContain(bears);
         assertThat(gd.playerHands.get(player2.getId())).contains(bears.getCard());

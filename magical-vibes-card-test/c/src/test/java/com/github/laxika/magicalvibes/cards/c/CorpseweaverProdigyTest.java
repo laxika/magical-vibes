@@ -42,7 +42,7 @@ class CorpseweaverProdigyTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CorpseweaverProdigy());
         harness.enterBattlefieldAndReturn(player1, new LoneMissionary());
 
-        enterPostcombatMain();
+        advanceToPostcombatMain();
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Bridge from Below");
@@ -53,7 +53,7 @@ class CorpseweaverProdigyTest extends BaseCardTest {
     void doesNotConjureBridgeFromBelowWithoutLifeGain() {
         harness.addToBattlefield(player1, new CorpseweaverProdigy());
 
-        enterPostcombatMain();
+        advanceToPostcombatMain();
         harness.passBothPriorities();
 
         harness.assertNotInGraveyard(player1, "Bridge from Below");
@@ -77,7 +77,7 @@ class CorpseweaverProdigyTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CorpseweaverProdigy());
         harness.enterBattlefieldAndReturn(player2, new LoneMissionary());
 
-        enterPostcombatMain();
+        advanceToPostcombatMain();
         harness.passBothPriorities();
 
         harness.assertNotInGraveyard(player1, "Bridge from Below");
@@ -86,7 +86,7 @@ class CorpseweaverProdigyTest extends BaseCardTest {
     @Test
     void lifeGainedAfterSecondMainBeginsDoesNotTriggerRetroactively() {
         harness.addToBattlefield(player1, new CorpseweaverProdigy());
-        enterPostcombatMain();
+        advanceToPostcombatMain();
 
         harness.enterBattlefieldAndReturn(player1, new LoneMissionary());
         harness.passBothPriorities();
@@ -105,7 +105,7 @@ class CorpseweaverProdigyTest extends BaseCardTest {
             harness.castAndResolveInstant(player2, 0, player1.getId());
         }
 
-        enterPostcombatMain();
+        advanceToPostcombatMain();
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Bridge from Below");
@@ -117,7 +117,7 @@ class CorpseweaverProdigyTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CorpseweaverProdigy());
         harness.enterBattlefieldAndReturn(player1, new LoneMissionary());
 
-        enterPostcombatMain();
+        advanceToPostcombatMain();
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -131,7 +131,7 @@ class CorpseweaverProdigyTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CorpseweaverProdigy());
         Permanent missionary = harness.enterBattlefieldAndReturn(player1, new LoneMissionary());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        enterPostcombatMain();
+        advanceToPostcombatMain();
         harness.passBothPriorities();
         harness.setHand(player1, List.of(new Shock(), new Shock()));
         harness.addMana(player1, ManaColor.RED, 2);
@@ -150,7 +150,7 @@ class CorpseweaverProdigyTest extends BaseCardTest {
     void doesNotConjureAgainDuringThirdMainPhase() {
         harness.addToBattlefield(player1, new CorpseweaverProdigy());
         harness.enterBattlefieldAndReturn(player1, new LoneMissionary());
-        enterPostcombatMain();
+        advanceToPostcombatMain();
         harness.passBothPriorities();
         harness.assertInGraveyard(player1, "Bridge from Below");
 
@@ -164,11 +164,5 @@ class CorpseweaverProdigyTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .filteredOn(card -> card.getName().equals("Bridge from Below"))
                 .hasSize(1);
-    }
-
-    private void enterPostcombatMain() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.END_OF_COMBAT);
-        harness.passUntil(TurnStep.POSTCOMBAT_MAIN);
     }
 }

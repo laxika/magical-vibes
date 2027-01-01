@@ -32,7 +32,7 @@ class AliciaMastersSkilledSculptorTest extends BaseCardTest {
 
         harness.castInstant(player1, 0, player2.getId());
         harness.passBothPriorities();
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
     }
@@ -46,7 +46,7 @@ class AliciaMastersSkilledSculptorTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
     }
@@ -94,7 +94,7 @@ class AliciaMastersSkilledSculptorTest extends BaseCardTest {
         harness.castInstant(player2, 0, player1.getId());
         harness.passBothPriorities();
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
     }
@@ -141,7 +141,7 @@ class AliciaMastersSkilledSculptorTest extends BaseCardTest {
     @DisplayName("A noncreature spell cast during the beginning of combat step is too late to create a Treasure")
     void spellCastAfterCombatBeginsDoesNotCreateTreasure() {
         harness.addToBattlefield(player1, new AliciaMastersSkilledSculptor());
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -161,7 +161,7 @@ class AliciaMastersSkilledSculptorTest extends BaseCardTest {
         harness.castInstant(player1, 0, player2.getId());
         harness.passBothPriorities();
 
-        advanceToBeginningOfCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
     }
@@ -182,14 +182,6 @@ class AliciaMastersSkilledSculptorTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(zidane, bears);
         assertThat(findPermanents(player1, "Treasure")).hasSize(2);
         assertThat(findPermanents(player2, "Treasure")).isEmpty();
-    }
-
-    private void advanceToBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        resolveAllTriggers();
     }
 
     private Permanent addStolenPermanent(Player controller, Player owner, Card card) {

@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -31,7 +30,7 @@ class TheConundrumOfBowlsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(equal, sought, greater));
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(sought);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(equal, greater);
@@ -46,7 +45,7 @@ class TheConundrumOfBowlsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(lower, equal, greater));
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(greater);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(lower, equal);
@@ -59,7 +58,7 @@ class TheConundrumOfBowlsTest extends BaseCardTest {
         harness.setHand(player1, List.of(equal, greater));
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
@@ -91,7 +90,7 @@ class TheConundrumOfBowlsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(card));
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(card);
@@ -106,7 +105,7 @@ class TheConundrumOfBowlsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(equal, lower));
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(equal, lower);
@@ -120,7 +119,7 @@ class TheConundrumOfBowlsTest extends BaseCardTest {
         harness.setHand(player1, List.of(eligible, other));
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(eligible, other);
@@ -136,7 +135,7 @@ class TheConundrumOfBowlsTest extends BaseCardTest {
         harness.setHand(player1, List.of(first, second));
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
@@ -154,7 +153,7 @@ class TheConundrumOfBowlsTest extends BaseCardTest {
         harness.setHand(player1, List.of(first, second));
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
@@ -172,7 +171,7 @@ class TheConundrumOfBowlsTest extends BaseCardTest {
         harness.setHand(player1, List.of(lower, greater));
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(lower, greater);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -185,7 +184,7 @@ class TheConundrumOfBowlsTest extends BaseCardTest {
         harness.setHand(player1, List.of(adventure));
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(adventure);
@@ -195,12 +194,5 @@ class TheConundrumOfBowlsTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheConundrumOfBowls());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
-        harness.passBothPriorities();
     }
 }

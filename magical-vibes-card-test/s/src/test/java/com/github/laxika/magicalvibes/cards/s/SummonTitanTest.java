@@ -28,7 +28,7 @@ class SummonTitanTest extends BaseCardTest {
                 new Plains()));
         addSagaWithLore(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
@@ -45,7 +45,7 @@ class SummonTitanTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(forest, bear, plains));
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -65,7 +65,7 @@ class SummonTitanTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent saga = addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -108,7 +108,7 @@ class SummonTitanTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(opponentCard));
         addSagaWithLore(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -126,7 +126,7 @@ class SummonTitanTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opponentLand));
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Forest");
@@ -145,7 +145,7 @@ class SummonTitanTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(nonland));
         Permanent saga = addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(nonland);
@@ -160,7 +160,7 @@ class SummonTitanTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Plains());
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         harness.addToBattlefield(player1, new Plains());
         harness.passBothPriorities();
@@ -182,7 +182,7 @@ class SummonTitanTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -196,7 +196,7 @@ class SummonTitanTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new SummonTitan());
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -209,7 +209,7 @@ class SummonTitanTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         harness.addToBattlefield(player2, new SummonTitan());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.runStateBasedActions();
 
         harness.assertNotOnBattlefield(player1, "Summon: Titan");
@@ -221,11 +221,5 @@ class SummonTitanTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new SummonTitan());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passBothPriorities();
     }
 }

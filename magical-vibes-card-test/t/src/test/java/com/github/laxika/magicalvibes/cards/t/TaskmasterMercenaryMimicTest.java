@@ -31,7 +31,7 @@ class TaskmasterMercenaryMimicTest extends BaseCardTest {
         Card graveyardCreature = new GrizzlyBears();
         harness.setGraveyard(player2, List.of(graveyardCreature));
 
-        beginFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -46,7 +46,7 @@ class TaskmasterMercenaryMimicTest extends BaseCardTest {
         Permanent taskmaster = addCreatureReady(player1, new TaskmasterMercenaryMimic());
         Permanent battlefieldCreature = addCreatureReady(player2, new GrizzlyBears());
 
-        beginFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(battlefieldCreature.getId()));
         resolveAllTriggers();
 
@@ -66,7 +66,7 @@ class TaskmasterMercenaryMimicTest extends BaseCardTest {
         Card graveyardCreature = new GrizzlyBears();
         harness.setGraveyard(player2, List.of(graveyardCreature));
 
-        beginFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(graveyardCreature.getId()));
         resolveAllTriggers();
 
@@ -83,7 +83,7 @@ class TaskmasterMercenaryMimicTest extends BaseCardTest {
         Permanent faceDown = addCreatureReady(player2, new HydraulicHelper());
         faceDown.setFaceDown(2, 2, Set.of(CardType.CREATURE));
 
-        beginFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(faceDown.getId()));
         resolveAllTriggers();
 
@@ -101,7 +101,7 @@ class TaskmasterMercenaryMimicTest extends BaseCardTest {
         Card original = taskmaster.getCard();
         addCreatureReady(player2, new GrizzlyBears());
 
-        beginFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
@@ -113,7 +113,7 @@ class TaskmasterMercenaryMimicTest extends BaseCardTest {
         Permanent taskmaster = addCreatureReady(player1, new TaskmasterMercenaryMimic());
         Permanent target = addCreatureReady(player2, new HydraulicHelper());
 
-        beginFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
@@ -127,7 +127,7 @@ class TaskmasterMercenaryMimicTest extends BaseCardTest {
         Card target = new HydraulicHelper();
         harness.setGraveyard(player1, List.of(target));
 
-        beginFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
@@ -141,7 +141,7 @@ class TaskmasterMercenaryMimicTest extends BaseCardTest {
         Permanent taskmaster = addCreatureReady(player1, new TaskmasterMercenaryMimic());
         Permanent target = addCreatureReady(player2, new HydraulicHelper());
 
-        beginFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
@@ -157,7 +157,7 @@ class TaskmasterMercenaryMimicTest extends BaseCardTest {
         Permanent taskmaster = addCreatureReady(player1, new TaskmasterMercenaryMimic());
         Permanent target = addCreatureReady(player2, new HydraulicHelper());
 
-        beginFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
@@ -179,7 +179,7 @@ class TaskmasterMercenaryMimicTest extends BaseCardTest {
         Permanent taskmaster = addCreatureReady(player1, new TaskmasterMercenaryMimic());
         Permanent target = addCreatureReady(player2, new HydraulicHelper());
 
-        beginFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, target));
         resolveAllTriggers();
@@ -193,15 +193,9 @@ class TaskmasterMercenaryMimicTest extends BaseCardTest {
         addCreatureReady(player1, new TaskmasterMercenaryMimic());
         addCreatureReady(player2, new HydraulicHelper());
 
-        beginFirstMainPhase(player2);
+        advanceToPrecombatMain(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void beginFirstMainPhase(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(activePlayer, TurnStep.PRECOMBAT_MAIN);
     }
 }

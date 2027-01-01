@@ -30,7 +30,7 @@ class TheAkroanWarTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -48,7 +48,7 @@ class TheAkroanWarTest extends BaseCardTest {
     @DisplayName("Chapter II forces opposing creatures to attack until your next turn")
     void chapterIIForcesOpposingCreaturesToAttack() {
         addSagaWithLore(1);
-        triggerNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         addCreatureReady(player2, new GrizzlyBears());
@@ -67,7 +67,7 @@ class TheAkroanWarTest extends BaseCardTest {
         tappedSpider.tap();
         Permanent untappedGiant = addCreatureReady(player2, new HillGiant());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         assertThat(tappedWall.getMarkedDamage()).isEqualTo(3);
@@ -82,7 +82,7 @@ class TheAkroanWarTest extends BaseCardTest {
         addSagaWithLore(0);
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -99,7 +99,7 @@ class TheAkroanWarTest extends BaseCardTest {
     void chapterIControlContinuesWhenSagaChangesController() {
         Permanent saga = addSagaWithLore(0);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, creature.getId());
         resolveAllTriggers();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
@@ -122,7 +122,7 @@ class TheAkroanWarTest extends BaseCardTest {
     void chapterIControlEndsWhenSagaLeaves() {
         Permanent saga = addSagaWithLore(0);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, creature.getId());
         resolveAllTriggers();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
@@ -139,7 +139,7 @@ class TheAkroanWarTest extends BaseCardTest {
     void chapterIDoesNothingIfSagaLeavesBeforeResolution() {
         Permanent saga = addSagaWithLore(0);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, creature.getId());
         harness.inMutationScope(() -> harness.departures().sacrifice(gd, saga));
         resolveAllTriggers();
@@ -153,7 +153,7 @@ class TheAkroanWarTest extends BaseCardTest {
     void chapterIIDoesNotGoadCreatures() {
         addSagaWithLore(1);
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
-        triggerNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         assertThat(gqs.isGoaded(gd, creature)).isFalse();
@@ -171,7 +171,7 @@ class TheAkroanWarTest extends BaseCardTest {
         addCreatureReady(player2, new WallOfSwords());
         harness.addToBattlefield(player2, new HillGiant());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         declareAttackers(player2, List.of());
@@ -183,7 +183,7 @@ class TheAkroanWarTest extends BaseCardTest {
     void chapterIIDoesNotRequireOwnCreaturesToAttack() {
         addSagaWithLore(1);
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
-        triggerNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         declareAttackers(player1, List.of());
@@ -195,13 +195,13 @@ class TheAkroanWarTest extends BaseCardTest {
     void stolenCreatureReturnsAfterFinalChapter() {
         Permanent saga = addSagaWithLore(0);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, creature.getId());
         resolveAllTriggers();
         saga.setCounterCount(CounterType.LORE, 2);
         creature.tap();
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature, saga);
         resolveAllTriggers();
 
@@ -220,7 +220,7 @@ class TheAkroanWarTest extends BaseCardTest {
         bears.tap();
         giant.tap();
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -236,20 +236,13 @@ class TheAkroanWarTest extends BaseCardTest {
         return saga;
     }
 
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Chapter I must take a target while there is a creature: declining isn't offered (CR 603.3d)")
     void chapterIMustTakeATarget() {
         addSagaWithLore(0);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(creature.getId());

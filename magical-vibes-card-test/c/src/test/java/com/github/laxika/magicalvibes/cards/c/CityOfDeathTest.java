@@ -148,10 +148,7 @@ class CityOfDeathTest extends BaseCardTest {
 
     private void beginChapter(int chapter) {
         findPermanent(player1, "City of Death").setCounterCount(CounterType.LORE, chapter - 1);
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
+        advanceToPrecombatMain();
     }
 
     private Permanent addToken(com.github.laxika.magicalvibes.model.Player player, String name,

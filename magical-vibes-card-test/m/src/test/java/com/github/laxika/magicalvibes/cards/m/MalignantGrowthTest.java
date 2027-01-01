@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,14 +27,6 @@ class MalignantGrowthTest extends BaseCardTest {
         giveManaSource(player2);
     }
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // advances from UPKEEP to DRAW
-    }
-
     @Test
     @DisplayName("Opponent draws one extra card per growth counter and takes that much damage")
     void opponentDrawsAndTakesDamage() {
@@ -47,7 +37,7 @@ class MalignantGrowthTest extends BaseCardTest {
         int deckBefore = gd.playerDecks.get(player2.getId()).size();
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities(); // resolve the draw-step trigger
 
         // Normal draw + 2 extra draws
@@ -65,7 +55,7 @@ class MalignantGrowthTest extends BaseCardTest {
         int deckBefore = gd.playerDecks.get(player2.getId()).size();
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.setHand(player2, List.of(new Disenchant()));
         harness.addMana(player2, ManaColor.WHITE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -87,7 +77,7 @@ class MalignantGrowthTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         // Only the normal draw, no damage
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
@@ -102,7 +92,7 @@ class MalignantGrowthTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player2.getId()).size();
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities(); // resolve the draw-step trigger
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore + 1);
@@ -171,7 +161,7 @@ class MalignantGrowthTest extends BaseCardTest {
         int deckBefore = gd.playerDecks.get(player2.getId()).size();
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore + 1);
@@ -188,7 +178,7 @@ class MalignantGrowthTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player2.getId()).size();
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         growth.setCounterCount(CounterType.GROWTH, 3);
         resolveAllTriggers();
 
@@ -220,7 +210,7 @@ class MalignantGrowthTest extends BaseCardTest {
         int deckBefore = gd.playerDecks.get(player2.getId()).size();
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(deckBefore - 3);
@@ -237,7 +227,7 @@ class MalignantGrowthTest extends BaseCardTest {
         int deckBefore = gd.playerDecks.get(player2.getId()).size();
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         resolveAllTriggers();
 
         // The normal draw and the one additional draw are each replaced by two draws.

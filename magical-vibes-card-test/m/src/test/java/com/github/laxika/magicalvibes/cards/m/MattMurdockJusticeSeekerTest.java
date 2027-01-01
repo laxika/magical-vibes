@@ -34,7 +34,7 @@ class MattMurdockJusticeSeekerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MattMurdockJusticeSeeker());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        beginCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, target.getId());
@@ -48,7 +48,7 @@ class MattMurdockJusticeSeekerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MattMurdockJusticeSeeker());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        beginCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -60,7 +60,7 @@ class MattMurdockJusticeSeekerTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        beginCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.handleMayAbilityChosen(player1, true);
 
@@ -120,7 +120,7 @@ class MattMurdockJusticeSeekerTest extends BaseCardTest {
     void opponentCanRespondToReflexiveCounterTrigger() {
         harness.addToBattlefield(player1, new MattMurdockJusticeSeeker());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        beginCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, target.getId());
@@ -203,7 +203,7 @@ class MattMurdockJusticeSeekerTest extends BaseCardTest {
     void acceptingWithoutManaDoesNotPutCounter() {
         Permanent matt = harness.addToBattlefieldAndReturn(player1, new MattMurdockJusticeSeeker());
 
-        beginCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(matt.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -248,18 +248,10 @@ class MattMurdockJusticeSeekerTest extends BaseCardTest {
     }
 
     private void putCounterOn(Permanent target) {
-        beginCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, target.getId());
-        harness.passBothPriorities();
-    }
-
-    private void beginCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
     }
 }

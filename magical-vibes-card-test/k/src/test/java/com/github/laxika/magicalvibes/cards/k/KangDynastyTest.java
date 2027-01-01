@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +25,7 @@ class KangDynastyTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         int handSizeBeforeChapter = gd.playerHands.get(player1.getId()).size();
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
         harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         harness.passBothPriorities();
@@ -51,7 +50,7 @@ class KangDynastyTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new Forest(), new Forest(), new Forest()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
 
@@ -67,7 +66,7 @@ class KangDynastyTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
         harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         harness.passBothPriorities();
@@ -90,7 +89,7 @@ class KangDynastyTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new Forest()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handlePermanentChosen(player1, creature.getId());
         harness.setHand(player1, List.of(new Forest(), new Forest(), new Forest()));
         harness.passBothPriorities();
@@ -109,7 +108,7 @@ class KangDynastyTest extends BaseCardTest {
         opponentCreature.tap();
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         harness.passBothPriorities();
 
@@ -127,13 +126,5 @@ class KangDynastyTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new KangDynasty());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

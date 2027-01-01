@@ -25,7 +25,7 @@ class SummonPrimalOdinTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent opponentLand = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -45,7 +45,7 @@ class SummonPrimalOdinTest extends BaseCardTest {
     void chapterIIGivesThisCreatureTheGameLossTrigger() {
         Permanent saga = addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         saga.setSummoningSick(false);
@@ -60,7 +60,7 @@ class SummonPrimalOdinTest extends BaseCardTest {
         addSagaWithLore(0);
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -97,11 +97,11 @@ class SummonPrimalOdinTest extends BaseCardTest {
     @Test
     void repeatingChapterIIGrantsAnAdditionalIndependentCombatDamageTrigger() {
         Permanent saga = addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         saga.setCounterCount(CounterType.LORE, 1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         saga.setSummoningSick(false);
@@ -123,7 +123,7 @@ class SummonPrimalOdinTest extends BaseCardTest {
         int player1LifeBefore = gd.playerLifeTotals.get(player1.getId());
         int player2LifeBefore = gd.playerLifeTotals.get(player2.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 2);
@@ -136,12 +136,5 @@ class SummonPrimalOdinTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new SummonPrimalOdin());
         saga.setCounterCount(CounterType.LORE, lore);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -33,12 +32,6 @@ class TemmetVizierOfNaktamunTest extends BaseCardTest {
         return card;
     }
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     // ===== Beginning-of-combat trigger =====
 
     @Test
@@ -47,7 +40,7 @@ class TemmetVizierOfNaktamunTest extends BaseCardTest {
         Permanent token = harness.addToBattlefieldAndReturn(player1, creatureToken("Zombie", true));
         harness.addToBattlefield(player1, new TemmetVizierOfNaktamun());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, token.getId());
@@ -64,7 +57,7 @@ class TemmetVizierOfNaktamunTest extends BaseCardTest {
         Permanent token = harness.addToBattlefieldAndReturn(player1, creatureToken("Zombie", true));
         harness.addToBattlefield(player1, new TemmetVizierOfNaktamun());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, token.getId());
         harness.passBothPriorities();
 
@@ -85,7 +78,7 @@ class TemmetVizierOfNaktamunTest extends BaseCardTest {
         Permanent nontoken = harness.addToBattlefieldAndReturn(player1, creatureToken("Bear", false));
         harness.addToBattlefield(player1, new TemmetVizierOfNaktamun());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         // No creature token to target — the trigger is skipped, nothing awaits input.
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -99,7 +92,7 @@ class TemmetVizierOfNaktamunTest extends BaseCardTest {
         Permanent token = harness.addToBattlefieldAndReturn(player1, creatureToken("Zombie", true));
         harness.addToBattlefield(player1, new TemmetVizierOfNaktamun());
 
-        advanceToCombat(player2); // opponent's combat
+        advanceToBeginningOfCombat(player2); // opponent's combat
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -136,7 +129,7 @@ class TemmetVizierOfNaktamunTest extends BaseCardTest {
         Permanent token = harness.addToBattlefieldAndReturn(player2, creatureToken("Zombie", true));
         harness.addToBattlefield(player1, new TemmetVizierOfNaktamun());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -158,7 +151,7 @@ class TemmetVizierOfNaktamunTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent token = gd.playerBattlefields.get(player1.getId()).getFirst();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, token.getId());
         harness.passBothPriorities();
 

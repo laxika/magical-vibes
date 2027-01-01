@@ -90,7 +90,7 @@ class JoshuaPhoenixsDominantTest extends BaseCardTest {
     void chapterTwoDealsDamageAndGainsLifeThroughLifelink() {
         Permanent phoenix = addPhoenixWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(phoenix.getCounterCount(CounterType.LORE)).isEqualTo(2);
@@ -104,7 +104,7 @@ class JoshuaPhoenixsDominantTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature));
         addPhoenixWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -121,7 +121,7 @@ class JoshuaPhoenixsDominantTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawnCard));
         addPhoenixWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 1);
@@ -141,7 +141,7 @@ class JoshuaPhoenixsDominantTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opposingCreature));
         addPhoenixWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -180,7 +180,7 @@ class JoshuaPhoenixsDominantTest extends BaseCardTest {
         harness.setGraveyard(player1, bears.stream().map(card -> (Card) card).toList());
         addPhoenixWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -203,7 +203,7 @@ class JoshuaPhoenixsDominantTest extends BaseCardTest {
     void chapterThreeStillTransformsBackWhenNoCreatureCardsCanBeReturned() {
         addPhoenixWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         harness.passBothPriorities();
 
@@ -229,13 +229,6 @@ class JoshuaPhoenixsDominantTest extends BaseCardTest {
         phoenix.setSummoningSick(false);
         phoenix.setCounterCount(CounterType.LORE, loreCounters);
         return phoenix;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private Permanent findPermanent(Player player, Class<?> cardClass) {

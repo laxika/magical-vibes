@@ -26,12 +26,12 @@ class KorvoldAndTheNobleThiefTest extends BaseCardTest {
     void firstTwoChaptersCreateTreasureTokens() {
         Permanent saga = addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
 
         saga.setCounterCount(CounterType.LORE, 1);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(findPermanents(player1, "Treasure")).hasSize(2);
     }
@@ -44,7 +44,7 @@ class KorvoldAndTheNobleThiefTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(first, second, third));
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -167,21 +167,14 @@ class KorvoldAndTheNobleThiefTest extends BaseCardTest {
 
     private void resolveThirdChapter() {
         addSaga(2);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
-        resolveAllTriggers();
+        resolveAllTriggersInStep();
     }
 
     private Permanent addSaga(int loreCounters) {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new KorvoldAndTheNobleThief());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -17,14 +17,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({GuidingHydra.class, GrizzlyBears.class})
 class GuidingHydraTest extends BaseCardTest {
 
-    private void advanceToCombatAndResolveTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-        harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, harness::passBothPriorities);
-    }
-
     @Test
     @DisplayName("Enters with X +1/+1 counters")
     void entersWithXCounters() {
@@ -47,7 +39,7 @@ class GuidingHydraTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent enemyBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToCombatAndResolveTrigger();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(hydra.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -62,7 +54,7 @@ class GuidingHydraTest extends BaseCardTest {
         hydra.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombatAndResolveTrigger();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(hydra.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);

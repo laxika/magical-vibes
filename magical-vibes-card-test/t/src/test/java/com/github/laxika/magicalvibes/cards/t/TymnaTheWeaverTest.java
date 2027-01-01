@@ -177,10 +177,4 @@ class TymnaTheWeaverTest extends BaseCardTest {
     private void markCombatDamage(Permanent source, Player damagedPlayer) {
         DamageHistoryFixtures.damageBySourceToPlayer(gd, source.getId(), damagedPlayer.getId(), true);
     }
-
-    private void advanceToPostcombatMain(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.END_OF_COMBAT);
-        harness.passUntil(activePlayer, TurnStep.POSTCOMBAT_MAIN);
-    }
 }

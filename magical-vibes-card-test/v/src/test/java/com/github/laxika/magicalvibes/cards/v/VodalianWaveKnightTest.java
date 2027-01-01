@@ -5,9 +5,7 @@ import com.github.laxika.magicalvibes.cards.m.MerfolkOfThePearlTrident;
 import com.github.laxika.magicalvibes.cards.m.MerrowCommerce;
 import com.github.laxika.magicalvibes.cards.w.WhiteKnight;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +25,7 @@ class VodalianWaveKnightTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponentMerfolk = addCreatureReady(player2, new MerfolkOfThePearlTrident());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities(); // resolve the draw trigger
 
         assertThat(waveKnight.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -43,7 +41,7 @@ class VodalianWaveKnightTest extends BaseCardTest {
         Permanent waveKnight = addCreatureReady(player1, new VodalianWaveKnight());
         Permanent merfolk = addCreatureReady(player1, new MerfolkOfThePearlTrident());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(waveKnight.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(merfolk.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -56,7 +54,7 @@ class VodalianWaveKnightTest extends BaseCardTest {
         Permanent commerce = harness.addToBattlefieldAndReturn(player1, new MerrowCommerce());
         Permanent opponentCommerce = harness.addToBattlefieldAndReturn(player2, new MerrowCommerce());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(commerce.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -70,7 +68,7 @@ class VodalianWaveKnightTest extends BaseCardTest {
         Permanent second = addCreatureReady(player1, new VodalianWaveKnight());
         Permanent merfolk = addCreatureReady(player1, new MerfolkOfThePearlTrident());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -83,7 +81,7 @@ class VodalianWaveKnightTest extends BaseCardTest {
     @DisplayName("Eligible permanents are determined when the draw trigger resolves")
     void merfolkEnteringAfterDrawReceivesCounter() {
         addCreatureReady(player1, new VodalianWaveKnight());
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         Permanent merfolk = harness.enterBattlefieldAndReturn(player1, new MerfolkOfThePearlTrident());
 
         harness.passBothPriorities();
@@ -104,13 +102,5 @@ class VodalianWaveKnightTest extends BaseCardTest {
 
         assertThat(merfolk.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(waveKnight.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-    }
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.DRAW);
     }
 }

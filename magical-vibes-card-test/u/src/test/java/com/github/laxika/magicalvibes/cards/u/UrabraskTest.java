@@ -70,7 +70,7 @@ class UrabraskTest extends BaseCardTest {
         Permanent saga = addBackFaceSaga(0);
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -84,7 +84,7 @@ class UrabraskTest extends BaseCardTest {
     void chapterIICreatesThreeTreasures() {
         Permanent saga = addBackFaceSaga(1);
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(3);
@@ -98,7 +98,7 @@ class UrabraskTest extends BaseCardTest {
         Card ritual = new DarkRitual();
         harness.setGraveyard(player2, List.of(ritual));
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Urabrask")).isNotNull();
@@ -172,7 +172,7 @@ class UrabraskTest extends BaseCardTest {
         addCreatureReady(player2, new GrizzlyBears());
         addCreatureReady(player2, new GrizzlyBears());
 
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -189,7 +189,7 @@ class UrabraskTest extends BaseCardTest {
         Card first = new DarkRitual();
         Card second = new DarkRitual();
         harness.setGraveyard(player1, List.of(first, second));
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -211,7 +211,7 @@ class UrabraskTest extends BaseCardTest {
         addBackFaceSaga(2);
         Card creature = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(creature));
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.GREEN, 2);
 
@@ -226,7 +226,7 @@ class UrabraskTest extends BaseCardTest {
         addBackFaceSaga(2);
         Card ritual = new DarkRitual();
         harness.setGraveyard(player1, List.of(ritual));
-        advanceSagaToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, ritual.getId()))
@@ -241,11 +241,5 @@ class UrabraskTest extends BaseCardTest {
         saga.setTransformed(true);
         saga.setCounterCount(CounterType.LORE, lore);
         return saga;
-    }
-
-    private void advanceSagaToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
     }
 }

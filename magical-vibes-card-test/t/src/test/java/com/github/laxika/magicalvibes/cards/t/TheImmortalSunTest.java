@@ -71,7 +71,7 @@ class TheImmortalSunTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 2);
@@ -114,14 +114,6 @@ class TheImmortalSunTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
     }
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.DRAW);
-    }
-
     private Permanent addReadyJace(Player player) {
         Permanent jace = harness.addToBattlefieldAndReturn(player, new JaceBeleren());
         jace.setCounterCount(CounterType.LOYALTY, 3);
@@ -150,7 +142,7 @@ class TheImmortalSunTest extends BaseCardTest {
         int ownHandBefore = gd.playerHands.get(player1.getId()).size();
         int opponentHandBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(ownHandBefore);
@@ -162,7 +154,7 @@ class TheImmortalSunTest extends BaseCardTest {
         Permanent sun = harness.addToBattlefieldAndReturn(player1, new TheImmortalSun());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
         assertThat(gd.stack).hasSize(1);

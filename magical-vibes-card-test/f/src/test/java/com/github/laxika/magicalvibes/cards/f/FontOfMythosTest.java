@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -13,13 +12,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({FontOfMythos.class})
 class FontOfMythosTest extends BaseCardTest {
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.passUntil(activePlayer, TurnStep.DRAW);
-    }
-
     @Test
     @DisplayName("Active player draws two additional cards during their draw step")
     void triggersDrawForActivePlayer() {
@@ -27,7 +19,7 @@ class FontOfMythosTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities(); // resolve Font of Mythos trigger
 
         // Normal draw + two additional = 3 total
@@ -42,7 +34,7 @@ class FontOfMythosTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player2.getId()).size();
         int deckBefore = gd.playerDecks.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities(); // resolve Font of Mythos trigger
 
         // Normal draw + two additional = 3 total
@@ -57,7 +49,7 @@ class FontOfMythosTest extends BaseCardTest {
         int p1HandBefore = gd.playerHands.get(player1.getId()).size();
         int p2HandBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities(); // resolve Font of Mythos trigger
 
         // Player1 (controller) should NOT draw
@@ -92,7 +84,7 @@ class FontOfMythosTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(deckBefore - 1);
@@ -112,7 +104,7 @@ class FontOfMythosTest extends BaseCardTest {
         font.tap();
         int handBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore + 3);
@@ -127,7 +119,7 @@ class FontOfMythosTest extends BaseCardTest {
         int opponentHandBefore = gd.playerHands.get(player2.getId()).size();
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -142,7 +134,7 @@ class FontOfMythosTest extends BaseCardTest {
         Permanent font = harness.addToBattlefieldAndReturn(player1, new FontOfMythos());
         int handBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, font));
         harness.passBothPriorities();
 

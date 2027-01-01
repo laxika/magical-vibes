@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -33,7 +32,7 @@ class RoadsGoEverEverOnTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(0);
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.LibrarySearch search =
@@ -58,7 +57,7 @@ class RoadsGoEverEverOnTest extends BaseCardTest {
         Card chapterII = new Plains();
         gd.addToExile(player1.getId(), chapterII, saga.getId());
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Plains");
@@ -68,7 +67,7 @@ class RoadsGoEverEverOnTest extends BaseCardTest {
         gd.addToExile(player1.getId(), chapterIII, saga.getId());
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(chapterII, chapterIII);
@@ -85,7 +84,7 @@ class RoadsGoEverEverOnTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         declareAttackers(player1, List.of(3));
 
@@ -109,7 +108,7 @@ class RoadsGoEverEverOnTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(0);
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleCardChosen(player1, -1);
 
@@ -126,7 +125,7 @@ class RoadsGoEverEverOnTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, second, third));
         Permanent saga = addSagaWithLore(0);
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, 0);
@@ -144,7 +143,7 @@ class RoadsGoEverEverOnTest extends BaseCardTest {
         gd.addToExile(player1.getId(), first, saga.getId());
         gd.addToExile(player1.getId(), second, saga.getId());
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
 
@@ -168,12 +167,7 @@ class RoadsGoEverEverOnTest extends BaseCardTest {
         gd.addToExile(player1.getId(), plains, saga.getId());
         gd.playerBattlefields.get(player1.getId()).remove(saga);
         gd.playerBattlefields.get(player2.getId()).add(saga);
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        advanceToPrecombatMainAndResolve(player2);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(plains);
         assertThat(gd.playerHands.get(player2.getId())).doesNotContain(plains);
@@ -187,7 +181,7 @@ class RoadsGoEverEverOnTest extends BaseCardTest {
         Permanent first = addCreatureReady(player1, new GrizzlyBears());
         Permanent second = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.assertInGraveyard(player1, "Roads Go Ever, Ever On");
         declareAttackers(player1, List.of(1, 2));
@@ -206,12 +200,5 @@ class RoadsGoEverEverOnTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new RoadsGoEverEverOn());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

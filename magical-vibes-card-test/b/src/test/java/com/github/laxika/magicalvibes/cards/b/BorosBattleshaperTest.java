@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.m.MazeBehemoth;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBlockEachCombatEffect;
@@ -29,7 +28,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new MazeBehemoth());
         addCreatureReady(player1, new BorosBattleshaper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         chooseTarget(bears.getId());
         decline();
         harness.passBothPriorities();
@@ -44,7 +43,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player2, new MazeBehemoth());
         addCreatureReady(player1, new BorosBattleshaper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         chooseTarget(bears.getId());
         decline();
         harness.passBothPriorities();
@@ -60,7 +59,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         addCreatureReady(player1, new BorosBattleshaper());
         Permanent attacker = addCreatureReady(player1, new MazeBehemoth());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         decline();
         chooseTarget(blocker.getId());
         harness.passBothPriorities();
@@ -82,7 +81,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new MazeBehemoth());
         addCreatureReady(player1, new BorosBattleshaper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         decline();
         chooseTarget(bears.getId());
         harness.passBothPriorities();
@@ -101,7 +100,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         addCreatureReady(player1, new BorosBattleshaper());
         Permanent locked = addCreatureReady(player1, new MazeBehemoth());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         chooseTarget(forced.getId());
         chooseTarget(locked.getId());
         harness.passBothPriorities();
@@ -122,7 +121,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new MazeBehemoth());
         addCreatureReady(player1, new BorosBattleshaper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         decline();
         decline();
         harness.passBothPriorities();
@@ -141,7 +140,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player2, new MazeBehemoth());
         addCreatureReady(player1, new BorosBattleshaper());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         chooseTarget(bears.getId());
         decline();
         harness.passBothPriorities();
@@ -155,7 +154,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new MazeBehemoth());
         addCreatureReady(player1, new BorosBattleshaper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         chooseTarget(creature.getId());
         assertThatCode(() -> chooseTarget(creature.getId())).doesNotThrowAnyException();
         harness.passBothPriorities();
@@ -173,7 +172,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         addCreatureReady(player1, new BorosBattleshaper());
         Permanent locked = addCreatureReady(player1, new MazeBehemoth());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         chooseTarget(forced.getId());
         chooseTarget(locked.getId());
         harness.passBothPriorities();
@@ -188,7 +187,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new MazeBehemoth());
         addCreatureReady(player1, new BorosBattleshaper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         chooseTarget(creature.getId());
         decline();
         harness.passBothPriorities();
@@ -207,7 +206,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new MazeBehemoth());
         addCreatureReady(player1, new BorosBattleshaper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         chooseTarget(creature.getId());
         decline();
         harness.passBothPriorities();
@@ -227,7 +226,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new MazeBehemoth());
         addCreatureReady(player1, new BorosBattleshaper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         decline();
         chooseTarget(creature.getId());
         harness.passBothPriorities();
@@ -247,7 +246,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         addCreatureReady(player1, new BorosBattleshaper());
         Permanent locked = addCreatureReady(player1, new MazeBehemoth());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         chooseTarget(forced.getId());
         chooseTarget(locked.getId());
         gd.playerBattlefields.get(player1.getId()).remove(forced);
@@ -266,7 +265,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new MazeBehemoth());
         addCreatureReady(player1, new BorosBattleshaper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         chooseTarget(creature.getId());
         decline();
         harness.passBothPriorities();
@@ -281,7 +280,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new MazeBehemoth());
         addCreatureReady(player1, new BorosBattleshaper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         chooseTarget(creature.getId());
         decline();
         harness.passBothPriorities();
@@ -297,7 +296,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         Permanent locked = addCreatureReady(player1, new MazeBehemoth());
         addCreatureReady(player1, new BorosBattleshaper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         decline();
         chooseTarget(locked.getId());
         harness.passBothPriorities();
@@ -312,7 +311,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         creature.tap();
         addCreatureReady(player1, new BorosBattleshaper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         chooseTarget(creature.getId());
         decline();
         harness.passBothPriorities();
@@ -327,7 +326,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new MazeBehemoth());
         addCreatureReady(player1, new BorosBattleshaper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         chooseTarget(creature.getId());
         decline();
         harness.passBothPriorities();
@@ -345,7 +344,7 @@ class BorosBattleshaperTest extends BaseCardTest {
         addCreatureReady(player1, new BorosBattleshaper());
         Permanent locked = addCreatureReady(player1, new MazeBehemoth());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         chooseTarget(forced.getId());
         chooseTarget(locked.getId());
         gd.playerBattlefields.get(player1.getId()).remove(locked);
@@ -356,13 +355,6 @@ class BorosBattleshaperTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(forced);
         assertThatCode(() -> declareAttackers(player1, List.of(index))).doesNotThrowAnyException();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     /** Answers the current "up to one target creature" prompt with the given creature. */

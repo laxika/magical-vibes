@@ -39,7 +39,7 @@ class TheCloneSagaTest extends BaseCardTest {
         Card third = new Forest();
         harness.setLibrary(player1, List.of(first, second, third, new Island()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.Scry surveil = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
         assertThat(surveil).isNotNull();
@@ -53,7 +53,7 @@ class TheCloneSagaTest extends BaseCardTest {
     @DisplayName("Chapter II's copy of a mutating spell keeps its target: no new targets are offered")
     void chapterIICopyKeepsTheSpellsTarget() {
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         Permanent host = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new StormCrow());
         harness.setHand(player1, List.of(new Cubwarden()));
@@ -72,7 +72,7 @@ class TheCloneSagaTest extends BaseCardTest {
     @DisplayName("Chapter II copies the next creature spell and removes legendary")
     void chapterIICopiesNextCreatureSpellWithoutLegendary() {
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         Card legendaryCreature = new ScarletSpiderBenReilly();
         harness.setHand(player1, List.of(legendaryCreature));
@@ -99,7 +99,7 @@ class TheCloneSagaTest extends BaseCardTest {
         addCreatureReady(player1, new StormCrow());
         harness.setLibrary(player1, List.of(new Forest(), new Island()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
         harness.handleListChoice(player1, "Grizzly Bears");
 
@@ -140,7 +140,7 @@ class TheCloneSagaTest extends BaseCardTest {
         Card onlyCard = new Island();
         harness.setLibrary(player1, List.of(onlyCard));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class).cards())
                 .containsExactly(onlyCard);
         gs.handleInteractionAnswer(gd, player1,
@@ -153,7 +153,7 @@ class TheCloneSagaTest extends BaseCardTest {
     @Test
     void chapterIIIgnoresNoncreatureSpellsAndCopiesOnlyOneCreature() {
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.setLibrary(player1, List.of(new Forest(), new Island(), new Forest(), new Island()));
         harness.setHand(player1, List.of(new SchoolDaze()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -183,7 +183,7 @@ class TheCloneSagaTest extends BaseCardTest {
         addCreatureReady(player1, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new Forest(), new Island(), new Forest()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleListChoice(player1, "Grizzly Bears");
         resolveAllTriggers();
         harness.assertNotOnBattlefield(player1, "The Clone Saga");
@@ -200,7 +200,7 @@ class TheCloneSagaTest extends BaseCardTest {
     @Test
     void chapterIIIRejectsNamesThatAreNotOracleCardNames() {
         addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThatThrownBy(() -> harness.handleListChoice(player1, "Not an Oracle card name"))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -215,7 +215,7 @@ class TheCloneSagaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Island()));
         harness.setLibrary(player2, List.of(new Island(), new Forest()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleListChoice(player1, "Scarlet Spider, Ben Reilly");
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
         int handBefore = gd.playerHands.get(player1.getId()).size();
@@ -234,7 +234,7 @@ class TheCloneSagaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Island(), new Forest()));
         harness.setLibrary(player2, List.of(new Island(), new Forest()));
         harness.setHand(player2, List.of());
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);
         resolveAllTriggers();
@@ -256,13 +256,5 @@ class TheCloneSagaTest extends BaseCardTest {
         Permanent saga = findPermanent(player1, "The Clone Saga");
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-        resolveAllTriggers();
     }
 }

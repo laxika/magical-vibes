@@ -31,7 +31,7 @@ class TheDayOfTheDoctorTest extends BaseCardTest {
         Forest skipped = new Forest();
         harness.setLibrary(player1, List.of(skipped, found));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(skipped);
         assertThat(gd.findExiledCard(found.getId())).isNotNull();
@@ -58,7 +58,7 @@ class TheDayOfTheDoctorTest extends BaseCardTest {
         TheTenthDoctor found = new TheTenthDoctor();
         harness.setLibrary(player1, List.of(new Forest(), found));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
 
         assertThat(ExilePlayPermissions.holders(gd)).doesNotContainKey(found.getId());
@@ -74,7 +74,7 @@ class TheDayOfTheDoctorTest extends BaseCardTest {
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new CybermanPatrol());
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -103,7 +103,7 @@ class TheDayOfTheDoctorTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new CybermanPatrol());
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(doctor.getId()));
         harness.handleMayAbilityChosen(player1, false);
 
@@ -120,7 +120,7 @@ class TheDayOfTheDoctorTest extends BaseCardTest {
         Forest remaining = new Forest();
         harness.setLibrary(player1, List.of(skipped, found, remaining));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remaining, skipped);
         assertThat(gd.findExiledCard(skipped.getId())).isNull();
@@ -135,7 +135,7 @@ class TheDayOfTheDoctorTest extends BaseCardTest {
         CybermanPatrol second = new CybermanPatrol();
         harness.setLibrary(player1, List.of(first, second));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(first, second);
         assertThat(gd.findExiledCard(first.getId())).isNull();
@@ -148,7 +148,7 @@ class TheDayOfTheDoctorTest extends BaseCardTest {
         addSagaWithLore(0);
         harness.setLibrary(player1, List.of());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(ExilePlayPermissions.holders(gd)).isEmpty();
@@ -159,7 +159,7 @@ class TheDayOfTheDoctorTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(0);
         TheTenthDoctor found = new TheTenthDoctor();
         harness.setLibrary(player1, List.of(found));
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(ExilePlayPermissions.holders(gd)).containsEntry(found.getId(), player1.getId());
 
         harness.forceActivePlayer(player2);
@@ -228,7 +228,7 @@ class TheDayOfTheDoctorTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new CybermanPatrol());
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.handleMayAbilityChosen(player1, true);
 
@@ -242,7 +242,7 @@ class TheDayOfTheDoctorTest extends BaseCardTest {
         addSagaWithLore(3);
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -257,7 +257,7 @@ class TheDayOfTheDoctorTest extends BaseCardTest {
         Permanent opposingTenth = harness.addToBattlefieldAndReturn(player2, new TheTenthDoctor());
         Permanent opposingFourth = harness.addToBattlefieldAndReturn(player2, new TheFourthDoctor());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.maxCount()).isEqualTo(3);
@@ -276,13 +276,5 @@ class TheDayOfTheDoctorTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheDayOfTheDoctor());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
-        harness.passBothPriorities();
     }
 }

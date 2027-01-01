@@ -29,7 +29,7 @@ class ShowdownOfTheSkaldsTest extends BaseCardTest {
         harness.setLibrary(player1, topCards);
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(topCards).allSatisfy(card -> {
@@ -45,7 +45,7 @@ class ShowdownOfTheSkaldsTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         castCreatureToTrigger();
@@ -69,7 +69,7 @@ class ShowdownOfTheSkaldsTest extends BaseCardTest {
         addSaga(2);
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         castCreatureToTrigger();
@@ -135,7 +135,7 @@ class ShowdownOfTheSkaldsTest extends BaseCardTest {
     void chapterIIPutsACounterForEverySpellCast() {
         addSaga(2);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Showdown of the Skalds");
         harness.assertInGraveyard(player1, "Showdown of the Skalds");
@@ -155,7 +155,7 @@ class ShowdownOfTheSkaldsTest extends BaseCardTest {
     void chapterIIAlsoTriggersForNoncreatureSpells() {
         addSaga(1);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.castFromHand(player1, new ShowdownOfTheSkalds(), "{2}{R}{W}");
         harness.passBothPriorities();
@@ -196,7 +196,7 @@ class ShowdownOfTheSkaldsTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
         harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest()));
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.setHand(player2, List.of(new Shock()));
@@ -216,12 +216,5 @@ class ShowdownOfTheSkaldsTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.c.Colossapede;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -20,13 +19,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({HazoretsFavor.class, Colossapede.class})
 class HazoretsFavorTest extends BaseCardTest {
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     @Test
     @DisplayName("Accepting grants +2/+0 and haste to the target creature")
     void acceptGrantsBoostAndHaste() {
@@ -34,7 +26,7 @@ class HazoretsFavorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Colossapede());
         UUID bearsId = harness.getPermanentId(player1, "Colossapede");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, bearsId);
         harness.passBothPriorities();
@@ -55,7 +47,7 @@ class HazoretsFavorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Colossapede());
         UUID bearsId = harness.getPermanentId(player1, "Colossapede");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, bearsId);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -78,7 +70,7 @@ class HazoretsFavorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Colossapede());
         UUID bearsId = harness.getPermanentId(player1, "Colossapede");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, bearsId);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -101,7 +93,7 @@ class HazoretsFavorTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Colossapede());
         UUID opponentBearsId = harness.getPermanentId(player2, "Colossapede");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opponentBearsId))
                 .isInstanceOf(IllegalStateException.class);
@@ -113,7 +105,7 @@ class HazoretsFavorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HazoretsFavor());
         harness.addToBattlefield(player1, new Colossapede());
 
-        advanceToCombat(player2); // opponent's combat
+        advanceToBeginningOfCombat(player2); // opponent's combat
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -124,7 +116,7 @@ class HazoretsFavorTest extends BaseCardTest {
     void cannotTargetNoncreature() {
         Permanent favor = harness.addToBattlefieldAndReturn(player1, new HazoretsFavor());
         harness.addToBattlefield(player1, new Colossapede());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, favor.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -134,7 +126,7 @@ class HazoretsFavorTest extends BaseCardTest {
     @DisplayName("Combat with no creatures leaves no trigger or choice pending")
     void noLegalTargets() {
         harness.addToBattlefield(player1, new HazoretsFavor());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -145,7 +137,7 @@ class HazoretsFavorTest extends BaseCardTest {
     void opponentControlledCreatureSurvivesDelayedSacrifice() {
         harness.addToBattlefield(player1, new HazoretsFavor());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new Colossapede());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -165,7 +157,7 @@ class HazoretsFavorTest extends BaseCardTest {
     void delayedTriggerRetainsItsSource() {
         harness.addToBattlefield(player1, new HazoretsFavor());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new Colossapede());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

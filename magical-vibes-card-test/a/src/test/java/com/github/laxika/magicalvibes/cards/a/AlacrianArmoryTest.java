@@ -188,10 +188,4 @@ class AlacrianArmoryTest extends BaseCardTest {
     private Permanent addVehicle(Player player) {
         return harness.addToBattlefieldAndReturn(player, new ClamorousIronclad());
     }
-
-    private void advanceToBeginningOfCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-    }
 }

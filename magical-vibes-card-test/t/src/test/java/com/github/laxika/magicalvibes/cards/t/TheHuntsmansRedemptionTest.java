@@ -30,7 +30,7 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
     void chapterICreatesBeastToken() {
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         List<Permanent> beasts = gd.playerBattlefields.get(player1.getId()).stream()
@@ -53,7 +53,7 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
         Card creature = new UnassumingSage();
         harness.setLibrary(player1, List.of(invalid, land, creature));
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
@@ -76,7 +76,7 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
         Card libraryCard = new Forest();
         harness.setLibrary(player1, List.of(libraryCard));
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -93,7 +93,7 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice.validIds()).contains(first.getId(), second.getId(), third.getId());
@@ -134,7 +134,7 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(land));
         harness.setHand(player2, List.of(new MomentOfValor()));
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.addMana(player2, ManaColor.WHITE, 3);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -156,7 +156,7 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -174,7 +174,7 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
         Card nonbasic = new RestlessCottage();
         harness.setLibrary(player1, List.of(valid, nonbasic));
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -196,7 +196,7 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
         Card creature = new UnassumingSage();
         harness.setLibrary(player1, List.of(creature));
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
@@ -215,7 +215,7 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
         Card libraryCard = new Forest();
         harness.setLibrary(player1, List.of(libraryCard));
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
             harness.handleMayAbilityChosen(player1, true);
@@ -233,7 +233,7 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new UnassumingSage());
         Permanent saga = addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -251,7 +251,7 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
         Permanent chosen = harness.addToBattlefieldAndReturn(player2, new UnassumingSage());
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
         harness.passBothPriorities();
 
@@ -275,7 +275,7 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
         Permanent remaining = harness.addToBattlefieldAndReturn(player1, new UnassumingSage());
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(removed.getId(), remaining.getId()));
         harness.inMutationScope(() -> harness.departures().destroy(gd, removed));
         harness.passBothPriorities();
@@ -297,7 +297,7 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, protectedCreature, Keyword.HEXPROOF)).isTrue();
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -309,11 +309,5 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheHuntsmansRedemption());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
     }
 }

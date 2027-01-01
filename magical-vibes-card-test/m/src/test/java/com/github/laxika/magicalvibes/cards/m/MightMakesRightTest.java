@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -25,12 +24,6 @@ import static org.assertj.core.api.Assertions.assertThat;
         TitanicGrowth.class, Naturalize.class, LightningStrike.class})
 class MightMakesRightTest extends BaseCardTest {
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     @Test
     @DisplayName("Steals, untaps and hastes the target when you control the biggest creature")
     void stealsTargetWhenConditionMet() {
@@ -39,7 +32,7 @@ class MightMakesRightTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new RuneclawBear());
         bears.tap();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, bears.getId());
@@ -58,7 +51,7 @@ class MightMakesRightTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ThunderingGiant());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new RuneclawBear());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, bears.getId());
         harness.passBothPriorities();
 
@@ -78,7 +71,7 @@ class MightMakesRightTest extends BaseCardTest {
         harness.addToBattlefield(player1, new RuneclawBear());
         harness.addToBattlefield(player2, new ThunderingGiant());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -91,7 +84,7 @@ class MightMakesRightTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ThunderingGiant());
         harness.addToBattlefield(player2, new ThunderingGiant());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -104,7 +97,7 @@ class MightMakesRightTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ThunderingGiant());
         harness.addToBattlefield(player2, new RuneclawBear());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -116,7 +109,7 @@ class MightMakesRightTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new RuneclawBear());
         bears.tap();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, bears.getId());
         harness.setHand(player2, List.of(new TitanicGrowth()));
         harness.addMana(player2, ManaColor.GREEN, 2);
@@ -140,7 +133,7 @@ class MightMakesRightTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, firstBear.getId());
         harness.castAndResolveInstant(player1, 0, secondBear.getId());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, giant.getId());
         harness.passBothPriorities();
 
@@ -155,7 +148,7 @@ class MightMakesRightTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new RuneclawBear());
         bears.tap();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, bears.getId());
         harness.setHand(player2, List.of(new Naturalize()));
         harness.addMana(player2, ManaColor.GREEN, 2);
@@ -173,7 +166,7 @@ class MightMakesRightTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MightMakesRight());
         harness.addToBattlefield(player1, new ThunderingGiant());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -187,7 +180,7 @@ class MightMakesRightTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new RuneclawBear());
         bears.tap();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, bears.getId());
         harness.setHand(player2, List.of(new LightningStrike()));
         harness.addMana(player2, ManaColor.RED, 2);
@@ -209,7 +202,7 @@ class MightMakesRightTest extends BaseCardTest {
         Permanent survivor = harness.addToBattlefieldAndReturn(player2, new RuneclawBear());
         survivor.tap();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.setHand(player1, List.of(new LightningStrike()));
         harness.addMana(player1, ManaColor.RED, 2);
@@ -230,7 +223,7 @@ class MightMakesRightTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new RuneclawBear());
         Permanent opposingEnchantment = harness.addToBattlefieldAndReturn(player2, new MightMakesRight());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validPermanentIds()).containsExactly(bears.getId());

@@ -22,7 +22,7 @@ class SummonKnightsOfRoundTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new SummonKnightsOfRound());
         saga.setCounterCount(CounterType.LORE, 0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findKnightTokens()).hasSize(3);
@@ -39,7 +39,7 @@ class SummonKnightsOfRoundTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, ownCreature)).isEqualTo(4);
@@ -75,7 +75,7 @@ class SummonKnightsOfRoundTest extends BaseCardTest {
 
         assertThat(findKnightTokens()).hasSize(3);
         for (int chapter = 2; chapter <= 4; chapter++) {
-            advanceToNextChapter();
+            advanceToPrecombatMain();
             harness.passBothPriorities();
 
             assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(chapter);
@@ -90,7 +90,7 @@ class SummonKnightsOfRoundTest extends BaseCardTest {
             assertThat(gqs.isCreature(gd, knight)).isTrue();
         });
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         harness.passBothPriorities();
 
@@ -112,7 +112,7 @@ class SummonKnightsOfRoundTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new SummonKnightsOfRound());
         saga.setCounterCount(CounterType.LORE, 4);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent lateCreature = harness.addToBattlefieldAndReturn(player1, new SummonKnightsOfRound());
@@ -120,12 +120,6 @@ class SummonKnightsOfRoundTest extends BaseCardTest {
         assertThat(PermanentGrants.toughnessBoostOf(gd, lateCreature)).isZero();
         assertThat(lateCreature.getCounterCount(CounterType.INDESTRUCTIBLE)).isZero();
         harness.assertInGraveyard(player1, "Summon: Knights of Round");
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
     }
 
     private java.util.List<Permanent> findKnightTokens() {

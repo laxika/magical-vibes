@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -65,7 +64,7 @@ class TheFirstTyrannicWarTest extends BaseCardTest {
         opponentCreature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -83,7 +82,7 @@ class TheFirstTyrannicWarTest extends BaseCardTest {
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
@@ -166,7 +165,7 @@ class TheFirstTyrannicWarTest extends BaseCardTest {
         land.setCounterCount(CounterType.CHARGE, 4);
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -187,7 +186,7 @@ class TheFirstTyrannicWarTest extends BaseCardTest {
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, creature.getId());
         gd.playerBattlefields.get(player1.getId()).remove(creature);
         gd.playerBattlefields.get(player2.getId()).add(creature);
@@ -202,7 +201,7 @@ class TheFirstTyrannicWarTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new TyranidPrime());
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -232,13 +231,6 @@ class TheFirstTyrannicWarTest extends BaseCardTest {
     private void addSagaWithLore(int loreCounters) {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheFirstTyrannicWar());
         saga.setCounterCount(CounterType.LORE, loreCounters);
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     @Test

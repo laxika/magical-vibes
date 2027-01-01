@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -29,7 +28,7 @@ class VolrathTheShapestealerTest extends BaseCardTest {
         addCreatureReady(player1, new VolrathTheShapestealer());
         Permanent bears = addCreatureReady(player2, new BurnishedHart());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
@@ -192,7 +191,7 @@ class VolrathTheShapestealerTest extends BaseCardTest {
         Permanent volrath = addCreatureReady(player1, new VolrathTheShapestealer());
         Permanent target = addCreatureReady(player2, new BurnishedHart());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(volrath.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
@@ -208,7 +207,7 @@ class VolrathTheShapestealerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
         harness.passBothPriorities();
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(volrath.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
@@ -220,7 +219,7 @@ class VolrathTheShapestealerTest extends BaseCardTest {
         Permanent volrath = addCreatureReady(player1, new VolrathTheShapestealer());
         Permanent target = addCreatureReady(player2, new BurnishedHart());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -232,18 +231,12 @@ class VolrathTheShapestealerTest extends BaseCardTest {
     void combatTriggerCanTargetVolrathItself() {
         Permanent volrath = addCreatureReady(player1, new VolrathTheShapestealer());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(volrath.getId()));
         harness.passBothPriorities();
 
         assertThat(volrath.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
         assertThat(gqs.getEffectivePower(gd, volrath)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, volrath)).isEqualTo(4);
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

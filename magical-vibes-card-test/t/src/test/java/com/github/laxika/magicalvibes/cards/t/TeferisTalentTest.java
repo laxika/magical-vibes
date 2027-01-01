@@ -44,7 +44,7 @@ class TeferisTalentTest extends BaseCardTest {
         talent.setAttachedTo(planeswalker.getId());
         harness.setLibrary(player1, List.of(new KeskitTheFleshSculptor()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.passBothPriorities();
 
@@ -201,13 +201,5 @@ class TeferisTalentTest extends BaseCardTest {
         permanent.setCounterCount(CounterType.LOYALTY, loyalty);
         permanent.setSummoningSick(false);
         return permanent;
-    }
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.DRAW);
     }
 }

@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.j;
 
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -25,7 +24,7 @@ class JacesErasureTest extends BaseCardTest {
         int deckSizeBefore = gd.playerDecks.get(player2.getId()).size();
         int graveyardSizeBefore = gd.playerGraveyards.get(player2.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         chooseTriggerTarget(player2.getId());
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(deckSizeBefore);
 
@@ -43,7 +42,7 @@ class JacesErasureTest extends BaseCardTest {
     @DisplayName("Accepting a trigger targeting self mills the controller one card")
     void drawStepTriggersMillSelf() {
         harness.addToBattlefield(player1, new JacesErasure());
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         int deckSizeAfterDraw = gd.playerDecks.get(player1.getId()).size();
         int graveyardSizeAfterDraw = gd.playerGraveyards.get(player1.getId()).size();
 
@@ -62,7 +61,7 @@ class JacesErasureTest extends BaseCardTest {
         int opponentDeckBefore = gd.playerDecks.get(player2.getId()).size();
         int opponentGraveyardBefore = gd.playerGraveyards.get(player2.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         chooseTriggerTarget(player2.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -102,7 +101,7 @@ class JacesErasureTest extends BaseCardTest {
         harness.addToBattlefield(player1, new JacesErasure());
         int opponentDeckBefore = gd.playerDecks.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -116,7 +115,7 @@ class JacesErasureTest extends BaseCardTest {
         harness.setLibrary(player2, List.of());
         int graveyardBefore = gd.playerGraveyards.get(player2.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         chooseTriggerTarget(player2.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -130,13 +129,5 @@ class JacesErasureTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         harness.handlePermanentChosen(player1, targetId);
-    }
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.DRAW);
     }
 }

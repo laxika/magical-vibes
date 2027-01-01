@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.CrawWurm;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -28,7 +27,7 @@ class HarvesttideSentryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CrawWurm());
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         declareAttackersAndPrepareBlockers(List.of(0));
 
@@ -47,7 +46,7 @@ class HarvesttideSentryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CrawWurm());
         Permanent giant = addCreatureReady(player2, new HillGiant());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         declareAttackersAndPrepareBlockers(List.of(0));
 
@@ -65,7 +64,7 @@ class HarvesttideSentryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         declareAttackersAndPrepareBlockers(List.of(0));
 
@@ -83,7 +82,7 @@ class HarvesttideSentryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CrawWurm());
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
         PermanentGrants.setPowerBoost(gd, bears, 1);
         resolveAllTriggers();
@@ -101,7 +100,7 @@ class HarvesttideSentryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).isEmpty();
         harness.addToBattlefield(player1, new CrawWurm());
         declareAttackersAndPrepareBlockers(List.of(0));
@@ -119,7 +118,7 @@ class HarvesttideSentryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CrawWurm());
         addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         resolveAllTriggers();
         PermanentGrants.setPowerBoost(gd, bears, 1);
         declareAttackersAndPrepareBlockers(List.of(0));
@@ -137,7 +136,7 @@ class HarvesttideSentryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CrawWurm());
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         resolveAllTriggers();
         PermanentGrants.setPowerBoost(gd, blocker, 1);
         declareAttackersAndPrepareBlockers(List.of(0));
@@ -154,7 +153,7 @@ class HarvesttideSentryTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         harness.addToBattlefield(player2, new CrawWurm());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).isEmpty();
         declareAttackersAndPrepareBlockers(List.of(0));
 
@@ -171,7 +170,7 @@ class HarvesttideSentryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CrawWurm());
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         resolveAllTriggers();
         bears.setPersistentPowerModifier(1);
         harness.setHand(player1, List.of());
@@ -181,7 +180,7 @@ class HarvesttideSentryTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).isEmpty();
         declareAttackersAndPrepareBlockers(List.of(0));
 
@@ -197,7 +196,7 @@ class HarvesttideSentryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new CrawWurm());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -210,7 +209,7 @@ class HarvesttideSentryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CrawWurm());
         Permanent blocker = addCreatureReady(player2, new HillGiant());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         resolveAllTriggers();
         PermanentGrants.setPowerBoost(gd, blocker, -1);
         declareAttackersAndPrepareBlockers(List.of(0));
@@ -222,12 +221,5 @@ class HarvesttideSentryTest extends BaseCardTest {
 
     private void addReadySentry() {
         addCreatureReady(player1, new HarvesttideSentry());
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

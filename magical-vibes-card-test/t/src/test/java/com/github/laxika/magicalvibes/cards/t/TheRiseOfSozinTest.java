@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +30,7 @@ class TheRiseOfSozinTest extends BaseCardTest {
         harness.addToBattlefield(player2, new ChildOfNight());
         Permanent saga = addSaga(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -49,7 +48,7 @@ class TheRiseOfSozinTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(libraryCard));
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player1, "Grizzly Bears");
@@ -65,7 +64,7 @@ class TheRiseOfSozinTest extends BaseCardTest {
     void chapterIIITransformsTheSaga() {
         addSaga(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent sozin = findPermanent(player1, "Fire Lord Sozin");
@@ -156,7 +155,7 @@ class TheRiseOfSozinTest extends BaseCardTest {
         harness.setLibrary(player2, cards);
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player1, "Grizzly Bears");
@@ -173,7 +172,7 @@ class TheRiseOfSozinTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(card));
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player1, "Grizzly Bears");
@@ -191,7 +190,7 @@ class TheRiseOfSozinTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, opponentsSaga);
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Fire Lord Sozin");
@@ -267,19 +266,12 @@ class TheRiseOfSozinTest extends BaseCardTest {
         return saga;
     }
 
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Chapter II can target only an opponent")
     void chapterIICanTargetOnlyAnOpponent() {
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(player2.getId());

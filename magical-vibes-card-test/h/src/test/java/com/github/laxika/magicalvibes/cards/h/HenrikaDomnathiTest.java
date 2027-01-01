@@ -30,7 +30,7 @@ class HenrikaDomnathiTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        beginCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleListChoice(player1, SACRIFICE);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, ownCreature.getId());
@@ -47,7 +47,7 @@ class HenrikaDomnathiTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        beginCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleListChoice(player1, DRAW);
         harness.passBothPriorities();
 
@@ -59,7 +59,7 @@ class HenrikaDomnathiTest extends BaseCardTest {
     void transformModeTransformsHenrika() {
         Permanent henrika = harness.addToBattlefieldAndReturn(player1, new HenrikaDomnathi());
 
-        beginCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleListChoice(player1, TRANSFORM);
         harness.passBothPriorities();
 
@@ -71,7 +71,7 @@ class HenrikaDomnathiTest extends BaseCardTest {
     void chosenModeIsNotOfferedAgain() {
         harness.addToBattlefield(player1, new HenrikaDomnathi());
 
-        beginCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleListChoice(player1, DRAW);
         harness.passBothPriorities();
 
@@ -87,7 +87,7 @@ class HenrikaDomnathiTest extends BaseCardTest {
         Permanent flyer = harness.addToBattlefieldAndReturn(player1, new AirElemental());
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        beginCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleListChoice(player1, TRANSFORM);
         harness.passBothPriorities();
 
@@ -106,7 +106,7 @@ class HenrikaDomnathiTest extends BaseCardTest {
     void sacrificeModeCanSacrificeHenrikaWhenOpponentHasNoCreatures() {
         Permanent henrika = harness.addToBattlefieldAndReturn(player1, new HenrikaDomnathi());
 
-        beginCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleListChoice(player1, SACRIFICE);
         harness.passBothPriorities();
 
@@ -122,7 +122,7 @@ class HenrikaDomnathiTest extends BaseCardTest {
         Permanent firstOpponent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent secondOpponent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        beginCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleListChoice(player1, SACRIFICE);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, ownCreature.getId());
@@ -145,7 +145,7 @@ class HenrikaDomnathiTest extends BaseCardTest {
         Permanent scorpion = harness.addToBattlefieldAndReturn(player1, new ToxicScorpion());
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new KindlyAncestor());
 
-        beginCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleListChoice(player1, TRANSFORM);
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.BLACK, 2);
@@ -182,14 +182,6 @@ class HenrikaDomnathiTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore);
-    }
-
-    private void beginCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
     }
 
     private void beginNextTurnCombat() {

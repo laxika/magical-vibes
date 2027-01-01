@@ -29,7 +29,7 @@ class BoseijuReachesSkywardTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         addSagaWithLore(0);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
@@ -53,7 +53,7 @@ class BoseijuReachesSkywardTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(oldTop));
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -70,7 +70,7 @@ class BoseijuReachesSkywardTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.passBothPriorities();
 
         Permanent branch = findPermanent(player1, "Branch of Boseiju");
@@ -105,7 +105,7 @@ class BoseijuReachesSkywardTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         addSagaWithLore(0);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
@@ -120,7 +120,7 @@ class BoseijuReachesSkywardTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         addSagaWithLore(0);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleCardChosen(player1, 0);
         harness.handleCardChosen(player1, -1);
 
@@ -138,7 +138,7 @@ class BoseijuReachesSkywardTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(oldTop));
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactly(ownLand.getId());
@@ -155,7 +155,7 @@ class BoseijuReachesSkywardTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.passBothPriorities();
 
         Permanent branch = findPermanent(player1, "Branch of Boseiju");
@@ -188,7 +188,7 @@ class BoseijuReachesSkywardTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Forest());
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.passBothPriorities();
 
         Permanent branch = findPermanent(player1, "Branch of Boseiju");
@@ -201,7 +201,7 @@ class BoseijuReachesSkywardTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Forest());
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Branch of Boseiju");
@@ -212,13 +212,5 @@ class BoseijuReachesSkywardTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new BoseijuReachesSkyward());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

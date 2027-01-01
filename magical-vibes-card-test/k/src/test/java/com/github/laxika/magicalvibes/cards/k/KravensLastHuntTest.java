@@ -28,7 +28,7 @@ class KravensLastHuntTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice choice =
@@ -50,7 +50,7 @@ class KravensLastHuntTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -71,7 +71,7 @@ class KravensLastHuntTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creatureCard));
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.MultiGraveyardChoice choice =
@@ -94,7 +94,7 @@ class KravensLastHuntTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), milledCreature));
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -115,7 +115,7 @@ class KravensLastHuntTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -132,7 +132,7 @@ class KravensLastHuntTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
@@ -152,7 +152,7 @@ class KravensLastHuntTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opponentCreature));
         Permanent saga = addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -175,7 +175,7 @@ class KravensLastHuntTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -192,7 +192,7 @@ class KravensLastHuntTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, second));
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -207,7 +207,7 @@ class KravensLastHuntTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
@@ -223,12 +223,5 @@ class KravensLastHuntTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new KravensLastHunt());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

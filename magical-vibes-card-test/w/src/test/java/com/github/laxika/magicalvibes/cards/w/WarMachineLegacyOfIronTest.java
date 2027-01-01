@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.h.HydraulicHelper;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -22,7 +21,7 @@ class WarMachineLegacyOfIronTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WarMachineLegacyOfIron());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new HydraulicHelper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -37,7 +36,7 @@ class WarMachineLegacyOfIronTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new HydraulicHelper());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new HydraulicHelper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(
                 PendingInteraction.PermanentChoice.class);
@@ -51,7 +50,7 @@ class WarMachineLegacyOfIronTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WarMachineLegacyOfIron());
         harness.addToBattlefield(player1, new HydraulicHelper());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -63,7 +62,7 @@ class WarMachineLegacyOfIronTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WarMachineLegacyOfIron());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new HydraulicHelper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -82,7 +81,7 @@ class WarMachineLegacyOfIronTest extends BaseCardTest {
         Permanent warMachine = harness.addToBattlefieldAndReturn(player1, new WarMachineLegacyOfIron());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new HydraulicHelper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         PermanentGrants.setPowerBoost(gd, warMachine, 4);
         harness.passBothPriorities();
@@ -98,7 +97,7 @@ class WarMachineLegacyOfIronTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new HydraulicHelper());
         PermanentGrants.setPowerBoost(gd, warMachine, 2);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         PermanentGrants.setPowerBoost(gd, warMachine, 5);
@@ -113,7 +112,7 @@ class WarMachineLegacyOfIronTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WarMachineLegacyOfIron());
         harness.addToBattlefield(player2, new HydraulicHelper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -125,7 +124,7 @@ class WarMachineLegacyOfIronTest extends BaseCardTest {
         Permanent warMachine = harness.addToBattlefieldAndReturn(player1, new WarMachineLegacyOfIron());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new HydraulicHelper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         PermanentGrants.setPowerBoost(gd, warMachine, 4);
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
@@ -143,7 +142,7 @@ class WarMachineLegacyOfIronTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new HydraulicHelper());
         Permanent otherCreature = harness.addToBattlefieldAndReturn(player1, new HydraulicHelper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToHand(gd, target));
@@ -152,10 +151,5 @@ class WarMachineLegacyOfIronTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, warMachine)).isEqualTo(1);
         assertThat(gqs.getEffectivePower(gd, otherCreature)).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
-    }
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

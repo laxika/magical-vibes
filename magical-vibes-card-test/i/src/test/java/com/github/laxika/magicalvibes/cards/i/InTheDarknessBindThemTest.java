@@ -28,7 +28,7 @@ class InTheDarknessBindThemTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(0);
 
         for (int chapter = 1; chapter <= 3; chapter++) {
-            advanceToNextChapter();
+            advanceToPrecombatMainAndResolve();
 
             List<Permanent> wraiths = findPermanents(player1, "Wraith");
             assertThat(wraiths).hasSize(chapter);
@@ -53,7 +53,7 @@ class InTheDarknessBindThemTest extends BaseCardTest {
         opponentCreature.tap();
         Permanent saga = addSagaWithLore(3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -103,7 +103,7 @@ class InTheDarknessBindThemTest extends BaseCardTest {
     void finalChapterWithNoCreaturesStillTemptsTheRing() {
         Permanent saga = addSagaWithLore(3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         resolveAllTriggers();
 
         assertThat(gd.ringLevel(player1.getId())).isEqualTo(1);
@@ -117,7 +117,7 @@ class InTheDarknessBindThemTest extends BaseCardTest {
         opponentCreature.tap();
         addSagaWithLore(3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
@@ -134,7 +134,7 @@ class InTheDarknessBindThemTest extends BaseCardTest {
         second.tap();
         addSagaWithLore(3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
         resolveAllTriggers();
 
@@ -151,7 +151,7 @@ class InTheDarknessBindThemTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(3);
         harness.setHand(player2, List.of(new BeastWithin()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(opponentCreature.getId()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
@@ -172,7 +172,7 @@ class InTheDarknessBindThemTest extends BaseCardTest {
         gd.ringStates.put(player1.getId(), new RingState(1, formerCreature.getId()));
         addSagaWithLore(3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         resolveAllTriggers();
 
         assertThat(gd.ringLevel(player1.getId())).isEqualTo(2);
@@ -192,13 +192,5 @@ class InTheDarknessBindThemTest extends BaseCardTest {
             assertThat(choice.validPermanentIds()).contains(creature.getId());
             harness.handlePermanentChosen(player1, creature.getId());
         }
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

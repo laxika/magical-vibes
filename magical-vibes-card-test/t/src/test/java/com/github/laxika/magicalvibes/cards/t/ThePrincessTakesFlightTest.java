@@ -44,7 +44,7 @@ class ThePrincessTakesFlightTest extends BaseCardTest {
         Permanent saga = findPermanent(player1, "The Princess Takes Flight");
         saga.setCounterCount(CounterType.LORE, 1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .contains(ownCreature.getId())
@@ -67,7 +67,7 @@ class ThePrincessTakesFlightTest extends BaseCardTest {
 
         Permanent saga = findPermanent(player1, "The Princess Takes Flight");
         saga.setCounterCount(CounterType.LORE, 2);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Besotted Knight");
@@ -97,7 +97,7 @@ class ThePrincessTakesFlightTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new BesottedKnight());
         saga.setCounterCount(CounterType.LORE, 1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .contains(creature.getId())
@@ -110,7 +110,7 @@ class ThePrincessTakesFlightTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new ThePrincessTakesFlight());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new BesottedKnight());
         saga.setCounterCount(CounterType.LORE, 1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
 
@@ -135,11 +135,11 @@ class ThePrincessTakesFlightTest extends BaseCardTest {
 
         Permanent saga = findPermanent(player1, "The Princess Takes Flight");
         saga.setCounterCount(CounterType.LORE, 0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(second.getId()));
         harness.passBothPriorities();
         saga.setCounterCount(CounterType.LORE, 2);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findPermanents(player2, "Besotted Knight")).hasSize(2);
@@ -174,7 +174,7 @@ class ThePrincessTakesFlightTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent saga = findPermanent(player1, "The Princess Takes Flight");
         saga.setCounterCount(CounterType.LORE, 2);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         harness.inMutationScope(() -> harness.departures().sacrifice(gd, saga));
         harness.passBothPriorities();
@@ -190,7 +190,7 @@ class ThePrincessTakesFlightTest extends BaseCardTest {
         Permanent saga = findPermanent(player1, "The Princess Takes Flight");
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "The Princess Takes Flight");
@@ -202,13 +202,6 @@ class ThePrincessTakesFlightTest extends BaseCardTest {
 
     private void addAndResolveSaga() {
         harness.castFromHand(player1, new ThePrincessTakesFlight(), "{2}{W}");
-        harness.passBothPriorities();
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
         harness.passBothPriorities();
     }
 }

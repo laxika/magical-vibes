@@ -29,7 +29,7 @@ class TheWeatherseedTreatyTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GoblinPicker(), forest));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
@@ -45,7 +45,7 @@ class TheWeatherseedTreatyTest extends BaseCardTest {
     void chapterIICreatesSaprolingToken() {
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent saproling = findPermanent(player1, "Saproling");
@@ -64,7 +64,7 @@ class TheWeatherseedTreatyTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Plains());
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
 
@@ -86,7 +86,7 @@ class TheWeatherseedTreatyTest extends BaseCardTest {
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GoblinPicker());
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .contains(ownCreature.getId())
@@ -161,7 +161,7 @@ class TheWeatherseedTreatyTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(forest));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleCardChosen(player1, -1);
 
@@ -178,7 +178,7 @@ class TheWeatherseedTreatyTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Plains());
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, creature.getId());
         harness.addToBattlefield(player1, new Island());
         harness.passBothPriorities();
@@ -198,7 +198,7 @@ class TheWeatherseedTreatyTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GoblinPicker());
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
 
@@ -211,12 +211,5 @@ class TheWeatherseedTreatyTest extends BaseCardTest {
     private void addSagaWithLore(int loreCounters) {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheWeatherseedTreaty());
         saga.setCounterCount(CounterType.LORE, loreCounters);
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -68,7 +68,7 @@ class SheoldredTest extends BaseCardTest {
         Permanent saga = addTransformedSaga();
         saga.setCounterCount(CounterType.LORE, 0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
@@ -89,7 +89,7 @@ class SheoldredTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
         harness.setGraveyard(player2, List.of(new GrizzlyBears()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         GameData gameData = harness.getGameData();
@@ -119,7 +119,7 @@ class SheoldredTest extends BaseCardTest {
         List<Card> library = filler(4);
         harness.setLibrary(player2, library);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player2.getId())).hasSize(4);
@@ -142,7 +142,7 @@ class SheoldredTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, filler(2));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(2);
@@ -157,7 +157,7 @@ class SheoldredTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of());
         harness.setLife(player1, 20);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -228,7 +228,7 @@ class SheoldredTest extends BaseCardTest {
         Permanent saga = addTransformedSaga();
         saga.setCounterCount(CounterType.LORE, 0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -285,13 +285,6 @@ class SheoldredTest extends BaseCardTest {
         permanent.setSummoningSick(false);
         gd.playerBattlefields.get(player1.getId()).add(permanent);
         return permanent;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private List<Card> filler(int count) {

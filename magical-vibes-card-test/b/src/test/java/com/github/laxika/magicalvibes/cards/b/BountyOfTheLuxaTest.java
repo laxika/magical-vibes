@@ -195,11 +195,4 @@ class BountyOfTheLuxaTest extends BaseCardTest {
     private Permanent addBounty(Player player) {
         return harness.addToBattlefieldAndReturn(player, new BountyOfTheLuxa());
     }
-
-    private void advanceToPrecombatMain(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player, TurnStep.PRECOMBAT_MAIN);
-    }
 }

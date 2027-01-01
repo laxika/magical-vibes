@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -26,7 +25,7 @@ class RosaResoluteWhiteMageTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -46,7 +45,7 @@ class RosaResoluteWhiteMageTest extends BaseCardTest {
         addCreatureReady(player1, new RosaResoluteWhiteMage());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -62,7 +61,7 @@ class RosaResoluteWhiteMageTest extends BaseCardTest {
         addCreatureReady(player1, new RosaResoluteWhiteMage());
         addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -74,7 +73,7 @@ class RosaResoluteWhiteMageTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, rosa.getId());
         harness.passBothPriorities();
 
@@ -94,7 +93,7 @@ class RosaResoluteWhiteMageTest extends BaseCardTest {
         Permanent rosa = addCreatureReady(player1, new RosaResoluteWhiteMage());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(rosa);
         gd.playerGraveyards.get(player1.getId()).add(rosa.getCard());
@@ -110,7 +109,7 @@ class RosaResoluteWhiteMageTest extends BaseCardTest {
         Permanent rosa = addCreatureReady(player1, new RosaResoluteWhiteMage());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(target);
         gd.playerGraveyards.get(player1.getId()).add(target.getCard());
@@ -120,11 +119,5 @@ class RosaResoluteWhiteMageTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, rosa, Keyword.LIFELINK)).isFalse();
         assertThat(rosa.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

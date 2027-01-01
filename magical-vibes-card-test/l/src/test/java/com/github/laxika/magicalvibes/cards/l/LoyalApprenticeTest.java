@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -24,7 +23,7 @@ class LoyalApprenticeTest extends BaseCardTest {
         harness.addToBattlefield(player1, commander);
         harness.addToBattlefield(player1, new LoyalApprentice());
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         Permanent thopter = findPermanent(player1, "Thopter");
         assertThat(thopter.getCard().getPower()).isEqualTo(1);
@@ -41,7 +40,7 @@ class LoyalApprenticeTest extends BaseCardTest {
     void doesNotCreateTokenWithoutControllingCommander() {
         harness.addToBattlefield(player1, new LoyalApprentice());
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(findPermanents(player1, "Thopter")).isEmpty();
     }
@@ -53,7 +52,7 @@ class LoyalApprenticeTest extends BaseCardTest {
         harness.addToBattlefield(player1, commander);
         harness.addToBattlefield(player1, new LoyalApprentice());
 
-        advanceToBeginningOfCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(findPermanents(player1, "Thopter")).isEmpty();
     }
@@ -64,7 +63,7 @@ class LoyalApprenticeTest extends BaseCardTest {
         gd.makeCommander(player1.getId(), commander);
         harness.addToBattlefield(player1, new LoyalApprentice());
 
-        beginCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         harness.addToBattlefield(player1, commander);
@@ -79,7 +78,7 @@ class LoyalApprenticeTest extends BaseCardTest {
         harness.addToBattlefield(player1, commander);
         harness.addToBattlefield(player1, new LoyalApprentice());
 
-        beginCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId())
                 .removeIf(permanent -> permanent.getCard().getId().equals(commander.getId()));
@@ -95,7 +94,7 @@ class LoyalApprenticeTest extends BaseCardTest {
         harness.addToBattlefield(player1, commander);
         harness.addToBattlefield(player1, new LoyalApprentice());
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(findPermanents(player1, "Thopter")).isEmpty();
     }
@@ -107,7 +106,7 @@ class LoyalApprenticeTest extends BaseCardTest {
         harness.addToBattlefield(player1, commander);
         harness.addToBattlefield(player1, new LoyalApprentice());
 
-        beginCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
         Permanent apprentice = findPermanent(player1, "Loyal Apprentice");
         gd.playerBattlefields.get(player1.getId()).remove(apprentice);
@@ -124,7 +123,7 @@ class LoyalApprenticeTest extends BaseCardTest {
         harness.addToBattlefield(player1, commander);
         harness.addToBattlefield(player1, new LoyalApprentice());
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         Permanent thopter = findPermanent(player1, "Thopter");
         assertThat(gqs.hasKeyword(gd, thopter, Keyword.HASTE)).isTrue();
 
@@ -133,17 +132,5 @@ class LoyalApprenticeTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Thopter")).containsExactly(thopter);
         assertThat(gqs.hasKeyword(gd, thopter, Keyword.HASTE)).isFalse();
         assertThat(gqs.hasKeyword(gd, thopter, Keyword.FLYING)).isTrue();
-    }
-
-    private void beginCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
-    private void advanceToBeginningOfCombat(Player activePlayer) {
-        beginCombat(activePlayer);
-        harness.passBothPriorities();
     }
 }

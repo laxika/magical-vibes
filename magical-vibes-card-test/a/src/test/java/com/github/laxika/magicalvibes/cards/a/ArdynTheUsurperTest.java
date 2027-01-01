@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -53,7 +51,7 @@ class ArdynTheUsurperTest extends BaseCardTest {
         harness.setGraveyard(player2, new ArrayList<>(List.of(bears, forest)));
         harness.addToBattlefield(player1, new ArdynTheUsurper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -81,7 +79,7 @@ class ArdynTheUsurperTest extends BaseCardTest {
         harness.setGraveyard(player2, new ArrayList<>(List.of(new GrizzlyBears())));
         harness.addToBattlefield(player1, new ArdynTheUsurper());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -95,7 +93,7 @@ class ArdynTheUsurperTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature));
         harness.addToBattlefield(player1, new ArdynTheUsurper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -111,7 +109,7 @@ class ArdynTheUsurperTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of());
         harness.addToBattlefield(player1, new ArdynTheUsurper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).hasSize(1);
@@ -126,7 +124,7 @@ class ArdynTheUsurperTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature));
         harness.addToBattlefield(player1, new ArdynTheUsurper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
@@ -149,7 +147,7 @@ class ArdynTheUsurperTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(creature));
         harness.addToBattlefield(player1, new ArdynTheUsurper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         harness.setGraveyard(player2, List.of());
         harness.setHand(player2, List.of(creature));
@@ -167,7 +165,7 @@ class ArdynTheUsurperTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(creature));
         harness.addToBattlefield(player1, new ArdynTheUsurper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         gd.playerBattlefields.get(player1.getId()).clear();
         harness.passBothPriorities();
@@ -187,7 +185,7 @@ class ArdynTheUsurperTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(creature));
         harness.addToBattlefield(player1, new ArdynTheUsurper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
@@ -235,7 +233,7 @@ class ArdynTheUsurperTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(creature));
         harness.addToBattlefield(player1, new ArdynTheUsurper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         gd.markGraveyardExit(creature.getId());
         gd.markGraveyardEntry(creature);
@@ -250,16 +248,10 @@ class ArdynTheUsurperTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(creature));
         harness.addToBattlefield(player1, new ArdynTheUsurper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
 
         return findPermanent(player1, creature.getName());
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
     }
 }

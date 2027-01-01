@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -27,7 +26,7 @@ class CactusfolkSureshotTest extends BaseCardTest {
         Permanent lowPowerCreature = addCreatureReady(player1, new GrizzlyBears());
         Permanent opposingCreature = addCreatureReady(player2, new LeatherbackBaloth());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.hasKeyword(gd, sureshot, Keyword.TRAMPLE)).isFalse();
         assertThat(gqs.hasKeyword(gd, sureshot, Keyword.HASTE)).isFalse();
@@ -44,7 +43,7 @@ class CactusfolkSureshotTest extends BaseCardTest {
         addCreatureReady(player1, new CactusfolkSureshot());
         Permanent qualifyingCreature = addCreatureReady(player1, new LeatherbackBaloth());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         assertThat(gqs.hasKeyword(gd, qualifyingCreature, Keyword.TRAMPLE)).isTrue();
         assertThat(gqs.hasKeyword(gd, qualifyingCreature, Keyword.HASTE)).isTrue();
 
@@ -57,20 +56,12 @@ class CactusfolkSureshotTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, qualifyingCreature, Keyword.HASTE)).isFalse();
     }
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
-        resolveAllTriggers();
-    }
-
     @Test
     void doesNotGrantKeywordsDuringOpponentsCombat() {
         addCreatureReady(player1, new CactusfolkSureshot());
         Permanent other = addCreatureReady(player1, new CactusfolkSureshot());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gqs.hasKeyword(gd, other, Keyword.TRAMPLE)).isFalse();
         assertThat(gqs.hasKeyword(gd, other, Keyword.HASTE)).isFalse();
@@ -81,7 +72,7 @@ class CactusfolkSureshotTest extends BaseCardTest {
         Permanent first = addCreatureReady(player1, new CactusfolkSureshot());
         Permanent second = addCreatureReady(player1, new CactusfolkSureshot());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         for (Permanent creature : List.of(first, second)) {
             assertThat(gqs.hasKeyword(gd, creature, Keyword.TRAMPLE)).isTrue();
@@ -109,7 +100,7 @@ class CactusfolkSureshotTest extends BaseCardTest {
     @Test
     void creaturesEnteringAfterResolutionDoNotGainKeywords() {
         addCreatureReady(player1, new CactusfolkSureshot());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         Permanent lateCreature = harness.addToBattlefieldAndReturn(player1, new CactusfolkSureshot());
 

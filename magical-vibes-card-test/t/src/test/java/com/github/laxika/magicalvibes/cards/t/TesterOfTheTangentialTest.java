@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -25,7 +24,7 @@ class TesterOfTheTangentialTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         tester.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -47,7 +46,7 @@ class TesterOfTheTangentialTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         tester.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -70,7 +69,7 @@ class TesterOfTheTangentialTest extends BaseCardTest {
         Permanent tester = harness.addToBattlefieldAndReturn(player1, new TesterOfTheTangential());
         tester.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -131,7 +130,7 @@ class TesterOfTheTangentialTest extends BaseCardTest {
         Permanent tester = harness.addToBattlefieldAndReturn(player1, new TesterOfTheTangential());
         tester.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         assertThat(gd.stack).isEmpty();
@@ -145,7 +144,7 @@ class TesterOfTheTangentialTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TesterOfTheTangential());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
@@ -162,7 +161,7 @@ class TesterOfTheTangentialTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         tester.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -178,7 +177,7 @@ class TesterOfTheTangentialTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         tester.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -197,7 +196,7 @@ class TesterOfTheTangentialTest extends BaseCardTest {
         Permanent hexproofTarget = harness.addToBattlefieldAndReturn(player2, new TrollAscetic());
         tester.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -215,7 +214,7 @@ class TesterOfTheTangentialTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HardenedScales());
         tester.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -225,11 +224,5 @@ class TesterOfTheTangentialTest extends BaseCardTest {
 
         assertThat(tester.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

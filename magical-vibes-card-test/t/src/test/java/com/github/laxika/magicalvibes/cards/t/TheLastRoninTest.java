@@ -25,7 +25,7 @@ class TheLastRoninTest extends BaseCardTest {
         addCreatureReady(player1, new GrizzlyBears());
         addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -42,7 +42,7 @@ class TheLastRoninTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(creature, new TheLastRonin(), new TheLastRonin(), new TheLastRonin()));
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -59,7 +59,7 @@ class TheLastRoninTest extends BaseCardTest {
         Permanent saga = addSaga(2);
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(attacker)));
@@ -80,7 +80,7 @@ class TheLastRoninTest extends BaseCardTest {
         Permanent first = addCreatureReady(player1, new GrizzlyBears());
         Permanent second = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         List<Integer> attackerIndices = List.of(
@@ -103,7 +103,7 @@ class TheLastRoninTest extends BaseCardTest {
                 new TheLastRonin()));
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
@@ -122,7 +122,7 @@ class TheLastRoninTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -137,7 +137,7 @@ class TheLastRoninTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -151,7 +151,7 @@ class TheLastRoninTest extends BaseCardTest {
         addSaga(2);
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         declareAttackers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(attacker)));
         harness.passBothPriorities();
@@ -169,12 +169,5 @@ class TheLastRoninTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheLastRonin());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

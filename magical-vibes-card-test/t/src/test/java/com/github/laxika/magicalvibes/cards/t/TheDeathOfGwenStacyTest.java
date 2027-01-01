@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.o.ObstinateBaloth;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -24,7 +23,7 @@ class TheDeathOfGwenStacyTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new LurkingLizards());
         addSaga(player1, 0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -43,7 +42,7 @@ class TheDeathOfGwenStacyTest extends BaseCardTest {
         harness.setHand(player1, List.of(new LurkingLizards()));
         harness.setHand(player2, List.of(new LurkingLizards()));
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         chooseNoDiscard(player1);
@@ -63,7 +62,7 @@ class TheDeathOfGwenStacyTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new LurkingLizards()));
         harness.setGraveyard(player2, List.of(new LurkingLizards(), new LurkingLizards()));
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.MultiPermanentChoice choice =
@@ -92,7 +91,7 @@ class TheDeathOfGwenStacyTest extends BaseCardTest {
         harness.setHand(player1, List.of(first));
         harness.setHand(player2, List.of(second));
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         chooseDiscard(player1, 0);
 
@@ -118,7 +117,7 @@ class TheDeathOfGwenStacyTest extends BaseCardTest {
         harness.setHand(player1, List.of(new LurkingLizards()));
         harness.setHand(player2, List.of());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20);
@@ -135,7 +134,7 @@ class TheDeathOfGwenStacyTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertLife(player1, 17);
@@ -151,7 +150,7 @@ class TheDeathOfGwenStacyTest extends BaseCardTest {
         harness.setHand(player1, List.of(new LurkingLizards()));
         harness.setHand(player2, List.of(new ObstinateBaloth()));
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         chooseNoDiscard(player1);
         chooseDiscard(player2, 0);
@@ -172,7 +171,7 @@ class TheDeathOfGwenStacyTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(first));
         harness.setGraveyard(player2, List.of(second));
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -192,7 +191,7 @@ class TheDeathOfGwenStacyTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(first));
         harness.setGraveyard(player2, List.of(second));
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId()));
         harness.passBothPriorities();
 
@@ -226,7 +225,7 @@ class TheDeathOfGwenStacyTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new LurkingLizards());
         Permanent saga = addSaga(player1, 0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
                 .validPermanentIds()).contains(target.getId()).doesNotContain(saga.getId());
@@ -241,13 +240,6 @@ class TheDeathOfGwenStacyTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player, new TheDeathOfGwenStacy());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private void chooseDiscard(com.github.laxika.magicalvibes.model.Player player, int handIndex) {

@@ -29,7 +29,7 @@ class KardursViciousReturnTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FearlessPup());
         int opponentLife = gd.getLife(player2.getId());
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player2.getId());
@@ -47,7 +47,7 @@ class KardursViciousReturnTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Forest()));
         harness.setHand(player2, List.of(new FearlessPup()));
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class).playerId())
@@ -70,7 +70,7 @@ class KardursViciousReturnTest extends BaseCardTest {
         FearlessPup creatureCard = new FearlessPup();
         harness.setGraveyard(player1, List.of(creatureCard));
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
@@ -98,7 +98,7 @@ class KardursViciousReturnTest extends BaseCardTest {
         FearlessPup creatureCard = new FearlessPup();
         harness.setGraveyard(player1, List.of(creatureCard));
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.handleMultipleCardsChosen(player1, List.of(creatureCard.getId()));
         harness.passBothPriorities();
 
@@ -113,13 +113,6 @@ class KardursViciousReturnTest extends BaseCardTest {
         return saga;
     }
 
-    private void advanceToChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Chapter I can be declined without sacrificing or dealing damage")
     void chapterICanBeDeclined() {
@@ -127,7 +120,7 @@ class KardursViciousReturnTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FearlessPup());
         int opponentLife = gd.getLife(player2.getId());
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -145,7 +138,7 @@ class KardursViciousReturnTest extends BaseCardTest {
         harness.setHand(player1, List.of(firstChoice));
         harness.setHand(player2, List.of(secondChoice));
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
@@ -168,7 +161,7 @@ class KardursViciousReturnTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(ownCreature, new Forest()));
         harness.setGraveyard(player2, List.of(new FearlessPup()));
 
-        advanceToChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);

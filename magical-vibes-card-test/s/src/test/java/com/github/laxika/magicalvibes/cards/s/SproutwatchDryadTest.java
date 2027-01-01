@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.cards.w.WindDrake;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -18,14 +16,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({SproutwatchDryad.class, WindDrake.class, GrizzlyBears.class})
 class SproutwatchDryadTest extends BaseCardTest {
 
-    private void advanceToCombatAndResolve(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Gains a keyword shared by a creature you control")
     void gainsKeywordSharedByControlledCreature() {
@@ -33,7 +23,7 @@ class SproutwatchDryadTest extends BaseCardTest {
         Permanent flier = harness.addToBattlefieldAndReturn(player1, new WindDrake());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.hasKeyword(gd, dryad, Keyword.FLYING)).isTrue();
         assertThat(gqs.hasKeyword(gd, bears, Keyword.FLYING)).isFalse();
@@ -46,7 +36,7 @@ class SproutwatchDryadTest extends BaseCardTest {
         Permanent dryad = harness.addToBattlefieldAndReturn(player1, new SproutwatchDryad());
         harness.setHand(player1, List.of(new WindDrake()));
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.hasKeyword(gd, dryad, Keyword.FLYING)).isTrue();
     }
@@ -57,7 +47,7 @@ class SproutwatchDryadTest extends BaseCardTest {
         Permanent dryad = harness.addToBattlefieldAndReturn(player1, new SproutwatchDryad());
         harness.setHand(player1, List.of(new GrizzlyBears()));
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.hasKeyword(gd, dryad, Keyword.FLYING)).isFalse();
     }

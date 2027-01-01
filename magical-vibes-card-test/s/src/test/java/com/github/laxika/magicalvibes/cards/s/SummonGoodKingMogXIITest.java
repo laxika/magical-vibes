@@ -26,7 +26,7 @@ class SummonGoodKingMogXIITest extends BaseCardTest {
     void chapterICreatesMoogles() {
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(moogles(player1)).hasSize(2).allSatisfy(moogle -> {
             assertThat(moogle.getCard().getPower()).isEqualTo(1);
@@ -40,7 +40,7 @@ class SummonGoodKingMogXIITest extends BaseCardTest {
     void chapterIICopiesTokenOnNoncreatureSpell() {
         createOneMoogleToken();
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         int mooglesBefore = moogles(player1).size();
         castNoncreatureSpell(new CounselOfTheSoratami());
@@ -53,7 +53,7 @@ class SummonGoodKingMogXIITest extends BaseCardTest {
     void chapterIIICopiesTokenOnNoncreatureSpell() {
         createOneMoogleToken();
         addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         int mooglesBefore = moogles(player1).size();
         castNoncreatureSpell(new CounselOfTheSoratami());
@@ -68,7 +68,7 @@ class SummonGoodKingMogXIITest extends BaseCardTest {
         Permanent saga = addSagaWithLore(3);
         Permanent moogle = moogles(player1).getFirst();
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(moogle.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(saga.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -77,8 +77,8 @@ class SummonGoodKingMogXIITest extends BaseCardTest {
     @Test
     void chapterIITriggersForEveryNoncreatureSpell() {
         addSagaWithLore(0);
-        advanceToNextChapter();
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
+        advanceToPrecombatMainAndResolve();
         Permanent original = moogles(player1).getFirst();
         original.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
 
@@ -93,7 +93,7 @@ class SummonGoodKingMogXIITest extends BaseCardTest {
     @Test
     void chapterIIDoesNotCopyNontokenPermanents() {
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.castFromHand(player1, new EverflowingChalice(), "{0}");
         harness.passBothPriorities();
@@ -109,8 +109,8 @@ class SummonGoodKingMogXIITest extends BaseCardTest {
     @Test
     void chapterIIDoesNotTriggerForOpponentsSpells() {
         addSagaWithLore(0);
-        advanceToNextChapter();
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
+        advanceToPrecombatMainAndResolve();
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
@@ -124,8 +124,8 @@ class SummonGoodKingMogXIITest extends BaseCardTest {
     @Test
     void chapterIIDoesNotTriggerForCreatureSpells() {
         addSagaWithLore(0);
-        advanceToNextChapter();
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
+        advanceToPrecombatMainAndResolve();
 
         harness.castFromHand(player1, new SummonGoodKingMogXII(), "{4}{W}");
         harness.passBothPriorities();
@@ -143,7 +143,7 @@ class SummonGoodKingMogXIITest extends BaseCardTest {
         Permanent opposing = harness.addToBattlefieldAndReturn(player2, new SummonGoodKingMogXII());
         opposing.setCounterCount(CounterType.LORE, 1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.passBothPriorities();
 
         assertThat(other.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -155,11 +155,11 @@ class SummonGoodKingMogXIITest extends BaseCardTest {
     @Test
     void delayedTriggerContinuesAfterSagaIsSacrificed() {
         Permanent saga = addSagaWithLore(0);
-        advanceToNextChapter();
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
+        advanceToPrecombatMainAndResolve();
         Permanent original = moogles(player1).getFirst();
         saga.setCounterCount(CounterType.LORE, 3);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.assertInGraveyard(player1, "Summon: Good King Mog XII");
 
         castChaliceAndCopy(original);
@@ -170,8 +170,8 @@ class SummonGoodKingMogXIITest extends BaseCardTest {
     @Test
     void delayedTriggerExpiresAtEndOfTurn() {
         addSagaWithLore(0);
-        advanceToNextChapter();
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
+        advanceToPrecombatMainAndResolve();
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
@@ -203,14 +203,6 @@ class SummonGoodKingMogXIITest extends BaseCardTest {
 
     private void castNoncreatureSpell(Card card) {
         harness.castFromHand(player1, card, "{2}{U}");
-        harness.passBothPriorities();
-        harness.passBothPriorities();
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
         harness.passBothPriorities();
         harness.passBothPriorities();
     }

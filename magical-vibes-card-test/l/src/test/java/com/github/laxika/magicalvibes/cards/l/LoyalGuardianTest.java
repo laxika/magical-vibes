@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +26,7 @@ class LoyalGuardianTest extends BaseCardTest {
         Permanent otherCreature = addCreatureReady(player1, new SolemnSimulacrum());
         Permanent opponentCreature = addCreatureReady(player2, new SolemnSimulacrum());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(commanderPermanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -43,7 +41,7 @@ class LoyalGuardianTest extends BaseCardTest {
         Permanent guardian = addCreatureReady(player1, new LoyalGuardian());
         Permanent ownCreature = addCreatureReady(player1, new SolemnSimulacrum());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(guardian.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(ownCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -57,7 +55,7 @@ class LoyalGuardianTest extends BaseCardTest {
         Permanent ownCreature = addCreatureReady(player1, new SolemnSimulacrum());
         addCreatureReady(player1, commander);
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(guardian.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(ownCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -71,7 +69,7 @@ class LoyalGuardianTest extends BaseCardTest {
         Permanent stolenCommander = addCreatureReady(player1, commander);
         Permanent guardian = addCreatureReady(player1, new LoyalGuardian());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         harness.passBothPriorities();
@@ -87,7 +85,7 @@ class LoyalGuardianTest extends BaseCardTest {
         addCreatureReady(player2, commander);
         Permanent guardian = addCreatureReady(player1, new LoyalGuardian());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(guardian.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -101,7 +99,7 @@ class LoyalGuardianTest extends BaseCardTest {
         Permanent commanderPermanent = addCreatureReady(player1, commander);
         Permanent guardian = addCreatureReady(player1, new LoyalGuardian());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId()).remove(commanderPermanent);
         gd.playerBattlefields.get(player2.getId()).add(commanderPermanent);
@@ -122,7 +120,7 @@ class LoyalGuardianTest extends BaseCardTest {
         Permanent stolenCommander = addCreatureReady(player2, opponentCommander);
         Permanent guardian = addCreatureReady(player1, new LoyalGuardian());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId()).remove(ownCommanderPermanent);
         gd.playerBattlefields.get(player2.getId()).remove(stolenCommander);
@@ -141,7 +139,7 @@ class LoyalGuardianTest extends BaseCardTest {
         gd.makeCommander(player1.getId(), commander);
         Permanent guardian = addCreatureReady(player1, new LoyalGuardian());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).isEmpty();
         Permanent commanderPermanent = addCreatureReady(player1, commander);
         harness.passBothPriorities();
@@ -159,7 +157,7 @@ class LoyalGuardianTest extends BaseCardTest {
         Permanent guardian = addCreatureReady(player1, new LoyalGuardian());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new SolRing());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId()).remove(guardian);
         gd.playerGraveyards.get(player1.getId()).add(guardian.getCard());
@@ -169,11 +167,5 @@ class LoyalGuardianTest extends BaseCardTest {
         assertThat(commanderPermanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(newCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(artifact.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

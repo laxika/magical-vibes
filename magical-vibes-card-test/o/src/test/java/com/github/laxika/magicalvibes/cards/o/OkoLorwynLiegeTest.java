@@ -345,11 +345,4 @@ class OkoLorwynLiegeTest extends BaseCardTest {
         permanent.setCard(permanent.getOriginalCard().getBackFaceCard());
         return permanent;
     }
-
-    private void advanceToPrecombatMain(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
 }

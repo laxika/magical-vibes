@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.o;
 import com.github.laxika.magicalvibes.cards.n.NettleSentinel;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -43,7 +42,7 @@ class OverbeingOfMythTest extends BaseCardTest {
         addOverbeingReady(player1);
         harness.setHand(player1, List.of(new NettleSentinel()));
 
-        advanceToDraw(player1); // turn-based draw: 1 card
+        advanceToDrawStep(player1); // turn-based draw: 1 card
         harness.passBothPriorities(); // resolve Overbeing trigger: +1 card
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
@@ -55,7 +54,7 @@ class OverbeingOfMythTest extends BaseCardTest {
         addOverbeingReady(player1);
         harness.setHand(player1, List.of(new NettleSentinel()));
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
@@ -87,7 +86,7 @@ class OverbeingOfMythTest extends BaseCardTest {
         harness.setHand(player1, List.of(new NettleSentinel()));
         harness.setLibrary(player1, List.of(new NettleSentinel(), new NettleSentinel(), new NettleSentinel()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(gd.stack).hasSize(2);
@@ -111,14 +110,6 @@ class OverbeingOfMythTest extends BaseCardTest {
 
         assertThat(gqs.getEffectiveCardPower(gd, card)).isEqualTo(2);
         assertThat(gqs.getEffectiveCardToughness(gd, card)).isEqualTo(2);
-    }
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // advances from UPKEEP to DRAW
     }
 
     private Permanent addOverbeingReady(Player player) {

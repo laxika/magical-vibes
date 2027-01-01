@@ -29,7 +29,7 @@ class UrzasSagaTest extends BaseCardTest {
     @DisplayName("Chapter I grants Urza's Saga a colorless mana ability")
     void chapterIGrantsColorlessManaAbility() {
         Permanent saga = addSagaWithLore(0);
-        resolveNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         int sagaIndex = gd.playerBattlefields.get(player1.getId()).indexOf(saga);
         harness.activateAbility(player1, sagaIndex, 0, null, null);
@@ -42,7 +42,7 @@ class UrzasSagaTest extends BaseCardTest {
     void chapterIICreatesConstructToken() {
         Permanent saga = addSagaWithLore(1);
         harness.addToBattlefield(player1, new Ornithopter());
-        resolveNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         int sagaIndex = gd.playerBattlefields.get(player1.getId()).indexOf(saga);
@@ -61,7 +61,7 @@ class UrzasSagaTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(2);
         Ornithopter ornithopter = new Ornithopter();
         harness.setLibrary(player1, List.of(ornithopter, new GrizzlyBears()));
-        resolveNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
@@ -81,7 +81,7 @@ class UrzasSagaTest extends BaseCardTest {
         Ornithopter ornithopter = new Ornithopter();
         ChromaticStar star = new ChromaticStar();
         harness.setLibrary(player1, List.of(ornithopter, star, new EsperSentinel(), new SolTalisman()));
-        resolveNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
@@ -96,7 +96,7 @@ class UrzasSagaTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(2);
         Ornithopter ornithopter = new Ornithopter();
         harness.setLibrary(player1, List.of(ornithopter));
-        resolveNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.handleCardChosen(player1, -1);
 
@@ -110,7 +110,7 @@ class UrzasSagaTest extends BaseCardTest {
     void constructCountsOnlyItsControllersArtifactsAndUpdatesContinuously() {
         Permanent saga = addSagaWithLore(1);
         harness.addToBattlefield(player2, new Ornithopter());
-        resolveNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(saga), 0, null, null);
         harness.passBothPriorities();
@@ -143,7 +143,7 @@ class UrzasSagaTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
 
         saga.untap();
-        resolveNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.activateAbility(player1, sagaIndex, 0, null, null);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
 
@@ -160,7 +160,7 @@ class UrzasSagaTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(1);
         harness.addToBattlefield(player2, new BloodMoon());
 
-        resolveNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
@@ -188,7 +188,7 @@ class UrzasSagaTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(3);
         harness.addToBattlefield(player2, new BloodMoon());
 
-        resolveNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
     }
@@ -197,13 +197,5 @@ class UrzasSagaTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new UrzasSaga());
         saga.setCounterCount(CounterType.LORE, lore);
         return saga;
-    }
-
-    private void resolveNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

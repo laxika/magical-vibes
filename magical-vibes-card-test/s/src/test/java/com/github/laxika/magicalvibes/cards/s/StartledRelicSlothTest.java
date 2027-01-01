@@ -3,8 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -22,7 +20,7 @@ class StartledRelicSlothTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(bears));
         harness.addToBattlefield(player1, new StartledRelicSloth());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
@@ -39,7 +37,7 @@ class StartledRelicSlothTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(bears));
         harness.addToBattlefield(player1, new StartledRelicSloth());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -54,7 +52,7 @@ class StartledRelicSlothTest extends BaseCardTest {
     void beginningOfCombatTriggersWithEmptyGraveyards() {
         harness.addToBattlefield(player1, new StartledRelicSloth());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -66,7 +64,7 @@ class StartledRelicSlothTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(bears));
         harness.addToBattlefield(player1, new StartledRelicSloth());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -81,7 +79,7 @@ class StartledRelicSlothTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opposingCard));
         harness.addToBattlefield(player1, new StartledRelicSloth());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultipleCardsChosen(player1, List.of(ownCard.getId()));
         harness.passBothPriorities();
 
@@ -98,7 +96,7 @@ class StartledRelicSlothTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(target, remainingCard));
         harness.addToBattlefield(player1, new StartledRelicSloth());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
         assertThat(gd.stack).hasSize(1);
         harness.setGraveyard(player2, List.of(remainingCard));
@@ -108,12 +106,5 @@ class StartledRelicSlothTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(remainingCard);
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

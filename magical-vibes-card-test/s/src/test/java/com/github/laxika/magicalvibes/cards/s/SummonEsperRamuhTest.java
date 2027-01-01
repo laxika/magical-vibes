@@ -31,7 +31,7 @@ class SummonEsperRamuhTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(
                 new Shock(), new GiantGrowth(), new Forest(), new GrizzlyBears()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -55,7 +55,7 @@ class SummonEsperRamuhTest extends BaseCardTest {
         int nonWizardPower = gqs.getEffectivePower(gd, nonWizard);
         int opponentPower = gqs.getEffectivePower(gd, opponentCreature);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, wizard)).isEqualTo(wizardPower + 1);
@@ -77,7 +77,7 @@ class SummonEsperRamuhTest extends BaseCardTest {
         Permanent wizard = harness.addToBattlefieldAndReturn(player1, new MysidianElder());
         int wizardPower = gqs.getEffectivePower(gd, wizard);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, wizard)).isEqualTo(wizardPower + 1);
@@ -104,7 +104,7 @@ class SummonEsperRamuhTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new Shock()));
         harness.setGraveyard(player2, List.of(new Shock(), new GiantGrowth(), new Shock()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         harness.setGraveyard(player1, List.of(new Shock(), new ThePrimaVista(),
                 new Forest(), new SummonEsperRamuh()));
@@ -120,7 +120,7 @@ class SummonEsperRamuhTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new MysidianElder());
         harness.setGraveyard(player1, List.of(new Forest(), new SummonEsperRamuh()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -134,7 +134,7 @@ class SummonEsperRamuhTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new MysidianElder());
         harness.setGraveyard(player1, List.of(new Shock()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -148,7 +148,7 @@ class SummonEsperRamuhTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new MysidianElder());
         harness.setGraveyard(player1, List.of(new Shock()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player2.getId()).remove(target);
         gd.playerBattlefields.get(player1.getId()).add(target);
@@ -160,7 +160,7 @@ class SummonEsperRamuhTest extends BaseCardTest {
     @Test
     void chapterIIOnlyBoostsWizardsPresentWhenItResolves() {
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         Permanent wizard = harness.addToBattlefieldAndReturn(player1, new MysidianElder());
         int power = gqs.getEffectivePower(gd, wizard);
         int toughness = gqs.getEffectiveToughness(gd, wizard);
@@ -179,7 +179,7 @@ class SummonEsperRamuhTest extends BaseCardTest {
         Permanent wizard = harness.addToBattlefieldAndReturn(player1, new MysidianElder());
         int power = gqs.getEffectivePower(gd, wizard);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         harness.passBothPriorities();
 
@@ -202,12 +202,5 @@ class SummonEsperRamuhTest extends BaseCardTest {
 
     private Permanent findSaga() {
         return findPermanent(player1, "Summon: Esper Ramuh");
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -5,8 +5,6 @@ import com.github.laxika.magicalvibes.cards.u.UnholyHunger;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -19,19 +17,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({SentinelOfTheEternalWatch.class, TimberpackWolf.class, UnholyHunger.class})
 class SentinelOfTheEternalWatchTest extends BaseCardTest {
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     @Test
     @DisplayName("Taps a creature the active opponent controls at the beginning of their combat")
     void tapsTargetOnOpponentsTurn() {
         harness.addToBattlefield(player1, new SentinelOfTheEternalWatch());
         Permanent wolf = harness.addToBattlefieldAndReturn(player2, new TimberpackWolf());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, wolf.getId());
@@ -46,7 +38,7 @@ class SentinelOfTheEternalWatchTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SentinelOfTheEternalWatch());
         Permanent wolf = harness.addToBattlefieldAndReturn(player2, new TimberpackWolf());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(wolf.isTapped()).isFalse();
@@ -58,7 +50,7 @@ class SentinelOfTheEternalWatchTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SentinelOfTheEternalWatch());
         Permanent wolf = harness.addToBattlefieldAndReturn(player1, new TimberpackWolf());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(wolf.isTapped()).isFalse();
     }
@@ -69,7 +61,7 @@ class SentinelOfTheEternalWatchTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TimberpackWolf());
         Permanent wolf = harness.addToBattlefieldAndReturn(player2, new TimberpackWolf());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         PendingInteraction.PermanentChoice choice = (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
@@ -86,7 +78,7 @@ class SentinelOfTheEternalWatchTest extends BaseCardTest {
         Permanent wolf = harness.addToBattlefieldAndReturn(player2, new TimberpackWolf());
         wolf.tap();
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         PendingInteraction.PermanentChoice choice = (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
         assertThat(choice.validPermanentIds()).containsExactly(wolf.getId());
@@ -101,7 +93,7 @@ class SentinelOfTheEternalWatchTest extends BaseCardTest {
         Permanent wolf = harness.addToBattlefieldAndReturn(player2, new TimberpackWolf());
         harness.setHand(player2, List.of(new UnholyHunger()));
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.handlePermanentChosen(player1, wolf.getId());
         harness.addMana(player2, ManaColor.BLACK, 5);
         harness.castAndResolveInstant(player2, 0, sentinel.getId());
@@ -120,7 +112,7 @@ class SentinelOfTheEternalWatchTest extends BaseCardTest {
         Permanent other = harness.addToBattlefieldAndReturn(player2, new TimberpackWolf());
         harness.setHand(player2, List.of(new UnholyHunger()));
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.handlePermanentChosen(player1, target.getId());
         harness.addMana(player2, ManaColor.BLACK, 5);
         harness.castAndResolveInstant(player2, 0, target.getId());

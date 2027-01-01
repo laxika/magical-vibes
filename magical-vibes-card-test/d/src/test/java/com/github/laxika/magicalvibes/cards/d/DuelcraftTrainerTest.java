@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.v.VampireInterloper;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -24,7 +23,7 @@ class DuelcraftTrainerTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new VampireInterloper());
         harness.addToBattlefield(player1, new UnrulyMob());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, target.getId());
@@ -40,7 +39,7 @@ class DuelcraftTrainerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new VampireInterloper());
         harness.addToBattlefield(player1, new VampireInterloper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, trainer, Keyword.DOUBLE_STRIKE)).isFalse();
@@ -55,7 +54,7 @@ class DuelcraftTrainerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new UnrulyMob());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new VampireInterloper());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -69,7 +68,7 @@ class DuelcraftTrainerTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new VampireInterloper());
         harness.addToBattlefield(player1, new UnrulyMob());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, target, Keyword.DOUBLE_STRIKE)).isTrue();
@@ -89,7 +88,7 @@ class DuelcraftTrainerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new VampireInterloper());
         harness.addToBattlefield(player1, new UnrulyMob());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, trainer.getId());
         harness.passBothPriorities();
 
@@ -103,7 +102,7 @@ class DuelcraftTrainerTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new VampireInterloper());
         Permanent thirdPower = harness.addToBattlefieldAndReturn(player1, new UnrulyMob());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToHand(gd, thirdPower));
@@ -120,7 +119,7 @@ class DuelcraftTrainerTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new VampireInterloper());
         harness.addToBattlefield(player1, new UnrulyMob());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -136,16 +135,10 @@ class DuelcraftTrainerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new VampireInterloper());
         harness.addToBattlefield(player1, new UnrulyMob());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, trainer.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, trainer, Keyword.DOUBLE_STRIKE)).isTrue();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

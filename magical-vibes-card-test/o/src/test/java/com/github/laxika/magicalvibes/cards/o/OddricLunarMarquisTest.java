@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -41,14 +40,6 @@ class OddricLunarMarquisTest extends BaseCardTest {
         return oddric;
     }
 
-    private void advanceToCombatAndResolve(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        resolveAllTriggers();
-    }
-
     @Test
     @DisplayName("Shares the listed keywords at the beginning of each combat")
     void sharesKeywords() {
@@ -58,7 +49,7 @@ class OddricLunarMarquisTest extends BaseCardTest {
         Permanent ingestCreature = harness.addToBattlefieldAndReturn(player1, new MistIntruder());
         PermanentGrants.keywordUntilEndOfTurn(gd, ingestCreature, Keyword.TANTRUM);
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.hasKeyword(gd, oddric, Keyword.BANDING)).isTrue();
         assertThat(gqs.hasKeyword(gd, bears, Keyword.BANDING)).isTrue();
@@ -75,7 +66,7 @@ class OddricLunarMarquisTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new EyelessWatcher());
         resolveAllTriggers();
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         int bearsIndex = gd.playerBattlefields.get(player1.getId()).indexOf(bears);
         harness.activateAbility(player1, bearsIndex, 0, null, null);
@@ -92,7 +83,7 @@ class OddricLunarMarquisTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new LlanowarElves());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         int bearsIndex = gd.playerBattlefields.get(player1.getId()).indexOf(bears);
         assertThatThrownBy(() -> harness.activateAbility(player1, bearsIndex, 0, null, null))
@@ -112,7 +103,7 @@ class OddricLunarMarquisTest extends BaseCardTest {
         Permanent recipient = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToCombatAndResolve(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gqs.hasKeyword(gd, recipient, keyword)).isTrue();
         assertThat(gqs.hasKeyword(gd, opponent, keyword)).isFalse();
@@ -131,7 +122,7 @@ class OddricLunarMarquisTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new MistIntruder());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.getEffectiveColors(gd, bears)).isEmpty();
     }
@@ -171,7 +162,7 @@ class OddricLunarMarquisTest extends BaseCardTest {
         GrizzlyBears remaining = new GrizzlyBears();
         harness.setLibrary(player2, List.of(first, second, third, remaining));
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         List<Permanent> battlefield = gd.playerBattlefields.get(player1.getId());
         declareAttackers(List.of(battlefield.indexOf(bears), battlefield.indexOf(intruder)));
         resolveAllTriggers();
@@ -191,7 +182,7 @@ class OddricLunarMarquisTest extends BaseCardTest {
         harness.addToBattlefield(player2, new OrzhovBasilica());
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         bears.setAttacking(true);
         prepareDeclareBlockers(player1);
 

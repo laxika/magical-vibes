@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -57,7 +55,7 @@ class WiretappingTest extends BaseCardTest {
         harness.setHand(player1, cards(8));
         harness.setLibrary(player1, List.of(new AirElemental(), new AirElemental()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(9);
 
         harness.passBothPriorities();
@@ -77,7 +75,7 @@ class WiretappingTest extends BaseCardTest {
         harness.setHand(player1, cards(6));
         harness.setLibrary(player1, List.of(new AirElemental(), new AirElemental()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(8);
@@ -94,7 +92,7 @@ class WiretappingTest extends BaseCardTest {
         harness.setHand(player1, cards(8));
         harness.setLibrary(player1, List.of(new AirElemental(), new AirElemental()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -110,7 +108,7 @@ class WiretappingTest extends BaseCardTest {
         harness.setHand(player1, cards(8));
         harness.setLibrary(player2, List.of(new AirElemental()));
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(8);
         assertThat(gd.stack).isEmpty();
@@ -125,7 +123,7 @@ class WiretappingTest extends BaseCardTest {
         harness.setHand(player1, cards(7));
         harness.setLibrary(player1, List.of(new AirElemental(), new AirElemental()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(9);
@@ -142,7 +140,7 @@ class WiretappingTest extends BaseCardTest {
         harness.setHand(player1, cards(7));
         harness.setLibrary(player1, List.of(new AirElemental(), new AirElemental()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(9);
@@ -158,7 +156,7 @@ class WiretappingTest extends BaseCardTest {
         harness.setHand(player1, cards(8));
         harness.setLibrary(player1, List.of(new AirElemental(), new AirElemental()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(8);
@@ -176,7 +174,7 @@ class WiretappingTest extends BaseCardTest {
         harness.setHand(player1, cards(8));
         harness.setLibrary(player1, List.of(new AirElemental(), new AirElemental(), new AirElemental()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
@@ -223,12 +221,5 @@ class WiretappingTest extends BaseCardTest {
             cards.add(new GrizzlyBears());
         }
         return cards;
-    }
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.passUntil(activePlayer, TurnStep.DRAW);
     }
 }

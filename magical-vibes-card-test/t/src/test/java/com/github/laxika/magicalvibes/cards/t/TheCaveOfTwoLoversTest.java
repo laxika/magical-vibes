@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -25,7 +24,7 @@ class TheCaveOfTwoLoversTest extends BaseCardTest {
     void chapterICreatesTwoAllyTokens() {
         addSaga(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Ally")).hasSize(2);
@@ -38,7 +37,7 @@ class TheCaveOfTwoLoversTest extends BaseCardTest {
         Card cave = new SecretTunnel();
         harness.setLibrary(player1, List.of(new TheCaveOfTwoLovers(), mountain, cave));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.LibrarySearch search =
@@ -54,7 +53,7 @@ class TheCaveOfTwoLoversTest extends BaseCardTest {
         addSaga(2);
         Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, mountain.getId());
         harness.passBothPriorities();
 
@@ -72,7 +71,7 @@ class TheCaveOfTwoLoversTest extends BaseCardTest {
         Permanent ownMountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
         Permanent mountain = harness.addToBattlefieldAndReturn(player2, new Mountain());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, mountain.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -88,7 +87,7 @@ class TheCaveOfTwoLoversTest extends BaseCardTest {
         Mountain mountain = new Mountain();
         harness.setLibrary(player1, List.of(mountain));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
@@ -102,7 +101,7 @@ class TheCaveOfTwoLoversTest extends BaseCardTest {
         Mountain mountain = new Mountain();
         harness.setLibrary(player1, List.of(mountain));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleCardChosen(player1, -1);
 
@@ -117,7 +116,7 @@ class TheCaveOfTwoLoversTest extends BaseCardTest {
         Card nonmatchingCard = new TheCaveOfTwoLovers();
         harness.setLibrary(player1, List.of(nonmatchingCard));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(nonmatchingCard);
@@ -132,7 +131,7 @@ class TheCaveOfTwoLoversTest extends BaseCardTest {
         land.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         land.tap();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, land.getId());
         harness.passBothPriorities();
 
@@ -201,7 +200,7 @@ class TheCaveOfTwoLoversTest extends BaseCardTest {
         Permanent saga = addSaga(2);
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Mountain());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, saga.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -213,9 +212,9 @@ class TheCaveOfTwoLoversTest extends BaseCardTest {
     private Permanent earthbendMountain() {
         addSaga(2);
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Mountain());
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, land.getId());
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
         return land;
     }
 
@@ -233,13 +232,6 @@ class TheCaveOfTwoLoversTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheCaveOfTwoLovers());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
 }

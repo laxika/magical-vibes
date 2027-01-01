@@ -186,11 +186,4 @@ class TerraHeraldOfHopeTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of());
         harness.passBothPriorities();
     }
-
-    private void advanceToBeginningOfCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
 }

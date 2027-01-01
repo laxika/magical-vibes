@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.l.LoxodonWarhammer;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -104,7 +103,7 @@ class SokkaSwordmasterTest extends BaseCardTest {
     void mayChooseNoEquipmentEvenWhenOneIsAvailable() {
         addCreatureReady(player1, new SokkaSwordmaster());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
-        beginCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
@@ -116,7 +115,7 @@ class SokkaSwordmasterTest extends BaseCardTest {
     @Test
     void noEquipmentDoesNotRequireTargetSelection() {
         addCreatureReady(player1, new SokkaSwordmaster());
-        beginCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         resolveAllTriggers();
@@ -127,7 +126,7 @@ class SokkaSwordmasterTest extends BaseCardTest {
     void doesNotTriggerDuringOpponentsCombat() {
         addCreatureReady(player1, new SokkaSwordmaster());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
-        beginCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -140,7 +139,7 @@ class SokkaSwordmasterTest extends BaseCardTest {
         Permanent bearer = addCreatureReady(player1, new GrizzlyBears());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
         equipment.setAttachedTo(bearer.getId());
-        beginCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.passBothPriorities();
@@ -154,7 +153,7 @@ class SokkaSwordmasterTest extends BaseCardTest {
     void missingSokkaCannotReceiveEquipmentWhenTriggerResolves() {
         Permanent sokka = addCreatureReady(player1, new SokkaSwordmaster());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
-        beginCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(sokka);
         harness.setGraveyard(player1, List.of(sokka.getCard()));
@@ -163,12 +162,5 @@ class SokkaSwordmasterTest extends BaseCardTest {
 
         assertThat(equipment.getAttachedTo()).isNull();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void beginCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

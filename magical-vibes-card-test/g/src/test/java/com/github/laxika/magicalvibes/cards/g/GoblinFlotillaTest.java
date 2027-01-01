@@ -226,11 +226,7 @@ class GoblinFlotillaTest extends BaseCardTest {
     private void beginCombat(Player activePlayer) {
         giveManaSource(player1);
         giveManaSource(player2);
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
+        advanceToBeginningOfCombatAndResolve(activePlayer);
     }
 
     private void beginCombatAndPay(Player activePlayer) {

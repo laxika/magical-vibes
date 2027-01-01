@@ -66,13 +66,6 @@ class ChaosDragonTest extends BaseCardTest {
         assertThat(als.canAttackDefender(gd, dragon, player2.getId())).isTrue();
     }
 
-    private void advanceToBeginningOfCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     private Permanent addPlaneswalker(com.github.laxika.magicalvibes.model.Player player) {
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player, new ChandraNalaar());
         planeswalker.setCounterCount(CounterType.LOYALTY, 3);

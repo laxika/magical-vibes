@@ -25,7 +25,7 @@ class FoundingOfOmashuTest extends BaseCardTest {
     void chapterICreatesTwoAllyTokens() {
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Ally")).hasSize(2);
@@ -38,7 +38,7 @@ class FoundingOfOmashuTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new FrogSquirrels(), new FrogSquirrels()));
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -58,7 +58,7 @@ class FoundingOfOmashuTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new FrogSquirrels());
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, ownCreature)).isEqualTo(1);
@@ -104,7 +104,7 @@ class FoundingOfOmashuTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new FrogSquirrels(), new FrogSquirrels()));
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -120,7 +120,7 @@ class FoundingOfOmashuTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new FrogSquirrels(), new FrogSquirrels()));
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
             harness.handleMayAbilityChosen(player1, true);
@@ -137,7 +137,7 @@ class FoundingOfOmashuTest extends BaseCardTest {
         Permanent existingCreature = addCreatureReady(player1, new FrogSquirrels());
         Permanent saga = addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         assertThat(PermanentGrants.powerBoostOf(gd, existingCreature)).isZero();
@@ -155,11 +155,5 @@ class FoundingOfOmashuTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new FoundingOfOmashu());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passBothPriorities();
     }
 }

@@ -26,7 +26,7 @@ class GlissaHeraldOfPredationTest extends BaseCardTest {
     void incubatesTwice() {
         addGlissa(player1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, "Incubate 2 twice");
         harness.passBothPriorities();
 
@@ -52,7 +52,7 @@ class GlissaHeraldOfPredationTest extends BaseCardTest {
                 .toList();
         assertThat(incubators).hasSize(2);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, "Transform all Incubator tokens you control");
         harness.passBothPriorities();
 
@@ -66,7 +66,7 @@ class GlissaHeraldOfPredationTest extends BaseCardTest {
         Permanent nonPhyrexian = addCreature(player1);
         Permanent opposingGlissa = addGlissa(player2);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1,
                 "Phyrexians you control gain first strike and deathtouch until end of turn");
         harness.passBothPriorities();
@@ -89,7 +89,7 @@ class GlissaHeraldOfPredationTest extends BaseCardTest {
     @Test
     void incubatedTokenCanTransformByPayingTwoMana() {
         addGlissa(player1);
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, "Incubate 2 twice");
         resolveAllTriggers();
 
@@ -112,23 +112,23 @@ class GlissaHeraldOfPredationTest extends BaseCardTest {
     @Test
     void transformModeLeavesOpposingAndAlreadyTransformedTokensAlone() {
         addGlissa(player2);
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.handleListChoice(player2, "Incubate 2 twice");
         resolveAllTriggers();
         List<Permanent> opposingTokens = gd.playerBattlefields.get(player2.getId()).stream()
                 .filter(permanent -> permanent.getCard().isToken()).toList();
 
         addGlissa(player1);
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, "Incubate 2 twice");
         resolveAllTriggers();
         List<Permanent> ownTokens = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().isToken()).toList();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, "Transform all Incubator tokens you control");
         resolveAllTriggers();
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, "Transform all Incubator tokens you control");
         resolveAllTriggers();
 
@@ -143,7 +143,7 @@ class GlissaHeraldOfPredationTest extends BaseCardTest {
     @Test
     void keywordModeDoesNotAffectPhyrexiansEnteringAfterResolution() {
         Permanent glissa = addGlissa(player1);
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1,
                 "Phyrexians you control gain first strike and deathtouch until end of turn");
         resolveAllTriggers();
@@ -171,11 +171,5 @@ class GlissaHeraldOfPredationTest extends BaseCardTest {
         resolveAllTriggers();
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
     }
 }

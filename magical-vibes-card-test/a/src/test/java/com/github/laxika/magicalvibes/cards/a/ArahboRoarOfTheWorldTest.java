@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +30,7 @@ class ArahboRoarOfTheWorldTest extends BaseCardTest {
         Permanent cat = addCreatureReady(player1, new ProwlingCaracal());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, cat.getId());
         harness.passBothPriorities();
 
@@ -47,7 +46,7 @@ class ArahboRoarOfTheWorldTest extends BaseCardTest {
         addToCommandZone(player1, new ArahboRoarOfTheWorld());
         Permanent cat = addCreatureReady(player1, new ProwlingCaracal());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, cat.getId());
         harness.passBothPriorities();
 
@@ -61,7 +60,7 @@ class ArahboRoarOfTheWorldTest extends BaseCardTest {
         addCreatureReady(player1, new ArahboRoarOfTheWorld());
         Permanent cat = addCreatureReady(player1, new ProwlingCaracal());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, cat.getId());
         harness.passBothPriorities();
 
@@ -84,7 +83,7 @@ class ArahboRoarOfTheWorldTest extends BaseCardTest {
         Permanent arahbo = addCreatureReady(player1, new ArahboRoarOfTheWorld());
         Permanent cat = addCreatureReady(player1, new ProwlingCaracal());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, cat.getId());
         harness.getPermanentRemovalService().removePermanentTo(gd, arahbo, Destination.commandZone());
         harness.passBothPriorities();
@@ -100,7 +99,7 @@ class ArahboRoarOfTheWorldTest extends BaseCardTest {
         addToCommandZone(player1, arahbo);
         Permanent cat = addCreatureReady(player1, new ProwlingCaracal());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, cat.getId());
         gd.playerCommandZones.get(player1.getId()).remove(arahbo);
         harness.addToBattlefield(player1, arahbo);
@@ -202,7 +201,7 @@ class ArahboRoarOfTheWorldTest extends BaseCardTest {
         addCreatureReady(player1, new ArahboRoarOfTheWorld());
         Permanent cat = addCreatureReady(player1, new ProwlingCaracal());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -242,7 +241,7 @@ class ArahboRoarOfTheWorldTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponentCat = addCreatureReady(player2, new ProwlingCaracal());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         for (Permanent illegal : List.of(arahbo, bears, opponentCat)) {
             assertThatThrownBy(() -> harness.handlePermanentChosen(player1, illegal.getId()))
@@ -260,7 +259,7 @@ class ArahboRoarOfTheWorldTest extends BaseCardTest {
         addToCommandZone(player1, new ArahboRoarOfTheWorld());
         Permanent core = harness.addToBattlefieldAndReturn(player1, new FirdochCore());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, core.getId());
         harness.passBothPriorities();
 
@@ -293,12 +292,5 @@ class ArahboRoarOfTheWorldTest extends BaseCardTest {
 
     private void addToCommandZone(Player player, Card card) {
         gd.playerCommandZones.get(player.getId()).add(card);
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

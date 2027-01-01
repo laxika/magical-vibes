@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -223,11 +222,5 @@ class KlothysGodOfDestinyTest extends BaseCardTest {
 
     private Permanent addKlothys() {
         return harness.addToBattlefieldAndReturn(player1, new KlothysGodOfDestiny());
-    }
-
-    private void advanceToPrecombatMain(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(activePlayer, TurnStep.PRECOMBAT_MAIN);
     }
 }

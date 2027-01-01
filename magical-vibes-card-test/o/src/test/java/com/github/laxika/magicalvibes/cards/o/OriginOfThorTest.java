@@ -32,7 +32,7 @@ class OriginOfThorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(firstDraw, secondDraw));
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
 
@@ -47,7 +47,7 @@ class OriginOfThorTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
@@ -70,7 +70,7 @@ class OriginOfThorTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent saga = addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -90,7 +90,7 @@ class OriginOfThorTest extends BaseCardTest {
         Permanent firewalker = harness.addToBattlefieldAndReturn(player1, new KorFirewalker());
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -103,7 +103,7 @@ class OriginOfThorTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new KorFirewalker());
         Permanent saga = addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
@@ -118,7 +118,7 @@ class OriginOfThorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(undrawn));
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(kept);
@@ -133,7 +133,7 @@ class OriginOfThorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(undrawn));
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -144,7 +144,7 @@ class OriginOfThorTest extends BaseCardTest {
     void chapterIITriggersForMultipleSpellsEvenAfterSagaLeaves() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent saga = addSaga(1);
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         gd.playerBattlefields.get(player1.getId()).remove(saga);
         gd.playerGraveyards.get(player1.getId()).add(saga.getCard());
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -165,7 +165,7 @@ class OriginOfThorTest extends BaseCardTest {
     void chapterIIIUsesPowerAtResolution() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         addSaga(2);
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handlePermanentChosen(player1, creature.getId());
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         harness.passBothPriorities();
@@ -178,7 +178,7 @@ class OriginOfThorTest extends BaseCardTest {
     void chapterIIIDoesNotDealDamageWhenTargetLeaves() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         Permanent saga = addSaga(2);
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handlePermanentChosen(player1, creature.getId());
         gd.playerBattlefields.get(player1.getId()).remove(creature);
         gd.playerGraveyards.get(player1.getId()).add(creature.getCard());
@@ -192,13 +192,5 @@ class OriginOfThorTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new OriginOfThor());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

@@ -31,7 +31,7 @@ class TheBearsOfLittjaraTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheBearsOfLittjara());
         saga.setCounterCount(CounterType.LORE, 0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent token = findPermanent(player1, "Shapeshifter");
@@ -50,7 +50,7 @@ class TheBearsOfLittjaraTest extends BaseCardTest {
         Permanent other = harness.addToBattlefieldAndReturn(player1, new RavenousLindwurm());
         saga.setCounterCount(CounterType.LORE, 1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)
                 .validIds()).contains(first.getId(), second.getId()).doesNotContain(other.getId());
 
@@ -79,7 +79,7 @@ class TheBearsOfLittjaraTest extends BaseCardTest {
         planeswalker.setCounterCount(CounterType.LOYALTY, 8);
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)
                 .validIds()).contains(planeswalker.getId());
 
@@ -98,7 +98,7 @@ class TheBearsOfLittjaraTest extends BaseCardTest {
         chosen.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         saga.setCounterCount(CounterType.LORE, 1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(chosen.getId(), unchosen.getId()).doesNotContain(opponent.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
@@ -116,7 +116,7 @@ class TheBearsOfLittjaraTest extends BaseCardTest {
         Permanent shapeshifter = harness.addToBattlefieldAndReturn(player1, new Mistwalker());
         saga.setCounterCount(CounterType.LORE, 1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
@@ -135,7 +135,7 @@ class TheBearsOfLittjaraTest extends BaseCardTest {
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 10);
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
@@ -151,7 +151,7 @@ class TheBearsOfLittjaraTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Mistwalker());
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
@@ -169,7 +169,7 @@ class TheBearsOfLittjaraTest extends BaseCardTest {
         Permanent legalTarget = harness.addToBattlefieldAndReturn(player2, new RavenousLindwurm());
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(legalTarget.getId()).doesNotContain(protectedCreature.getId());
@@ -187,7 +187,7 @@ class TheBearsOfLittjaraTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new LittjaraKinseekers()));
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
@@ -207,7 +207,7 @@ class TheBearsOfLittjaraTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SnakeskinVeil()));
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.castAndResolveInstant(player1, 0, hunter.getId());
@@ -239,7 +239,7 @@ class TheBearsOfLittjaraTest extends BaseCardTest {
         harness.setHand(player2, List.of(new SnakeskinVeil()));
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.castAndResolveInstant(player2, 0, target.getId());
@@ -256,19 +256,12 @@ class TheBearsOfLittjaraTest extends BaseCardTest {
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Ravenous Lindwurm");
         harness.assertNotOnBattlefield(player1, "The Bears of Littjara");
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
 }

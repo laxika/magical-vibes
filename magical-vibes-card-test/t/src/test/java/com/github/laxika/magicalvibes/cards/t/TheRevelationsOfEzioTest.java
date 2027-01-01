@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -53,7 +52,7 @@ class TheRevelationsOfEzioTest extends BaseCardTest {
         Permanent assassin = addCreatureReady(player1, new AssassinInitiate());
         Permanent nonAssassin = addCreatureReady(player1, new GrizzlyBears());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         declareAttackers(List.of(
@@ -72,7 +71,7 @@ class TheRevelationsOfEzioTest extends BaseCardTest {
         GrizzlyBears nonAssassinCard = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(assassinCard, nonAssassinCard));
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -109,7 +108,7 @@ class TheRevelationsOfEzioTest extends BaseCardTest {
         Permanent second = addCreatureReady(player1, new AssassinInitiate());
         Permanent other = addCreatureReady(player1, new GrizzlyBears());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         declareAttackers(List.of(
@@ -129,7 +128,7 @@ class TheRevelationsOfEzioTest extends BaseCardTest {
         addSagaWithLore(1);
         Permanent opponentAssassin = addCreatureReady(player2, new AssassinInitiate());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         declareAttackers(player2, List.of(
@@ -148,7 +147,7 @@ class TheRevelationsOfEzioTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(ownCard));
         harness.setGraveyard(player2, List.of(opponentCard));
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -171,7 +170,7 @@ class TheRevelationsOfEzioTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(assassinCard));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultipleCardsChosen(player1, List.of(assassinCard.getId()));
         harness.passBothPriorities();
         resolveAllTriggers();
@@ -193,12 +192,5 @@ class TheRevelationsOfEzioTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheRevelationsOfEzio());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

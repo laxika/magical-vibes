@@ -28,7 +28,7 @@ class WorldWarHulkTest extends BaseCardTest {
     @DisplayName("Chapter I makes the next red or green creature spell free")
     void chapterIMakesNextMatchingCreatureSpellFree() {
         addSagaWithLore(0);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.setHand(player1, List.of(new GrizzlyBears(), new StormCrow()));
@@ -47,7 +47,7 @@ class WorldWarHulkTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -66,7 +66,7 @@ class WorldWarHulkTest extends BaseCardTest {
         addSagaWithLore(2);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -90,7 +90,7 @@ class WorldWarHulkTest extends BaseCardTest {
     @DisplayName("Chapter I applies to a red creature and only one matching spell")
     void chapterIAppliesToOnlyOneRedCreature() {
         addSagaWithLore(0);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.setHand(player1, List.of(new RagingGoblin(), new GrizzlyBears()));
@@ -106,7 +106,7 @@ class WorldWarHulkTest extends BaseCardTest {
     @DisplayName("Casting a blue creature does not consume chapter I's permission")
     void nonmatchingCreatureDoesNotConsumePermission() {
         addSagaWithLore(0);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.setHand(player1, List.of(new StormCrow(), new GrizzlyBears()));
@@ -124,7 +124,7 @@ class WorldWarHulkTest extends BaseCardTest {
     @DisplayName("Chapter I expires at the end of the turn")
     void unusedPermissionExpiresAtEndOfTurn() {
         addSagaWithLore(0);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
@@ -139,7 +139,7 @@ class WorldWarHulkTest extends BaseCardTest {
     @DisplayName("Paying for the next matching creature with nonzero X consumes chapter I")
     void paidMatchingCreatureConsumesPermission() {
         addSagaWithLore(0);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.setHand(player1, List.of(new IvyElemental(), new GrizzlyBears()));
@@ -162,7 +162,7 @@ class WorldWarHulkTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
 
@@ -204,12 +204,5 @@ class WorldWarHulkTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new WorldWarHulk());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

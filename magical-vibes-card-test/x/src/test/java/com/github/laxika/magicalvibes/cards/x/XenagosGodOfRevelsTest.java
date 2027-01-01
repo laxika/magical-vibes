@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -49,7 +48,7 @@ class XenagosGodOfRevelsTest extends BaseCardTest {
         addXenagos();
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         PendingInteraction.PermanentChoice choice =
@@ -69,7 +68,7 @@ class XenagosGodOfRevelsTest extends BaseCardTest {
         addXenagos();
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -91,7 +90,7 @@ class XenagosGodOfRevelsTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -105,7 +104,7 @@ class XenagosGodOfRevelsTest extends BaseCardTest {
         addXenagos();
         harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -117,7 +116,7 @@ class XenagosGodOfRevelsTest extends BaseCardTest {
         addXenagos();
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new MortalsResolve(), new MortalsResolve()));
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.castAndResolveInstant(player1, 0, target.getId());
@@ -140,7 +139,7 @@ class XenagosGodOfRevelsTest extends BaseCardTest {
         addGreenDevotion(5);
         assertThat(gqs.isCreature(gd, xenagos)).isTrue();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -167,7 +166,7 @@ class XenagosGodOfRevelsTest extends BaseCardTest {
     void noOtherCreatureLeavesNoTriggerOnStack() {
         addXenagos();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -181,12 +180,6 @@ class XenagosGodOfRevelsTest extends BaseCardTest {
         for (int i = 0; i < count; i++) {
             harness.addToBattlefield(player1, new GrizzlyBears());
         }
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 
     @Test

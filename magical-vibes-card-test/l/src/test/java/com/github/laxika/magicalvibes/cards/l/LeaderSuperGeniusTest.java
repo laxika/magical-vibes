@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +29,7 @@ class LeaderSuperGeniusTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Forest()));
         harness.setLibrary(player1, List.of(new Mountain(), new AIMScientists()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, scientists.getId());
@@ -73,7 +71,7 @@ class LeaderSuperGeniusTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Forest()));
         harness.setLibrary(player1, List.of(new Mountain(), new AIMScientists()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, leader.getId());
         harness.passBothPriorities();
         discardByName("Mountain");
@@ -89,7 +87,7 @@ class LeaderSuperGeniusTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Forest()));
         harness.setLibrary(player1, List.of(new Mountain(), new AIMScientists()));
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -126,7 +124,7 @@ class LeaderSuperGeniusTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Forest()));
         harness.setLibrary(player1, List.of(new AIMScientists(), new Mountain()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, scientists.getId());
         gd.playerBattlefields.get(player1.getId()).remove(leader);
         harness.passBothPriorities();
@@ -164,12 +162,6 @@ class LeaderSuperGeniusTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
         assertThat(findPermanent(player1, "A.I.M. Scientists")
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 
     private void discardByName(String cardName) {

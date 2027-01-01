@@ -23,7 +23,7 @@ class SummonChocoMogTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, ownCreature)).isEqualTo(3);
@@ -43,7 +43,7 @@ class SummonChocoMogTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 0);
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, ownCreature)).isEqualTo(3);
 
@@ -89,7 +89,7 @@ class SummonChocoMogTest extends BaseCardTest {
     @Test
     void stampedeOnlyBoostsCreaturesPresentWhenItResolves() {
         harness.addToBattlefield(player1, new SummonChocoMog());
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         Permanent beforeResolution = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
         harness.passBothPriorities();
@@ -104,7 +104,7 @@ class SummonChocoMogTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new SummonChocoMog());
         saga.setCounterCount(CounterType.LORE, 3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.runStateBasedActions();
 
         assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(4);
@@ -114,12 +114,5 @@ class SummonChocoMogTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(saga);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(saga.getCard());
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -23,7 +23,7 @@ class MeTheImmortalTest extends BaseCardTest {
     void choosesAPlusOnePlusOneCounterAtBeginningOfCombat() {
         Permanent me = harness.addToBattlefieldAndReturn(player1, new MeTheImmortal());
 
-        advanceToCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleListChoice(player1, "+1/+1 counter");
         passIfReady();
 
@@ -36,7 +36,7 @@ class MeTheImmortalTest extends BaseCardTest {
     void choosesAKeywordCounterAtBeginningOfCombat() {
         Permanent me = harness.addToBattlefieldAndReturn(player1, new MeTheImmortal());
 
-        advanceToCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleListChoice(player1, "menace counter");
         passIfReady();
 
@@ -82,7 +82,7 @@ class MeTheImmortalTest extends BaseCardTest {
     void choosesFirstStrikeCounter() {
         Permanent me = harness.addToBattlefieldAndReturn(player1, new MeTheImmortal());
 
-        advanceToCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleListChoice(player1, "first strike counter");
         passIfReady();
 
@@ -94,7 +94,7 @@ class MeTheImmortalTest extends BaseCardTest {
     void choosesVigilanceCounter() {
         Permanent me = harness.addToBattlefieldAndReturn(player1, new MeTheImmortal());
 
-        advanceToCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleListChoice(player1, "vigilance counter");
         passIfReady();
 
@@ -196,13 +196,6 @@ class MeTheImmortalTest extends BaseCardTest {
         assertThat(returned.getCounterCount(CounterType.CHARGE)).isEqualTo(3);
         assertThat(gqs.getEffectivePower(gd, returned)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, returned)).isEqualTo(5);
-    }
-
-    private void advanceToCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
     }
 
     private void passIfReady() {

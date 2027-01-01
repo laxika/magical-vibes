@@ -24,10 +24,11 @@ class FrontierSiegeTest extends BaseCardTest {
     void khansAddsManaAtBothMainPhases() {
         castSiege(player1, "Khans");
 
-        advanceToPrecombatMain(player1);
+        advanceToPrecombatMainAndResolve(player1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
 
         advanceToPostcombatMain(player1);
+        resolveAllTriggersInStep();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
     }
 
@@ -36,7 +37,7 @@ class FrontierSiegeTest extends BaseCardTest {
     void khansDoesNotAddManaDuringOpponentsMainPhase() {
         castSiege(player1, "Khans");
 
-        advanceToPrecombatMain(player2);
+        advanceToPrecombatMainAndResolve(player2);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.GREEN)).isZero();
@@ -126,11 +127,12 @@ class FrontierSiegeTest extends BaseCardTest {
     @Test
     void dragonsDoesNotAddManaAtEitherMainPhase() {
         castSiege(player1, "Dragons");
-        advanceToPrecombatMain(player1);
+        advanceToPrecombatMainAndResolve(player1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
         assertThat(gd.stack).isEmpty();
 
         advanceToPostcombatMain(player1);
+        resolveAllTriggersInStep();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
         assertThat(gd.stack).isEmpty();
     }
@@ -202,21 +204,5 @@ class FrontierSiegeTest extends BaseCardTest {
 
     private void castFlyingCreature(Player player) {
         harness.castFromHand(player, new AirElemental(), "{3}{U}{U}");
-    }
-
-    private void advanceToPrecombatMain(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
-    }
-
-    private void advanceToPostcombatMain(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.END_OF_COMBAT);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

@@ -31,7 +31,7 @@ class WebOfInertiaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WebOfInertia());
         addCreatureReady(player2, new SuntailHawk());
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).playerId())
                 .isEqualTo(player2.getId());
@@ -50,7 +50,7 @@ class WebOfInertiaTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(first, second));
         harness.addToBattlefield(player1, new WebOfInertia());
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -70,7 +70,7 @@ class WebOfInertiaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WebOfInertia());
         addCreatureReady(player2, new SuntailHawk());
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         declineExile();
 
         assertThatThrownBy(this::declareAttackers)
@@ -85,7 +85,7 @@ class WebOfInertiaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WebOfInertia());
         addCreatureReady(player2, new SuntailHawk());
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
 
@@ -100,7 +100,7 @@ class WebOfInertiaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WebOfInertia());
         addCreatureReady(player2, new SuntailHawk());
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         assertThatThrownBy(this::declareAttackers)
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
@@ -115,7 +115,8 @@ class WebOfInertiaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WebOfInertia());
         addCreatureReady(player1, new SuntailHawk());
 
-        resolveCombatTrigger(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
+        harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
 
         assertThat(gd.interaction.activeInteraction())
                 .isNotInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
@@ -130,7 +131,7 @@ class WebOfInertiaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WebOfInertia());
         addCreatureReady(player2, new SuntailHawk());
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         declineExile();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(graveyardCard);
@@ -148,7 +149,7 @@ class WebOfInertiaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WebOfInertia());
         addCreatureReady(player2, new SuntailHawk());
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         harness.handleMultipleCardsChosen(player2, List.of(graveyardCard.getId()));
 
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
@@ -161,7 +162,7 @@ class WebOfInertiaTest extends BaseCardTest {
     void restrictionAppliesToLaterCreatures() {
         harness.addToBattlefield(player1, new WebOfInertia());
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         addCreatureReady(player2, new SuntailHawk());
 
         assertThatThrownBy(this::declareAttackers)
@@ -175,20 +176,13 @@ class WebOfInertiaTest extends BaseCardTest {
         Permanent web = harness.addToBattlefieldAndReturn(player1, new WebOfInertia());
         addCreatureReady(player2, new SuntailHawk());
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         gd.playerBattlefields.get(player1.getId()).remove(web);
         gd.playerGraveyards.get(player1.getId()).add(web.getCard());
 
         assertThatThrownBy(this::declareAttackers)
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
-    }
-
-    private void resolveCombatTrigger(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
     }
 
     private void declineExile() {
@@ -208,7 +202,7 @@ class WebOfInertiaTest extends BaseCardTest {
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player1, new ChandraNalaar());
         planeswalker.setCounterCount(CounterType.LOYALTY, 6);
 
-        resolveCombatTrigger(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         declareAttackerAtTargetForJudReview(player2, attacker, planeswalker);
 

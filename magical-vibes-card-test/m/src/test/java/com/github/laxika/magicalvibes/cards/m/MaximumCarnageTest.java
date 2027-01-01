@@ -156,7 +156,7 @@ class MaximumCarnageTest extends BaseCardTest {
     @DisplayName("Chapter II adds three red mana")
     void chapterIIAddsThreeRedMana() {
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(3);
     }
@@ -166,7 +166,7 @@ class MaximumCarnageTest extends BaseCardTest {
     void chapterIIIDealsFiveDamageToOpponent() {
         addSagaWithLore(2);
         harness.setLife(player2, 20);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(15);
     }
@@ -177,7 +177,7 @@ class MaximumCarnageTest extends BaseCardTest {
         addSagaWithLore(2);
         harness.setLife(player1, 20);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.assertLife(player1, 20);
         harness.assertNotOnBattlefield(player1, "Maximum Carnage");
@@ -197,13 +197,5 @@ class MaximumCarnageTest extends BaseCardTest {
     private void addSagaWithLore(int loreCounters) {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new MaximumCarnage());
         saga.setCounterCount(CounterType.LORE, loreCounters);
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

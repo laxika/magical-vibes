@@ -37,7 +37,7 @@ class AbsorbingManTest extends BaseCardTest {
         aura.setAttachedTo(creature.getId());
         gd.playerBattlefields.get(player1.getId()).add(aura);
 
-        beginFirstMainPhase();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
@@ -93,7 +93,7 @@ class AbsorbingManTest extends BaseCardTest {
         Permanent absorbingMan = addAbsorbingMan();
         harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        beginFirstMainPhase();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(absorbingMan.getCard().getName()).isEqualTo("Absorbing Man");
@@ -107,7 +107,7 @@ class AbsorbingManTest extends BaseCardTest {
         Permanent absorbingMan = addAbsorbingMan();
         harness.addToBattlefield(player1, new Forest());
 
-        beginFirstMainPhase();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -171,7 +171,7 @@ class AbsorbingManTest extends BaseCardTest {
         Permanent absorbingMan = addAbsorbingMan();
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
 
-        beginFirstMainPhase();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, land));
         harness.passBothPriorities();
@@ -246,16 +246,9 @@ class AbsorbingManTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player1, new AbsorbingMan());
     }
 
-    private void beginFirstMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-    }
-
     private void resolveCopy(Permanent target) {
-        beginFirstMainPhase();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
     }
 }

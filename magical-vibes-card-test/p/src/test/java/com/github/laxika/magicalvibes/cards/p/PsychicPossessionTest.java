@@ -53,7 +53,7 @@ class PsychicPossessionTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GuardianOfTheGuildpact()));
 
-        advanceToDraw(player1);
+        passFromUpkeep();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
@@ -132,7 +132,7 @@ class PsychicPossessionTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GuardianOfTheGuildpact()));
 
         harness.withAutoStop(TurnStep.DRAW, () ->
-                harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> advanceToDraw(player1)));
+                harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> passFromUpkeep()));
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.PRECOMBAT_MAIN);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -175,7 +175,7 @@ class PsychicPossessionTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, List.of(new GuardianOfTheGuildpact()));
 
-        harness.withAutoStop(TurnStep.DRAW, () -> advanceToDraw(player2));
+        advanceToDrawStep(player2);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.DRAW);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
@@ -191,8 +191,8 @@ class PsychicPossessionTest extends BaseCardTest {
         return aura;
     }
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
+    private void passFromUpkeep() {
+        harness.forceActivePlayer(player1);
         gd.turnNumber = 2;
         harness.forceStep(TurnStep.UPKEEP);
         harness.clearPriorityPassed();

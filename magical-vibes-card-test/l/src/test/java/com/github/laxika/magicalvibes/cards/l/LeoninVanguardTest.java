@@ -19,13 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({LeoninVanguard.class, ChildOfNight.class, Disperse.class})
 class LeoninVanguardTest extends BaseCardTest {
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     private Permanent vanguard(Player owner) {
         return findPermanent(owner, "Leonin Vanguard");
     }
@@ -38,7 +31,7 @@ class LeoninVanguardTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ChildOfNight());
         int startingLife = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, vanguard(player1))).isEqualTo(1);
@@ -53,7 +46,7 @@ class LeoninVanguardTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ChildOfNight());
         int startingLife = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, vanguard(player1))).isEqualTo(0);
@@ -69,7 +62,7 @@ class LeoninVanguardTest extends BaseCardTest {
         harness.addToBattlefield(player2, new ChildOfNight());
         int startingLife = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, vanguard(player1))).isEqualTo(0);
@@ -84,7 +77,7 @@ class LeoninVanguardTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ChildOfNight());
         int startingLife = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, vanguard(player1))).isEqualTo(0);
@@ -99,7 +92,7 @@ class LeoninVanguardTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ChildOfNight());
         int startingLife = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         assertThat(PermanentGrants.powerBoostOf(gd, vanguard(player1))).isEqualTo(1);
 
@@ -121,7 +114,7 @@ class LeoninVanguardTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ChildOfNight());
         int startingLife = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
         harness.setHand(player2, List.of(new Disperse()));
         harness.addMana(player2, ManaColor.BLUE, 1);
@@ -143,7 +136,7 @@ class LeoninVanguardTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ChildOfNight());
         int startingLife = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
         harness.setHand(player2, List.of(new Disperse()));
         harness.addMana(player2, ManaColor.BLUE, 1);
@@ -163,7 +156,7 @@ class LeoninVanguardTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ChildOfNight());
         int startingLife = gd.playerLifeTotals.get(player1.getId());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).isEmpty();
         harness.enterBattlefieldAndReturn(player1, new ChildOfNight());
         harness.passBothPriorities();

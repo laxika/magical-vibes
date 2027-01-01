@@ -36,7 +36,7 @@ class TheFallOfLordKondaTest extends BaseCardTest {
         Permanent opponentBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -57,7 +57,7 @@ class TheFallOfLordKondaTest extends BaseCardTest {
         Permanent tyrant = harness.addToBattlefieldAndReturn(player2, new CarnageTyrant());
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -72,7 +72,7 @@ class TheFallOfLordKondaTest extends BaseCardTest {
         Permanent player2OwnPermanent = harness.addToBattlefieldAndReturn(player2, new Forest());
 
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(player1Permanent)
@@ -88,7 +88,7 @@ class TheFallOfLordKondaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawnCard));
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent fragment = gd.playerBattlefields.get(player1.getId()).stream()
@@ -114,13 +114,13 @@ class TheFallOfLordKondaTest extends BaseCardTest {
         Permanent stolenLand = addPermanentOwnedBy(player2, player1);
         Permanent saga = addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears, stolenLand);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(2);
@@ -133,7 +133,7 @@ class TheFallOfLordKondaTest extends BaseCardTest {
     void chapterIDoesNotExileRemovedTarget() {
         Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, giant.getId());
 
         harness.setHand(player1, List.of(new DoomBlade()));
@@ -156,7 +156,7 @@ class TheFallOfLordKondaTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, card);
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent fragment = gd.playerBattlefields.get(player1.getId()).stream()
@@ -194,7 +194,7 @@ class TheFallOfLordKondaTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard() instanceof VisionOfTheUnspeakable)
                 .findFirst().orElseThrow();
         addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -217,12 +217,5 @@ class TheFallOfLordKondaTest extends BaseCardTest {
         Card card = new Forest();
         card.setOwnerId(owner.getId());
         return harness.addToBattlefieldAndReturn(controller, card);
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.j.JhoirasFamiliar;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -45,7 +44,7 @@ class KotoriPilotProdigyTest extends BaseCardTest {
         Permanent artifactCreature = harness.addToBattlefieldAndReturn(player1, new JhoirasFamiliar());
         Permanent nonartifactCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -66,7 +65,7 @@ class KotoriPilotProdigyTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KotoriPilotProdigy());
         Permanent artifactCreature = harness.addToBattlefieldAndReturn(player1, new JhoirasFamiliar());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, artifactCreature.getId());
         harness.passBothPriorities();
 
@@ -85,7 +84,7 @@ class KotoriPilotProdigyTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new JhoirasFamiliar());
         Permanent nonartifactCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, nonartifactCreature.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -99,7 +98,7 @@ class KotoriPilotProdigyTest extends BaseCardTest {
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new EtheriumSculptor());
         Permanent vehicle = harness.addToBattlefieldAndReturn(player1, new AerialSurveyor());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -120,7 +119,7 @@ class KotoriPilotProdigyTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KotoriPilotProdigy());
         Permanent artifactCreature = harness.addToBattlefieldAndReturn(player1, new EtheriumSculptor());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -138,7 +137,7 @@ class KotoriPilotProdigyTest extends BaseCardTest {
         assertThat(kotori.isTapped()).isTrue();
         assertThat(gqs.isCreature(gd, vehicle)).isTrue();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, vehicle.getId());
         harness.passBothPriorities();
 
@@ -160,11 +159,5 @@ class KotoriPilotProdigyTest extends BaseCardTest {
 
         assertThat(pilot.isTapped()).isFalse();
         assertThat(gqs.isCreature(gd, vehicle)).isFalse();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

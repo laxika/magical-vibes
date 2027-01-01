@@ -33,7 +33,7 @@ class NightmaresAndDaydreamsTest extends BaseCardTest {
                 new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
         harness.setHand(player1, List.of(new DarkRitual()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.castAndResolveInstant(player1, 0);
 
@@ -50,7 +50,7 @@ class NightmaresAndDaydreamsTest extends BaseCardTest {
     @DisplayName("The chapter trigger does not fire for creature spells")
     void chaptersDoNotTriggerForCreatureSpells() {
         addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -66,7 +66,7 @@ class NightmaresAndDaydreamsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
     }
@@ -85,7 +85,7 @@ class NightmaresAndDaydreamsTest extends BaseCardTest {
                 new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 3);
     }
@@ -95,7 +95,7 @@ class NightmaresAndDaydreamsTest extends BaseCardTest {
     void delayedTriggerExpiresAtNextTurn() {
         addSagaWithLore(0);
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.setHand(player2, List.of());
         harness.passUntil(player1, TurnStep.UPKEEP);
@@ -112,7 +112,7 @@ class NightmaresAndDaydreamsTest extends BaseCardTest {
     void laterChaptersMill(int previousLore) {
         addSagaWithLore(previousLore);
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.setHand(player1, List.of(new DarkRitual()));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -128,7 +128,7 @@ class NightmaresAndDaydreamsTest extends BaseCardTest {
     void sorceryIncludesXAndCanTargetController() {
         addSagaWithLore(0);
         harness.setLibrary(player1, IntStream.range(0, 8).mapToObj(i -> new GrizzlyBears()).toList());
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.setHand(player1, List.of(new Braingeyser()));
         harness.addMana(player1, ManaColor.BLUE, 5);
 
@@ -147,7 +147,7 @@ class NightmaresAndDaydreamsTest extends BaseCardTest {
     @DisplayName("The delayed trigger fires for every matching spell")
     void repeatedCastsEachMill() {
         addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
         harness.setHand(player1, List.of(new DarkRitual(), new DarkRitual()));
         harness.addMana(player1, ManaColor.BLACK, 2);
@@ -166,7 +166,7 @@ class NightmaresAndDaydreamsTest extends BaseCardTest {
     @DisplayName("Opponent spells do not fire the controller's delayed trigger")
     void opponentsSpellsDoNotTrigger() {
         addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.setHand(player2, List.of(new DarkRitual()));
         harness.addMana(player2, ManaColor.BLACK, 1);
 
@@ -180,7 +180,7 @@ class NightmaresAndDaydreamsTest extends BaseCardTest {
     @DisplayName("The delayed trigger remains active during the opponent's turn")
     void delayedTriggerSurvivesTurnCleanup() {
         addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
@@ -199,7 +199,7 @@ class NightmaresAndDaydreamsTest extends BaseCardTest {
     @DisplayName("The delayed trigger remains after the Saga leaves the battlefield")
     void delayedTriggerSurvivesSourceRemoval() {
         Permanent saga = addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.inMutationScope(() -> harness.departures().destroy(gd, saga));
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
         harness.setHand(player1, List.of(new DarkRitual()));
@@ -222,7 +222,7 @@ class NightmaresAndDaydreamsTest extends BaseCardTest {
         harness.setGraveyard(player2, IntStream.range(0, 19).mapToObj(i -> (Card) new GrizzlyBears()).toList());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
         harness.assertNotOnBattlefield(player1, "Nightmares and Daydreams");
@@ -251,13 +251,5 @@ class NightmaresAndDaydreamsTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new NightmaresAndDaydreams());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

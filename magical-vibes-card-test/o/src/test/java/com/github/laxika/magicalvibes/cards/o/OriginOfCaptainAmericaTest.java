@@ -25,7 +25,7 @@ class OriginOfCaptainAmericaTest extends BaseCardTest {
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(0);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -45,7 +45,7 @@ class OriginOfCaptainAmericaTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         addSagaWithLore(1);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent shield = findPermanent(player1, "Sturdy Shield");
@@ -66,7 +66,7 @@ class OriginOfCaptainAmericaTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -83,7 +83,7 @@ class OriginOfCaptainAmericaTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -111,7 +111,7 @@ class OriginOfCaptainAmericaTest extends BaseCardTest {
     void chapterIKeywordsExpireButCounterRemains() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         addSagaWithLore(0);
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -132,7 +132,7 @@ class OriginOfCaptainAmericaTest extends BaseCardTest {
         target.tap();
         Permanent saga = addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         harness.passBothPriorities();
@@ -153,7 +153,7 @@ class OriginOfCaptainAmericaTest extends BaseCardTest {
     void chapterIIIResolvesWithNoCreaturesAndSagaIsSacrificed() {
         addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -167,7 +167,7 @@ class OriginOfCaptainAmericaTest extends BaseCardTest {
         Permanent legalTarget = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -185,12 +185,5 @@ class OriginOfCaptainAmericaTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new OriginOfCaptainAmerica());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +25,7 @@ class BirthOfTheImperiumTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new BirthOfTheImperium());
         saga.setCounterCount(CounterType.LORE, 0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         List<Permanent> tokens = findPermanents(player1, "Astartes Warrior");
         assertThat(tokens).hasSize(1);
@@ -47,7 +46,7 @@ class BirthOfTheImperiumTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         saga.setCounterCount(CounterType.LORE, 1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Grizzly Bears");
@@ -61,7 +60,7 @@ class BirthOfTheImperiumTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.setHand(player1, List.of());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
     }
@@ -75,7 +74,7 @@ class BirthOfTheImperiumTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setHand(player1, List.of());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
@@ -96,7 +95,7 @@ class BirthOfTheImperiumTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 1);
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -110,7 +109,7 @@ class BirthOfTheImperiumTest extends BaseCardTest {
         Permanent kept = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handlePermanentChosen(player2, chosen.getId());
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(kept).doesNotContain(chosen);
@@ -122,7 +121,7 @@ class BirthOfTheImperiumTest extends BaseCardTest {
     void chapterICreatesTwoTokensForTwoOpponents() {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new BirthOfTheImperium());
         saga.setCounterCount(CounterType.LORE, 0);
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.addOpponent("Charlie");
 
         resolveChapter();
@@ -136,7 +135,7 @@ class BirthOfTheImperiumTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 2);
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setHand(player1, List.of());
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.assertOnBattlefield(player1, "Birth of the Imperium");
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new GrizzlyBears());
@@ -154,7 +153,7 @@ class BirthOfTheImperiumTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 2);
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.setHand(player1, List.of());
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.addOpponent("Charlie");
 
         resolveChapter();
@@ -169,7 +168,7 @@ class BirthOfTheImperiumTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setHand(player1, List.of());
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.addOpponent("Charlie");
 
         resolveChapter();
@@ -183,7 +182,7 @@ class BirthOfTheImperiumTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 1);
         Permanent chosen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent kept = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        triggerNextChapter();
+        advanceToPrecombatMain();
         Player player3 = harness.addOpponent("Charlie");
         Permanent thirdChosen = harness.addToBattlefieldAndReturn(player3, new GrizzlyBears());
         Permanent thirdKept = harness.addToBattlefieldAndReturn(player3, new GrizzlyBears());
@@ -200,16 +199,5 @@ class BirthOfTheImperiumTest extends BaseCardTest {
 
     private void resolveChapter() {
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
-    }
-
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
-    }
-
-    private void advanceToNextChapter() {
-        triggerNextChapter();
-        harness.passBothPriorities();
     }
 }

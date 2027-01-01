@@ -188,11 +188,4 @@ class ScathingShadelockVenomousWordsTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, target, Keyword.DEATHTOUCH)).isFalse();
         assertThat(shadelock.isPrepared()).isFalse();
     }
-
-    private void advanceToPrecombatMain(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player, TurnStep.PRECOMBAT_MAIN);
-    }
 }

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -30,7 +29,7 @@ class MassOfMysteriesTest extends BaseCardTest {
         Permanent opponentElemental = addCreatureReady(player2, new AirElemental());
         Permanent nonElemental = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -45,7 +44,7 @@ class MassOfMysteriesTest extends BaseCardTest {
         addCreatureReady(player1, new MassOfMysteries());
         Permanent elemental = addCreatureReady(player1, new AirElemental());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, elemental.getId());
         harness.passBothPriorities();
 
@@ -87,7 +86,7 @@ class MassOfMysteriesTest extends BaseCardTest {
         addCreatureReady(player1, new MassOfMysteries());
         Permanent elemental = addCreatureReady(player1, new AirElemental());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, elemental.getId());
         harness.passBothPriorities();
 
@@ -113,7 +112,7 @@ class MassOfMysteriesTest extends BaseCardTest {
         addCreatureReady(player1, new MassOfMysteries());
         Permanent elemental = addCreatureReady(player1, new AirElemental());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, elemental.getId());
         harness.passBothPriorities();
 
@@ -133,7 +132,7 @@ class MassOfMysteriesTest extends BaseCardTest {
         addCreatureReady(player1, new MassOfMysteries());
         addCreatureReady(player1, new AirElemental());
 
-        harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> advanceToCombat(player2));
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -146,7 +145,7 @@ class MassOfMysteriesTest extends BaseCardTest {
         Permanent mass = addCreatureReady(player1, new MassOfMysteries());
         Permanent elemental = addCreatureReady(player1, new AirElemental());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, elemental.getId());
         gd.playerBattlefields.get(player1.getId()).remove(mass);
         gd.playerGraveyards.get(player1.getId()).add(mass.getCard());
@@ -166,13 +165,6 @@ class MassOfMysteriesTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Air Elemental").stream()
                 .filter(permanent -> permanent.getCard().isToken())).hasSize(1);
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     @Test

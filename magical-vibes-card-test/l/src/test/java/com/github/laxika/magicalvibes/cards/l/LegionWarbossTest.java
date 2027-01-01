@@ -158,11 +158,4 @@ class LegionWarbossTest extends BaseCardTest {
         return addCreatureReady(player, new LegionWarboss());
     }
 
-    private void advanceToBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
 }

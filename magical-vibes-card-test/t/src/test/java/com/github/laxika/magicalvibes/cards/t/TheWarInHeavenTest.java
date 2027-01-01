@@ -194,10 +194,6 @@ class TheWarInHeavenTest extends BaseCardTest {
     private void triggerChapter(int chapter) {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheWarInHeaven());
         saga.setCounterCount(CounterType.LORE, chapter - 1);
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        advanceToPrecombatMainAndResolve();
     }
 }

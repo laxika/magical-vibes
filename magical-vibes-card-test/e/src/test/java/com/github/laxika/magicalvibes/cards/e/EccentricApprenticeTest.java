@@ -188,11 +188,4 @@ class EccentricApprenticeTest extends BaseCardTest {
     private void castEccentricApprentice(Player player) {
         harness.castFromHand(player, new EccentricApprentice(), "{2}{U}");
     }
-
-    private void advanceToBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
 }

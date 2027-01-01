@@ -26,7 +26,7 @@ class BrudicladTelchorEngineerTest extends BaseCardTest {
     void createsMyrAndGrantsHaste() {
         harness.addToBattlefield(player1, new BrudicladTelchorEngineer());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         Permanent myr = findPermanent(player1, "Phyrexian Myr");
@@ -49,7 +49,7 @@ class BrudicladTelchorEngineerTest extends BaseCardTest {
         Permanent opponentToken = addToken(player2, "Opponent Token", CardType.CREATURE, 7, 7,
                 CardColor.GREEN, CardSubtype.BEAST);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         PendingInteraction.PermanentChoice choice =
@@ -73,7 +73,7 @@ class BrudicladTelchorEngineerTest extends BaseCardTest {
         Permanent token = addToken(player1, "Dragon", CardType.CREATURE, 5, 5,
                 CardColor.RED, CardSubtype.DRAGON);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(token.getCard().getName()).isEqualTo("Dragon");
@@ -89,7 +89,7 @@ class BrudicladTelchorEngineerTest extends BaseCardTest {
         Permanent other = addToken(player1, "Dragon", CardType.CREATURE, 5, 5,
                 CardColor.RED, CardSubtype.DRAGON);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, chosen.getId());
         assertThat(other.getCard().getName()).isEqualTo("Goblin");
@@ -138,7 +138,7 @@ class BrudicladTelchorEngineerTest extends BaseCardTest {
     void doesNotTriggerOnOpponentsTurn() {
         harness.addToBattlefield(player1, new BrudicladTelchorEngineer());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(countPermanents(player1, "Phyrexian Myr")).isZero();
         assertThat(gd.stack).isEmpty();
@@ -152,7 +152,7 @@ class BrudicladTelchorEngineerTest extends BaseCardTest {
         Permanent goblin = addToken(player1, "Goblin", CardType.CREATURE, 1, 1,
                 CardColor.RED, CardSubtype.GOBLIN);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         Permanent myr = findPermanent(player1, "Phyrexian Myr");
         harness.handlePermanentChosen(player1, myr.getId());
@@ -170,7 +170,7 @@ class BrudicladTelchorEngineerTest extends BaseCardTest {
         Permanent food = addToken(player1, "Food", CardType.ARTIFACT, 0, 0,
                 null, CardSubtype.FOOD);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         Permanent myr = findPermanent(player1, "Phyrexian Myr");
         harness.handlePermanentChosen(player1, food.getId());
@@ -179,14 +179,6 @@ class BrudicladTelchorEngineerTest extends BaseCardTest {
         assertThat(myr.getCard().getType()).isEqualTo(CardType.ARTIFACT);
         assertThat(myr.getCard().getAdditionalTypes()).doesNotContain(CardType.CREATURE);
         assertThat(gqs.hasKeyword(gd, myr, Keyword.HASTE)).isFalse();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        resolveAllTriggers();
     }
 
     private Permanent addToken(Player player, String name, CardType type, int power, int toughness,

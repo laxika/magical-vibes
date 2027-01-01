@@ -30,7 +30,7 @@ class TangletroveKelpTest extends BaseCardTest {
         Permanent ownClue = addClueToken(player1);
         Permanent opposingClue = addClueToken(player2);
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.isCreature(gd, ownClue)).isTrue();
         assertThat(gqs.getEffectivePower(gd, ownClue)).isEqualTo(6);
@@ -45,7 +45,7 @@ class TangletroveKelpTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TangletroveKelp());
         Permanent clue = addClueToken(player1);
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         assertThat(gqs.isCreature(gd, clue)).isTrue();
 
         harness.forceActivePlayer(player2);
@@ -77,7 +77,7 @@ class TangletroveKelpTest extends BaseCardTest {
         Permanent clue = addClueToken(player1);
         Permanent nonClue = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombatAndResolve(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gqs.isCreature(gd, clue)).isTrue();
         assertThat(gqs.getEffectivePower(gd, clue)).isEqualTo(6);
@@ -94,7 +94,7 @@ class TangletroveKelpTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TangletroveKelp());
         Permanent earlyClue = addClueToken(player1);
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         Permanent lateClue = addClueToken(player1);
 
         assertThat(gqs.isCreature(gd, earlyClue)).isTrue();
@@ -207,7 +207,7 @@ class TangletroveKelpTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(drawn));
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         kelp.tap();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, null, null);
@@ -221,13 +221,6 @@ class TangletroveKelpTest extends BaseCardTest {
         assertThat(gqs.hasEffectiveSubtype(gd, clue, CardSubtype.PLANT)).isTrue();
         assertThat(gqs.getEffectivePower(gd, clue)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, clue)).isEqualTo(6);
-    }
-
-    private void advanceToCombatAndResolve(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        resolveAllTriggers();
     }
 
     private Permanent addClueToken(Player player) {

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.u.UnrulyMob;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -17,12 +16,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({CandlegroveWitch.class, CrawWurm.class, GrizzlyBears.class, HillGiant.class, UnrulyMob.class, CelestusSanctifier.class})
 class CandlegroveWitchTest extends BaseCardTest {
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
-    }
 
     private void endTurn() {
         harness.forceStep(TurnStep.END_STEP);
@@ -36,7 +29,7 @@ class CandlegroveWitchTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HillGiant());
         harness.addToBattlefield(player1, new CrawWurm());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, witch, Keyword.FLYING)).isTrue();
@@ -49,7 +42,7 @@ class CandlegroveWitchTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, witch, Keyword.FLYING)).isFalse();
@@ -62,7 +55,7 @@ class CandlegroveWitchTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HillGiant());
         harness.addToBattlefield(player1, new CrawWurm());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, witch, Keyword.FLYING)).isTrue();
 
@@ -78,7 +71,7 @@ class CandlegroveWitchTest extends BaseCardTest {
         harness.addToBattlefield(player1, new UnrulyMob());
         harness.addToBattlefield(player1, new CelestusSanctifier());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.hasKeyword(gd, witch, Keyword.FLYING)).isFalse();
@@ -91,7 +84,7 @@ class CandlegroveWitchTest extends BaseCardTest {
         harness.addToBattlefield(player2, new UnrulyMob());
         harness.addToBattlefield(player2, new CelestusSanctifier());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.hasKeyword(gd, witch, Keyword.FLYING)).isFalse();
@@ -104,7 +97,7 @@ class CandlegroveWitchTest extends BaseCardTest {
         harness.addToBattlefield(player1, new UnrulyMob());
         Permanent sanctifier = harness.addToBattlefieldAndReturn(player1, new CelestusSanctifier());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
         PermanentGrants.setPowerBoost(gd, sanctifier, -1);
         harness.passBothPriorities();
@@ -118,7 +111,7 @@ class CandlegroveWitchTest extends BaseCardTest {
         Permanent witch = harness.addToBattlefieldAndReturn(player1, new CandlegroveWitch());
         harness.addToBattlefield(player1, new UnrulyMob());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).isEmpty();
         harness.addToBattlefield(player1, new CelestusSanctifier());
         harness.passBothPriorities();
@@ -134,7 +127,7 @@ class CandlegroveWitchTest extends BaseCardTest {
         Permanent mob = harness.addToBattlefieldAndReturn(player1, new UnrulyMob());
         Permanent sanctifier = harness.addToBattlefieldAndReturn(player1, new CelestusSanctifier());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(2);
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -152,7 +145,7 @@ class CandlegroveWitchTest extends BaseCardTest {
         harness.addToBattlefield(player1, new UnrulyMob());
         Permanent sanctifier = harness.addToBattlefieldAndReturn(player1, new CelestusSanctifier());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         PermanentGrants.setPowerBoost(gd, sanctifier, -1);
 

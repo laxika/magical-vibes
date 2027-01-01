@@ -32,7 +32,7 @@ class InventiveIterationTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSaga(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
@@ -47,7 +47,7 @@ class InventiveIterationTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Nuisance Engine");
@@ -61,7 +61,7 @@ class InventiveIterationTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Shock(), new Shock()));
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId()))
@@ -76,7 +76,7 @@ class InventiveIterationTest extends BaseCardTest {
     void chapterIIITransformsIntoLivingBreakthrough() {
         addSaga(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent transformed = findPermanent(player1, "Living Breakthrough");
@@ -111,7 +111,7 @@ class InventiveIterationTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         addSaga(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -125,7 +125,7 @@ class InventiveIterationTest extends BaseCardTest {
         target.setCounterCount(CounterType.LOYALTY, 4);
         addSaga(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
@@ -142,7 +142,7 @@ class InventiveIterationTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(libraryCard));
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(artifact);
@@ -154,7 +154,7 @@ class InventiveIterationTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new NuisanceEngine(), new NuisanceEngine()));
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
@@ -171,7 +171,7 @@ class InventiveIterationTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(libraryCard));
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(gd.playerGraveyards.get(player1.getId()).get(1).getId()));
 
@@ -190,7 +190,7 @@ class InventiveIterationTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(libraryCard));
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(libraryCard);
@@ -208,7 +208,7 @@ class InventiveIterationTest extends BaseCardTest {
                         new GainControlOfTargetEffect(Duration.PERMANENT), Duration.PERMANENT,
                         null, "Test setup"));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Living Breakthrough");
@@ -320,7 +320,7 @@ class InventiveIterationTest extends BaseCardTest {
         Permanent original = addSaga(2);
         original.tap();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent returned = findPermanent(player1, "Living Breakthrough");
@@ -345,12 +345,5 @@ class InventiveIterationTest extends BaseCardTest {
         saga.setTransformed(true);
         saga.setSummoningSick(false);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -4,8 +4,6 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.j.JeskaiDevotee;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +21,7 @@ class LoxodonBattlePriestTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LoxodonBattlePriest());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new JeskaiDevotee());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -36,7 +34,7 @@ class LoxodonBattlePriestTest extends BaseCardTest {
         Permanent priest = harness.addToBattlefieldAndReturn(player1, new LoxodonBattlePriest());
         harness.addToBattlefield(player1, new JeskaiDevotee());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, priest.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -48,7 +46,7 @@ class LoxodonBattlePriestTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LoxodonBattlePriest());
         harness.addToBattlefield(player1, new JeskaiDevotee());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -60,7 +58,7 @@ class LoxodonBattlePriestTest extends BaseCardTest {
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new JeskaiDevotee());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Island());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opponent.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -80,7 +78,7 @@ class LoxodonBattlePriestTest extends BaseCardTest {
         harness.addToBattlefield(player2, new JeskaiDevotee());
         harness.addToBattlefield(player1, new Island());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -92,7 +90,7 @@ class LoxodonBattlePriestTest extends BaseCardTest {
         Permanent priest = harness.addToBattlefieldAndReturn(player1, new LoxodonBattlePriest());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new JeskaiDevotee());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(priest);
         gd.playerGraveyards.get(player1.getId()).add(priest.getCard());
@@ -106,7 +104,7 @@ class LoxodonBattlePriestTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LoxodonBattlePriest());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new JeskaiDevotee());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(target);
         gd.playerBattlefields.get(player2.getId()).add(target);
@@ -114,11 +112,5 @@ class LoxodonBattlePriestTest extends BaseCardTest {
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

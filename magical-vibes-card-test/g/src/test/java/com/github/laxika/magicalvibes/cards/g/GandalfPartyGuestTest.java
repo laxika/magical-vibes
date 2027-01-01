@@ -5,8 +5,6 @@ import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.m.MerfolkSecretkeeper;
 import com.github.laxika.magicalvibes.cards.p.PeerThroughDepths;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
@@ -28,7 +26,7 @@ class GandalfPartyGuestTest extends BaseCardTest {
         CounselOfTheSoratami spell = new CounselOfTheSoratami();
         harness.setHand(player1, List.of(spell));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
@@ -44,7 +42,7 @@ class GandalfPartyGuestTest extends BaseCardTest {
         CounselOfTheSoratami spell = new CounselOfTheSoratami();
         harness.setHand(player1, List.of(spell));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class))
                 .isNotNull();
@@ -61,7 +59,7 @@ class GandalfPartyGuestTest extends BaseCardTest {
         addGandalf();
         harness.setHand(player1, List.of(new GrizzlyBears()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.stack).isEmpty();
@@ -74,7 +72,7 @@ class GandalfPartyGuestTest extends BaseCardTest {
         PeerThroughDepths spell = new PeerThroughDepths();
         harness.setHand(player1, List.of(spell));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.stack).hasSize(1);
@@ -89,7 +87,7 @@ class GandalfPartyGuestTest extends BaseCardTest {
         PeerThroughDepths spell = new PeerThroughDepths();
         harness.setHand(player1, List.of(spell));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.stack).isEmpty();
@@ -104,7 +102,7 @@ class GandalfPartyGuestTest extends BaseCardTest {
         PeerThroughDepths spell = new PeerThroughDepths();
         harness.setHand(player1, List.of(spell));
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -119,7 +117,7 @@ class GandalfPartyGuestTest extends BaseCardTest {
         CounselOfTheSoratami spell = new CounselOfTheSoratami();
         harness.setHand(player1, List.of(spell));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(spell);
@@ -133,7 +131,7 @@ class GandalfPartyGuestTest extends BaseCardTest {
         CounselOfTheSoratami spell = new CounselOfTheSoratami();
         harness.setHand(player1, List.of(spell));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(spell);
@@ -148,7 +146,7 @@ class GandalfPartyGuestTest extends BaseCardTest {
         PeerThroughDepths second = new PeerThroughDepths();
         harness.setHand(player1, List.of(first, second));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.stack).hasSize(1);
@@ -164,7 +162,7 @@ class GandalfPartyGuestTest extends BaseCardTest {
         MerfolkSecretkeeper spell = new MerfolkSecretkeeper();
         harness.setHand(player1, List.of(spell));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
     }
@@ -176,7 +174,7 @@ class GandalfPartyGuestTest extends BaseCardTest {
         MerfolkSecretkeeper spell = new MerfolkSecretkeeper();
         harness.setHand(player1, List.of(spell));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player2.getId());
 
@@ -194,13 +192,5 @@ class GandalfPartyGuestTest extends BaseCardTest {
 
     private void addGandalf() {
         addCreatureReady(player1, new GandalfPartyGuest());
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        resolveAllTriggers();
     }
 }

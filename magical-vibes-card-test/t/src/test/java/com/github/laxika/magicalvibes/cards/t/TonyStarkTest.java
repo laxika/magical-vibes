@@ -70,7 +70,7 @@ class TonyStarkTest extends BaseCardTest {
         Permanent ironMan = addBackReady();
         SHIELDSpyKit equipment = new SHIELDSpyKit();
         harness.setHand(player1, List.of(equipment));
-        advanceToBeginningOfCombat();
+        advanceToBeginningOfCombatAndResolve();
 
         harness.handleMayAbilityChosen(player1, true);
 
@@ -84,7 +84,7 @@ class TonyStarkTest extends BaseCardTest {
         Permanent ironMan = addBackReady();
         TheMindStone artifact = new TheMindStone();
         harness.setHand(player1, List.of(artifact));
-        advanceToBeginningOfCombat();
+        advanceToBeginningOfCombatAndResolve();
 
         harness.handleMayAbilityChosen(player1, true);
 
@@ -171,7 +171,7 @@ class TonyStarkTest extends BaseCardTest {
         Permanent ironMan = addBackReady();
         SHIELDSpyKit equipment = new SHIELDSpyKit();
         harness.setHand(player1, List.of(equipment));
-        advanceToBeginningOfCombat();
+        advanceToBeginningOfCombatAndResolve();
 
         harness.handleMayAbilityChosen(player1, false);
 
@@ -189,12 +189,6 @@ class TonyStarkTest extends BaseCardTest {
         permanent.setCard(card.getBackFaceCard());
         permanent.setTransformed(true);
         return permanent;
-    }
-
-    private void advanceToBeginningOfCombat() {
-        prepareMainPhase();
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-        resolveAllTriggers();
     }
 
     private Permanent battlefieldPermanentFor(Card card) {

@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -29,7 +28,7 @@ class Vault101BirthdayPartyTest extends BaseCardTest {
     void chapterICreatesHumanSoldierAndFood() {
         addSagaWithLore(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Human Soldier")).hasSize(1);
@@ -45,7 +44,7 @@ class Vault101BirthdayPartyTest extends BaseCardTest {
         harness.setHand(player1, List.of(equipment));
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)
@@ -67,7 +66,7 @@ class Vault101BirthdayPartyTest extends BaseCardTest {
         harness.setHand(player1, List.of(equipment));
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(equipment.getId()));
 
@@ -91,7 +90,7 @@ class Vault101BirthdayPartyTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(aura));
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
 
@@ -111,7 +110,7 @@ class Vault101BirthdayPartyTest extends BaseCardTest {
         harness.setHand(player1, List.of(equipment));
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of());
 
@@ -126,7 +125,7 @@ class Vault101BirthdayPartyTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(equipment));
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(equipment.getId()));
         resolveAllTriggers();
@@ -143,7 +142,7 @@ class Vault101BirthdayPartyTest extends BaseCardTest {
         harness.setHand(player1, List.of(aura));
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -159,7 +158,7 @@ class Vault101BirthdayPartyTest extends BaseCardTest {
         harness.setHand(player1, List.of(aura));
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
 
@@ -174,7 +173,7 @@ class Vault101BirthdayPartyTest extends BaseCardTest {
         harness.setHand(player1, List.of(curse));
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(curse.getId()));
         harness.handlePermanentChosen(player1, player2.getId());
@@ -188,13 +187,13 @@ class Vault101BirthdayPartyTest extends BaseCardTest {
         AnimateDead aura = new AnimateDead();
         harness.setHand(player1, List.of(aura));
         addSagaWithLore(1);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInHand(player1, "Animate Dead");
 
         harness.setGraveyard(player2, List.of(new GrizzlyBears()));
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
         resolveAllTriggers();
@@ -210,7 +209,7 @@ class Vault101BirthdayPartyTest extends BaseCardTest {
         harness.setHand(player1, List.of(equipment));
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(equipment.getId()));
         resolveAllTriggers();
@@ -223,12 +222,5 @@ class Vault101BirthdayPartyTest extends BaseCardTest {
     private void addSagaWithLore(int loreCounters) {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new Vault101BirthdayParty());
         saga.setCounterCount(CounterType.LORE, loreCounters);
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

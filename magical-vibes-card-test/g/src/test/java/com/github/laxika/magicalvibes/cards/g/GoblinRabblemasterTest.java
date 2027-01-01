@@ -23,13 +23,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({GoblinRabblemaster.class, GoblinRoughrider.class, RuneclawBear.class, LightningStrike.class})
 class GoblinRabblemasterTest extends BaseCardTest {
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // advance to BEGINNING_OF_COMBAT, triggers fire
-    }
-
     private Permanent addRabblemaster(Player player) {
         return addCreatureReady(player, new GoblinRabblemaster());
     }
@@ -43,7 +36,7 @@ class GoblinRabblemasterTest extends BaseCardTest {
     void createsHastyGoblinAtBeginningOfCombat() {
         addRabblemaster(player1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities(); // resolve trigger
 
         List<Permanent> tokens = gd.playerBattlefields.get(player1.getId()).stream()
@@ -64,7 +57,7 @@ class GoblinRabblemasterTest extends BaseCardTest {
     void noTokenOnOpponentsTurn() {
         addRabblemaster(player1);
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
@@ -162,7 +155,7 @@ class GoblinRabblemasterTest extends BaseCardTest {
     @DisplayName("The newly created hasty Goblin must attack and increases Rabblemaster's bonus")
     void tokenMustAttackAndContributesToBonus() {
         Permanent rabblemaster = addRabblemaster(player1);
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         resolveAllTriggers();
 
         Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
@@ -256,7 +249,7 @@ class GoblinRabblemasterTest extends BaseCardTest {
     @DisplayName("Removing Rabblemaster in response does not stop its combat token trigger")
     void combatTokenTriggerSurvivesSourceRemoval() {
         Permanent rabblemaster = addRabblemaster(player1);
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
 
         harness.setHand(player2, List.of(new LightningStrike()));

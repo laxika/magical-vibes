@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +24,7 @@ class OfHerbsAndStewedRabbitTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(0);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -45,18 +44,18 @@ class OfHerbsAndStewedRabbitTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
         int handSizeBeforeChapterII = gd.playerHands.get(player1.getId()).size();
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBeforeChapterII + 1);
         assertThat(findPermanents(player1, "Food")).hasSize(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         List<Permanent> halflings = findPermanents(player1, "Halfling");
@@ -87,7 +86,7 @@ class OfHerbsAndStewedRabbitTest extends BaseCardTest {
         addSagaWithLore(0);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -100,7 +99,7 @@ class OfHerbsAndStewedRabbitTest extends BaseCardTest {
         addSagaWithLore(0);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
@@ -114,7 +113,7 @@ class OfHerbsAndStewedRabbitTest extends BaseCardTest {
         addSagaWithLore(0);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(creature);
         harness.passBothPriorities();
@@ -126,7 +125,7 @@ class OfHerbsAndStewedRabbitTest extends BaseCardTest {
     void chapterIIIWithNoFoodCreatesNoHalflingsAndSacrificesSaga() {
         Permanent saga = addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Halfling")).isEmpty();
@@ -139,14 +138,14 @@ class OfHerbsAndStewedRabbitTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(0);
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         List<Permanent> foods = findPermanents(player1, "Food");
         assertThat(foods).hasSize(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         gd.playerBattlefields.get(player1.getId()).remove(foods.getFirst());
         gd.playerBattlefields.get(player2.getId()).add(foods.getFirst());
         harness.passBothPriorities();
@@ -162,12 +161,5 @@ class OfHerbsAndStewedRabbitTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new OfHerbsAndStewedRabbit());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

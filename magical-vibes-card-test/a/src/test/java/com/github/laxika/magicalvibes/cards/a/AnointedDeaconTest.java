@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.d.DuskborneSkymarcher;
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
@@ -19,13 +18,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({AnointedDeacon.class, DuskborneSkymarcher.class, ColossalDreadmaw.class})
 class AnointedDeaconTest extends BaseCardTest {
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // advance to BEGINNING_OF_COMBAT, triggers fire
-    }
-
     @Test
     @DisplayName("Accepting the may ability and targeting a Vampire gives it +2/+0")
     void acceptAndTargetVampireGivesBoost() {
@@ -33,7 +25,7 @@ class AnointedDeaconTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DuskborneSkymarcher());
         UUID vampireId = harness.getPermanentId(player1, "Duskborne Skymarcher");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, vampireId);
@@ -53,7 +45,7 @@ class AnointedDeaconTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AnointedDeacon());
         UUID deaconId = harness.getPermanentId(player1, "Anointed Deacon");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, deaconId);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -70,7 +62,7 @@ class AnointedDeaconTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DuskborneSkymarcher());
         UUID vampireId = harness.getPermanentId(player1, "Duskborne Skymarcher");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, vampireId);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -86,7 +78,7 @@ class AnointedDeaconTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AnointedDeacon());
         harness.addToBattlefield(player1, new DuskborneSkymarcher());
 
-        harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> advanceToCombat(player2));
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.BEGINNING_OF_COMBAT);
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -99,7 +91,7 @@ class AnointedDeaconTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AnointedDeacon());
         Permanent deacon = findPermanent(player1, "Anointed Deacon");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, deacon.getId());
         harness.passBothPriorities();
         harness.withAutoStop(TurnStep.POSTCOMBAT_MAIN, () -> {
@@ -119,7 +111,7 @@ class AnointedDeaconTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DuskborneSkymarcher());
         Permanent vampire = findPermanent(player1, "Duskborne Skymarcher");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, vampire.getId());
         harness.handlePermanentChosen(player1, vampire.getId());
         assertThat(gd.stack).hasSize(2);
@@ -141,7 +133,7 @@ class AnointedDeaconTest extends BaseCardTest {
         harness.addToBattlefield(player2, new DuskborneSkymarcher());
         UUID vampireId = harness.getPermanentId(player2, "Duskborne Skymarcher");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, vampireId);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -158,7 +150,7 @@ class AnointedDeaconTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DuskborneSkymarcher());
         UUID vampireId = harness.getPermanentId(player1, "Duskborne Skymarcher");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, vampireId);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -183,7 +175,7 @@ class AnointedDeaconTest extends BaseCardTest {
         harness.addToBattlefield(player2, new ColossalDreadmaw());
         UUID deaconId = harness.getPermanentId(player1, "Anointed Deacon");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice choice =
                 (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
@@ -201,7 +193,7 @@ class AnointedDeaconTest extends BaseCardTest {
         Permanent deacon = findPermanent(player1, "Anointed Deacon");
         Permanent vampire = findPermanent(player1, "Duskborne Skymarcher");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, vampire.getId());
         gd.playerBattlefields.get(player1.getId()).remove(deacon);
         gd.playerGraveyards.get(player1.getId()).add(deacon.getCard());
@@ -219,7 +211,7 @@ class AnointedDeaconTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DuskborneSkymarcher());
         Permanent vampire = findPermanent(player1, "Duskborne Skymarcher");
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, vampire.getId());
         gd.playerBattlefields.get(player1.getId()).remove(vampire);
         gd.playerGraveyards.get(player1.getId()).add(vampire.getCard());

@@ -106,13 +106,6 @@ class MiragePhalanxTest extends BaseCardTest {
         return bears;
     }
 
-    private void advanceToBeginningOfCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     @Test
     @CardUsed(com.github.laxika.magicalvibes.cards.m.MindwrackHarpy.class)
     @DisplayName("The granted copy ability and the partner's printed combat ability are separate objects")

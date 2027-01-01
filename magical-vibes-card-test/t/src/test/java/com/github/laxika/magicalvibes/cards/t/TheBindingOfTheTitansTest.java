@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -30,7 +29,7 @@ class TheBindingOfTheTitansTest extends BaseCardTest {
         harness.setLibrary(player2, opponentCards);
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(controllerCards);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactlyElementsOf(opponentCards);
@@ -46,7 +45,7 @@ class TheBindingOfTheTitansTest extends BaseCardTest {
         harness.setLife(player1, 20);
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -69,7 +68,7 @@ class TheBindingOfTheTitansTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature, land, instant));
         Permanent saga = addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -111,7 +110,7 @@ class TheBindingOfTheTitansTest extends BaseCardTest {
         harness.setLife(player1, 20);
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -130,7 +129,7 @@ class TheBindingOfTheTitansTest extends BaseCardTest {
         harness.setLife(player2, 20);
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
@@ -149,7 +148,7 @@ class TheBindingOfTheTitansTest extends BaseCardTest {
         harness.setLife(player1, 20);
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of(instant.getId()));
         harness.passBothPriorities();
 
@@ -167,7 +166,7 @@ class TheBindingOfTheTitansTest extends BaseCardTest {
         harness.setLife(player1, 20);
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId(), land.getId()));
         harness.setGraveyard(player1, List.of(land));
         harness.setExile(player1, List.of(creature));
@@ -188,7 +187,7 @@ class TheBindingOfTheTitansTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opposingCreature, opposingLand));
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactly(ownCreature.getId());
@@ -209,7 +208,7 @@ class TheBindingOfTheTitansTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(land));
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
         harness.setGraveyard(player1, List.of());
         harness.setExile(player1, List.of(land));
@@ -229,7 +228,7 @@ class TheBindingOfTheTitansTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new Forest()));
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertInGraveyard(player1, "Infuriate");
@@ -247,7 +246,7 @@ class TheBindingOfTheTitansTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GroundSeal());
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(creature);
@@ -265,7 +264,7 @@ class TheBindingOfTheTitansTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GroundSeal());
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(land);
@@ -282,7 +281,7 @@ class TheBindingOfTheTitansTest extends BaseCardTest {
         harness.setLife(player1, 20);
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -295,12 +294,5 @@ class TheBindingOfTheTitansTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheBindingOfTheTitans());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

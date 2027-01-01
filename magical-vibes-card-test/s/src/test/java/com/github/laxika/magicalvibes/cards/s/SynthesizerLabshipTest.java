@@ -41,7 +41,7 @@ class SynthesizerLabshipTest extends BaseCardTest {
         Permanent opponentArtifact = harness.addToBattlefieldAndReturn(player2, new DarksteelCitadel());
         labship.setCounterCount(CounterType.CHARGE, 2);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -72,7 +72,7 @@ class SynthesizerLabshipTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new DarksteelCitadel());
         labship.setCounterCount(CounterType.CHARGE, 1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gqs.isCreature(gd, artifact)).isFalse();
@@ -124,7 +124,7 @@ class SynthesizerLabshipTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new SynthesizerLabship());
         labship.setCounterCount(CounterType.CHARGE, 2);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         labship.setCounterCount(CounterType.CHARGE, 0);
         harness.passBothPriorities();
@@ -141,7 +141,7 @@ class SynthesizerLabshipTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new SynthesizerLabship());
         labship.setCounterCount(CounterType.CHARGE, 2);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(labship);
         gd.playerGraveyards.get(player1.getId()).add(labship.getCard());
@@ -157,7 +157,7 @@ class SynthesizerLabshipTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new SynthesizerLabship());
         labship.setCounterCount(CounterType.CHARGE, 2);
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gqs.isCreature(gd, artifact)).isFalse();
@@ -184,12 +184,5 @@ class SynthesizerLabshipTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(labship), null, null))
                 .isInstanceOf(IllegalStateException.class);
-    }
-
-    private void advanceToCombat(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

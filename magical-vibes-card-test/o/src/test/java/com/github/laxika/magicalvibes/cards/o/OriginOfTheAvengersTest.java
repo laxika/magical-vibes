@@ -34,7 +34,7 @@ class OriginOfTheAvengersTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, second, third));
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
         assertThat(scry).isNotNull();
@@ -54,7 +54,7 @@ class OriginOfTheAvengersTest extends BaseCardTest {
         harness.setHand(player1, List.of(tooExpensiveHero, nonHero, eligibleHero));
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, true);
@@ -79,7 +79,7 @@ class OriginOfTheAvengersTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new AgentOfAtlas()));
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         int handSizeBeforeChoice = gd.playerHands.get(player1.getId()).size();
 
         harness.handleMayAbilityChosen(player1, true);
@@ -96,7 +96,7 @@ class OriginOfTheAvengersTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new AgentOfAtlas()));
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         int handSizeBeforeChoice = gd.playerHands.get(player1.getId()).size();
 
         harness.handleMayAbilityChosen(player1, false);
@@ -114,7 +114,7 @@ class OriginOfTheAvengersTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new AgentOfAtlas());
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(ownCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(ownLand.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -130,7 +130,7 @@ class OriginOfTheAvengersTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn));
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
@@ -152,7 +152,7 @@ class OriginOfTheAvengersTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(libraryCard));
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
         chooseOfferedCards(player1, 0);
@@ -212,7 +212,7 @@ class OriginOfTheAvengersTest extends BaseCardTest {
         harness.setHand(player1, List.of(nonHero, hero, expensiveHero));
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
@@ -230,12 +230,5 @@ class OriginOfTheAvengersTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new OriginOfTheAvengers());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
-        harness.passBothPriorities();
     }
 }

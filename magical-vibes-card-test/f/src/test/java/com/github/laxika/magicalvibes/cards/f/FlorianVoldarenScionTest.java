@@ -250,13 +250,11 @@ class FlorianVoldarenScionTest extends BaseCardTest {
     }
 
     private PendingInteraction.LibrarySearch resolveFlorianTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.END_OF_COMBAT);
-        harness.passUntil(TurnStep.POSTCOMBAT_MAIN);
+        advanceToPostcombatMain();
         assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
         assertThat(gd.stack).hasSize(1);
 
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
         return gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
     }
 }

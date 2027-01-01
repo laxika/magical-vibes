@@ -37,7 +37,7 @@ class SphinxsTutelageTest extends BaseCardTest {
         harness.setLibrary(player2, List.<Card>of(new GrizzlyBears(), new LlanowarElves(), new Shock(), new Island(),
                 new Island(), new Island()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         chooseTarget(player2);
         harness.passBothPriorities(); // resolve the draw trigger
 
@@ -51,7 +51,7 @@ class SphinxsTutelageTest extends BaseCardTest {
         harness.setLibrary(player2, List.<Card>of(new GrizzlyBears(), new Shock(), new GrizzlyBears(),
                 new GrizzlyBears(), new Island()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         chooseTarget(player2);
         harness.passBothPriorities();
 
@@ -65,7 +65,7 @@ class SphinxsTutelageTest extends BaseCardTest {
         harness.setLibrary(player2, List.<Card>of(new Ornithopter(), new Ornithopter(), new GrizzlyBears(),
                 new LlanowarElves(), new Island()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         chooseTarget(player2);
         harness.passBothPriorities();
 
@@ -78,7 +78,7 @@ class SphinxsTutelageTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SphinxsTutelage());
         harness.setLibrary(player2, List.<Card>of(new GrizzlyBears(), new LlanowarElves()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         chooseTarget(player2);
         harness.passBothPriorities();
 
@@ -92,7 +92,7 @@ class SphinxsTutelageTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SphinxsTutelage());
         harness.setLibrary(player2, List.<Card>of(new GrizzlyBears(), new LlanowarElves(), new Shock(), new Island()));
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
     }
@@ -128,7 +128,7 @@ class SphinxsTutelageTest extends BaseCardTest {
         harness.addToBattlefield(player2, new OrbsOfWarding());
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new Shock(), new Island()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         resolveAllTriggers();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
@@ -143,7 +143,7 @@ class SphinxsTutelageTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new LlanowarElves(),
                 new Shock(), new Island(), new Island()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         chooseTarget(player2);
         harness.passBothPriorities();
 
@@ -157,7 +157,7 @@ class SphinxsTutelageTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SphinxsTutelage());
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         chooseTarget(player2);
         harness.passBothPriorities();
 
@@ -172,7 +172,7 @@ class SphinxsTutelageTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new LlanowarElves(),
                 new Shock(), new Shock(), new Island(), new Island(), new Island()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         chooseTarget(player2);
         harness.passBothPriorities();
 
@@ -216,7 +216,7 @@ class SphinxsTutelageTest extends BaseCardTest {
         harness.setLibrary(player2, List.<Card>of(new GrizzlyBears(), new Shock(), new Island()));
         harness.setLibrary(player3, List.<Card>of(new GrizzlyBears(), new Shock(), new Island()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -237,7 +237,7 @@ class SphinxsTutelageTest extends BaseCardTest {
         harness.setLibrary(player2, List.<Card>of(new GrizzlyBears(), new Shock(), new Island()));
         harness.setLibrary(player3, List.<Card>of(new GrizzlyBears(), new Shock(), new Island()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -249,14 +249,6 @@ class SphinxsTutelageTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, opponent.getId());
     }
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid the first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities(); // advances from UPKEEP to DRAW
-    }
-
     @Test
     @DisplayName("Two milled cards that Wheel of Sun and Moon put on the bottom of the library repeat the mill")
     void repeatsWhenMilledCardsGoToTheLibrary() {
@@ -265,7 +257,7 @@ class SphinxsTutelageTest extends BaseCardTest {
         harness.setLibrary(player2, List.<Card>of(new GrizzlyBears(), new GrizzlyBears(), new Island(), new Island(),
                 new Forest()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         chooseTarget(player2);
         harness.passBothPriorities();
 
@@ -280,7 +272,7 @@ class SphinxsTutelageTest extends BaseCardTest {
         enchantWithWheel(player2);
         harness.setLibrary(player2, List.<Card>of(new GrizzlyBears(), new GrizzlyBears()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         chooseTarget(player2);
         harness.passBothPriorities();
 

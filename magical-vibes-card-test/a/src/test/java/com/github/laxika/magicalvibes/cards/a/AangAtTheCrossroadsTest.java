@@ -372,12 +372,9 @@ class AangAtTheCrossroadsTest extends BaseCardTest {
     private Permanent earthbendForest() {
         harness.addToBattlefield(player1, new AangDestinedSavior());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
+        advanceToBeginningOfCombat();
         harness.handlePermanentChosen(player1, land.getId());
-        harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, this::resolveAllTriggers);
+        resolveAllTriggersInStep();
         assertThat(gqs.isCreature(gd, land)).isTrue();
         assertThat(gqs.hasKeyword(gd, land, Keyword.HASTE)).isTrue();
         assertThat(land.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);

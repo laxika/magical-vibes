@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -56,7 +55,7 @@ class TheOzolithTest extends BaseCardTest {
         ozolith.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         ozolith.setCounterCount(CounterType.CHARGE, 3);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(
                 PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactly(creature.getId());
@@ -78,7 +77,7 @@ class TheOzolithTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         ozolith.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -93,7 +92,7 @@ class TheOzolithTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TheOzolith());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
@@ -108,7 +107,7 @@ class TheOzolithTest extends BaseCardTest {
         ozolith.setCounterCount(CounterType.CHARGE, 3);
         harness.addToBattlefield(player2, new Solemnity());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -127,7 +126,7 @@ class TheOzolithTest extends BaseCardTest {
         ozolith.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 1);
         ozolith.setCounterCount(CounterType.CHARGE, 3);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -146,7 +145,7 @@ class TheOzolithTest extends BaseCardTest {
         ozolith.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         ozolith.setCounterCount(CounterType.FLYING, 1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(
                 PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).containsExactly(creature.getId());
@@ -167,7 +166,7 @@ class TheOzolithTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         ozolith.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, creature.getId());
         unsummon(player1, creature);
 
@@ -183,7 +182,7 @@ class TheOzolithTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         ozolith.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -225,12 +224,5 @@ class TheOzolithTest extends BaseCardTest {
         harness.addMana(caster, ManaColor.BLUE, 1);
         harness.castAndResolveInstant(caster, 0, target.getId());
         harness.passBothPriorities();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

@@ -39,7 +39,7 @@ class WorkshopEldersTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new WorkshopElders());
         Permanent relic = harness.addToBattlefieldAndReturn(player1, new DarksteelRelic());
 
-        resolveBeginningOfCombatTrigger();
+        advanceToBeginningOfCombat();
         harness.handlePermanentChosen(player1, relic.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -57,7 +57,7 @@ class WorkshopEldersTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new WorkshopElders());
         Permanent relic = harness.addToBattlefieldAndReturn(player1, new DarksteelRelic());
 
-        resolveBeginningOfCombatTrigger();
+        advanceToBeginningOfCombat();
         harness.handlePermanentChosen(player1, relic.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -74,7 +74,7 @@ class WorkshopEldersTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new DarksteelRelic());
         Permanent opponentRelic = harness.addToBattlefieldAndReturn(player2, new DarksteelRelic());
 
-        resolveBeginningOfCombatTrigger();
+        advanceToBeginningOfCombat();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, creature.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -90,7 +90,7 @@ class WorkshopEldersTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new WorkshopElders());
         Permanent relic = harness.addToBattlefieldAndReturn(player1, new DarksteelRelic());
 
-        resolveBeginningOfCombatTrigger();
+        advanceToBeginningOfCombat();
         harness.handlePermanentChosen(player1, relic.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -130,7 +130,7 @@ class WorkshopEldersTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new WorkshopElders());
         Permanent relic = harness.addToBattlefieldAndReturn(player1, new DarksteelRelic());
 
-        resolveBeginningOfCombatTrigger();
+        advanceToBeginningOfCombat();
         harness.handlePermanentChosen(player1, relic.getId());
         gd.playerBattlefields.get(player1.getId()).remove(relic);
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, harness::passBothPriorities);
@@ -146,7 +146,7 @@ class WorkshopEldersTest extends BaseCardTest {
         Permanent elders = harness.addToBattlefieldAndReturn(player1, new WorkshopElders());
         Permanent relic = harness.addToBattlefieldAndReturn(player1, new DarksteelRelic());
 
-        resolveBeginningOfCombatTrigger();
+        advanceToBeginningOfCombat();
         harness.handlePermanentChosen(player1, relic.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -158,11 +158,5 @@ class WorkshopEldersTest extends BaseCardTest {
         assertThat(relic.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, relic, Keyword.FLYING)).isFalse();
         assertThat(gqs.hasKeyword(gd, relic, Keyword.INDESTRUCTIBLE)).isTrue();
-    }
-    private void resolveBeginningOfCombatTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

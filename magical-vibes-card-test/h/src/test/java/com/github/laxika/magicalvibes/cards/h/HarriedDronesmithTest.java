@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -26,7 +25,7 @@ class HarriedDronesmithTest extends BaseCardTest {
     void createsHastyThopterAtBeginningOfCombat() {
         harness.addToBattlefield(player1, new HarriedDronesmith());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         Permanent thopter = findPermanent(player1, "Thopter");
@@ -45,7 +44,7 @@ class HarriedDronesmithTest extends BaseCardTest {
     void doesNotTriggerOnOpponentsTurn() {
         harness.addToBattlefield(player1, new HarriedDronesmith());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Thopter")).isEmpty();
@@ -56,7 +55,7 @@ class HarriedDronesmithTest extends BaseCardTest {
     void sacrificesTokenAtNextEndStep() {
         harness.addToBattlefield(player1, new HarriedDronesmith());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         assertThat(findPermanents(player1, "Thopter")).hasSize(1);
 
@@ -75,7 +74,7 @@ class HarriedDronesmithTest extends BaseCardTest {
         Permanent dronesmith = harness.addToBattlefieldAndReturn(player1, new HarriedDronesmith());
         harness.setHand(player2, List.of(new Murder()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player2, ManaColor.BLACK, 3);
         harness.ensurePriority(player2);
         harness.castAndResolveInstant(player2, 0, dronesmith.getId());
@@ -94,7 +93,7 @@ class HarriedDronesmithTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HarriedDronesmith());
         harness.addToBattlefield(player1, new HarriedDronesmith());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passUntilWithNoAttackers(player1, TurnStep.POSTCOMBAT_MAIN);
 
         assertThat(findPermanents(player1, "Thopter")).hasSize(2);
@@ -112,7 +111,7 @@ class HarriedDronesmithTest extends BaseCardTest {
         harness.addToBattlefield(player1, new EsixFractalBloom());
         Permanent creatureToCopy = harness.addToBattlefieldAndReturn(player2, new HarriedDronesmith());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, creatureToCopy.getId());
@@ -121,12 +120,5 @@ class HarriedDronesmithTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().isToken())
                 .findFirst().orElseThrow();
         assertThat(gqs.hasKeyword(gd, token, Keyword.HASTE)).isTrue();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

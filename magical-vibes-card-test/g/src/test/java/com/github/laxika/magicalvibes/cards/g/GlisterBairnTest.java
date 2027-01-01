@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -15,12 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({GlisterBairn.class, GrizzlyBears.class, GoblinPiker.class})
 class GlisterBairnTest extends BaseCardTest {
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     @Test
     @DisplayName("At beginning of combat, boosts another creature by the number of colors among permanents you control")
     void boostsAnotherCreatureByControlledColors() {
@@ -28,7 +21,7 @@ class GlisterBairnTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new GoblinPiker());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -43,7 +36,7 @@ class GlisterBairnTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(
                 PendingInteraction.PermanentChoice.class);
@@ -58,7 +51,7 @@ class GlisterBairnTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GlisterBairn());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -71,7 +64,7 @@ class GlisterBairnTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GlisterBairn());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(2);
@@ -93,7 +86,7 @@ class GlisterBairnTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new GoblinPiker());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -107,7 +100,7 @@ class GlisterBairnTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GlisterBairn());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         Permanent piker = harness.addToBattlefieldAndReturn(player1, new GoblinPiker());
         harness.passBothPriorities();
@@ -126,7 +119,7 @@ class GlisterBairnTest extends BaseCardTest {
         Permanent bairn = harness.addToBattlefieldAndReturn(player1, new GlisterBairn());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(bairn);
         gd.playerGraveyards.get(player1.getId()).add(bairn.getCard());
@@ -142,7 +135,7 @@ class GlisterBairnTest extends BaseCardTest {
         Permanent bairn = harness.addToBattlefieldAndReturn(player1, new GlisterBairn());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();

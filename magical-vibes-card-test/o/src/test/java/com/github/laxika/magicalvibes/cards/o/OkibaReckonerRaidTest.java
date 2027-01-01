@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.n.NezumiRoadCaptain;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -20,7 +19,7 @@ class OkibaReckonerRaidTest extends BaseCardTest {
     void chapterIDrainsEachOpponent() {
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(21);
@@ -31,7 +30,7 @@ class OkibaReckonerRaidTest extends BaseCardTest {
     void chapterIIDrainsEachOpponent() {
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(21);
@@ -45,7 +44,7 @@ class OkibaReckonerRaidTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new CoilingStalker());
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent captain = findPermanent(player1, "Nezumi Road Captain");
@@ -73,7 +72,7 @@ class OkibaReckonerRaidTest extends BaseCardTest {
     @Test
     void chapterIIStillDrainsAfterSagaLeavesBattlefield() {
         Permanent saga = addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
 
         harness.passBothPriorities();
@@ -85,7 +84,7 @@ class OkibaReckonerRaidTest extends BaseCardTest {
     @Test
     void chapterIIICannotReturnSagaThatAlreadyLeftBattlefield() {
         Permanent saga = addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
 
         harness.passBothPriorities();
@@ -100,7 +99,7 @@ class OkibaReckonerRaidTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(2);
         saga.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         saga.setSummoningSick(false);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent captain = findPermanent(player1, "Nezumi Road Captain");
@@ -121,12 +120,5 @@ class OkibaReckonerRaidTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new OkibaReckonerRaid());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

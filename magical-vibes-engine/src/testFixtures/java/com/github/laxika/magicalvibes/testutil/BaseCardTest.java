@@ -456,6 +456,83 @@ public abstract class BaseCardTest {
         harness.passUntilWithNoAttackers(activePlayer, TurnStep.UPKEEP);
     }
 
+    /** Advances to {@link #player1}'s draw step; see {@link #advanceToDrawStep(Player)}. */
+    protected void advanceToDrawStep() {
+        advanceToDrawStep(player1);
+    }
+
+    /**
+     * Goes from {@code activePlayer}'s upkeep, forced without an untap step, to their draw step: the card for the turn
+     * is drawn. It is never the game's first turn, in which the starting player draws nothing. What triggers there is
+     * on the stack, and nothing of it has resolved.
+     */
+    protected void advanceToDrawStep(Player activePlayer) {
+        gd.turnNumber = Math.max(gd.turnNumber, 2);
+        advanceFrom(TurnStep.UPKEEP, activePlayer, TurnStep.DRAW);
+    }
+
+    /** Advances to {@link #player1}'s precombat main phase; see {@link #advanceToPrecombatMain(Player)}. */
+    protected void advanceToPrecombatMain() {
+        advanceToPrecombatMain(player1);
+    }
+
+    /**
+     * Goes from {@code activePlayer}'s draw step, forced without a draw, to their precombat main phase: their Sagas get
+     * a lore counter. The chapter ability, and whatever else triggers there, is on the stack or asks its question, and
+     * nothing of it has resolved. To only put the game in a main phase, use {@link #prepareMainPhase(Player)}.
+     */
+    protected void advanceToPrecombatMain(Player activePlayer) {
+        advanceFrom(TurnStep.DRAW, activePlayer, TurnStep.PRECOMBAT_MAIN);
+    }
+
+    /** As {@link #advanceToPrecombatMainAndResolve(Player)}, for {@link #player1}. */
+    protected void advanceToPrecombatMainAndResolve() {
+        advanceToPrecombatMainAndResolve(player1);
+    }
+
+    /** As {@link #advanceToPrecombatMain(Player)}, and resolves what triggered. The game is still in that phase then. */
+    protected void advanceToPrecombatMainAndResolve(Player activePlayer) {
+        advanceToPrecombatMain(activePlayer);
+        resolveAllTriggersInStep();
+    }
+
+    /** Advances to {@link #player1}'s beginning of combat; see {@link #advanceToBeginningOfCombat(Player)}. */
+    protected void advanceToBeginningOfCombat() {
+        advanceToBeginningOfCombat(player1);
+    }
+
+    /**
+     * Goes from {@code activePlayer}'s precombat main phase, forced without the steps before it, to their beginning of
+     * combat step. What triggers there is on the stack or asks its question, and nothing of it has resolved.
+     */
+    protected void advanceToBeginningOfCombat(Player activePlayer) {
+        advanceFrom(TurnStep.PRECOMBAT_MAIN, activePlayer, TurnStep.BEGINNING_OF_COMBAT);
+    }
+
+    /** As {@link #advanceToBeginningOfCombatAndResolve(Player)}, for {@link #player1}. */
+    protected void advanceToBeginningOfCombatAndResolve() {
+        advanceToBeginningOfCombatAndResolve(player1);
+    }
+
+    /** As {@link #advanceToBeginningOfCombat(Player)}, and resolves what triggered. The game is still in that step then. */
+    protected void advanceToBeginningOfCombatAndResolve(Player activePlayer) {
+        advanceToBeginningOfCombat(activePlayer);
+        resolveAllTriggersInStep();
+    }
+
+    /** Advances to {@link #player1}'s postcombat main phase; see {@link #advanceToPostcombatMain(Player)}. */
+    protected void advanceToPostcombatMain() {
+        advanceToPostcombatMain(player1);
+    }
+
+    /**
+     * Goes from {@code activePlayer}'s end of combat step, forced without the combat before it, to their postcombat main
+     * phase. What triggers there is on the stack or asks its question, and nothing of it has resolved.
+     */
+    protected void advanceToPostcombatMain(Player activePlayer) {
+        advanceFrom(TurnStep.END_OF_COMBAT, activePlayer, TurnStep.POSTCOMBAT_MAIN);
+    }
+
     /** Advances to {@link #player1}'s end step; see {@link #advanceToEndStep(Player)}. */
     protected void advanceToEndStep() {
         advanceToEndStep(player1);
@@ -463,17 +540,21 @@ public abstract class BaseCardTest {
 
     /**
      * Goes from {@code activePlayer}'s postcombat main phase, forced without the steps before it, to their end step.
-     * What triggers there is on the stack or asks its question, and nothing of it has resolved. An attack declaration
-     * that is still open is left with its step.
+     * What triggers there is on the stack or asks its question, and nothing of it has resolved.
      */
     protected void advanceToEndStep(Player activePlayer) {
+        advanceFrom(TurnStep.POSTCOMBAT_MAIN, activePlayer, TurnStep.END_STEP);
+    }
+
+    /** Forces {@code from} and passes on to {@code to}. An attack declaration that is still open is left with its step. */
+    private void advanceFrom(TurnStep from, Player activePlayer, TurnStep to) {
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.AttackerDeclaration) {
             gd.interaction.clearAwaitingInput();
         }
         harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.forceStep(from);
         harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.END_STEP);
+        harness.passUntil(activePlayer, to);
     }
 
     /** Advances to {@link #player1}'s end step and stays there; see {@link #advanceToEndStepAndResolve(Player)}. */

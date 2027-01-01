@@ -3,8 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.d.DisruptDecorum;
 import com.github.laxika.magicalvibes.cards.k.KardurDoomscourge;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -37,7 +35,7 @@ class SereneSleuthTest extends BaseCardTest {
         assertThat(gqs.isGoaded(gd, firstCreature)).isTrue();
         assertThat(gqs.isGoaded(gd, secondCreature)).isTrue();
 
-        beginCombat(player2);
+        advanceToBeginningOfCombat(player2);
         resolveAllTriggers();
 
         assertThat(findPermanents(player2, "Clue")).hasSize(3);
@@ -53,7 +51,7 @@ class SereneSleuthTest extends BaseCardTest {
         Permanent second = addCreatureReady(player2, new SereneSleuth());
         castDisruptDecorum();
 
-        beginCombat(player2);
+        advanceToBeginningOfCombat(player2);
         resolveAllTriggers();
 
         assertThat(findPermanents(player2, "Clue")).hasSize(2);
@@ -70,7 +68,7 @@ class SereneSleuthTest extends BaseCardTest {
         harness.passBothPriorities();
         resolveAllTriggers();
 
-        beginCombat(player2);
+        advanceToBeginningOfCombat(player2);
         resolveAllTriggers();
 
         assertThat(findPermanents(player2, "Clue")).isEmpty();
@@ -82,7 +80,7 @@ class SereneSleuthTest extends BaseCardTest {
         addCreatureReady(player1, new SereneSleuth());
         addCreatureReady(player1, new SolemnSimulacrum());
 
-        beginCombat(player1);
+        advanceToBeginningOfCombat(player1);
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Clue")).isEmpty();
@@ -94,7 +92,7 @@ class SereneSleuthTest extends BaseCardTest {
         Permanent sleuth = addCreatureReady(player2, new SereneSleuth());
         castDisruptDecorum();
 
-        beginCombat(player1);
+        advanceToBeginningOfCombat(player1);
         resolveAllTriggers();
 
         assertThat(findPermanents(player2, "Clue")).isEmpty();
@@ -108,7 +106,7 @@ class SereneSleuthTest extends BaseCardTest {
         castDisruptDecorum();
         Permanent laterCreature = addCreatureReady(player2, new SolemnSimulacrum());
 
-        beginCombat(player2);
+        advanceToBeginningOfCombat(player2);
         resolveAllTriggers();
 
         assertThat(findPermanents(player2, "Clue")).hasSize(1);
@@ -118,12 +116,5 @@ class SereneSleuthTest extends BaseCardTest {
     private void castDisruptDecorum() {
         harness.castFromHand(player1, new DisruptDecorum(), "{2}{R}{R}");
         harness.passBothPriorities();
-    }
-
-    private void beginCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

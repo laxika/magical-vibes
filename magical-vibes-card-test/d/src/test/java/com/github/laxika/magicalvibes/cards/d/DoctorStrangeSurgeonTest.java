@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -37,7 +36,7 @@ class DoctorStrangeSurgeonTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
         Permanent opposingBear = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.getEffectivePower(gd, doctor)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, doctor)).isEqualTo(7);
@@ -57,7 +56,7 @@ class DoctorStrangeSurgeonTest extends BaseCardTest {
         Permanent doctor = addCreatureReady(player1, new DoctorStrangeSurgeon());
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.getEffectivePower(gd, doctor)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, doctor)).isEqualTo(5);
@@ -74,7 +73,7 @@ class DoctorStrangeSurgeonTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
         addCreatureReady(player1, new DoctorStrangeSurgeon());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, bear, Keyword.VIGILANCE)).isTrue();
 
@@ -86,13 +85,6 @@ class DoctorStrangeSurgeonTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, bear)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, bear, Keyword.VIGILANCE)).isFalse();
-    }
-
-    private void advanceToCombatAndResolve(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        resolveAllTriggers();
     }
 
     @Test
@@ -110,7 +102,7 @@ class DoctorStrangeSurgeonTest extends BaseCardTest {
         harness.setLife(player1, 30);
         Permanent doctor = addCreatureReady(player1, new DoctorStrangeSurgeon());
 
-        advanceToCombatAndResolve(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gqs.getEffectivePower(gd, doctor)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, doctor)).isEqualTo(7);
@@ -150,7 +142,7 @@ class DoctorStrangeSurgeonTest extends BaseCardTest {
     void creaturesEnteringAfterResolutionDoNotReceiveTheBoost() {
         harness.setLife(player1, 30);
         addCreatureReady(player1, new DoctorStrangeSurgeon());
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
@@ -166,7 +158,7 @@ class DoctorStrangeSurgeonTest extends BaseCardTest {
         harness.setLife(player2, 40);
         Permanent doctor = addCreatureReady(player1, new DoctorStrangeSurgeon());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.getEffectivePower(gd, doctor)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, doctor)).isEqualTo(5);

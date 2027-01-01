@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -138,9 +137,6 @@ class TheManyDeedsOfBelzenlokTest extends BaseCardTest {
     private void advanceToChapter(int chapter) {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheManyDeedsOfBelzenlok());
         saga.setCounterCount(CounterType.LORE, chapter - 1);
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
+        advanceToPrecombatMain();
     }
 }

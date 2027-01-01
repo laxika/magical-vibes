@@ -30,7 +30,7 @@ class LoyalUnicornTest extends BaseCardTest {
         Permanent other = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponent = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.hasKeyword(gd, other, Keyword.VIGILANCE)).isTrue();
         assertThat(gqs.hasKeyword(gd, opponent, Keyword.VIGILANCE)).isFalse();
@@ -49,7 +49,7 @@ class LoyalUnicornTest extends BaseCardTest {
         addCreatureReady(player1, new LoyalUnicorn());
         Permanent other = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.hasKeyword(gd, other, Keyword.VIGILANCE)).isFalse();
     }
@@ -62,7 +62,7 @@ class LoyalUnicornTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         Permanent blocker = addCreatureReady(player2, new HillGiant());
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         declareAttackersAndPrepareBlockers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(attacker)));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
                 gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
@@ -77,7 +77,7 @@ class LoyalUnicornTest extends BaseCardTest {
     void lieutenantDoesNotPreventNoncombatDamage() {
         addCommander(player1);
         Permanent unicorn = addCreatureReady(player1, new LoyalUnicorn());
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -92,7 +92,7 @@ class LoyalUnicornTest extends BaseCardTest {
         addCreatureReady(player1, new LoyalUnicorn());
         Permanent other = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToCombatAndResolve(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gqs.hasKeyword(gd, other, Keyword.VIGILANCE)).isFalse();
     }
@@ -120,7 +120,7 @@ class LoyalUnicornTest extends BaseCardTest {
         addCommander(player1);
         addCreatureReady(player1, new LoyalUnicorn());
         Permanent blocker = addCreatureReady(player2, new HillGiant());
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
 
         assertThat(gqs.hasKeyword(gd, attacker, Keyword.VIGILANCE)).isFalse();
@@ -140,7 +140,7 @@ class LoyalUnicornTest extends BaseCardTest {
         Permanent unicorn = addCreatureReady(player1, new LoyalUnicorn());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         Permanent blocker = addCreatureReady(player2, new HillGiant());
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         gd.playerBattlefields.get(player1.getId()).remove(unicorn);
         gd.playerBattlefields.get(player1.getId()).removeIf(p ->
                 p.getOriginalCard().getId().equals(gd.playerCommanders.get(player1.getId()).getFirst().getId()));
@@ -161,13 +161,5 @@ class LoyalUnicornTest extends BaseCardTest {
         Card commander = new GrizzlyBears();
         gd.makeCommander(player.getId(), commander);
         harness.addToBattlefield(player, commander);
-    }
-
-    private void advanceToCombatAndResolve(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
-        resolveAllTriggers();
     }
 }

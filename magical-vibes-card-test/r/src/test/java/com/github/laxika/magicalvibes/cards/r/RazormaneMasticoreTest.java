@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.l.LoxodonWarhammer;
 import com.github.laxika.magicalvibes.cards.g.GoblinBrawler;
 import com.github.laxika.magicalvibes.cards.s.SylvokExplorer;
 import com.github.laxika.magicalvibes.cards.w.WayfarersBauble;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -19,13 +18,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({RazormaneMasticore.class, GoblinBrawler.class, SylvokExplorer.class, WayfarersBauble.class, LoxodonWarhammer.class})
 class RazormaneMasticoreTest extends BaseCardTest {
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.passUntil(activePlayer, TurnStep.DRAW);
-    }
 
 
     @Test
@@ -139,7 +131,7 @@ class RazormaneMasticoreTest extends BaseCardTest {
         harness.addToBattlefield(player1, new RazormaneMasticore());
         var target = harness.addToBattlefieldAndReturn(player2, new GoblinBrawler());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, target.getId());
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -156,7 +148,7 @@ class RazormaneMasticoreTest extends BaseCardTest {
         harness.addToBattlefield(player1, new RazormaneMasticore());
         var target = harness.addToBattlefieldAndReturn(player2, new RazormaneMasticore());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -172,7 +164,7 @@ class RazormaneMasticoreTest extends BaseCardTest {
         harness.addToBattlefield(player1, new RazormaneMasticore());
         var target = harness.addToBattlefieldAndReturn(player2, new GoblinBrawler());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -187,7 +179,7 @@ class RazormaneMasticoreTest extends BaseCardTest {
         harness.addToBattlefield(player1, new RazormaneMasticore());
         var target = harness.addToBattlefieldAndReturn(player2, new GoblinBrawler());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -202,7 +194,7 @@ class RazormaneMasticoreTest extends BaseCardTest {
         harness.addToBattlefield(player1, new RazormaneMasticore());
         harness.addToBattlefield(player2, new GoblinBrawler());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
@@ -215,7 +207,7 @@ class RazormaneMasticoreTest extends BaseCardTest {
         harness.addToBattlefield(player1, new RazormaneMasticore());
         var target = harness.addToBattlefieldAndReturn(player1, new SylvokExplorer());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -230,7 +222,7 @@ class RazormaneMasticoreTest extends BaseCardTest {
         var masticore = harness.addToBattlefieldAndReturn(player1, new RazormaneMasticore());
         var bauble = harness.addToBattlefieldAndReturn(player2, new WayfarersBauble());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -276,7 +268,7 @@ class RazormaneMasticoreTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.setLife(player1, 20);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

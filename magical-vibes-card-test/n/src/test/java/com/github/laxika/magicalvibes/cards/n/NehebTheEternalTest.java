@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.l.LifeGoesOn;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -229,12 +228,5 @@ class NehebTheEternalTest extends BaseCardTest {
 
         harness.assertLife(player2, 17);
         harness.assertLife(player1, 20);
-    }
-
-    private void advanceToPostcombatMain(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.END_OF_COMBAT);
-        harness.passUntil(TurnStep.POSTCOMBAT_MAIN);
-        assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
     }
 }

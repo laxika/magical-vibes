@@ -25,7 +25,7 @@ class TheSeaDevilsTest extends BaseCardTest {
     void chapterOneCreatesSalamander() {
         addSagaWithLore(0);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         List<Permanent> tokens = findPermanents(player1, "Alien Salamander");
@@ -43,7 +43,7 @@ class TheSeaDevilsTest extends BaseCardTest {
     void chapterTwoCreatesSalamander() {
         addSagaWithLore(1);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Alien Salamander")).singleElement().satisfies(token -> {
@@ -61,7 +61,7 @@ class TheSeaDevilsTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         declareAttackersAndPrepareBlockers(List.of(0));
@@ -81,7 +81,7 @@ class TheSeaDevilsTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.END_STEP);
@@ -103,7 +103,7 @@ class TheSeaDevilsTest extends BaseCardTest {
     void chapterThreeWatchesLaterSalamanders() {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         addSagaWithLore(2);
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         addCreatureReady(player1, new PyricSalamander());
@@ -124,7 +124,7 @@ class TheSeaDevilsTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         addCreatureReady(player2, new PyricSalamander());
         addSagaWithLore(2);
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         declareAttackersAndPrepareBlockers(player2, List.of(0));
@@ -144,7 +144,7 @@ class TheSeaDevilsTest extends BaseCardTest {
         addCreatureReady(player1, new PyricSalamander());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         addSagaWithLore(2);
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         declareAttackersAndPrepareBlockers(List.of(0));
@@ -169,13 +169,6 @@ class TheSeaDevilsTest extends BaseCardTest {
         return saga;
     }
 
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("A Salamander that left before the ability resolves deals the damage with the lifelink it had as it left")
     void departedSalamanderDealsDamageWithItsLastKnownLifelink() {
@@ -183,7 +176,7 @@ class TheSeaDevilsTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         harness.addToBattlefield(player1, new WhipOfErebos());
         addSagaWithLore(2);
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         declareAttackersAndPrepareBlockers(player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(salamander)));

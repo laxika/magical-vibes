@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.s.ScionSummoner;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -31,7 +30,7 @@ class DeceiverOfFormTest extends BaseCardTest {
         Permanent opponentBears = addCreatureReady(player2, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new HillGiant(), new Forest()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gqs.getEffectivePower(gd, ownBears)).isEqualTo(3);
@@ -53,7 +52,7 @@ class DeceiverOfFormTest extends BaseCardTest {
         Permanent ownBears = addCreatureReady(player1, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new HillGiant(), new Forest()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gqs.getEffectivePower(gd, ownBears)).isEqualTo(2);
@@ -72,7 +71,7 @@ class DeceiverOfFormTest extends BaseCardTest {
         Permanent ownBears = addCreatureReady(player1, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new Forest(), new HillGiant()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         PendingInteraction.MayAbilityChoice choice = gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
@@ -91,7 +90,7 @@ class DeceiverOfFormTest extends BaseCardTest {
         Permanent ownBears = addCreatureReady(player1, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new HillGiant(), new Forest()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, false);
 
@@ -114,7 +113,7 @@ class DeceiverOfFormTest extends BaseCardTest {
         Forest nextCard = new Forest();
         harness.setLibrary(player1, List.of(revealed, nextCard));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
 
@@ -134,7 +133,7 @@ class DeceiverOfFormTest extends BaseCardTest {
         bears.tap();
         harness.setLibrary(player1, List.of(new HillGiant(), new Forest()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, false);
 
@@ -159,7 +158,7 @@ class DeceiverOfFormTest extends BaseCardTest {
         Permanent existingBears = addCreatureReady(player1, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new HillGiant(), new Forest()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, false);
         Permanent laterBears = harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -197,7 +196,7 @@ class DeceiverOfFormTest extends BaseCardTest {
         addDeceiver();
         harness.setLibrary(player1, List.of(new HillGiant(), new Forest()));
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -211,8 +210,9 @@ class DeceiverOfFormTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         harness.setLibrary(player1, List.of());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
         gs.declareAttackers(gd, player1, List.of(), null, null);
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -228,7 +228,7 @@ class DeceiverOfFormTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new ScionSummoner(), new Forest()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, false);
         resolveAllTriggers();
@@ -242,13 +242,5 @@ class DeceiverOfFormTest extends BaseCardTest {
 
     private Permanent addDeceiver() {
         return addCreatureReady(player1, new DeceiverOfForm());
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
-        resolveAllTriggers();
     }
 }

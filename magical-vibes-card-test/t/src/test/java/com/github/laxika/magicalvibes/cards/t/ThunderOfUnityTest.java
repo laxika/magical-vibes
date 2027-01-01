@@ -39,7 +39,7 @@ class ThunderOfUnityTest extends BaseCardTest {
         int controllerLifeBefore = gd.playerLifeTotals.get(player1.getId());
         int opponentLifeBefore = gd.playerLifeTotals.get(player2.getId());
 
-        triggerNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.setHand(player1, List.of(new DalkovanPackbeasts()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -56,7 +56,7 @@ class ThunderOfUnityTest extends BaseCardTest {
         int controllerLifeBefore = gd.playerLifeTotals.get(player1.getId());
         int opponentLifeBefore = gd.playerLifeTotals.get(player2.getId());
 
-        triggerNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.assertNotOnBattlefield(player1, "Thunder of Unity");
 
         harness.setHand(player1, List.of(new DalkovanPackbeasts()));
@@ -72,7 +72,7 @@ class ThunderOfUnityTest extends BaseCardTest {
     @Test
     void chapterII_triggersForEveryEntryRatherThanOnlyTheFirst() {
         addSagaWithLore(1);
-        triggerNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
@@ -88,7 +88,7 @@ class ThunderOfUnityTest extends BaseCardTest {
     @Test
     void chapterII_doesNotTriggerForOpponentsCreaturesOrNoncreatures() {
         addSagaWithLore(1);
-        triggerNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
@@ -126,7 +126,7 @@ class ThunderOfUnityTest extends BaseCardTest {
     @Test
     void chapterIII_triggerExpiresAtTheEndOfTheTurn() {
         addSagaWithLore(2);
-        triggerNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
         harness.setLibrary(player2, List.of(new DalkovanPackbeasts()));
@@ -142,13 +142,5 @@ class ThunderOfUnityTest extends BaseCardTest {
     private void addSagaWithLore(int lore) {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new ThunderOfUnity());
         saga.setCounterCount(CounterType.LORE, lore);
-    }
-
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        resolveAllTriggers();
     }
 }

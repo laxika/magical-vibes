@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +26,7 @@ class AGoldenOpportunityTest extends BaseCardTest {
     void chapterIConjuresGildedGoose() {
         addSagaWithLore(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Gilded Goose")).singleElement()
@@ -41,7 +40,7 @@ class AGoldenOpportunityTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -59,7 +58,7 @@ class AGoldenOpportunityTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -74,7 +73,7 @@ class AGoldenOpportunityTest extends BaseCardTest {
         Permanent bird = harness.addToBattlefieldAndReturn(player1, new AvenWarhawk());
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -104,7 +103,7 @@ class AGoldenOpportunityTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new GoldenEgg());
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -119,7 +118,7 @@ class AGoldenOpportunityTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new GoldenEgg());
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -134,7 +133,7 @@ class AGoldenOpportunityTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new GoldenEgg());
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -151,7 +150,7 @@ class AGoldenOpportunityTest extends BaseCardTest {
         artifact.tap();
         Permanent saga = addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
@@ -177,7 +176,7 @@ class AGoldenOpportunityTest extends BaseCardTest {
         Permanent opposingArtifact = harness.addToBattlefieldAndReturn(player2, new Millstone());
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -200,7 +199,7 @@ class AGoldenOpportunityTest extends BaseCardTest {
         Permanent automaton = harness.addToBattlefieldAndReturn(player1, new UniversalAutomaton());
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
@@ -218,7 +217,7 @@ class AGoldenOpportunityTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
@@ -236,7 +235,7 @@ class AGoldenOpportunityTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new GoldenEgg());
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -258,12 +257,5 @@ class AGoldenOpportunityTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new AGoldenOpportunity());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -39,7 +39,7 @@ class BattleOfFrostAndFireTest extends BaseCardTest {
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new NikoAris());
         planeswalker.setCounterCount(CounterType.LOYALTY, 5);
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         GameData gameData = harness.getGameData();
@@ -58,7 +58,7 @@ class BattleOfFrostAndFireTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 1);
         harness.setLibrary(player1, List.of(new Shock(), new Forest(), new Shock()));
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
@@ -77,7 +77,7 @@ class BattleOfFrostAndFireTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 2);
         harness.setLibrary(player1, List.of(new Shock(), new Forest()));
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(saga);
@@ -98,7 +98,7 @@ class BattleOfFrostAndFireTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 2);
         harness.setLibrary(player1, List.of(new Shock(), new Forest()));
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.setHand(player1, List.of(new Fireball()));
@@ -110,13 +110,6 @@ class BattleOfFrostAndFireTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
 
-    private void advanceToChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Chapter I does not damage either player")
     void chapterIDoesNotDamagePlayers() {
@@ -125,7 +118,7 @@ class BattleOfFrostAndFireTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
@@ -151,7 +144,7 @@ class BattleOfFrostAndFireTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new BattleOfFrostAndFire());
         saga.setCounterCount(CounterType.LORE, 2);
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.setHand(player1, List.of(new Fireball()));
@@ -170,7 +163,7 @@ class BattleOfFrostAndFireTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new BattleOfFrostAndFire());
         saga.setCounterCount(CounterType.LORE, 2);
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         for (int i = 0; i < 2; i++) {
@@ -192,7 +185,7 @@ class BattleOfFrostAndFireTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new BattleOfFrostAndFire());
         saga.setCounterCount(CounterType.LORE, 2);
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.forceActivePlayer(player2);
@@ -213,7 +206,7 @@ class BattleOfFrostAndFireTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 2);
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
         harness.setLibrary(player2, List.of(new Forest(), new Forest()));
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);

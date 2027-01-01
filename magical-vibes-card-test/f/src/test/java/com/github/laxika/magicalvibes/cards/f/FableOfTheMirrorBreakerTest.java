@@ -31,7 +31,7 @@ class FableOfTheMirrorBreakerTest extends BaseCardTest {
     @Test
     void chapterICreatesGoblinShamanWhoseAttackCreatesTreasure() {
         addSaga(0);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent goblin = findPermanents(player1, "Goblin Shaman").stream()
@@ -50,7 +50,7 @@ class FableOfTheMirrorBreakerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BearerOfMemory(), new BearerOfMemory()));
         harness.setLibrary(player1, List.of(new BearerOfMemory(), new BearerOfMemory()));
         addSaga(1);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNotNull();
@@ -66,7 +66,7 @@ class FableOfTheMirrorBreakerTest extends BaseCardTest {
     @Test
     void chapterIIITransformsIntoReflectionUnderItsController() {
         addSaga(2);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent reflection = findPermanent(player1, "Reflection of Kiki-Jiki");
@@ -129,7 +129,7 @@ class FableOfTheMirrorBreakerTest extends BaseCardTest {
         harness.setHand(player1, List.of(kept));
         harness.setLibrary(player1, List.of(libraryCard));
         addSaga(1);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 0);
 
@@ -145,7 +145,7 @@ class FableOfTheMirrorBreakerTest extends BaseCardTest {
         BearerOfMemory libraryCard = new BearerOfMemory();
         harness.setLibrary(player1, List.of(libraryCard));
         addSaga(1);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -160,7 +160,7 @@ class FableOfTheMirrorBreakerTest extends BaseCardTest {
         harness.setHand(player1, List.of(discarded));
         harness.setLibrary(player1, List.of(drawn));
         addSaga(1);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 1);
         harness.handleCardChosen(player1, 0);
@@ -173,7 +173,7 @@ class FableOfTheMirrorBreakerTest extends BaseCardTest {
     void newlyReturnedReflectionCannotActivateItsTapAbility() {
         addSaga(2);
         Permanent creature = addCreatureReady(player1, new BearerOfMemory());
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         Permanent reflection = findPermanent(player1, "Reflection of Kiki-Jiki");
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -245,7 +245,7 @@ class FableOfTheMirrorBreakerTest extends BaseCardTest {
     @Test
     void chapterIIIReturnsUnderTriggerControllersControlAfterSagaIsStolen() {
         Permanent saga = addSaga(2);
-        triggerChapter();
+        advanceToPrecombatMain();
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player1.getId());
 
@@ -274,12 +274,5 @@ class FableOfTheMirrorBreakerTest extends BaseCardTest {
         reflection.setSummoningSick(false);
         gd.playerBattlefields.get(player.getId()).add(reflection);
         return reflection;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.cards.z.ZetalpaPrimalDawn;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -49,7 +48,7 @@ class BleedingEffectTest extends BaseCardTest {
                 new GiantSpider()
         ));
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.computeStaticBonus(gd, bears).keywords()).contains(
                 Keyword.FLYING,
@@ -94,7 +93,7 @@ class BleedingEffectTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BleedingEffect());
         harness.setGraveyard(player1, List.of(new ZetalpaPrimalDawn()));
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         assertThat(gqs.hasKeyword(gd, bears, Keyword.FLYING)).isTrue();
 
         harness.forceStep(TurnStep.END_STEP);
@@ -111,7 +110,7 @@ class BleedingEffectTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BleedingEffect());
         harness.setGraveyard(player1, List.of(new ZetalpaPrimalDawn()));
 
-        advanceToCombatAndResolve(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gqs.computeStaticBonus(gd, bears).keywords()).isEmpty();
     }
@@ -123,7 +122,7 @@ class BleedingEffectTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BleedingEffect());
         harness.setGraveyard(player2, List.of(new ZetalpaPrimalDawn()));
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.computeStaticBonus(gd, bears).keywords()).isEmpty();
     }
@@ -152,7 +151,7 @@ class BleedingEffectTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BleedingEffect());
         harness.setGraveyard(player1, List.of(new ZetalpaPrimalDawn()));
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.setGraveyard(player1, List.of(new GladecoverScout()));
         Permanent laterBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
@@ -168,19 +167,11 @@ class BleedingEffectTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BleedingEffect());
         harness.setGraveyard(player1, List.of(new KnightOfGrace()));
 
-        advanceToCombatAndResolve(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.FIRST_STRIKE)).isTrue();
         assertThat(gqs.hasKeyword(gd, bears, Keyword.HEXPROOF)).isFalse();
         assertThat(harness.opponentsInstantCanTarget(bears, CardColor.BLACK)).isFalse();
         assertThat(harness.opponentsInstantCanTarget(bears, CardColor.WHITE)).isTrue();
-    }
-
-    private void advanceToCombatAndResolve(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
     }
 }

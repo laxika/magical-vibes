@@ -29,7 +29,7 @@ class TheFirstIroanGamesTest extends BaseCardTest {
     void chapterICreatesHumanSoldier() {
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().getName().equals("Human Soldier"))
@@ -48,7 +48,7 @@ class TheFirstIroanGamesTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -68,7 +68,7 @@ class TheFirstIroanGamesTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
     }
@@ -81,7 +81,7 @@ class TheFirstIroanGamesTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
@@ -91,7 +91,7 @@ class TheFirstIroanGamesTest extends BaseCardTest {
     void chapterIVCreatesGoldToken() {
         addSagaWithLore(3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         Permanent gold = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().getName().equals("Gold"))
@@ -109,7 +109,7 @@ class TheFirstIroanGamesTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
@@ -123,7 +123,7 @@ class TheFirstIroanGamesTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
@@ -171,7 +171,7 @@ class TheFirstIroanGamesTest extends BaseCardTest {
     @DisplayName("A tapped Gold token can be sacrificed for mana immediately")
     void tappedGoldCanProduceManaWithoutUsingStack() {
         addSagaWithLore(3);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         Permanent gold = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().getName().equals("Gold"))
                 .findFirst().orElseThrow();
@@ -207,13 +207,5 @@ class TheFirstIroanGamesTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheFirstIroanGames());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
-        harness.passBothPriorities();
     }
 }

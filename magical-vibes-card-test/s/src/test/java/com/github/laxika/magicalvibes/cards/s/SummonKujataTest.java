@@ -27,7 +27,7 @@ class SummonKujataTest extends BaseCardTest {
         Permanent third = harness.addToBattlefieldAndReturn(player2, new AirElemental());
         addSagaWithLore(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -48,7 +48,7 @@ class SummonKujataTest extends BaseCardTest {
         Permanent fourth = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId(), third.getId()));
         harness.passBothPriorities();
@@ -69,7 +69,7 @@ class SummonKujataTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(firstDraw, secondDraw));
         addSagaWithLore(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
@@ -93,7 +93,7 @@ class SummonKujataTest extends BaseCardTest {
         addSagaWithLore(2);
 
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
-            triggerChapter();
+            advanceToPrecombatMain();
             harness.passBothPriorities();
         });
 
@@ -109,7 +109,7 @@ class SummonKujataTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new AirElemental());
         Permanent saga = addSagaWithLore(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -123,7 +123,7 @@ class SummonKujataTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
         harness.passBothPriorities();
 
@@ -135,11 +135,5 @@ class SummonKujataTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new SummonKujata());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
     }
 }

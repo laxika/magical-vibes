@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.cards.v.VectorGlider;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -27,7 +26,7 @@ class TheModernAgeTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new MoonCircuitHacker()));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
@@ -43,7 +42,7 @@ class TheModernAgeTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new MoonCircuitHacker()));
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
@@ -58,7 +57,7 @@ class TheModernAgeTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(2);
         saga.tap();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent glider = findPermanent(player1, "Vector Glider");
@@ -78,7 +77,7 @@ class TheModernAgeTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new MoonCircuitHacker()));
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 1);
 
@@ -109,7 +108,7 @@ class TheModernAgeTest extends BaseCardTest {
     @Test
     void chapterIIICannotReturnSagaThatLeftBeforeResolution() {
         Permanent saga = addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         gd.playerBattlefields.get(player1.getId()).remove(saga);
         gd.playerGraveyards.get(player1.getId()).add(saga.getOriginalCard());
 
@@ -126,7 +125,7 @@ class TheModernAgeTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, card);
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Vector Glider");
@@ -140,7 +139,7 @@ class TheModernAgeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new NetworkDisruptor()));
         harness.setLibrary(player1, List.of(new MoonCircuitHacker()));
         Permanent saga = addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         gd.playerBattlefields.get(player1.getId()).remove(saga);
         gd.playerGraveyards.get(player1.getId()).add(saga.getOriginalCard());
 
@@ -158,12 +157,6 @@ class TheModernAgeTest extends BaseCardTest {
         return saga;
     }
 
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
-    }
-
     @Test
     @DisplayName("Each double-faced card of a merged Saga returns transformed, and a single-faced one stays in exile")
     void eachDoubleFacedCardOfAMergedSagaReturnsTransformed() {
@@ -174,7 +167,7 @@ class TheModernAgeTest extends BaseCardTest {
         second.setOwnerId(player1.getId());
         saga.getMutatedComponentCards().addAll(List.of(singleFaced, second, saga.getOriginalCard()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2)

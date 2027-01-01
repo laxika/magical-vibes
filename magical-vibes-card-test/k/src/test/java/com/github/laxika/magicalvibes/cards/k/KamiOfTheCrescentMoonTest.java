@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.k;
 
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -12,13 +11,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({KamiOfTheCrescentMoon.class})
 class KamiOfTheCrescentMoonTest extends BaseCardTest {
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.passUntil(activePlayer, TurnStep.DRAW);
-    }
-
     @Test
     @DisplayName("Active player draws an additional card during their draw step")
     void triggersDrawForActivePlayer() {
@@ -26,7 +18,7 @@ class KamiOfTheCrescentMoonTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 2);
@@ -40,7 +32,7 @@ class KamiOfTheCrescentMoonTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player2.getId()).size();
         int deckBefore = gd.playerDecks.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore + 2);
@@ -54,7 +46,7 @@ class KamiOfTheCrescentMoonTest extends BaseCardTest {
         int controllerHandBefore = gd.playerHands.get(player1.getId()).size();
         int activePlayerHandBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(controllerHandBefore);
@@ -68,7 +60,7 @@ class KamiOfTheCrescentMoonTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player1.getId()).size();
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(deckBefore - 1);
@@ -85,7 +77,7 @@ class KamiOfTheCrescentMoonTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new KamiOfTheCrescentMoon()).tap();
         int handBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore + 2);
@@ -97,7 +89,7 @@ class KamiOfTheCrescentMoonTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KamiOfTheCrescentMoon());
         int handBefore = gd.playerHands.get(player2.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         gd.playerBattlefields.get(player1.getId()).clear();
         harness.passBothPriorities();
 
@@ -112,7 +104,7 @@ class KamiOfTheCrescentMoonTest extends BaseCardTest {
         int handBefore = gd.playerHands.get(player2.getId()).size();
         int otherHandBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore + 3);

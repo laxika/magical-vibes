@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.cards.t.TeferiMasterOfTime;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +25,7 @@ class AdherentOfHopeTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new BasriKet())
                 .setCounterCount(CounterType.LOYALTY, 3);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(adherent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -38,7 +36,7 @@ class AdherentOfHopeTest extends BaseCardTest {
     void doesNotTriggerWithoutBasriPlaneswalker() {
         Permanent adherent = addCreatureReady(player1, new AdherentOfHope());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(adherent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -51,7 +49,7 @@ class AdherentOfHopeTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new BasriKet())
                 .setCounterCount(CounterType.LOYALTY, 3);
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.passBothPriorities();
 
         assertThat(adherent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -64,7 +62,7 @@ class AdherentOfHopeTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player2, new BasriKet())
                 .setCounterCount(CounterType.LOYALTY, 3);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(adherent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -77,7 +75,7 @@ class AdherentOfHopeTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new TeferiMasterOfTime())
                 .setCounterCount(CounterType.LOYALTY, 3);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(adherent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -91,7 +89,7 @@ class AdherentOfHopeTest extends BaseCardTest {
         basri.setCounterCount(CounterType.LOYALTY, 3);
         harness.setHand(player2, List.of(new Eliminate()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
 
         harness.addMana(player2, ManaColor.BLACK, 1);
@@ -112,17 +110,10 @@ class AdherentOfHopeTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new BasriKet())
                 .setCounterCount(CounterType.LOYALTY, 3);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         resolveAllTriggers();
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -51,7 +50,7 @@ class TheCavesOfAndrozaniTest extends BaseCardTest {
         first.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         second.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.ColorChoice firstChoice =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
@@ -87,7 +86,7 @@ class TheCavesOfAndrozaniTest extends BaseCardTest {
         Card doctor = new TheFirstDoctor();
         harness.setLibrary(player1, List.of(doctor));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
@@ -149,7 +148,7 @@ class TheCavesOfAndrozaniTest extends BaseCardTest {
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         creature.setCounterCount(CounterType.STUN, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.ColorChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
@@ -173,7 +172,7 @@ class TheCavesOfAndrozaniTest extends BaseCardTest {
         Card nonDoctor = new ClockworkDroid();
         harness.setLibrary(player1, List.of(nonDoctor, doctor));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
@@ -195,7 +194,7 @@ class TheCavesOfAndrozaniTest extends BaseCardTest {
         Card nonDoctor = new ClockworkDroid();
         harness.setLibrary(player1, List.of(nonDoctor));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonDoctor);
@@ -228,18 +227,11 @@ class TheCavesOfAndrozaniTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new ClockworkDroid());
         saga.setCounterCount(CounterType.LORE, loreCount);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(creature.getCounterCount(CounterType.STUN)).isZero();
         assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(loreCount + 1);
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
-        harness.passBothPriorities();
     }
 }

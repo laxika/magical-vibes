@@ -52,7 +52,7 @@ class RammasEchorAncientShieldTest extends BaseCardTest {
         Permanent ownBear = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponentWall = addCreatureReady(player2, new WallOfStone());
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.hasKeyword(gd, ownWall, Keyword.EXALTED)).isTrue();
         assertThat(gqs.hasKeyword(gd, ownBear, Keyword.EXALTED)).isFalse();
@@ -63,15 +63,5 @@ class RammasEchorAncientShieldTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.CLEANUP);
 
         assertThat(gqs.hasKeyword(gd, ownWall, Keyword.EXALTED)).isFalse();
-    }
-
-    private void advanceToBeginningOfCombat(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> {
-            harness.passBothPriorities();
-            resolveAllTriggers();
-        });
     }
 }

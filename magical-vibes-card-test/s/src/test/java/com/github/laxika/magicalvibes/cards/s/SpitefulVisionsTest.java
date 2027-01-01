@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -15,13 +14,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({SpitefulVisions.class, CounselOfTheSoratami.class})
 class SpitefulVisionsTest extends BaseCardTest {
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.passUntil(activePlayer, TurnStep.DRAW);
-    }
 
     private void drainStack() {
         int guard = 0;
@@ -37,7 +29,7 @@ class SpitefulVisionsTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLife(player2, 20);
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         drainStack();
 
         // Normal draw + additional draw = 2 cards, 1 damage each = 2 damage.
@@ -92,7 +84,7 @@ class SpitefulVisionsTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         drainStack();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
@@ -109,7 +101,7 @@ class SpitefulVisionsTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         drainStack();
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(3);

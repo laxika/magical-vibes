@@ -34,7 +34,7 @@ class GhituEmbercoilerTest extends BaseCardTest {
         harness.setHand(player1, List.of(discarded));
         harness.setLibrary(player1, List.of(equalManaValue, greaterManaValue));
 
-        advanceToPrecombatMain(player1);
+        advanceFromUntapToPrecombatMain(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
@@ -56,7 +56,7 @@ class GhituEmbercoilerTest extends BaseCardTest {
         harness.setHand(player1, List.of(cardInHand));
         harness.setLibrary(player1, List.of(libraryCard));
 
-        advanceToPrecombatMain(player1);
+        advanceFromUntapToPrecombatMain(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -74,7 +74,7 @@ class GhituEmbercoilerTest extends BaseCardTest {
         harness.setHand(player1, List.of(discarded));
         harness.setLibrary(player1, List.of(equalManaValue));
 
-        advanceToPrecombatMain(player1);
+        advanceFromUntapToPrecombatMain(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
@@ -93,7 +93,7 @@ class GhituEmbercoilerTest extends BaseCardTest {
         harness.setHand(player1, List.of(discarded));
         harness.setLibrary(player1, List.of(sought));
 
-        advanceToPrecombatMain(player1);
+        advanceFromUntapToPrecombatMain(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
@@ -111,7 +111,7 @@ class GhituEmbercoilerTest extends BaseCardTest {
         Card sought = new AirElemental();
         harness.setLibrary(player1, List.of(sought));
 
-        advanceToPrecombatMain(player1);
+        advanceFromUntapToPrecombatMain(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
@@ -128,7 +128,7 @@ class GhituEmbercoilerTest extends BaseCardTest {
         Card libraryCard = new AirElemental();
         harness.setLibrary(player1, List.of(libraryCard));
 
-        advanceToPrecombatMain(player1);
+        advanceFromUntapToPrecombatMain(player1);
         resolveAllTriggers();
         if (gd.interaction.isAwaitingInput()) {
             harness.handleMayAbilityChosen(player1, true);
@@ -145,7 +145,7 @@ class GhituEmbercoilerTest extends BaseCardTest {
         Card handCard = new GrizzlyBears();
         harness.setHand(player1, List.of(handCard));
 
-        advanceToPrecombatMain(player2);
+        advanceFromUntapToPrecombatMain(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -159,7 +159,7 @@ class GhituEmbercoilerTest extends BaseCardTest {
         Card sought = new AirElemental();
         harness.setLibrary(player1, List.of(sought));
 
-        advanceToPrecombatMain(player1);
+        advanceFromUntapToPrecombatMain(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
@@ -202,7 +202,7 @@ class GhituEmbercoilerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears(), sought, new GrizzlyBears(),
                 new GrizzlyBears(), new GrizzlyBears()));
 
-        advanceToPrecombatMain(player1);
+        advanceFromUntapToPrecombatMain(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
@@ -224,7 +224,7 @@ class GhituEmbercoilerTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(sought);
     }
 
-    private void advanceToPrecombatMain(Player player) {
+    private void advanceFromUntapToPrecombatMain(Player player) {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();
@@ -240,7 +240,7 @@ class GhituEmbercoilerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.setLibrary(player1, List.of(greaterManaValue));
 
-        advanceToPrecombatMain(player1);
+        advanceFromUntapToPrecombatMain(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);

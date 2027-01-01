@@ -31,7 +31,7 @@ class AzusasManyJourneysTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Forest(), new Forest(), new Forest()));
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
         harness.playLand(player1, 0);
@@ -48,7 +48,7 @@ class AzusasManyJourneysTest extends BaseCardTest {
     void chapterIIGainsThreeLife() {
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(23);
     }
@@ -58,7 +58,7 @@ class AzusasManyJourneysTest extends BaseCardTest {
     void chapterIIIReturnsTheSagaTransformedUnderYourControl() {
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         Permanent transformed = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof LikenessOfTheSeeker)
@@ -107,7 +107,7 @@ class AzusasManyJourneysTest extends BaseCardTest {
     void transformedCreatureCannotAttackOnTheTurnItReturns() {
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThatThrownBy(() -> declareAttackers(List.of(0)))
                 .isInstanceOf(IllegalStateException.class);
@@ -171,7 +171,7 @@ class AzusasManyJourneysTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, card);
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() instanceof LikenessOfTheSeeker);
@@ -191,7 +191,7 @@ class AzusasManyJourneysTest extends BaseCardTest {
         assertThat(token.getCard().isToken()).isTrue();
         token.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
@@ -234,13 +234,5 @@ class AzusasManyJourneysTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new AzusasManyJourneys());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

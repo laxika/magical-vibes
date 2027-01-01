@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +26,7 @@ class PacksongPupTest extends BaseCardTest {
         Permanent pup = addCreatureReady(player1, new PacksongPup());
         harness.addToBattlefield(player1, new HowlpackWolf());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(pup.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -39,7 +37,7 @@ class PacksongPupTest extends BaseCardTest {
     void selfDoesNotSatisfyCondition() {
         Permanent pup = addCreatureReady(player1, new PacksongPup());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(pup.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -51,7 +49,7 @@ class PacksongPupTest extends BaseCardTest {
         Permanent pup = addCreatureReady(player1, new PacksongPup());
         harness.addToBattlefield(player2, new HowlpackWolf());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(pup.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -64,7 +62,7 @@ class PacksongPupTest extends BaseCardTest {
         Permanent pup = addCreatureReady(player1, new PacksongPup());
         harness.addToBattlefield(player1, new HowlpackWolf());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         assertThat(pup.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
 
@@ -82,7 +80,7 @@ class PacksongPupTest extends BaseCardTest {
         Permanent pup = addCreatureReady(player1, new PacksongPup());
         harness.addToBattlefield(player1, new ChildOfThePack());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(pup.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -95,7 +93,7 @@ class PacksongPupTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PacksongPup());
         harness.addToBattlefield(player1, new PacksongPup());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         for (int i = 0; i < 3; i++) {
             harness.passBothPriorities();
         }
@@ -109,7 +107,7 @@ class PacksongPupTest extends BaseCardTest {
         Permanent pup = addCreatureReady(player1, new PacksongPup());
         harness.addToBattlefield(player1, new PacksongPup());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(pup.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -122,7 +120,7 @@ class PacksongPupTest extends BaseCardTest {
         Permanent other = addCreatureReady(player1, new PacksongPup());
         harness.setHand(player1, List.of(new Shock()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, other.getId());
         for (int i = 0; i < 3; i++) {
@@ -133,12 +131,6 @@ class PacksongPupTest extends BaseCardTest {
         harness.assertLife(player1, 21);
     }
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     @Test
     @CardUsed({PacksongPup.class, FirdochCore.class})
     @DisplayName("Another Wolf that isn't a creature satisfies the combat condition")
@@ -146,7 +138,7 @@ class PacksongPupTest extends BaseCardTest {
         Permanent pup = addCreatureReady(player1, new PacksongPup());
         harness.addToBattlefield(player1, new FirdochCore());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(pup.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.e.ElvishVisionary;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -18,20 +17,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({AvariciousDragon.class, ElvishVisionary.class, TurnToFrog.class})
 class AvariciousDragonTest extends BaseCardTest {
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.passUntil(TurnStep.DRAW);
-    }
-
     @Test
     @DisplayName("Draw step draws an additional card")
     void drawStepDrawsAdditionalCard() {
         harness.addToBattlefield(player1, new AvariciousDragon());
         harness.setHand(player1, List.of());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities(); // resolve draw trigger
 
         // Normal draw (1) + additional draw (1)
@@ -44,7 +36,7 @@ class AvariciousDragonTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AvariciousDragon());
         harness.setHand(player2, List.of());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
     }
@@ -82,7 +74,7 @@ class AvariciousDragonTest extends BaseCardTest {
         harness.setHand(player1, List.of(keptCard));
         harness.setHand(player2, List.of());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(keptCard);
@@ -138,7 +130,7 @@ class AvariciousDragonTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AvariciousDragon());
         harness.setHand(player1, List.of());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.stack).hasSize(2);

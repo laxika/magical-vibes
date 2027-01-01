@@ -33,7 +33,7 @@ class TheLegendOfKurukTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(top, second, third));
         addSaga(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class)).isNotNull();
@@ -52,7 +52,7 @@ class TheLegendOfKurukTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(top, second, third));
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class)).isNotNull();
@@ -67,7 +67,7 @@ class TheLegendOfKurukTest extends BaseCardTest {
     void chapterThreeTransformsTheSaga() {
         addSaga(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent avatar = findPermanent(player1, "Avatar Kuruk");
@@ -173,7 +173,7 @@ class TheLegendOfKurukTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, second, third));
         addSaga(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         gs.handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.ScryOrder(List.of(), List.of(1, 0)));
@@ -212,7 +212,7 @@ class TheLegendOfKurukTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, card);
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Avatar Kuruk");
@@ -329,12 +329,5 @@ class TheLegendOfKurukTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.castCreature(player, 0);
         resolveAllTriggers();
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

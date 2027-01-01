@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -24,7 +23,7 @@ class WildPackSquadTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WildPackSquad());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new WildPackSquad());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(target.getId());
@@ -40,7 +39,7 @@ class WildPackSquadTest extends BaseCardTest {
     void targetMayBeDeclined() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new WildPackSquad());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -55,7 +54,7 @@ class WildPackSquadTest extends BaseCardTest {
     void canTargetItselfAndKeywordsExpire() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new WildPackSquad());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
@@ -77,7 +76,7 @@ class WildPackSquadTest extends BaseCardTest {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new WildPackSquad());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new WildPackSquad());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(target);
         harness.setGraveyard(player2, List.of(target.getCard()));
@@ -95,7 +94,7 @@ class WildPackSquadTest extends BaseCardTest {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new WildPackSquad());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new WildPackSquad());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(source);
         harness.setGraveyard(player1, List.of(source.getCard()));
@@ -110,16 +109,9 @@ class WildPackSquadTest extends BaseCardTest {
     void doesNotTriggerDuringOpponentCombat() {
         harness.addToBattlefield(player1, new WildPackSquad());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

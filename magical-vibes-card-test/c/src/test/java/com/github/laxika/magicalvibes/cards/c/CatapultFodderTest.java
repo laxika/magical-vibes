@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +24,7 @@ class CatapultFodderTest extends BaseCardTest {
         addWallOfAir(player1);
         addWallOfAir(player1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(fodder.isTransformed()).isTrue();
@@ -39,7 +38,7 @@ class CatapultFodderTest extends BaseCardTest {
         addWallOfAir(player1);
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(fodder.isTransformed()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -52,7 +51,7 @@ class CatapultFodderTest extends BaseCardTest {
         addWallOfAir(player1);
         addWallOfAir(player1);
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(fodder.isTransformed()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -92,7 +91,7 @@ class CatapultFodderTest extends BaseCardTest {
         Permanent wall = harness.addToBattlefieldAndReturn(player1, new WallOfAir());
         addWallOfAir(player1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
         wall.setCounterCount(CounterType.PLUS_ONE_PLUS_ZERO, 4);
         harness.passBothPriorities();
@@ -108,7 +107,7 @@ class CatapultFodderTest extends BaseCardTest {
         addWallOfAir(player1);
         addWallOfAir(player2);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(fodder.isTransformed()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -122,7 +121,7 @@ class CatapultFodderTest extends BaseCardTest {
         wall.setCounterCount(CounterType.PLUS_ONE_PLUS_ZERO, 4);
         addWallOfAir(player1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(fodder.isTransformed()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -184,12 +183,5 @@ class CatapultFodderTest extends BaseCardTest {
 
     private void addWallOfAir(Player player) {
         addCreatureReady(player, new WallOfAir());
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -29,7 +28,7 @@ class SurrakTheHuntCallerTest extends BaseCardTest {
         addCreatureReady(player1, new SurrakTheHuntCaller());
         addCreatureReady(player1, new ColossodonYearling());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -41,7 +40,7 @@ class SurrakTheHuntCallerTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GladeWatcher());
         Permanent opponentCreature = addCreatureReady(player2, new GladeWatcher());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -60,7 +59,7 @@ class SurrakTheHuntCallerTest extends BaseCardTest {
         addCreatureReady(player1, new SurrakTheHuntCaller());
         Permanent target = addCreatureReady(player1, new GladeWatcher());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, target, Keyword.HASTE)).isTrue();
@@ -77,7 +76,7 @@ class SurrakTheHuntCallerTest extends BaseCardTest {
         addCreatureReady(player1, new ColossodonYearling());
         addCreatureReady(player2, new GladeWatcher());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
@@ -89,7 +88,7 @@ class SurrakTheHuntCallerTest extends BaseCardTest {
         addCreatureReady(player1, new SurrakTheHuntCaller());
         Permanent target = addCreatureReady(player1, new GladeWatcher());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
@@ -103,7 +102,7 @@ class SurrakTheHuntCallerTest extends BaseCardTest {
         addCreatureReady(player1, new GladeWatcher());
         assertThat(surrak.isSummoningSick()).isTrue();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, surrak.getId());
         harness.passBothPriorities();
 
@@ -119,7 +118,7 @@ class SurrakTheHuntCallerTest extends BaseCardTest {
         Permanent contributor = addCreatureReady(player1, new GladeWatcher());
         harness.setHand(player1, List.of(new Flatten()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.BLACK, 4);
         harness.handlePermanentChosen(player1, surrak.getId());
         harness.castAndResolveInstant(player1, 0, contributor.getId());
@@ -138,7 +137,7 @@ class SurrakTheHuntCallerTest extends BaseCardTest {
         addCreatureReady(player1, new GladeWatcher());
         harness.setHand(player1, List.of(new Flatten()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.BLACK, 4);
         harness.handlePermanentChosen(player1, target.getId());
         harness.castAndResolveInstant(player1, 0, surrak.getId());
@@ -161,7 +160,7 @@ class SurrakTheHuntCallerTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, tombshell.getId());
         assertThat(gqs.getEffectivePower(gd, tombshell)).isEqualTo(-3);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.BLACK, 4);
 
         assertThat(gd.stack).isEmpty();
@@ -176,7 +175,7 @@ class SurrakTheHuntCallerTest extends BaseCardTest {
         Permanent other = addCreatureReady(player1, new GladeWatcher());
         harness.setHand(player1, List.of(new Flatten()));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.BLACK, 4);
         harness.handlePermanentChosen(player1, target.getId());
         harness.castAndResolveInstant(player1, 0, target.getId());
@@ -186,12 +185,5 @@ class SurrakTheHuntCallerTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, surrak, Keyword.HASTE)).isFalse();
         assertThat(gqs.hasKeyword(gd, other, Keyword.HASTE)).isFalse();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

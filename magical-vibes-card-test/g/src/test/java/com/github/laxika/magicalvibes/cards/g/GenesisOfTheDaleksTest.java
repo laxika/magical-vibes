@@ -25,17 +25,17 @@ class GenesisOfTheDaleksTest extends BaseCardTest {
     void chaptersCreateDaleksForEachLoreCounter() {
         Permanent saga = addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(findDaleks()).hasSize(1);
 
         saga.setCounterCount(CounterType.LORE, 1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(findDaleks()).hasSize(3);
 
         saga.setCounterCount(CounterType.LORE, 2);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(findDaleks()).hasSize(6);
     }
@@ -44,14 +44,14 @@ class GenesisOfTheDaleksTest extends BaseCardTest {
     @DisplayName("The target opponent can choose the Daleks' destruction and the life loss")
     void opponentCanChooseDalekDestructionAndLifeLoss() {
         Permanent saga = addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         Permanent nonDalek = harness.addToBattlefieldAndReturn(player1, new Cybermat());
         Permanent dalek = findDaleks().getFirst();
         saga.setCounterCount(CounterType.LORE, 3);
         harness.setLife(player2, 20);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(player2.getId());
@@ -69,14 +69,14 @@ class GenesisOfTheDaleksTest extends BaseCardTest {
     @DisplayName("The target opponent can choose the non-Daleks' destruction")
     void opponentCanChooseNonDalekDestruction() {
         Permanent saga = addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         Permanent nonDalek = harness.addToBattlefieldAndReturn(player1, new Cybermat());
         Permanent dalek = findDaleks().getFirst();
         saga.setCounterCount(CounterType.LORE, 3);
         harness.setLife(player2, 20);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
@@ -91,7 +91,7 @@ class GenesisOfTheDaleksTest extends BaseCardTest {
     @DisplayName("A chapter counts the lore counters as it resolves")
     void chapterCountsLoreCountersWhenItResolves() {
         Permanent saga = addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         saga.setCounterCount(CounterType.LORE, 3);
 
         harness.passBothPriorities();
@@ -103,7 +103,7 @@ class GenesisOfTheDaleksTest extends BaseCardTest {
     @DisplayName("A chapter uses the last-known lore counters after the Saga leaves")
     void chapterUsesLastKnownLoreCountersAfterSagaLeaves() {
         Permanent saga = addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.inMutationScope(() -> harness.departures().sacrifice(gd, saga));
 
         harness.passBothPriorities();
@@ -116,14 +116,14 @@ class GenesisOfTheDaleksTest extends BaseCardTest {
     @DisplayName("The Dalek choice counts earlier deaths with their power as they died")
     void dalekChoiceIncludesEarlierDeathsAndPowerAtDeath() {
         Permanent saga = addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         Permanent earlierDeath = findDaleks().getFirst();
         earlierDeath.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         harness.inMutationScope(() -> harness.departures().sacrifice(gd, earlierDeath));
         saga.setCounterCount(CounterType.LORE, 3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player2, DESTROY_DALEKS);
@@ -138,14 +138,14 @@ class GenesisOfTheDaleksTest extends BaseCardTest {
     @DisplayName("The non-Dalek choice destroys creatures on both battlefields and spares Daleks")
     void nonDalekChoiceDestroysCreaturesOnBothBattlefieldsAndSparesDaleks() {
         Permanent saga = addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new Cybermat());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new Cybermat());
         Permanent opposingSaga = castOpposingSagaWithChapterOne();
         saga.setCounterCount(CounterType.LORE, 3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player2, DESTROY_NON_DALEKS);
@@ -161,12 +161,12 @@ class GenesisOfTheDaleksTest extends BaseCardTest {
     @DisplayName("The Dalek choice counts Daleks controlled by either player")
     void dalekChoiceCountsDaleksControlledByEitherPlayer() {
         Permanent saga = addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         Permanent opposingSaga = castOpposingSagaWithChapterOne();
         saga.setCounterCount(CounterType.LORE, 3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player2, DESTROY_DALEKS);
@@ -184,7 +184,7 @@ class GenesisOfTheDaleksTest extends BaseCardTest {
         addSagaWithLore(3);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new Cybermat());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player2, DESTROY_DALEKS);
@@ -198,12 +198,12 @@ class GenesisOfTheDaleksTest extends BaseCardTest {
     @DisplayName("The Valeyard still makes the opponent choose again after the first choice destroyed it")
     void valeyardRepeatsTheChoiceThoughTheFirstDestroyedIt() {
         Permanent saga = addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.addToBattlefield(player1, new TheValeyard());
         saga.setCounterCount(CounterType.LORE, 3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player2, DESTROY_NON_DALEKS);
@@ -239,11 +239,5 @@ class GenesisOfTheDaleksTest extends BaseCardTest {
         return gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().getName().equals("Dalek"))
                 .toList();
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
     }
 }

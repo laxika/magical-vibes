@@ -26,7 +26,7 @@ class NaktamunShinesAgainTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
         assertThat(gd.perpetual(bears.getCard().getId()).powerToughnessModifier())
@@ -41,7 +41,7 @@ class NaktamunShinesAgainTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new HillGiant(), new GrizzlyBears()));
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.playerDecks.get(player1.getId()))
@@ -56,7 +56,7 @@ class NaktamunShinesAgainTest extends BaseCardTest {
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.FLYING)).isTrue();
         assertThat(gqs.hasKeyword(gd, giant, Keyword.FLYING)).isFalse();
@@ -75,7 +75,7 @@ class NaktamunShinesAgainTest extends BaseCardTest {
         Permanent token = harness.addToBattlefieldAndReturn(player1, tokenCopy);
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(2);
         assertThat(gd.perpetual(tokenCopy.getId()).powerToughnessModifier()).isNull();
@@ -100,7 +100,7 @@ class NaktamunShinesAgainTest extends BaseCardTest {
         Permanent borrowed = harness.addToBattlefieldAndReturn(player1, opposing);
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         for (GrizzlyBears card : List.of(hand, library, graveyard, exile, owned)) {
             assertThat(gd.perpetual(card.getId()).powerToughnessModifier())
@@ -119,7 +119,7 @@ class NaktamunShinesAgainTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(giant, enchantment));
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(giant, enchantment);
         harness.assertNotOnBattlefield(player1, "Hill Giant");
@@ -129,9 +129,9 @@ class NaktamunShinesAgainTest extends BaseCardTest {
     void chapterIIAppliesThePerpetualBoostWhenSoughtCreatureEnters() {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         addSaga(0);
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         Permanent bears = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof GrizzlyBears)
@@ -145,7 +145,7 @@ class NaktamunShinesAgainTest extends BaseCardTest {
         Permanent opposing = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.FLYING)).isTrue();
         assertThat(gqs.hasKeyword(gd, opposing, Keyword.FLYING)).isFalse();
@@ -159,21 +159,13 @@ class NaktamunShinesAgainTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, bears, Keyword.FLYING)).isFalse();
     }
 
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
-    }
-
     @Test
     @DisplayName("Chapter I logs one line that counts no card")
     void chapterILogsNoCount() {
         harness.setHand(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.gameLog).anyMatch(line -> line.plainText().equals("Each affected card "
                 + gd.playerIdToName.get(player1.getId()) + " owns perpetually gets +1/+0."));

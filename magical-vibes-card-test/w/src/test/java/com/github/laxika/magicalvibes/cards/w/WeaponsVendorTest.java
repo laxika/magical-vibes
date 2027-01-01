@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -40,7 +38,7 @@ class WeaponsVendorTest extends BaseCardTest {
         Permanent firstCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent secondCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -67,7 +65,7 @@ class WeaponsVendorTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         harness.passBothPriorities();
@@ -83,7 +81,7 @@ class WeaponsVendorTest extends BaseCardTest {
     void noEquipmentMeansNoCombatAbility() {
         addVendorReady();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gd.stack).isEmpty();
@@ -95,7 +93,7 @@ class WeaponsVendorTest extends BaseCardTest {
         addVendorReady();
         harness.addToBattlefield(player1, new LeoninScimitar());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -107,7 +105,7 @@ class WeaponsVendorTest extends BaseCardTest {
         addVendorReady();
         harness.addToBattlefield(player2, new LeoninScimitar());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -118,7 +116,7 @@ class WeaponsVendorTest extends BaseCardTest {
     void equipmentConditionIsCheckedAgainOnResolution() {
         addVendorReady();
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gd.stack).hasSize(1);
 
@@ -139,7 +137,7 @@ class WeaponsVendorTest extends BaseCardTest {
         equipment.setAttachedTo(previousCreature.getId());
         harness.addToBattlefield(player2, new LeoninScimitar());
         harness.addToBattlefield(player2, new GrizzlyBears());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.passBothPriorities();
@@ -163,19 +161,13 @@ class WeaponsVendorTest extends BaseCardTest {
         return addCreatureReady(player1, new WeaponsVendor());
     }
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
     @Test
     @CardUsed({WeaponsVendor.class, LizardBlades.class})
     @DisplayName("An Equipment that is also a creature can be chosen for both targets and does not attach to itself")
     void equipmentCreatureCanBeBothTargets() {
         addVendorReady();
         Permanent blades = addCreatureReady(player1, new LizardBlades());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

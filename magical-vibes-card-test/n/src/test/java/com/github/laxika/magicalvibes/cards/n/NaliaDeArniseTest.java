@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -62,7 +61,7 @@ class NaliaDeArniseTest extends BaseCardTest {
         Permanent wizard = harness.addToBattlefieldAndReturn(player1, new FugitiveWizard());
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         for (Permanent creature : new Permanent[]{nalia, cleric, warrior, wizard}) {
@@ -80,7 +79,7 @@ class NaliaDeArniseTest extends BaseCardTest {
         Permanent warrior = harness.addToBattlefieldAndReturn(player1, new BoggartBrute());
         Permanent other = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         for (Permanent creature : new Permanent[]{nalia, cleric, warrior, other}) {
@@ -195,7 +194,7 @@ class NaliaDeArniseTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BoggartBrute());
         harness.addToBattlefield(player1, new FugitiveWizard());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(nalia.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -208,7 +207,7 @@ class NaliaDeArniseTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SoulWarden());
         harness.addToBattlefield(player1, new BoggartBrute());
         Permanent wizard = harness.addToBattlefieldAndReturn(player1, new FugitiveWizard());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId()).remove(wizard);
 
@@ -223,7 +222,7 @@ class NaliaDeArniseTest extends BaseCardTest {
         Permanent nalia = harness.addToBattlefieldAndReturn(player1, new NaliaDeArnise());
         harness.addToBattlefield(player1, new SoulWarden());
         harness.addToBattlefield(player1, new BoggartBrute());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).isEmpty();
 
         harness.addToBattlefield(player1, new FugitiveWizard());
@@ -240,7 +239,7 @@ class NaliaDeArniseTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BoggartBrute());
         Permanent wizard = harness.addToBattlefieldAndReturn(player1, new FugitiveWizard());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         gd.playerBattlefields.get(player1.getId()).remove(wizard);
@@ -256,11 +255,5 @@ class NaliaDeArniseTest extends BaseCardTest {
 
         assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, bears, Keyword.DEATHTOUCH)).isFalse();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

@@ -80,7 +80,7 @@ class TheMountainKingsReturnTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(eligible, tooExpensive));
         addSagaWithLore(1);
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         PendingInteraction.MultiGraveyardChoice choice =
@@ -101,7 +101,7 @@ class TheMountainKingsReturnTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         addSagaWithLore(2);
 
-        advanceToChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -120,7 +120,7 @@ class TheMountainKingsReturnTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         addSagaWithLore(2);
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -135,7 +135,7 @@ class TheMountainKingsReturnTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(2);
 
-        advanceToChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId()));
         harness.passBothPriorities();
 
@@ -165,12 +165,5 @@ class TheMountainKingsReturnTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheMountainKingsReturn());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

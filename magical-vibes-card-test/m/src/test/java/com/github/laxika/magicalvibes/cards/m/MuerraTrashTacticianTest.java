@@ -223,10 +223,4 @@ class MuerraTrashTacticianTest extends BaseCardTest {
             harness.passBothPriorities();
         }
     }
-
-    private void advanceToPrecombatMain(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(player, TurnStep.PRECOMBAT_MAIN);
-    }
 }

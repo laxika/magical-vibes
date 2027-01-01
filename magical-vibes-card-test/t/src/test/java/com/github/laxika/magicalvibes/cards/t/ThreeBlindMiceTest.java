@@ -37,7 +37,7 @@ class ThreeBlindMiceTest extends BaseCardTest {
         Permanent mouse = findPermanent(player1, "Mouse");
 
         saga.setCounterCount(CounterType.LORE, 1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
                 .containsExactly(mouse.getId());
@@ -48,7 +48,7 @@ class ThreeBlindMiceTest extends BaseCardTest {
 
         saga = findPermanent(player1, "Three Blind Mice");
         saga.setCounterCount(CounterType.LORE, 2);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         Permanent copiedMouse = findPermanents(player1, "Mouse").get(1);
         harness.handlePermanentChosen(player1, copiedMouse.getId());
         harness.passBothPriorities();
@@ -63,7 +63,7 @@ class ThreeBlindMiceTest extends BaseCardTest {
         Permanent saga = findPermanent(player1, "Three Blind Mice");
         saga.setCounterCount(CounterType.LORE, 3);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, creature)).isEqualTo(1);
@@ -79,7 +79,7 @@ class ThreeBlindMiceTest extends BaseCardTest {
         Permanent food = findPermanent(player1, "Food");
         castAndResolveSaga();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
                 .contains(food.getId());
         harness.handlePermanentChosen(player1, food.getId());
@@ -109,12 +109,12 @@ class ThreeBlindMiceTest extends BaseCardTest {
         castAndResolveSaga();
         Permanent mouse = findPermanent(player1, "Mouse");
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
                 .containsExactly(mouse.getId());
         harness.handlePermanentChosen(player1, mouse.getId());
         harness.passBothPriorities();
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
                 .containsExactlyInAnyOrderElementsOf(findPermanents(player1, "Mouse").stream()
                         .map(Permanent::getId).toList());
@@ -124,7 +124,7 @@ class ThreeBlindMiceTest extends BaseCardTest {
     void chapterIIDoesNotCopyATokenThatLeavesBeforeResolution() {
         castAndResolveSaga();
         Permanent mouse = findPermanent(player1, "Mouse");
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, mouse.getId());
         gd.playerBattlefields.get(player1.getId()).remove(mouse);
         harness.passBothPriorities();
@@ -139,7 +139,7 @@ class ThreeBlindMiceTest extends BaseCardTest {
         Permanent own = harness.addToBattlefieldAndReturn(player1, new ToughCookie());
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new ToughCookie());
         saga.setCounterCount(CounterType.LORE, 3);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.assertOnBattlefield(player1, "Three Blind Mice");
         harness.passBothPriorities();
 
@@ -166,7 +166,7 @@ class ThreeBlindMiceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Opalescence());
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new ThreeBlindMice());
         saga.setCounterCount(CounterType.LORE, 3);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         // Remove a lore counter in response so the Saga remains after its final chapter resolves.
         saga.setCounterCount(CounterType.LORE, 3);
         harness.passBothPriorities();
@@ -181,12 +181,12 @@ class ThreeBlindMiceTest extends BaseCardTest {
     void copyChaptersRequireATargetWhenAControlledTokenExists() {
         castAndResolveSaga();
         Permanent mouse = findPermanent(player1, "Mouse");
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPlayerIds())
                 .isEmpty();
         harness.handlePermanentChosen(player1, mouse.getId());
         harness.passBothPriorities();
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPlayerIds())
                 .isEmpty();
     }
@@ -195,10 +195,10 @@ class ThreeBlindMiceTest extends BaseCardTest {
     void copyChaptersWithoutControlledTokensCreateNothing() {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new ThreeBlindMice());
         saga.setCounterCount(CounterType.LORE, 1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(findPermanents(player1, "Mouse")).isEmpty();
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(findPermanents(player1, "Mouse")).isEmpty();
         harness.assertOnBattlefield(player1, "Three Blind Mice");
@@ -207,13 +207,6 @@ class ThreeBlindMiceTest extends BaseCardTest {
     private void castAndResolveSaga() {
         harness.castFromHand(player1, new ThreeBlindMice(), "{2}{W}");
         harness.passBothPriorities();
-        harness.passBothPriorities();
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
         harness.passBothPriorities();
     }
 }

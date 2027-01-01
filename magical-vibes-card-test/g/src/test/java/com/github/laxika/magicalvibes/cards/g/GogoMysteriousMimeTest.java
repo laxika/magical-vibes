@@ -4,7 +4,6 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.s.SolemnSimulacrum;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -30,7 +29,7 @@ class GogoMysteriousMimeTest extends BaseCardTest {
         Permanent ownCreature = addCreatureReady(player1, new SolemnSimulacrum());
         Permanent opponentCreature = addCreatureReady(player2, new SolemnSimulacrum());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -62,7 +61,7 @@ class GogoMysteriousMimeTest extends BaseCardTest {
         Permanent gogo = addGogo();
         Permanent target = addCreatureReady(player1, new SolemnSimulacrum());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -103,7 +102,7 @@ class GogoMysteriousMimeTest extends BaseCardTest {
         addGogo();
         addCreatureReady(player1, new SolemnSimulacrum());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -115,7 +114,7 @@ class GogoMysteriousMimeTest extends BaseCardTest {
         Permanent gogo = addGogo();
         addCreatureReady(player2, new SolemnSimulacrum());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -147,7 +146,7 @@ class GogoMysteriousMimeTest extends BaseCardTest {
     void absentTargetPreventsCopyAndBonuses() {
         Permanent gogo = addGogo();
         Permanent target = addCreatureReady(player1, new SolemnSimulacrum());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, target));
 
@@ -164,7 +163,7 @@ class GogoMysteriousMimeTest extends BaseCardTest {
     void absentGogoCannotPayOptionalCopyCost() {
         Permanent gogo = addGogo();
         Permanent target = addCreatureReady(player1, new SolemnSimulacrum());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, gogo));
 
@@ -240,21 +239,11 @@ class GogoMysteriousMimeTest extends BaseCardTest {
     }
 
     private void resolveChoice(Permanent target) {
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> {
             harness.handlePermanentChosen(player1, target.getId());
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);
         });
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        if (!gd.stack.isEmpty()) {
-            harness.passBothPriorities();
-        }
     }
 }

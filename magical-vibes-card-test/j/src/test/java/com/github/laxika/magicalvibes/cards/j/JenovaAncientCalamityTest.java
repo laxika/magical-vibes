@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,7 +27,7 @@ class JenovaAncientCalamityTest extends BaseCardTest {
         addCreatureReady(player1, new JenovaAncientCalamity());
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
 
@@ -79,7 +78,7 @@ class JenovaAncientCalamityTest extends BaseCardTest {
         Permanent jenova = addCreatureReady(player1, new JenovaAncientCalamity());
         Permanent bear = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         PermanentGrants.setPowerBoost(gd, jenova, 3);
         harness.passBothPriorities();
@@ -94,7 +93,7 @@ class JenovaAncientCalamityTest extends BaseCardTest {
         PermanentGrants.setPowerBoost(gd, jenova, -1);
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
 
@@ -146,7 +145,7 @@ class JenovaAncientCalamityTest extends BaseCardTest {
         addCreatureReady(player1, new JenovaAncientCalamity());
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -189,11 +188,5 @@ class JenovaAncientCalamityTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

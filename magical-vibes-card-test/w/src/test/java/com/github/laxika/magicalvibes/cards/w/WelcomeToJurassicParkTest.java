@@ -35,7 +35,7 @@ class WelcomeToJurassicParkTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new MindStone());
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(artifact.getId());
@@ -54,7 +54,7 @@ class WelcomeToJurassicParkTest extends BaseCardTest {
     void chapterIICreatesDinosaur() {
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent dinosaur = findPermanent(player1, "Dinosaur");
@@ -72,12 +72,12 @@ class WelcomeToJurassicParkTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new MindStone());
         Permanent saga = addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         saga.setCounterCount(CounterType.LORE, 2);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Mind Stone");
@@ -126,7 +126,7 @@ class WelcomeToJurassicParkTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new MindStone());
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(artifact.getId())
@@ -144,7 +144,7 @@ class WelcomeToJurassicParkTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new MindStone());
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -156,7 +156,7 @@ class WelcomeToJurassicParkTest extends BaseCardTest {
     void animationEndsOnSagaControlChange() {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new MindStone());
         Permanent saga = addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
         harness.passBothPriorities();
         assertThat(gqs.isCreature(gd, artifact)).isTrue();
@@ -179,7 +179,7 @@ class WelcomeToJurassicParkTest extends BaseCardTest {
     @DisplayName("Chapter II haste expires while trample remains")
     void dinosaurLosesHasteAfterTurn() {
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         Permanent dinosaur = findPermanent(player1, "Dinosaur");
 
@@ -195,7 +195,7 @@ class WelcomeToJurassicParkTest extends BaseCardTest {
         Permanent dinosaur = harness.addToBattlefieldAndReturn(player1, new RaptorHatchling());
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(dinosaur);
@@ -268,7 +268,7 @@ class WelcomeToJurassicParkTest extends BaseCardTest {
         Permanent secondArtifact = harness.addToBattlefieldAndReturn(opponent, new MindStone());
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(firstArtifact.getId(), secondArtifact.getId()));
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
 
@@ -288,7 +288,7 @@ class WelcomeToJurassicParkTest extends BaseCardTest {
         Permanent secondArtifact = harness.addToBattlefieldAndReturn(player2, new MindStone());
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         harness.handleMultiplePermanentsChosen(player1, List.of(firstArtifact.getId()));
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -302,12 +302,5 @@ class WelcomeToJurassicParkTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new WelcomeToJurassicPark());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

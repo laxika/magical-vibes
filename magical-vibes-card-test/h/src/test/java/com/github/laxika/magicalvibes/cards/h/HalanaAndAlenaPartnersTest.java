@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -30,7 +29,7 @@ class HalanaAndAlenaPartnersTest extends BaseCardTest {
         Permanent partners = harness.addToBattlefieldAndReturn(player1, new HalanaAndAlenaPartners());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new SporebackWolf());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -49,7 +48,7 @@ class HalanaAndAlenaPartnersTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new SporebackWolf());
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new SporebackWolf());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, partners.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -66,7 +65,7 @@ class HalanaAndAlenaPartnersTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new SporebackWolf());
         harness.addToBattlefield(player1, new HalanaAndAlenaPartners());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -84,7 +83,7 @@ class HalanaAndAlenaPartnersTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HalanaAndAlenaPartners());
         harness.addToBattlefield(player1, new SporebackWolf());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -96,7 +95,7 @@ class HalanaAndAlenaPartnersTest extends BaseCardTest {
         Permanent partners = harness.addToBattlefieldAndReturn(player1, new HalanaAndAlenaPartners());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new SporebackWolf());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.setHand(player1, List.of(new MassiveMight()));
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -114,7 +113,7 @@ class HalanaAndAlenaPartnersTest extends BaseCardTest {
         PermanentGrants.setPowerBoost(gd, partners, powerModifier);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new SporebackWolf());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -129,7 +128,7 @@ class HalanaAndAlenaPartnersTest extends BaseCardTest {
         Permanent partners = harness.addToBattlefieldAndReturn(player1, new HalanaAndAlenaPartners());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new SporebackWolf());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.setHand(player1, List.of(new BleedDry()));
         harness.addMana(player1, ManaColor.BLACK, 2);
@@ -148,7 +147,7 @@ class HalanaAndAlenaPartnersTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HalanaAndAlenaPartners());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new SporebackWolf());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.setHand(player1, List.of(new BleedDry()));
         harness.addMana(player1, ManaColor.BLACK, 2);
@@ -167,15 +166,9 @@ class HalanaAndAlenaPartnersTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HalanaAndAlenaPartners());
         harness.addToBattlefield(player2, new SporebackWolf());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
     }
 }

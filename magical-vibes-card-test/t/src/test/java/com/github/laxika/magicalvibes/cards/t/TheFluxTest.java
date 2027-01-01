@@ -31,7 +31,7 @@ class TheFluxTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, opponentCard);
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -57,7 +57,7 @@ class TheFluxTest extends BaseCardTest {
     void chapterVIAddsSixRedManaAndSacrificesTheSaga() {
         Permanent saga = addSagaWithLore(5);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(6);
@@ -102,12 +102,12 @@ class TheFluxTest extends BaseCardTest {
         Shock topCard = new Shock();
         harness.setLibrary(player1, List.of(topCard));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
@@ -118,7 +118,7 @@ class TheFluxTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         Permanent saga = addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
@@ -131,7 +131,7 @@ class TheFluxTest extends BaseCardTest {
         Shock topCard = new Shock();
         harness.setLibrary(player1, List.of(topCard));
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.castFromExile(player1, topCard.getId(), player2.getId()))
@@ -154,7 +154,7 @@ class TheFluxTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         harness.setHand(player1, List.of(handLand));
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.UPKEEP);
@@ -175,7 +175,7 @@ class TheFluxTest extends BaseCardTest {
         Shock topCard = new Shock();
         harness.setLibrary(player1, List.of(topCard));
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.END_STEP);
@@ -191,7 +191,7 @@ class TheFluxTest extends BaseCardTest {
     void finalChapterUsesTheStackAndSagaRemainsUntilItResolves() {
         Permanent saga = addSagaWithLore(5);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
@@ -209,7 +209,7 @@ class TheFluxTest extends BaseCardTest {
         Shock topCard = new Shock();
         harness.setLibrary(player1, List.of(topCard));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
@@ -224,7 +224,7 @@ class TheFluxTest extends BaseCardTest {
         Shock second = new Shock();
         harness.setLibrary(player1, List.of(first, second));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(3);
         assertThat(gd.stack).hasSize(2);
@@ -263,8 +263,7 @@ class TheFluxTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         addSagaWithLore(loreCounters);
 
-        advanceToNextChapter();
-        harness.passBothPriorities();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
         assertThat(ExilePlayPermissions.holders(gd)).containsEntry(topCard.getId(), player1.getId());
@@ -275,11 +274,5 @@ class TheFluxTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheFlux());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
     }
 }

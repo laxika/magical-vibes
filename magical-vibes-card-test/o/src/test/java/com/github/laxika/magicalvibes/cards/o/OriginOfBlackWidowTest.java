@@ -26,7 +26,7 @@ class OriginOfBlackWidowTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(0);
 
-        triggerNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -45,7 +45,7 @@ class OriginOfBlackWidowTest extends BaseCardTest {
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSagaWithLore(1);
 
-        triggerNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gqs.hasKeyword(gd, ownCreature, Keyword.DEATHTOUCH)).isTrue();
         assertThat(gqs.hasKeyword(gd, opposingCreature, Keyword.DEATHTOUCH)).isFalse();
@@ -62,7 +62,7 @@ class OriginOfBlackWidowTest extends BaseCardTest {
         int lifeBefore = gd.getLife(player2.getId());
         addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore - 2);
     }
@@ -79,7 +79,7 @@ class OriginOfBlackWidowTest extends BaseCardTest {
         Permanent opposingLand = harness.addToBattlefieldAndReturn(player2, new Forest());
         addSagaWithLore(0);
 
-        triggerNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ownCreature);
@@ -91,7 +91,7 @@ class OriginOfBlackWidowTest extends BaseCardTest {
         Permanent existing = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         addSagaWithLore(1);
 
-        triggerNextChapter();
+        advanceToPrecombatMainAndResolve();
         Permanent later = harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
 
         assertThat(gqs.hasKeyword(gd, existing, Keyword.DEATHTOUCH)).isTrue();
@@ -104,7 +104,7 @@ class OriginOfBlackWidowTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(1);
         assertThat(gqs.isCreature(gd, saga)).isTrue();
 
-        triggerNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gqs.hasKeyword(gd, saga, Keyword.DEATHTOUCH)).isTrue();
     }
@@ -117,7 +117,7 @@ class OriginOfBlackWidowTest extends BaseCardTest {
         int opposingLife = gd.getLife(player2.getId());
         Permanent saga = addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(ownLife);
         assertThat(gd.getLife(player2.getId())).isEqualTo(opposingLife);
@@ -136,13 +136,5 @@ class OriginOfBlackWidowTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(creature);
         harness.assertInGraveyard(player2, "Grizzly Bears");
         harness.assertOnBattlefield(player1, "Origin of Black Widow");
-    }
-
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

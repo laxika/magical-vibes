@@ -28,7 +28,7 @@ class MedomaisProphecyTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(0);
         harness.setLibrary(player1, List.of(new Forest(), new Island(), new Forest()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
         assertThat(scry).isNotNull();
@@ -45,7 +45,7 @@ class MedomaisProphecyTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(1);
         harness.setLibrary(player1, List.of(new Forest(), new Island()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
         harness.handleListChoice(player1, "Forest");
@@ -59,12 +59,12 @@ class MedomaisProphecyTest extends BaseCardTest {
         addSagaWithLore(1);
         harness.setLibrary(player1, List.of(new Shock(), new Forest(), new Island(), new Forest()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleListChoice(player1, "Shock");
 
         harness.setHand(player1, List.of(new Shock(), new Shock()));
         harness.setLibrary(player1, List.of(new Forest(), new Island(), new Forest(), new Island()));
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -86,7 +86,7 @@ class MedomaisProphecyTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setLibrary(player2, List.of(new Island()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerDecks.get(player1.getId())).first().isInstanceOf(Forest.class);
         assertThat(gd.playerDecks.get(player2.getId())).first().isInstanceOf(Island.class);
@@ -103,18 +103,6 @@ class MedomaisProphecyTest extends BaseCardTest {
         return saga;
     }
 
-    private void advanceToNextChapter() {
-        advanceToNextChapterWithoutResolving();
-        resolveAllTriggers();
-    }
-
-    private void advanceToNextChapterWithoutResolving() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-    }
-
     @Test
     @DisplayName("Chapter I can put a scried card on the bottom")
     void chapterIAllowsPuttingOneCardOnTheBottom() {
@@ -124,7 +112,7 @@ class MedomaisProphecyTest extends BaseCardTest {
         Forest third = new Forest();
         harness.setLibrary(player1, List.of(first, second, third));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         gs.handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.ScryOrder(List.of(1), List.of(0)));
 
@@ -140,7 +128,7 @@ class MedomaisProphecyTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setLibrary(player2, List.of(new Island()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleListChoice(player1, "Omen of the Forge");
 
         assertThat(saga.getChosenName()).isEqualTo("Omen of the Forge");
@@ -152,10 +140,10 @@ class MedomaisProphecyTest extends BaseCardTest {
         addSagaWithLore(1);
         harness.setHand(player1, List.of(new Shock(), new Shock()));
         harness.setLibrary(player1, List.of(new Forest(), new Island(), new Forest()));
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleListChoice(player1, "Shock");
 
-        advanceToNextChapterWithoutResolving();
+        advanceToPrecombatMain();
         harness.addMana(player1, ManaColor.RED, 2);
         harness.castAndResolveInstant(player1, 0, player2.getId());
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -174,10 +162,10 @@ class MedomaisProphecyTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shock()));
         harness.setHand(player2, List.of(new ReturnToNature()));
         harness.setLibrary(player1, List.of(new Forest(), new Island(), new Forest()));
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleListChoice(player1, "Shock");
 
-        advanceToNextChapterWithoutResolving();
+        advanceToPrecombatMain();
         harness.addMana(player2, ManaColor.GREEN, 2);
         harness.castInstant(player2, 0, 1, saga.getId());
         resolveAllTriggers();
@@ -197,9 +185,9 @@ class MedomaisProphecyTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shock()));
         harness.setHand(player2, List.of(new Shock()));
         harness.setLibrary(player1, List.of(new Forest(), new Island(), new Forest()));
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleListChoice(player1, "Shock");
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castAndResolveInstant(player2, 0, player1.getId());
@@ -217,7 +205,7 @@ class MedomaisProphecyTest extends BaseCardTest {
         addSagaWithLore(2);
         harness.setHand(player1, List.of(new Shock()));
         harness.setLibrary(player1, List.of(new Forest(), new Island()));
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, player2.getId());
@@ -231,9 +219,9 @@ class MedomaisProphecyTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(1);
         harness.setHand(player1, List.of(new ReturnToNature(), new Shock()));
         harness.setLibrary(player1, List.of(new Forest(), new Island(), new Forest()));
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleListChoice(player1, "Shock");
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castInstant(player1, 0, 1, saga.getId());
@@ -255,9 +243,9 @@ class MedomaisProphecyTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shock()));
         harness.setLibrary(player1, List.of(new Forest(), new Island(), new Forest()));
         harness.setLibrary(player2, List.of(new Island(), new Forest()));
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleListChoice(player1, "Shock");
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.RED, 1);
@@ -275,7 +263,7 @@ class MedomaisProphecyTest extends BaseCardTest {
         Island top = new Island();
         harness.setLibrary(player2, List.of(top));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(top);

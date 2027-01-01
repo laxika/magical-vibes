@@ -50,7 +50,7 @@ class SquadCommanderTest extends BaseCardTest {
         Permanent ally = harness.addToBattlefieldAndReturn(player1, new GnarlidColony());
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new GnarlidColony());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.getEffectivePower(gd, commander)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, commander, Keyword.INDESTRUCTIBLE)).isTrue();
@@ -74,7 +74,7 @@ class SquadCommanderTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ExpeditionHealer());
         harness.addToBattlefield(player1, new ZulaportDuelist());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gqs.getEffectivePower(gd, commander)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, commander, Keyword.INDESTRUCTIBLE)).isFalse();
@@ -148,7 +148,7 @@ class SquadCommanderTest extends BaseCardTest {
         Permanent commander = harness.addToBattlefieldAndReturn(player1, new SquadCommander());
         harness.addToBattlefield(player1, new ExpeditionHealer());
         harness.addToBattlefield(player1, new ZulaportDuelist());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         assertThat(gd.stack).isEmpty();
 
         harness.addToBattlefield(player1, new ExpeditionDiviner());
@@ -163,7 +163,7 @@ class SquadCommanderTest extends BaseCardTest {
     void resolvedBonusesPersistAndOnlyAffectExistingCreatures() {
         Permanent commander = harness.addToBattlefieldAndReturn(player1, new SquadCommander());
         addThreePartyRoles();
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         harness.getPermanentRemovalService().removePermanentToExile(gd,
                 findPermanent(player1, "Expedition Diviner"));
@@ -181,7 +181,7 @@ class SquadCommanderTest extends BaseCardTest {
         Permanent commander = harness.addToBattlefieldAndReturn(player1, new SquadCommander());
         addThreePartyRoles();
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gqs.getEffectivePower(gd, commander)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, commander, Keyword.INDESTRUCTIBLE)).isFalse();
@@ -198,12 +198,5 @@ class SquadCommanderTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().isToken())
                 .filter(permanent -> permanent.getCard().getSubtypes().contains(CardSubtype.KOR))
                 .toList();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        resolveAllTriggers();
     }
 }

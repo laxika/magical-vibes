@@ -363,11 +363,7 @@ class SongOfFreyaliseTest extends BaseCardTest {
 
     private void resolveChapter(int chapter) {
         findPermanent(player1, "Song of Freyalise").setCounterCount(CounterType.LORE, chapter - 1);
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        advanceToPrecombatMainAndResolve();
     }
 
     private java.util.List<com.github.laxika.magicalvibes.model.ActivatedAbility> grantedAbilities(Permanent permanent) {

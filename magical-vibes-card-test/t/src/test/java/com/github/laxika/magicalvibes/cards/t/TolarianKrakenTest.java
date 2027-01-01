@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.r.RangersGuile;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -25,7 +24,7 @@ class TolarianKrakenTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TolarianKraken());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.passBothPriorities();
 
@@ -45,7 +44,7 @@ class TolarianKrakenTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         bears.tap();
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.passBothPriorities();
 
@@ -63,7 +62,7 @@ class TolarianKrakenTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TolarianKraken());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -78,7 +77,7 @@ class TolarianKrakenTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TolarianKraken());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.passBothPriorities();
 
@@ -96,7 +95,7 @@ class TolarianKrakenTest extends BaseCardTest {
     void opponentDrawDoesNotTrigger() {
         harness.addToBattlefield(player1, new TolarianKraken());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -107,7 +106,7 @@ class TolarianKrakenTest extends BaseCardTest {
     void cannotPayWithoutMana() {
         Permanent kraken = harness.addToBattlefieldAndReturn(player1, new TolarianKraken());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
@@ -122,7 +121,7 @@ class TolarianKrakenTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TolarianKraken());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new TolarianKraken());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -159,12 +158,5 @@ class TolarianKrakenTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.validIds()).contains(ownKraken.getId()).doesNotContain(opposingKraken.getId());
-    }
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.passUntil(activePlayer, TurnStep.DRAW);
     }
 }

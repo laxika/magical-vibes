@@ -29,7 +29,7 @@ class DownInTheValleyTest extends BaseCardTest {
         Card bears = new GrizzlyBears();
         harness.setLibrary(player1, List.of(bears, forest));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
@@ -63,7 +63,7 @@ class DownInTheValleyTest extends BaseCardTest {
         Card forest = new Forest();
         harness.setLibrary(player1, List.of(forest));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);
@@ -78,7 +78,7 @@ class DownInTheValleyTest extends BaseCardTest {
         Card bears = new GrizzlyBears();
         harness.setLibrary(player1, List.of(bears));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(bears);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(bears);
@@ -89,7 +89,7 @@ class DownInTheValleyTest extends BaseCardTest {
     @DisplayName("Chapter II grants landfall that creates a 1/1 green Elf")
     void chapterIICreatesElfOnLandfall() {
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.setHand(player1, List.of(new Forest()));
         harness.forceActivePlayer(player1);
@@ -122,7 +122,7 @@ class DownInTheValleyTest extends BaseCardTest {
     @DisplayName("Chapter II does not trigger for an opponent's land")
     void opponentLandDoesNotTriggerLandfall() {
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -139,7 +139,7 @@ class DownInTheValleyTest extends BaseCardTest {
     @DisplayName("The landfall ability survives end-of-turn cleanup")
     void landfallPersistsAfterCleanup() {
         addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
@@ -158,9 +158,9 @@ class DownInTheValleyTest extends BaseCardTest {
     @DisplayName("Resolving chapter II again grants another landfall ability")
     void repeatedChapterIIGrantsAdditionalLandfall() {
         Permanent saga = addSagaWithLore(1);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         saga.setCounterCount(CounterType.LORE, 1);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.setHand(player1, List.of(new Forest()));
         harness.playLand(player1, 0);
@@ -175,7 +175,7 @@ class DownInTheValleyTest extends BaseCardTest {
         Permanent ownElf = addCreatureReady(player1, new LlanowarElves());
         Permanent opposingElf = addCreatureReady(player2, new LlanowarElves());
         addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         Permanent laterElf = addCreatureReady(player1, new LlanowarElves());
 
         assertThat(gqs.getEffectivePower(gd, ownElf)).isEqualTo(2);
@@ -222,7 +222,7 @@ class DownInTheValleyTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         addSagaWithLore(loreCounters);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gqs.getEffectivePower(gd, elf)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, elf)).isEqualTo(1);
@@ -242,13 +242,5 @@ class DownInTheValleyTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new DownInTheValley());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

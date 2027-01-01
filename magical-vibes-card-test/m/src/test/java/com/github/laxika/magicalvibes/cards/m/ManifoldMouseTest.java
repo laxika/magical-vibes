@@ -48,7 +48,7 @@ class ManifoldMouseTest extends BaseCardTest {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new ManifoldMouse());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new MouseTrapper());
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player1, DOUBLE_STRIKE_MODE);
@@ -62,7 +62,7 @@ class ManifoldMouseTest extends BaseCardTest {
     void chosenKeywordWearsOffAtEndOfTurn() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new ManifoldMouse());
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player1, TRAMPLE_MODE);
@@ -79,18 +79,12 @@ class ManifoldMouseTest extends BaseCardTest {
         Permanent nonMouse = harness.addToBattlefieldAndReturn(player1, new DruidOfTheSpade());
         Permanent opponentMouse = harness.addToBattlefieldAndReturn(player2, new MouseTrapper());
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, nonMouse.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opponentMouse.getId()))
                 .isInstanceOf(IllegalStateException.class);
-    }
-
-    private void advanceToCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
     }
 
     @Test
@@ -134,7 +128,7 @@ class ManifoldMouseTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().isToken())
                 .findFirst().orElseThrow();
 
-        advanceToCombat();
+        advanceToBeginningOfCombat();
         harness.handlePermanentChosen(player1, token.getId());
         harness.handlePermanentChosen(player1, token.getId());
         harness.passBothPriorities();

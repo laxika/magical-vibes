@@ -24,7 +24,7 @@ class KioraBestsTheSeaGodTest extends BaseCardTest {
     void chapterICreatesKraken() {
         Permanent saga = addSagaWithLore(0);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent kraken = findPermanent(player1, "Kraken");
@@ -44,7 +44,7 @@ class KioraBestsTheSeaGodTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new NyxbornColossus());
         Permanent opponentLand = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -71,7 +71,7 @@ class KioraBestsTheSeaGodTest extends BaseCardTest {
         opponentCreature.tap();
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new NyxbornColossus());
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -110,7 +110,7 @@ class KioraBestsTheSeaGodTest extends BaseCardTest {
         Permanent opponentLand = harness.addToBattlefieldAndReturn(player2, new Forest());
         opponentLand.tap();
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -137,7 +137,7 @@ class KioraBestsTheSeaGodTest extends BaseCardTest {
         Permanent kraken = createOpponentsKraken();
         addSagaWithLore(1);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -153,7 +153,7 @@ class KioraBestsTheSeaGodTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
         land.tap();
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, land.getId());
         harness.passBothPriorities();
 
@@ -174,7 +174,7 @@ class KioraBestsTheSeaGodTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
         addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -201,13 +201,6 @@ class KioraBestsTheSeaGodTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new KioraBestsTheSeaGod());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private void endTurn() {

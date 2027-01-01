@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.m.MakeYourMove;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -24,7 +23,7 @@ class SavantiRomeroTimesExileTest extends BaseCardTest {
         int handSize = gd.playerHands.get(player1.getId()).size();
         int life = gd.getLife(player1.getId());
 
-        runBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(savanti.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(savanti.getCounterCount(CounterType.CHARGE)).isEqualTo(1);
@@ -38,7 +37,7 @@ class SavantiRomeroTimesExileTest extends BaseCardTest {
         int handSize = gd.playerHands.get(player1.getId()).size();
         int life = gd.getLife(player1.getId());
 
-        runBeginningOfCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(savanti.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSize);
@@ -52,7 +51,7 @@ class SavantiRomeroTimesExileTest extends BaseCardTest {
         int life = gd.getLife(player1.getId());
 
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> {
-            startBeginningOfCombat(player1);
+            advanceToBeginningOfCombat(player1);
             assertThat(gd.stack).hasSize(1);
             savanti.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
             savanti.setCounterCount(CounterType.CHARGE, 1);
@@ -74,7 +73,7 @@ class SavantiRomeroTimesExileTest extends BaseCardTest {
         harness.setHand(player2, List.of(new MakeYourMove()));
 
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> {
-            startBeginningOfCombat(player1);
+            advanceToBeginningOfCombat(player1);
             assertThat(gd.stack).hasSize(1);
             harness.addMana(player2, ManaColor.WHITE, 3);
             harness.castInstant(player2, 0, savanti.getId());
@@ -85,19 +84,5 @@ class SavantiRomeroTimesExileTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Savanti Romero, Time's Exile");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSize + 3);
         assertThat(gd.getLife(player1.getId())).isEqualTo(life - 3);
-    }
-
-    private void runBeginningOfCombat(Player activePlayer) {
-        harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> {
-            startBeginningOfCombat(activePlayer);
-            resolveAllTriggers();
-        });
-    }
-
-    private void startBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

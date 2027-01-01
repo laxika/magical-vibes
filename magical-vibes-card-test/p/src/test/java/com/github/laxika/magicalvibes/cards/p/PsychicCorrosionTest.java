@@ -3,8 +3,6 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +21,7 @@ class PsychicCorrosionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PsychicCorrosion());
         harness.setLibrary(player2, List.of(new Divination(), new Island(), new Island(), new Island()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities(); // resolve the draw trigger
 
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(2);
@@ -35,7 +33,7 @@ class PsychicCorrosionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PsychicCorrosion());
         harness.setLibrary(player2, List.of(new Divination(), new Island(), new Island(), new Island()));
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
     }
@@ -47,7 +45,7 @@ class PsychicCorrosionTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Island(), new Island(), new Island(), new Island()));
         harness.setLibrary(player2, List.of(new Divination(), new Island(), new Island()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -82,7 +80,7 @@ class PsychicCorrosionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PsychicCorrosion());
         harness.setLibrary(player2, List.of(new Island(), new Island(), new Island(), new Island()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.stack).hasSize(2);
         harness.passBothPriorities();
@@ -97,7 +95,7 @@ class PsychicCorrosionTest extends BaseCardTest {
         Card lastCard = new Island();
         harness.setLibrary(player2, List.of(lastCard));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(lastCard);
@@ -109,18 +107,11 @@ class PsychicCorrosionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PsychicCorrosion());
         harness.setLibrary(player2, List.of(new Island(), new Island(), new Island()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId()).clear();
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(2);
-    }
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid the first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.passUntil(activePlayer, TurnStep.DRAW);
     }
 }

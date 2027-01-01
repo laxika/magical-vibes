@@ -73,7 +73,7 @@ class JillShivasDominantTest extends BaseCardTest {
         Permanent shiva = addShivaWithLore(1);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -91,7 +91,7 @@ class JillShivasDominantTest extends BaseCardTest {
         Permanent ownLand = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent opponentLand = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent jill = findPermanent(player1, "Jill, Shiva's Dominant");
@@ -160,7 +160,7 @@ class JillShivasDominantTest extends BaseCardTest {
     void chapterIICanTargetShivaAndExpiresAtEndOfTurn() {
         Permanent shiva = addShivaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, shiva.getId());
         harness.passBothPriorities();
 
@@ -204,12 +204,5 @@ class JillShivasDominantTest extends BaseCardTest {
         shiva.setCounterCount(CounterType.LORE, loreCounters);
         gd.playerBattlefields.get(player1.getId()).add(shiva);
         return shiva;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

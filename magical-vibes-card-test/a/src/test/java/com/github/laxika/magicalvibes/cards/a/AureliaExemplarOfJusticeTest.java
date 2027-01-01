@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.TextChangeEffect;
@@ -59,7 +58,7 @@ class AureliaExemplarOfJusticeTest extends BaseCardTest {
         addCreatureReady(player1, new AureliaExemplarOfJustice());
         Permanent target = addCreatureReady(player1, new GoblinPiker());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
@@ -75,7 +74,7 @@ class AureliaExemplarOfJusticeTest extends BaseCardTest {
         addCreatureReady(player1, new AureliaExemplarOfJustice());
         Permanent target = addCreatureReady(player1, new SavannahLions());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
@@ -92,7 +91,7 @@ class AureliaExemplarOfJusticeTest extends BaseCardTest {
         Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -109,7 +108,7 @@ class AureliaExemplarOfJusticeTest extends BaseCardTest {
     void beginningOfCombatCanBoostSelfUntilEndOfTurn() {
         Permanent aurelia = addCreatureReady(player1, new AureliaExemplarOfJustice());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(aurelia.getId()));
         harness.passBothPriorities();
 
@@ -136,7 +135,7 @@ class AureliaExemplarOfJusticeTest extends BaseCardTest {
         addCreatureReady(player1, new AureliaExemplarOfJustice());
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
@@ -151,7 +150,7 @@ class AureliaExemplarOfJusticeTest extends BaseCardTest {
     void beginningOfCombatDoesNotTriggerForOpponent() {
         Permanent aurelia = addCreatureReady(player1, new AureliaExemplarOfJustice());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -187,7 +186,7 @@ class AureliaExemplarOfJusticeTest extends BaseCardTest {
         gd.addEffectOnPermanent(null, null, player1.getId(), new TextChangeEffect("red", "green"),
                 aurelia.getId(), Duration.PERMANENT);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
@@ -223,7 +222,7 @@ class AureliaExemplarOfJusticeTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GoblinPiker());
 
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> {
-            advanceToCombat(player1);
+            advanceToBeginningOfCombat(player1);
             harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
             harness.passBothPriorities();
             harness.setHand(player1, List.of(new CeruleanWisps()));
@@ -243,7 +242,7 @@ class AureliaExemplarOfJusticeTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GoblinPiker());
 
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> {
-            advanceToCombat(player1);
+            advanceToBeginningOfCombat(player1);
             harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
             harness.setHand(player1, List.of(new CeruleanWisps()));
             harness.addMana(player1, ManaColor.BLUE, 1);
@@ -254,12 +253,5 @@ class AureliaExemplarOfJusticeTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, target, Keyword.TRAMPLE)).isFalse();
         assertThat(gqs.hasKeyword(gd, target, Keyword.VIGILANCE)).isFalse();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

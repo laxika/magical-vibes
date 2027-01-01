@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SoulWarden;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -56,7 +54,7 @@ class TheDestinedWarriorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FaerieMiscreant());
         harness.addToBattlefield(player1, new FugitiveWizard());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, warrior)).isEqualTo(6);
@@ -69,17 +67,10 @@ class TheDestinedWarriorTest extends BaseCardTest {
         Permanent warrior = harness.addToBattlefieldAndReturn(player1, new TheDestinedWarrior());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, warrior)).isEqualTo(4);
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -55,7 +55,7 @@ class BlacksmithsTalentTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         levelUp(player1, talent, 0);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.PermanentChoice.class);
@@ -97,7 +97,7 @@ class BlacksmithsTalentTest extends BaseCardTest {
         equipment.setAttachedTo(creature.getId());
         levelUp(player1, talent, 0);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, equipment.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
@@ -140,7 +140,7 @@ class BlacksmithsTalentTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LeoninScimitar());
         addCreatureReady(player1, new GrizzlyBears());
 
-        harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> advanceToCombat(player1));
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -153,7 +153,7 @@ class BlacksmithsTalentTest extends BaseCardTest {
         addCreatureReady(player1, new GrizzlyBears());
         levelUp(player1, talent, 0);
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -195,13 +195,6 @@ class BlacksmithsTalentTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, creature, Keyword.HASTE)).isFalse();
     }
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     private void levelUp(Player player, Permanent talent, int abilityIndex) {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -220,7 +213,7 @@ class BlacksmithsTalentTest extends BaseCardTest {
         Permanent talent = harness.addToBattlefieldAndReturn(player1, new BlacksmithsTalent());
         Permanent blades = addCreatureReady(player1, new LizardBlades());
         levelUp(player1, talent, 0);
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, blades.getId());
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(blades.getId());

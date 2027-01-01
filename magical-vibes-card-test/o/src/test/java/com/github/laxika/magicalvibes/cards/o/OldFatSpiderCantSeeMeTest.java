@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +25,7 @@ class OldFatSpiderCantSeeMeTest extends BaseCardTest {
         Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
         addCreatureReady(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -45,7 +44,7 @@ class OldFatSpiderCantSeeMeTest extends BaseCardTest {
         addSaga(1);
         Permanent sorcerer = addCreatureReady(player1, new ProdigalSorcerer());
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -70,11 +69,11 @@ class OldFatSpiderCantSeeMeTest extends BaseCardTest {
         ProdigalSorcerer secondCard = new ProdigalSorcerer();
         harness.setLibrary(player1, List.of(firstCard, secondCard));
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player1.getId())).contains(firstCard);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player1.getId())).contains(secondCard);
         harness.assertNotOnBattlefield(player1, "Old Fat Spider Can't See Me");
@@ -85,7 +84,7 @@ class OldFatSpiderCantSeeMeTest extends BaseCardTest {
         Permanent saga = addSaga(0);
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, creature, Keyword.HEXPROOF)).isTrue();
@@ -100,7 +99,7 @@ class OldFatSpiderCantSeeMeTest extends BaseCardTest {
         Permanent saga = addSaga(0);
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, creature.getId());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
         harness.passBothPriorities();
@@ -114,7 +113,7 @@ class OldFatSpiderCantSeeMeTest extends BaseCardTest {
         Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
         harness.setLife(player1, 20);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -131,7 +130,7 @@ class OldFatSpiderCantSeeMeTest extends BaseCardTest {
         Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
         harness.setLife(player1, 20);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(sorcerer.getId()));
         harness.passBothPriorities();
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, saga));
@@ -148,7 +147,7 @@ class OldFatSpiderCantSeeMeTest extends BaseCardTest {
         Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
         harness.setLife(player1, 20);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(sorcerer.getId()));
         harness.passBothPriorities();
 
@@ -164,12 +163,5 @@ class OldFatSpiderCantSeeMeTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new OldFatSpiderCantSeeMe());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

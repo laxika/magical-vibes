@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.InteractionOptions;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
@@ -32,7 +31,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         Permanent saga = addSaga(0);
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
 
@@ -40,7 +39,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         assertThat(bear.getCounterCount(CounterType.STUN)).isEqualTo(1);
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         harness.passBothPriorities();
 
@@ -59,7 +58,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, second, third));
         gd.playerEnergyCounters.put(player1.getId(), 2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNotNull();
@@ -91,7 +90,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(top));
         gd.playerEnergyCounters.put(player1.getId(), 1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 0);
 
@@ -109,7 +108,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, second));
         gd.playerEnergyCounters.put(player1.getId(), 1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 1);
 
@@ -129,11 +128,11 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
     void chaptersGrantEnergyWhenNoCreaturesExist() {
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(4);
     }
@@ -144,7 +143,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         addSaga(0);
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -159,7 +158,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         addSaga(0);
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(bear);
         harness.passBothPriorities();
@@ -175,7 +174,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(creature));
         gd.playerEnergyCounters.put(player1.getId(), 1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 1);
         harness.castInTurn(player1, List.of(creature.getId()));
@@ -196,7 +195,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         Card top = new Mountain();
         harness.setLibrary(player1, List.of(top));
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(top);
@@ -213,7 +212,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(top));
         gd.playerEnergyCounters.put(player1.getId(), 4);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 4);
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -230,7 +229,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Mountain()));
         gd.playerEnergyCounters.put(player1.getId(), 4);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 4);
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -253,7 +252,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, second));
         gd.playerEnergyCounters.put(player1.getId(), 2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 2);
 
@@ -274,7 +273,7 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(land));
         gd.playerEnergyCounters.put(player1.getId(), 1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         gd.payLandDrop(player1.getId());
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 1);
@@ -289,12 +288,5 @@ class Vault112SadisticSimulationTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new Vault112SadisticSimulation());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -130,13 +130,6 @@ class MisterFantasticTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
-    private void advanceToBeginningOfCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     @Test
     void doesNotTriggerWithoutCastingANoncreatureSpell() {
         addCreatureReady(player1, new MisterFantastic());

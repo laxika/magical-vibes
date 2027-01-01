@@ -97,11 +97,7 @@ class PlasmCaptureTest extends BaseCardTest {
     }
 
     private void resolveManaReward(int amount) {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        gs.advanceStep(gd);
-        harness.passBothPriorities();
+        advanceToPrecombatMainAndResolve(player2);
         for (int i = 0; i < amount; i++) {
             harness.handleListChoice(player2, "BLUE");
         }

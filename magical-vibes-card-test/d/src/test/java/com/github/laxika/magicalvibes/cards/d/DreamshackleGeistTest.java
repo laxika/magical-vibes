@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -27,7 +26,7 @@ class DreamshackleGeistTest extends BaseCardTest {
         Permanent geist = addCreatureReady(player1, new DreamshackleGeist());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, TAP_MODE);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -43,7 +42,7 @@ class DreamshackleGeistTest extends BaseCardTest {
         addCreatureReady(player1, new DreamshackleGeist());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, LOCK_MODE);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -58,7 +57,7 @@ class DreamshackleGeistTest extends BaseCardTest {
         addCreatureReady(player1, new DreamshackleGeist());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, ChooseOneEffect.NO_MODE_LABEL);
 
         assertThat(target.isTapped()).isFalse();
@@ -72,7 +71,7 @@ class DreamshackleGeistTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, TAP_MODE);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, land.getId()))
@@ -88,7 +87,7 @@ class DreamshackleGeistTest extends BaseCardTest {
     void canTapItself() {
         Permanent geist = addCreatureReady(player1, new DreamshackleGeist());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, TAP_MODE);
         harness.handlePermanentChosen(player1, geist.getId());
         harness.passBothPriorities();
@@ -101,7 +100,7 @@ class DreamshackleGeistTest extends BaseCardTest {
     void doesNotTriggerOnOpponentsTurn() {
         addCreatureReady(player1, new DreamshackleGeist());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -114,7 +113,7 @@ class DreamshackleGeistTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new DreamshackleGeist());
         target.tap();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, LOCK_MODE);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -133,7 +132,7 @@ class DreamshackleGeistTest extends BaseCardTest {
         addCreatureReady(player1, new DreamshackleGeist());
         Permanent target = addCreatureReady(player2, new DreamshackleGeist());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, LOCK_MODE);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -153,7 +152,7 @@ class DreamshackleGeistTest extends BaseCardTest {
         target.tap();
 
         for (int combat = 0; combat < 2; combat++) {
-            advanceToCombat(player1);
+            advanceToBeginningOfCombat(player1);
             harness.handleListChoice(player1, LOCK_MODE);
             harness.handlePermanentChosen(player1, target.getId());
             harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, harness::passBothPriorities);
@@ -163,11 +162,5 @@ class DreamshackleGeistTest extends BaseCardTest {
         assertThat(target.isTapped()).isTrue();
         harness.performUntapStep(player2);
         assertThat(target.isTapped()).isFalse();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
     }
 }

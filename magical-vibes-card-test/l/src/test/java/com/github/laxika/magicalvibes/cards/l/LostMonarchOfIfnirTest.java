@@ -46,7 +46,7 @@ class LostMonarchOfIfnirTest extends BaseCardTest {
 
         declareAttackers(List.of(1));
         resolveCombat();
-        advanceToPostcombatMain(player1);
+        advanceToPostcombatMainUnlessThere(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -68,7 +68,7 @@ class LostMonarchOfIfnirTest extends BaseCardTest {
 
         declareAttackers(List.of(1));
         resolveCombat();
-        advanceToPostcombatMain(player1);
+        advanceToPostcombatMainUnlessThere(player1);
 
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
         assertThat(gd.stack).isEmpty();
@@ -101,14 +101,11 @@ class LostMonarchOfIfnirTest extends BaseCardTest {
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIndex, attackerIndex)));
     }
 
-    private void advanceToPostcombatMain(Player activePlayer) {
+    private void advanceToPostcombatMainUnlessThere(Player activePlayer) {
         if (gd.currentStep == TurnStep.POSTCOMBAT_MAIN) {
             return;
         }
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.END_OF_COMBAT);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
+        advanceToPostcombatMain(activePlayer);
         assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
     }
 }

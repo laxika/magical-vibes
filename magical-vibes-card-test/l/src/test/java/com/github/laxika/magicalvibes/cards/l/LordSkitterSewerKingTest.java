@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -77,7 +75,7 @@ class LordSkitterSewerKingTest extends BaseCardTest {
     @DisplayName("Beginning of combat creates a Rat token that cannot block")
     void beginningOfCombatCreatesNonBlockingRatToken() {
         harness.addToBattlefield(player1, new LordSkitterSewerKing());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         Permanent token = findPermanents(player1, "Rat").stream()
@@ -91,7 +89,7 @@ class LordSkitterSewerKingTest extends BaseCardTest {
     @DisplayName("Beginning of combat trigger does not fire during an opponent's combat")
     void beginningOfCombatDoesNotFireDuringOpponentsCombat() {
         harness.addToBattlefield(player1, new LordSkitterSewerKing());
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(findPermanents(player1, "Rat")).isEmpty();
         assertThat(gd.stack).isEmpty();
@@ -138,7 +136,7 @@ class LordSkitterSewerKingTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opponentCard));
         harness.addToBattlefield(player1, new LordSkitterSewerKing());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Rat")).hasSize(1);
@@ -175,11 +173,5 @@ class LordSkitterSewerKingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }

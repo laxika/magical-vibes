@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +27,7 @@ class TheElderDragonWarTest extends BaseCardTest {
         Permanent opposingCreature = addCreatureReady(player2, new GrizzlyBears());
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(ownCreature.getMarkedDamage()).isEqualTo(2);
@@ -49,7 +48,7 @@ class TheElderDragonWarTest extends BaseCardTest {
         GrizzlyBears drawn = new GrizzlyBears();
         harness.setLibrary(player1, List.of(drawn));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).playerId())
@@ -70,7 +69,7 @@ class TheElderDragonWarTest extends BaseCardTest {
     void chapterIIICreatesDragonToken() {
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
@@ -116,7 +115,7 @@ class TheElderDragonWarTest extends BaseCardTest {
         harness.setHand(player2, List.of(opponentRetained));
         harness.setLibrary(player1, List.of(undrawn));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 0);
 
@@ -130,12 +129,6 @@ class TheElderDragonWarTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheElderDragonWar());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
     }
 
     @Test

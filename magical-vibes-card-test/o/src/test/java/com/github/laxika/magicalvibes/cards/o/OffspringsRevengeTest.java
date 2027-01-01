@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -40,7 +39,7 @@ class OffspringsRevengeTest extends BaseCardTest {
         harness.setGraveyard(player1, new ArrayList<>(List.of(red, white, black, green, land)));
         harness.addToBattlefield(player1, new OffspringsRevenge());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -55,7 +54,7 @@ class OffspringsRevengeTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(red));
         harness.addToBattlefield(player1, new OffspringsRevenge());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultipleCardsChosen(player1, List.of(red.getId()));
         harness.passBothPriorities();
 
@@ -78,7 +77,7 @@ class OffspringsRevengeTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new HillGiant()));
         harness.addToBattlefield(player1, new OffspringsRevenge());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -92,18 +91,11 @@ class OffspringsRevengeTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(red));
         harness.addToBattlefield(player1, new OffspringsRevenge());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Must choose 1 cards");
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     @Test
@@ -113,7 +105,7 @@ class OffspringsRevengeTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(dragon));
         harness.addToBattlefield(player1, new OffspringsRevenge());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultipleCardsChosen(player1, List.of(dragon.getId()));
         harness.passBothPriorities();
 
@@ -137,7 +129,7 @@ class OffspringsRevengeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new OffspringsRevenge());
         CombatHistoryFixtures.attacked(gd, player1.getId());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultipleCardsChosen(player1, List.of(commando.getId()));
         harness.passBothPriorities();
         resolveAllTriggers();
@@ -158,7 +150,7 @@ class OffspringsRevengeTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(demon));
         harness.addToBattlefield(player1, new OffspringsRevenge());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultipleCardsChosen(player1, List.of(demon.getId()));
         harness.passBothPriorities();
 
@@ -180,7 +172,7 @@ class OffspringsRevengeTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opposing));
         harness.addToBattlefield(player1, new OffspringsRevenge());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -195,7 +187,7 @@ class OffspringsRevengeTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(red));
         harness.addToBattlefield(player1, new OffspringsRevenge());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultipleCardsChosen(player1, List.of(red.getId()));
         harness.setGraveyard(player1, List.of());
         harness.passBothPriorities();
@@ -213,7 +205,7 @@ class OffspringsRevengeTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new HillGiant()));
         harness.addToBattlefield(player1, new OffspringsRevenge());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();

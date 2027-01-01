@@ -29,7 +29,7 @@ class TheBirthOfMeletisTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(0);
         harness.setLibrary(player1, List.of(new Forest(), new NyxbornCourser(), new Plains()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.LibrarySearch search =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
@@ -49,7 +49,7 @@ class TheBirthOfMeletisTest extends BaseCardTest {
     void chapterIICreatesWallToken() {
         Permanent saga = addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         Permanent wall = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent != saga && permanent.getCard().getName().equals("Wall"))
@@ -68,7 +68,7 @@ class TheBirthOfMeletisTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(2);
         int lifeBefore = gd.getLife(player1.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore + 2);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(saga);
@@ -104,7 +104,7 @@ class TheBirthOfMeletisTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(plains, forest));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(-1));
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -121,7 +121,7 @@ class TheBirthOfMeletisTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(forest, courser));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(forest, courser);
@@ -134,7 +134,7 @@ class TheBirthOfMeletisTest extends BaseCardTest {
     void wallIsColorlessCreatureControlledBySagaController() {
         Permanent saga = addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
         Permanent wall = findPermanent(player1, "Wall");
@@ -174,7 +174,7 @@ class TheBirthOfMeletisTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -204,12 +204,5 @@ class TheBirthOfMeletisTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheBirthOfMeletis());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
-        harness.passBothPriorities();
     }
 }

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -91,7 +90,7 @@ class AwakenTheHonoredDeadTest extends BaseCardTest {
         Shock cardFour = new Shock();
         harness.setLibrary(player1, List.of(cardOne, cardTwo, cardThree, cardFour));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
@@ -109,7 +108,7 @@ class AwakenTheHonoredDeadTest extends BaseCardTest {
         harness.setHand(player1, List.of(discardedCard));
         harness.setGraveyard(player1, List.of(returnedCard, remainingCard));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -256,14 +255,7 @@ class AwakenTheHonoredDeadTest extends BaseCardTest {
     private void advanceSagaToNextChapter(int loreCount) {
         Permanent saga = findPermanent(player1, "Awaken the Honored Dead");
         saga.setCounterCount(CounterType.LORE, loreCount);
-        advanceToNextChapter();
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
+        advanceToPrecombatMain();
     }
 
 }

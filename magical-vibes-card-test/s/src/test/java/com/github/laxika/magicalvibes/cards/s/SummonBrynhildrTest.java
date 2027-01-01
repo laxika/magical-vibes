@@ -28,7 +28,7 @@ class SummonBrynhildrTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         addSaga(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
@@ -41,7 +41,7 @@ class SummonBrynhildrTest extends BaseCardTest {
     void chapterIIGrantsHasteToNextCreatureSpellOnly() {
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         Permanent firstCreature = castCreatureAndResolve();
@@ -56,7 +56,7 @@ class SummonBrynhildrTest extends BaseCardTest {
     void chapterIIITriggerSurvivesSagaLeavingTheBattlefield() {
         addSaga(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -73,7 +73,7 @@ class SummonBrynhildrTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
         addSaga(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
@@ -94,7 +94,7 @@ class SummonBrynhildrTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
         addSaga(0);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
@@ -114,7 +114,7 @@ class SummonBrynhildrTest extends BaseCardTest {
     @Test
     void noncreatureSpellDoesNotConsumeTheHasteTrigger() {
         addSaga(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -127,7 +127,7 @@ class SummonBrynhildrTest extends BaseCardTest {
     @Test
     void grantedHasteExpiresAtEndOfTurn() {
         addSaga(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         Permanent creature = castCreatureAndResolve();
         assertThat(gqs.hasKeyword(gd, creature, Keyword.HASTE)).isTrue();
@@ -151,11 +151,5 @@ class SummonBrynhildrTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().getId().equals(creature.getId()))
                 .findFirst()
                 .orElseThrow();
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passBothPriorities();
     }
 }

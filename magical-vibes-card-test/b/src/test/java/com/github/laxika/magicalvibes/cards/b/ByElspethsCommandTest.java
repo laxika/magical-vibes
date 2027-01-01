@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -38,7 +37,7 @@ class ByElspethsCommandTest extends BaseCardTest {
         Permanent nonSoldier = harness.addToBattlefieldAndReturn(player2,
                 creature("Opponent Bear", 2, 2));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, TARGET_SOLDIER);
 
         PendingInteraction.MultiPermanentChoice choice =
@@ -59,7 +58,7 @@ class ByElspethsCommandTest extends BaseCardTest {
         Card soldier = soldier("Hand Soldier", 2, 2);
         harness.setHand(player1, List.of(soldier));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, HAND_SOLDIER);
         harness.passBothPriorities();
 
@@ -79,7 +78,7 @@ class ByElspethsCommandTest extends BaseCardTest {
     void createsColorlessArtifactSoldier() {
         harness.addToBattlefield(player1, new ByElspethsCommand());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, TOKEN);
         harness.passBothPriorities();
 
@@ -99,23 +98,16 @@ class ByElspethsCommandTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ByElspethsCommand());
         harness.setHand(player1, List.of(soldier("Hand Soldier", 2, 2)));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, TOKEN);
         harness.passBothPriorities();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThatThrownBy(() -> harness.handleListChoice(player1, TOKEN))
                 .isInstanceOf(IllegalArgumentException.class);
         harness.handleListChoice(player1, HAND_SOLDIER);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private Card soldier(String name, int power, int toughness) {
@@ -138,13 +130,13 @@ class ByElspethsCommandTest extends BaseCardTest {
     void modeChosenDuringYourLastCombatIsUnavailableDuringYourNextTurnsCombat() {
         harness.addToBattlefield(player1, new ByElspethsCommand());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, TOKEN);
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(TurnStep.UPKEEP);
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.ColorChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
@@ -158,15 +150,15 @@ class ByElspethsCommandTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ByElspethsCommand());
         harness.setHand(player1, List.of(soldier("Hand Soldier", 2, 2)));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, TOKEN);
         harness.passBothPriorities();
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, HAND_SOLDIER);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.ColorChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
@@ -181,7 +173,7 @@ class ByElspethsCommandTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ByElspethsCommand());
         Permanent core = addCreatureReady(player1, new FirdochCore());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, TARGET_SOLDIER);
         harness.handleMultiplePermanentsChosen(player1, List.of(core.getId()));
         harness.passBothPriorities();
@@ -202,7 +194,7 @@ class ByElspethsCommandTest extends BaseCardTest {
         Card core = new FirdochCore();
         harness.setHand(player1, List.of(core));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleListChoice(player1, HAND_SOLDIER);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);

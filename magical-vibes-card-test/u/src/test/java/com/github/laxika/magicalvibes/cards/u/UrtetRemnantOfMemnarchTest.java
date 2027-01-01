@@ -66,7 +66,7 @@ class UrtetRemnantOfMemnarchTest extends BaseCardTest {
         ownNonMyr.tap();
         opponentMyr.tap();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(urtet.isTapped()).isFalse();
@@ -118,12 +118,5 @@ class UrtetRemnantOfMemnarchTest extends BaseCardTest {
         harness.addMana(player, ManaColor.BLACK, 1);
         harness.addMana(player, ManaColor.RED, 1);
         harness.addMana(player, ManaColor.GREEN, 1);
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> gs.advanceStep(gd));
     }
 }

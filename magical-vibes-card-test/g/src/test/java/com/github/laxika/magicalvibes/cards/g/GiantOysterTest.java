@@ -383,12 +383,8 @@ class GiantOysterTest extends BaseCardTest {
     }
 
     private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid first-turn draw skip / empty-library loss
         harness.setLibrary(activePlayer, List.of(new WillowFaerie()));
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.DRAW); // fires the draw-step trigger
+        advanceToDrawStep(activePlayer); // fires the draw-step trigger
     }
 
     private void advanceToNextTurn(Player currentActivePlayer) {

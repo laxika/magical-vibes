@@ -213,11 +213,4 @@ class KnightRampagerTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, knight.getId());
         harness.passBothPriorities();
     }
-
-    private void advanceToBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
 }

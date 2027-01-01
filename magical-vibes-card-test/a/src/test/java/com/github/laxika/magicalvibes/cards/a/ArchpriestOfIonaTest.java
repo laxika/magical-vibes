@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.cards.k.KorCelebrant;
 import com.github.laxika.magicalvibes.cards.s.StoneworkPackbeast;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -45,7 +44,7 @@ class ArchpriestOfIonaTest extends BaseCardTest {
         addFullParty();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GnarlidColony());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -64,7 +63,7 @@ class ArchpriestOfIonaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ElvishWarrior());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GnarlidColony());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, archpriest)).isEqualTo(3);
@@ -80,7 +79,7 @@ class ArchpriestOfIonaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ElvishWarrior());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GnarlidColony());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, archpriest)).isEqualTo(3);
@@ -95,7 +94,7 @@ class ArchpriestOfIonaTest extends BaseCardTest {
         addFullParty();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GnarlidColony());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -117,7 +116,7 @@ class ArchpriestOfIonaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ExpeditionDiviner());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GnarlidColony());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, warrior));
         harness.passBothPriorities();
@@ -134,7 +133,7 @@ class ArchpriestOfIonaTest extends BaseCardTest {
         Permanent archpriest = harness.addToBattlefieldAndReturn(player1, new ArchpriestOfIona());
         addFullParty();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, archpriest.getId());
         harness.passBothPriorities();
 
@@ -149,7 +148,7 @@ class ArchpriestOfIonaTest extends BaseCardTest {
         Permanent archpriest = harness.addToBattlefieldAndReturn(player1, new ArchpriestOfIona());
         addFullParty();
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -165,7 +164,7 @@ class ArchpriestOfIonaTest extends BaseCardTest {
         harness.addToBattlefield(player2, new ElvishWarrior());
         harness.addToBattlefield(player2, new ExpeditionDiviner());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -181,7 +180,7 @@ class ArchpriestOfIonaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ExpeditionDiviner());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GnarlidColony());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, warrior));
@@ -213,13 +212,6 @@ class ArchpriestOfIonaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ExpeditionSkulker());
         harness.addToBattlefield(player1, new ElvishWarrior());
         harness.addToBattlefield(player1, new ExpeditionDiviner());
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 
 

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +25,7 @@ class LeavesFromTheVineTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
@@ -42,7 +41,7 @@ class LeavesFromTheVineTest extends BaseCardTest {
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         addSaga(1);
 
-        triggerChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiPermanentChoice firstChoice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -64,7 +63,7 @@ class LeavesFromTheVineTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
@@ -79,7 +78,7 @@ class LeavesFromTheVineTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new WaterbendingLesson()));
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
@@ -93,7 +92,7 @@ class LeavesFromTheVineTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new Forest()));
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
@@ -104,7 +103,7 @@ class LeavesFromTheVineTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         addSaga(0);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -116,7 +115,7 @@ class LeavesFromTheVineTest extends BaseCardTest {
     void foodCanBeSacrificedForThreeLife() {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
         addSaga(0);
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.setLife(player1, 10);
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -136,7 +135,7 @@ class LeavesFromTheVineTest extends BaseCardTest {
     void chapterIICanChooseZeroTargets() {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         addSaga(1);
-        triggerChapter();
+        advanceToPrecombatMain();
 
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
@@ -149,7 +148,7 @@ class LeavesFromTheVineTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         addSaga(1);
-        triggerChapter();
+        advanceToPrecombatMain();
 
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
         harness.passBothPriorities();
@@ -166,7 +165,7 @@ class LeavesFromTheVineTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new GrizzlyBears(), new WaterbendingLesson()));
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
@@ -179,7 +178,7 @@ class LeavesFromTheVineTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         harness.setGraveyard(player1, List.of());
         addSaga(2);
-        triggerChapter();
+        advanceToPrecombatMain();
         assertThat(gd.stack).hasSize(1);
 
         harness.setGraveyard(player1, List.of(new WaterbendingLesson()));
@@ -194,7 +193,7 @@ class LeavesFromTheVineTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
         addSaga(2);
-        triggerChapter();
+        advanceToPrecombatMain();
         assertThat(gd.stack).hasSize(1);
 
         harness.setGraveyard(player1, List.of());
@@ -227,7 +226,7 @@ class LeavesFromTheVineTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new GrizzlyBears(), new WaterbendingLesson()));
         addSaga(2);
 
-        triggerChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard).doesNotContain(nextCard);
@@ -238,11 +237,5 @@ class LeavesFromTheVineTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new LeavesFromTheVine());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passBothPriorities();
     }
 }

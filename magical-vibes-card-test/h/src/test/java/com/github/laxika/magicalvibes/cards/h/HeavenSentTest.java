@@ -32,10 +32,10 @@ class HeavenSentTest extends BaseCardTest {
     void firstTwoChaptersInvestigate() {
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(findPermanents(player1, "Clue")).hasSize(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(findPermanents(player1, "Clue")).hasSize(2);
     }
 
@@ -49,7 +49,7 @@ class HeavenSentTest extends BaseCardTest {
         harness.setLibrary(player1, library);
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isZero();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 7);
@@ -61,7 +61,7 @@ class HeavenSentTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(2);
         gd.playerLifeTotals.put(player2.getId(), 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(1);
         assertThat(gd.findExiledCard(saga.getCard().getId())).isNotNull();
@@ -89,7 +89,7 @@ class HeavenSentTest extends BaseCardTest {
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
         int controllerLifeBefore = gd.getLife(player1.getId());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.assertLife(player2, 19);
         harness.assertLife(player1, controllerLifeBefore);
@@ -104,13 +104,5 @@ class HeavenSentTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new HeavenSent());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

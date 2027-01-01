@@ -25,7 +25,7 @@ class OathOfEorlTest extends BaseCardTest {
     void chapterICreatesTwoHumanSoldiers() {
         addSagaWithLore(0);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         List<Permanent> tokens = tokenPermanents(CardSubtype.SOLDIER);
@@ -42,7 +42,7 @@ class OathOfEorlTest extends BaseCardTest {
     void chapterIICreatesTwoHastyTramplingHumanKnights() {
         addSagaWithLore(1);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         List<Permanent> tokens = tokenPermanents(CardSubtype.KNIGHT);
@@ -63,7 +63,7 @@ class OathOfEorlTest extends BaseCardTest {
         Permanent nonHuman = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiPermanentChoice targetChoice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -93,7 +93,7 @@ class OathOfEorlTest extends BaseCardTest {
         Permanent saga = findPermanent(player1, "Oath of Eorl");
         assertThat(saga.getCounterCount(CounterType.LORE)).isEqualTo(1);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(tokenPermanents(CardSubtype.KNIGHT)).hasSize(2).allSatisfy(token ->
@@ -106,7 +106,7 @@ class OathOfEorlTest extends BaseCardTest {
     void chapterIIIWithNoHumansStillMakesControllerMonarch() {
         addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.monarchPlayerId).isEqualTo(player1.getId());
@@ -120,7 +120,7 @@ class OathOfEorlTest extends BaseCardTest {
         addSagaWithLore(2);
         gd.monarchPlayerId = player2.getId();
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -135,7 +135,7 @@ class OathOfEorlTest extends BaseCardTest {
         addSagaWithLore(2);
         gd.monarchPlayerId = player2.getId();
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(human.getId()));
         harness.passBothPriorities();
 
@@ -153,7 +153,7 @@ class OathOfEorlTest extends BaseCardTest {
         addSagaWithLore(2);
         assertThat(gqs.hasKeyword(gd, protectedHuman, Keyword.SHROUD)).isTrue();
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.MultiPermanentChoice targetChoice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -173,7 +173,7 @@ class OathOfEorlTest extends BaseCardTest {
         addSagaWithLore(2);
         gd.monarchPlayerId = player2.getId();
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultiplePermanentsChosen(player1, List.of(human.getId()));
         Permanent robe = harness.addToBattlefieldAndReturn(player1, new RobeOfMirrors());
         robe.setAttachedTo(human.getId());
@@ -189,12 +189,6 @@ class OathOfEorlTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new OathOfEorl());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
     }
 
     private List<Permanent> tokenPermanents(CardSubtype subtype) {

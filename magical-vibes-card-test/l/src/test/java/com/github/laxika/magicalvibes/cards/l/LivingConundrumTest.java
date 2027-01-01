@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -37,7 +36,7 @@ class LivingConundrumTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         harness.setHand(player1, List.of());
 
-        drawForPlayer1();
+        advanceToDrawStep();
 
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -57,7 +56,7 @@ class LivingConundrumTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, conundrum, Keyword.FLYING)).isFalse();
         assertThat(gqs.hasKeyword(gd, conundrum, Keyword.VIGILANCE)).isFalse();
 
-        drawForPlayer1();
+        advanceToDrawStep();
 
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -122,13 +121,5 @@ class LivingConundrumTest extends BaseCardTest {
 
         assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
         assertThat(gd.winnerPlayerId).isEqualTo(player2.getId());
-    }
-
-    private void drawForPlayer1() {
-        harness.forceActivePlayer(player1);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

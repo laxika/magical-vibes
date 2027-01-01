@@ -83,7 +83,7 @@ class SarkhanTheDragonspeakerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         gd.turnNumber = 2;
-        advanceIntoDrawStep(player1);
+        advanceToDrawStep(player1);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
@@ -156,7 +156,7 @@ class SarkhanTheDragonspeakerTest extends BaseCardTest {
         harness.passBothPriorities();
         gd.turnNumber = 2;
 
-        advanceIntoDrawStep(player2);
+        advanceToDrawStep(player2);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
@@ -187,12 +187,6 @@ class SarkhanTheDragonspeakerTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Forest");
         harness.assertInGraveyard(player1, "Mountain");
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
-    }
-
-    private void advanceIntoDrawStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.passUntil(activePlayer, TurnStep.DRAW);
     }
 
     private Permanent addReadySarkhan(Player player, int loyalty) {

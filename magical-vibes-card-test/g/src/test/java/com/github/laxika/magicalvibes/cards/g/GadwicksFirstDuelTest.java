@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -30,7 +29,7 @@ class GadwicksFirstDuelTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)
                 .validIds()).contains(target.getId());
@@ -51,7 +50,7 @@ class GadwicksFirstDuelTest extends BaseCardTest {
         addSagaWithLore(1);
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
         assertThat(scry).isNotNull();
@@ -64,7 +63,7 @@ class GadwicksFirstDuelTest extends BaseCardTest {
     @DisplayName("Chapter III copies the next instant or sorcery with mana value 3 or less")
     void chapterIIICopiesNextSmallInstantOrSorcery() {
         addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.setHand(player1, List.of(new GrizzlyBears(), new Concentrate(), new Shock()));
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -90,7 +89,7 @@ class GadwicksFirstDuelTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of());
         resolveAllTriggers();
 
@@ -104,7 +103,7 @@ class GadwicksFirstDuelTest extends BaseCardTest {
     void enteringSagaReplacesOlderCursedRole() {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         addSagaWithLore(0);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         resolveAllTriggers();
         Permanent oldRole = findPermanent(player1, "Cursed");
@@ -129,7 +128,7 @@ class GadwicksFirstDuelTest extends BaseCardTest {
     @DisplayName("Chapter III allows a new target for the copy and only copies one spell")
     void chapterIIICanRetargetAndOnlyCopiesOnce() {
         addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.setHand(player1, List.of(new Shock(), new Shock()));
         harness.addMana(player1, ManaColor.RED, 2);
 
@@ -152,7 +151,7 @@ class GadwicksFirstDuelTest extends BaseCardTest {
     @DisplayName("Chapter III copies an X spell with mana value exactly three, preserving X")
     void chapterIIICopiesXSpellAtManaValueThree() {
         addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.setHand(player1, List.of(new RedSunsZenith()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -168,7 +167,7 @@ class GadwicksFirstDuelTest extends BaseCardTest {
     @DisplayName("Chapter III excludes an X spell with mana value above three without consuming its trigger")
     void chapterIIIDoesNotCopyXSpellAboveManaValueThree() {
         addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.setHand(player1, List.of(new RedSunsZenith(), new Shock()));
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -191,13 +190,5 @@ class GadwicksFirstDuelTest extends BaseCardTest {
         Permanent saga = findPermanent(player1, "Gadwick's First Duel");
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

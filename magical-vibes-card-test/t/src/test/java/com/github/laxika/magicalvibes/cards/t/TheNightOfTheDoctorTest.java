@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -26,7 +25,7 @@ class TheNightOfTheDoctorTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheNightOfTheDoctor());
         saga.setCounterCount(CounterType.LORE, 0);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(ownCreature);
@@ -73,7 +72,7 @@ class TheNightOfTheDoctorTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(nonLegendaryCreature, nonCreature));
         harness.setGraveyard(player2, List.of(opposingLegendaryCreature));
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -90,7 +89,7 @@ class TheNightOfTheDoctorTest extends BaseCardTest {
         Card legendaryCreature = new YargleGluttonOfUrborg();
         harness.setGraveyard(player1, List.of(legendaryCreature));
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultipleCardsChosen(player1, List.of(legendaryCreature.getId()));
         harness.setGraveyard(player1, List.of());
         harness.setExile(player1, List.of(legendaryCreature));
@@ -110,7 +109,7 @@ class TheNightOfTheDoctorTest extends BaseCardTest {
         Card legendaryCreature = new YargleGluttonOfUrborg();
         harness.setGraveyard(player1, List.of(legendaryCreature));
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultipleCardsChosen(player1, List.of(legendaryCreature.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         harness.passBothPriorities();
@@ -137,14 +136,13 @@ class TheNightOfTheDoctorTest extends BaseCardTest {
         Card nonLegendaryCreature = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(legendaryCreature, nonLegendaryCreature));
 
-        triggerNextChapter();
-        harness.passBothPriorities();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactly(legendaryCreature.getId());
         harness.handleMultipleCardsChosen(player1, List.of(legendaryCreature.getId()));
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
         harness.handleListChoice(player1, choiceLabel);
 
         Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
@@ -153,11 +151,5 @@ class TheNightOfTheDoctorTest extends BaseCardTest {
                 .orElseThrow();
         assertThat(returned.getCounterCount(counterType)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, returned, keyword)).isTrue();
-    }
-
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passBothPriorities();
     }
 }

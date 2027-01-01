@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.cards.s.SorcerersStrongbox;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
@@ -226,13 +224,6 @@ class ZndrspltEyeOfWisdomTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).hasSize((int) wins);
         assertThat(gameLogContains("Bob wins the coin flip for Zndrsplt, Eye of Wisdom")).isFalse();
         assertThat(gameLogContains("Bob loses the coin flip for Zndrsplt, Eye of Wisdom")).isFalse();
-    }
-
-    private void advanceToBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 
     private List<Card> cards(int count) {

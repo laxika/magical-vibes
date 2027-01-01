@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.i;
 import com.github.laxika.magicalvibes.cards.g.GiantCockroach;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -26,7 +25,7 @@ class InversionBehemothTest extends BaseCardTest {
         Permanent ownCockroach = harness.addToBattlefieldAndReturn(player1, new GiantCockroach());
         Permanent opposingCockroach = harness.addToBattlefieldAndReturn(player2, new GiantCockroach());
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -51,7 +50,7 @@ class InversionBehemothTest extends BaseCardTest {
         harness.addToBattlefield(player1, new InversionBehemoth());
         Permanent opposingCockroach = harness.addToBattlefieldAndReturn(player2, new GiantCockroach());
 
-        advanceToBeginningOfCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gqs.getEffectivePower(gd, opposingCockroach)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, opposingCockroach)).isEqualTo(2);
@@ -63,7 +62,7 @@ class InversionBehemothTest extends BaseCardTest {
         Permanent behemoth = harness.addToBattlefieldAndReturn(player1, new InversionBehemoth());
         Permanent cockroach = harness.addToBattlefieldAndReturn(player1, new GiantCockroach());
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(behemoth.getId(), cockroach.getId()));
         harness.passBothPriorities();
 
@@ -87,7 +86,7 @@ class InversionBehemothTest extends BaseCardTest {
     void mayChooseZeroTargets() {
         Permanent behemoth = harness.addToBattlefieldAndReturn(player1, new InversionBehemoth());
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -103,7 +102,7 @@ class InversionBehemothTest extends BaseCardTest {
         Permanent behemoth = harness.addToBattlefieldAndReturn(player1, new InversionBehemoth());
         Permanent other = harness.addToBattlefieldAndReturn(player2, new InversionBehemoth());
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -126,14 +125,14 @@ class InversionBehemothTest extends BaseCardTest {
     void switchesFromTwoCombatsCancel() {
         Permanent behemoth = harness.addToBattlefieldAndReturn(player1, new InversionBehemoth());
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(behemoth.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, behemoth)).isEqualTo(9);
         assertThat(gqs.getEffectiveToughness(gd, behemoth)).isEqualTo(2);
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(behemoth.getId()));
         harness.passBothPriorities();
 
@@ -147,7 +146,7 @@ class InversionBehemothTest extends BaseCardTest {
         Permanent behemoth = harness.addToBattlefieldAndReturn(player1, new InversionBehemoth());
         Permanent other = harness.addToBattlefieldAndReturn(player2, new InversionBehemoth());
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(behemoth.getId(), other.getId()));
         harness.departures().toGraveyard(gd, behemoth);
         harness.passBothPriorities();
@@ -166,7 +165,7 @@ class InversionBehemothTest extends BaseCardTest {
             creatures.add(harness.addToBattlefieldAndReturn(player2, new InversionBehemoth()));
         }
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
@@ -178,13 +177,5 @@ class InversionBehemothTest extends BaseCardTest {
             assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(9);
             assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(2);
         }
-    }
-
-    private void advanceToBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
     }
 }

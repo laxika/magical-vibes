@@ -23,13 +23,6 @@ class MajesticMyriarchTest extends BaseCardTest {
         return addCreatureReady(player, new MajesticMyriarch());
     }
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     private void endTurn() {
         gd.interaction.clearAwaitingInput();
         harness.forceStep(TurnStep.END_STEP);
@@ -74,7 +67,7 @@ class MajesticMyriarchTest extends BaseCardTest {
         Permanent myriarch = addMyriarch(player1);
         harness.addToBattlefield(player1, new SerraAngel());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, myriarch, Keyword.FLYING)).isTrue();
@@ -87,7 +80,7 @@ class MajesticMyriarchTest extends BaseCardTest {
         Permanent myriarch = addMyriarch(player1);
         harness.addToBattlefield(player2, new SerraAngel());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, myriarch, Keyword.FLYING)).isFalse();
@@ -99,7 +92,7 @@ class MajesticMyriarchTest extends BaseCardTest {
         Permanent myriarch = addMyriarch(player1);
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, myriarch, Keyword.FLYING)).isFalse();
@@ -112,7 +105,7 @@ class MajesticMyriarchTest extends BaseCardTest {
         Permanent myriarch = addMyriarch(player1);
         harness.addToBattlefield(player1, new SerraAngel());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, myriarch, Keyword.FLYING)).isTrue();
 
@@ -128,7 +121,7 @@ class MajesticMyriarchTest extends BaseCardTest {
         Permanent myriarch = addMyriarch(player1);
         harness.addToBattlefield(player1, new SerraAngel());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, myriarch, Keyword.FLYING)).isTrue();
@@ -139,7 +132,7 @@ class MajesticMyriarchTest extends BaseCardTest {
     void alwaysTriggersAtCombat() {
         addMyriarch(player1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).hasSize(1);
     }
@@ -155,7 +148,7 @@ class MajesticMyriarchTest extends BaseCardTest {
         Permanent donor = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         PermanentGrants.keywordUntilEndOfTurn(gd, donor, keyword);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         gd.playerBattlefields.get(player1.getId()).remove(donor);
 
@@ -173,7 +166,7 @@ class MajesticMyriarchTest extends BaseCardTest {
         Permanent donor = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new SerraAngel());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         PermanentGrants.keywordUntilEndOfTurn(gd, donor, Keyword.TRAMPLE);
         harness.passBothPriorities();
 
@@ -186,7 +179,7 @@ class MajesticMyriarchTest extends BaseCardTest {
     void gainsFlyingFromCreatureEnteringInResponse() {
         Permanent myriarch = addMyriarch(player1);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
         harness.addToBattlefield(player1, new SerraAngel());
         harness.passBothPriorities();
@@ -201,7 +194,7 @@ class MajesticMyriarchTest extends BaseCardTest {
         Permanent myriarch = addMyriarch(player1);
         Permanent donor = harness.addToBattlefieldAndReturn(player1, new SerraAngel());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         gd.playerBattlefields.get(player1.getId()).remove(donor);
         harness.passBothPriorities();
 
@@ -216,7 +209,7 @@ class MajesticMyriarchTest extends BaseCardTest {
         Permanent donor = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         PermanentGrants.keywordUntilEndOfTurn(gd, donor, Keyword.TRAMPLE);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.addToBattlefield(player1, new SerraAngel());
 

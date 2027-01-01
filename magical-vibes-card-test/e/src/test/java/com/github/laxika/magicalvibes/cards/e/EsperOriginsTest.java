@@ -67,7 +67,7 @@ class EsperOriginsTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 0);
         harness.setLibrary(player1, List.of(new Forest()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Forest");
@@ -80,7 +80,7 @@ class EsperOriginsTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new TravelingChocobo());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new TravelingChocobo());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, ownCreature)).isEqualTo(5);
@@ -120,7 +120,7 @@ class EsperOriginsTest extends BaseCardTest {
         EsperOrigins top = new EsperOrigins();
         harness.setLibrary(player1, List.of(top));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(top);
@@ -132,7 +132,7 @@ class EsperOriginsTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new SummonEsperMaduin());
         saga.setCounterCount(CounterType.LORE, 1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
@@ -170,7 +170,7 @@ class EsperOriginsTest extends BaseCardTest {
         Permanent saga = gd.playerBattlefields.get(player1.getId()).getFirst();
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(saga);
@@ -198,11 +198,5 @@ class EsperOriginsTest extends BaseCardTest {
                 .findFirst().orElseThrow();
         assertThat(copy.getCounterCount(CounterType.FINALITY)).isZero();
         assertThat(saga.getCounterCount(CounterType.FINALITY)).isEqualTo(1);
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
     }
 }

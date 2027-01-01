@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -30,7 +29,7 @@ class CosmicSovereignTest extends BaseCardTest {
 
         // A random zero-toughness creature could die before this test can inspect it.
         withConjureCandidate(3, new CardPrinting("M19", "171", CentaurCourser.class.getName(), "CentaurCourser",
-                false, CentaurCourser::new), () -> resolveBeginningOfCombat(player1));
+                false, CentaurCourser::new), () -> advanceToBeginningOfCombatAndResolve(player1));
 
         List<Permanent> conjured = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> !permanent.getId().equals(sovereign.getId()))
@@ -60,7 +59,7 @@ class CosmicSovereignTest extends BaseCardTest {
     void conjuredCreatureKeepsHasteAfterTheTurnEnds() {
         Permanent sovereign = addCreatureReady(player1, new CosmicSovereign());
         withConjureCandidate(3, new CardPrinting("M19", "171", CentaurCourser.class.getName(), "CentaurCourser",
-                false, CentaurCourser::new), () -> resolveBeginningOfCombat(player1));
+                false, CentaurCourser::new), () -> advanceToBeginningOfCombatAndResolve(player1));
         Permanent creature = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> !permanent.getId().equals(sovereign.getId()))
                 .findFirst()
@@ -100,7 +99,7 @@ class CosmicSovereignTest extends BaseCardTest {
     void doesNotConjureAtTheBeginningOfAnOpponentsCombat() {
         Permanent sovereign = addCreatureReady(player1, new CosmicSovereign());
 
-        resolveBeginningOfCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(sovereign);
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
@@ -170,15 +169,5 @@ class CosmicSovereignTest extends BaseCardTest {
         } finally {
             candidates.restore();
         }
-    }
-
-    private void resolveBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> {
-            harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
-            resolveAllTriggers();
-        });
     }
 }

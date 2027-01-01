@@ -31,7 +31,7 @@ class TheAesirEscapeValhallaTest extends BaseCardTest {
         addSagaWithLore(0);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
 
@@ -39,7 +39,7 @@ class TheAesirEscapeValhallaTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(exiledPermanent);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(instant);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
                 .validIds()).containsExactly(target.getId());
@@ -57,14 +57,14 @@ class TheAesirEscapeValhallaTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(0);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(gd.interaction.activeInteraction()).isNull();
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -98,13 +98,13 @@ class TheAesirEscapeValhallaTest extends BaseCardTest {
         harness.setLife(player1, 20);
         Permanent saga = addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         chooseExile(first, second);
         resolveAllTriggers();
         harness.assertLife(player1, 22);
 
         saga.setCounterCount(CounterType.LORE, 0);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         resolveAllTriggers();
 
         harness.assertLife(player1, 24);
@@ -121,14 +121,14 @@ class TheAesirEscapeValhallaTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         chooseExile(first, second);
         resolveAllTriggers();
         saga.setCounterCount(CounterType.LORE, 0);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         resolveAllTriggers();
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(target.getId());
         harness.handlePermanentChosen(player1, target.getId());
@@ -136,7 +136,7 @@ class TheAesirEscapeValhallaTest extends BaseCardTest {
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
         assertThat(opponentCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         resolveAllTriggers();
         assertThat(gd.playerHands.get(player1.getId())).contains(saga.getCard(), first, second);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
@@ -174,16 +174,16 @@ class TheAesirEscapeValhallaTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(0);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertLife(player1, 20);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handlePermanentChosen(player1, target.getId());
         resolveAllTriggers();
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         resolveAllTriggers();
         assertThat(gd.playerHands.get(player1.getId())).contains(saga.getCard());
         harness.assertNotOnBattlefield(player1, "The Aesir Escape Valhalla");
@@ -197,9 +197,9 @@ class TheAesirEscapeValhallaTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(0);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         resolveAllTriggers();
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handlePermanentChosen(player1, target.getId());
         resolveAllTriggers();
 
@@ -232,13 +232,5 @@ class TheAesirEscapeValhallaTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheAesirEscapeValhalla());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-        harness.passBothPriorities();
     }
 }

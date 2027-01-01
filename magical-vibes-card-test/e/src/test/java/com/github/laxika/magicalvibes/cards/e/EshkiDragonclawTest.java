@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -30,7 +29,7 @@ class EshkiDragonclawTest extends BaseCardTest {
 
         castCreatureAndNoncreatureSpell();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(eshki.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -49,7 +48,7 @@ class EshkiDragonclawTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(eshki.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -66,7 +65,7 @@ class EshkiDragonclawTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(eshki.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -77,7 +76,7 @@ class EshkiDragonclawTest extends BaseCardTest {
     void doesNotTriggerWithoutSpells() {
         Permanent eshki = addCreatureReady(player1, new EshkiDragonclaw());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(eshki.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -89,7 +88,7 @@ class EshkiDragonclawTest extends BaseCardTest {
         Permanent eshki = addCreatureReady(player1, new EshkiDragonclaw());
         castCreatureAndNoncreatureSpell();
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(eshki.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -113,7 +112,7 @@ class EshkiDragonclawTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawnCard));
         Permanent eshki = gd.playerBattlefields.get(player1.getId()).getFirst();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
@@ -128,7 +127,7 @@ class EshkiDragonclawTest extends BaseCardTest {
         castCreatureAndNoncreatureSpell();
         Card drawnCard = new Shock();
         harness.setLibrary(player1, List.of(drawnCard));
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
 
         harness.setHand(player1, List.of(new Shock(), new Shock()));
@@ -156,13 +155,6 @@ class EshkiDragonclawTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, player2.getId());
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     @Test

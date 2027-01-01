@@ -65,7 +65,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
     void chapterICreatesDinosaurTokens() {
         Permanent saga = addSaga(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         List<Permanent> tokens = gd.playerBattlefields.get(player1.getId()).stream()
@@ -85,7 +85,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
     void chapterIIGrantsManaAbilityToLaterCreatures(ManaColor color) {
         addSaga(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent laterCreature = addCreatureReady(player1, new MineshaftSpider());
@@ -103,7 +103,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
         Permanent saga = addSaga(1);
         saga.setSummoningSick(false);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, saga)).isTrue();
@@ -123,7 +123,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
         Card dinosaur = new ArmoredKincaller();
         harness.setLibrary(player1, List.of(dinosaur, new Forest()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
@@ -137,7 +137,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
         Permanent saga = addSaga(3);
         Permanent dinosaur = addCreatureReady(player1, new ArmoredKincaller());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, dinosaur, Keyword.DOUBLE_STRIKE)).isTrue();
@@ -199,7 +199,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
     void chapterIIManaAbilityStopsWhenSagaLosesAbilities() {
         Permanent saga = addSaga(1);
         Permanent creature = addCreatureReady(player1, new MineshaftSpider());
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         prepareMainPhase();
@@ -220,7 +220,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
         Permanent saga = addSaga(1);
         Permanent oldControllersCreature = addCreatureReady(player1, new MineshaftSpider());
         Permanent newControllersCreature = addCreatureReady(player2, new MineshaftSpider());
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         gd.playerBattlefields.get(player1.getId()).remove(saga);
@@ -241,7 +241,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
     void chapterIIManaAbilityEndsWhenSagaLeaves() {
         Permanent saga = addSaga(1);
         Permanent creature = addCreatureReady(player1, new MineshaftSpider());
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         harness.departures().toGraveyard(gd, saga);
@@ -255,7 +255,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
     @DisplayName("Chapter II's mana ability cannot be activated by a summoning-sick creature")
     void chapterIIManaAbilityCannotBypassSummoningSickness() {
         addSaga(1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new MineshaftSpider());
         creature.setSummoningSick(true);
@@ -273,7 +273,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
         Card land = new Forest();
         harness.setLibrary(player1, List.of(creature, land));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(creature, land);
@@ -287,7 +287,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
         Permanent dinosaur = addCreatureReady(player1, new ArmoredKincaller());
         Permanent otherCreature = addCreatureReady(player1, new MineshaftSpider());
         Permanent opposingDinosaur = addCreatureReady(player2, new ArmoredKincaller());
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
 
         Permanent laterDinosaur = addCreatureReady(player1, new ArmoredKincaller());
@@ -336,12 +336,5 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, loreCounters);
         gd.playerBattlefields.get(player1.getId()).add(saga);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

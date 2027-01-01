@@ -24,13 +24,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({SiegeVeteran.class, EliteVanguard.class, GrizzlyBears.class, Shock.class, Disfigure.class})
 class SiegeVeteranTest extends BaseCardTest {
 
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-    }
-
     private void killWithShock(Player caster, Player targetController, String targetName) {
         harness.forceActivePlayer(caster);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -63,7 +56,7 @@ class SiegeVeteranTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SiegeVeteran());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, bears.getId());
@@ -78,7 +71,7 @@ class SiegeVeteranTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SiegeVeteran());
         Permanent opponentBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .doesNotContain(opponentBears.getId());
@@ -139,7 +132,7 @@ class SiegeVeteranTest extends BaseCardTest {
     void canTargetItselfAtBeginningOfCombat() {
         Permanent veteran = harness.addToBattlefieldAndReturn(player1, new SiegeVeteran());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handlePermanentChosen(player1, veteran.getId());
         harness.passBothPriorities();
 
@@ -151,7 +144,7 @@ class SiegeVeteranTest extends BaseCardTest {
     void doesNotTriggerOnOpponentCombat() {
         Permanent veteran = harness.addToBattlefieldAndReturn(player1, new SiegeVeteran());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();

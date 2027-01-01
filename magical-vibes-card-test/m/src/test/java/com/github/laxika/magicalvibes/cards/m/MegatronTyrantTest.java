@@ -46,7 +46,7 @@ class MegatronTyrantTest extends BaseCardTest {
         assertThat(LifeHistory.lifeLost(gd.turnHistory(), player2.getId())).isEqualTo(2);
         gd.playerManaPools.get(player1.getId()).clear();
 
-        advanceToPostcombatMain();
+        harness.passUntilWithNoAttackers(player1, TurnStep.POSTCOMBAT_MAIN);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
@@ -119,7 +119,7 @@ class MegatronTyrantTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
         gd.playerManaPools.get(player1.getId()).clear();
 
-        advanceToPostcombatMain();
+        harness.passUntilWithNoAttackers(player1, TurnStep.POSTCOMBAT_MAIN);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -135,7 +135,7 @@ class MegatronTyrantTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
-        advanceToPostcombatMain();
+        harness.passUntilWithNoAttackers(player1, TurnStep.POSTCOMBAT_MAIN);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castAndResolveInstant(player1, 0, megatron.getId());
         harness.assertInHand(player1, "Megatron, Tyrant");
@@ -213,9 +213,5 @@ class MegatronTyrantTest extends BaseCardTest {
         Permanent megatron = findPermanent(player1, "Megatron, Destructive Force");
         megatron.setSummoningSick(false);
         return megatron;
-    }
-
-    private void advanceToPostcombatMain() {
-        harness.passUntilWithNoAttackers(player1, TurnStep.POSTCOMBAT_MAIN);
     }
 }

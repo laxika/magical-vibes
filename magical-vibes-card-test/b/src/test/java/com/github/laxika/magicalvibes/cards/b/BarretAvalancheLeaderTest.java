@@ -11,8 +11,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -51,7 +49,7 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
         Permanent rebel = addCreatureReady(player1, rebelToken());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
@@ -99,7 +97,7 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
         Permanent opposingEquipment = harness.addToBattlefieldAndReturn(player2, new LeoninScimitar());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .contains(equipment.getId()).doesNotContain(opposingEquipment.getId());
@@ -119,7 +117,7 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
         Permanent barret = addCreatureReady(player1, new BarretAvalancheLeader());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         harness.handleMultiplePermanentsChosen(player1, List.of());
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
@@ -136,7 +134,7 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
     void stillTargetsRebelWhenNoEquipmentIsAvailable() {
         Permanent barret = addCreatureReady(player1, new BarretAvalancheLeader());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(barret.getId());
@@ -153,7 +151,7 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
         addCreatureReady(player1, new BarretAvalancheLeader());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -168,7 +166,7 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
         equipment.setAttachedTo(blades.getId());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.handlePermanentChosen(player1, barret.getId());
         harness.passBothPriorities();
@@ -184,7 +182,7 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
         Permanent barret = addCreatureReady(player1, new BarretAvalancheLeader());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.handlePermanentChosen(player1, barret.getId());
         harness.setHand(player2, List.of(new WordOfSeizing()));
@@ -206,7 +204,7 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MaskwoodNexus());
         Permanent blades = addCreatureReady(player1, new LizardBlades());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(blades.getId()));
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
@@ -224,7 +222,7 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
         Permanent barret = addCreatureReady(player1, new BarretAvalancheLeader());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new LeoninScimitar());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.handleMultiplePermanentsChosen(player1, List.of(equipment.getId()));
         harness.handlePermanentChosen(player1, barret.getId());
         gd.playerBattlefields.get(player1.getId()).remove(barret);
@@ -232,12 +230,6 @@ class BarretAvalancheLeaderTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isNull();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 
     private Card rebelToken() {

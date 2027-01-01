@@ -144,6 +144,7 @@ class FightRiggingTest extends BaseCardTest {
         addCreatureReady(player2, new Gigantosaurus());
 
         resolveBeginningOfCombat(target);
+        harness.passUntil(player1, TurnStep.DECLARE_ATTACKERS);
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.findExiledCard(imprinted.getId())).isNotNull();
@@ -196,12 +197,9 @@ class FightRiggingTest extends BaseCardTest {
     }
 
     private void resolveBeginningOfCombat(Permanent target) {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
+        advanceToBeginningOfCombat();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, target.getId());
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
     }
 }

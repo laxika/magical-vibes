@@ -35,7 +35,7 @@ class AnUnearthlyChildTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(doctor, nonmatch));
         addSagaWithLore(0);
 
-        resolveNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(doctor);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonmatch);
@@ -52,12 +52,12 @@ class AnUnearthlyChildTest extends BaseCardTest {
         gd.playerHands.get(player1.getId()).clear();
         Permanent saga = addSagaWithLore(0);
         harness.setLibrary(player1, List.of(companion, card(CardType.CREATURE)));
-        resolveNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(companion);
 
         saga.setCounterCount(CounterType.LORE, 1);
         harness.setLibrary(player1, List.of(vehicle, card(CardType.CREATURE)));
-        resolveNextChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(companion, vehicle);
     }
 
@@ -117,7 +117,7 @@ class AnUnearthlyChildTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(nonmatch, changeling, doctor));
         addSagaWithLore(0);
 
-        resolveNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(changeling);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(doctor, nonmatch);
@@ -132,7 +132,7 @@ class AnUnearthlyChildTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(nonmatch, companion));
         addSagaWithLore(1);
 
-        resolveNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(companion);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonmatch);
@@ -147,7 +147,7 @@ class AnUnearthlyChildTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, second));
         addSagaWithLore(0);
 
-        resolveNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(first, second);
@@ -160,7 +160,7 @@ class AnUnearthlyChildTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         Permanent saga = addSagaWithLore(0);
 
-        resolveNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -171,14 +171,6 @@ class AnUnearthlyChildTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new AnUnearthlyChild());
         saga.setCounterCount(CounterType.LORE, lore);
         return saga;
-    }
-
-    private void resolveNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 
     private Card card(CardType type) {

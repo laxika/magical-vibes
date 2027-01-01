@@ -160,12 +160,9 @@ class SokenzanSmelterTest extends BaseCardTest {
     }
 
     private void resolveBeginningOfCombatTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
+        advanceToBeginningOfCombat();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
     }

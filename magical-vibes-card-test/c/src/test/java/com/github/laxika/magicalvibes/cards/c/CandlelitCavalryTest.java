@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -17,12 +16,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({CandlelitCavalry.class, GrizzlyBears.class, HillGiant.class, DawnhartMentor.class, FestivalCrasher.class})
 class CandlelitCavalryTest extends BaseCardTest {
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
-    }
 
     private void endTurn() {
         gd.interaction.clearAwaitingInput();
@@ -38,7 +31,7 @@ class CandlelitCavalryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new HillGiant());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, cavalry, Keyword.TRAMPLE)).isTrue();
@@ -51,7 +44,7 @@ class CandlelitCavalryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, cavalry, Keyword.TRAMPLE)).isFalse();
@@ -64,7 +57,7 @@ class CandlelitCavalryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new HillGiant());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, cavalry, Keyword.TRAMPLE)).isTrue();
 
@@ -80,7 +73,7 @@ class CandlelitCavalryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DawnhartMentor());
         Permanent crasher = harness.addToBattlefieldAndReturn(player1, new FestivalCrasher());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId()).remove(crasher);
         harness.passBothPriorities();
@@ -94,7 +87,7 @@ class CandlelitCavalryTest extends BaseCardTest {
         Permanent cavalry = harness.addToBattlefieldAndReturn(player1, new CandlelitCavalry());
         harness.addToBattlefield(player1, new DawnhartMentor());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         assertThat(gd.stack).isEmpty();
         harness.addToBattlefield(player1, new FestivalCrasher());
         harness.passBothPriorities();
@@ -109,7 +102,7 @@ class CandlelitCavalryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DawnhartMentor());
         harness.addToBattlefield(player1, new FestivalCrasher());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.hasKeyword(gd, cavalry, Keyword.TRAMPLE)).isFalse();
@@ -122,7 +115,7 @@ class CandlelitCavalryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DawnhartMentor());
         harness.addToBattlefield(player2, new FestivalCrasher());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.hasKeyword(gd, cavalry, Keyword.TRAMPLE)).isFalse();
@@ -136,7 +129,7 @@ class CandlelitCavalryTest extends BaseCardTest {
         Permanent crasher = harness.addToBattlefieldAndReturn(player1, new FestivalCrasher());
         harness.addToBattlefield(player1, new FestivalCrasher());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, cavalry, Keyword.TRAMPLE)).isTrue();

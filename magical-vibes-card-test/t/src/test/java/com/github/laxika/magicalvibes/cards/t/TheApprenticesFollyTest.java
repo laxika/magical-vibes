@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -44,7 +43,7 @@ class TheApprenticesFollyTest extends BaseCardTest {
 
         Permanent saga = findPermanent(player1, "The Apprentice's Folly");
         saga.setCounterCount(CounterType.LORE, 1);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice targetChoice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -56,7 +55,7 @@ class TheApprenticesFollyTest extends BaseCardTest {
 
         saga = findPermanent(player1, "The Apprentice's Folly");
         saga.setCounterCount(CounterType.LORE, 2);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findReflections(player1)).isEmpty();
@@ -137,7 +136,7 @@ class TheApprenticesFollyTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheApprenticesFolly());
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(ownReflection).contains(ordinaryToken);
@@ -156,7 +155,7 @@ class TheApprenticesFollyTest extends BaseCardTest {
         Permanent mice = harness.addToBattlefieldAndReturn(player1, new ThreeBlindMice());
         mice.setCounterCount(CounterType.LORE, 1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, originalReflection.getId());
         harness.passBothPriorities();
 
@@ -181,12 +180,5 @@ class TheApprenticesFollyTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().isToken())
                 .filter(permanent -> permanent.getCard().getSubtypes().contains(CardSubtype.REFLECTION))
                 .toList();
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -46,7 +46,7 @@ class TheTriumphOfAnaxTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         saga.setCounterCount(CounterType.LORE, 1);
 
-        advanceToNextChapterTarget();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .contains(target.getId());
@@ -64,7 +64,7 @@ class TheTriumphOfAnaxTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         saga.setCounterCount(CounterType.LORE, 2);
 
-        advanceToNextChapterTarget();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -80,7 +80,7 @@ class TheTriumphOfAnaxTest extends BaseCardTest {
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         saga.setCounterCount(CounterType.LORE, 3);
 
-        advanceToNextChapterTarget();
+        advanceToPrecombatMain();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .contains(ownCreature.getId())
@@ -106,7 +106,7 @@ class TheTriumphOfAnaxTest extends BaseCardTest {
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         saga.setCounterCount(CounterType.LORE, 3);
 
-        advanceToNextChapterTarget();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, ownCreature.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
@@ -122,7 +122,7 @@ class TheTriumphOfAnaxTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         saga.setCounterCount(CounterType.LORE, 1);
 
-        advanceToNextChapterTarget();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, target.getId());
         saga.setCounterCount(CounterType.LORE, 3);
         harness.passBothPriorities();
@@ -144,7 +144,7 @@ class TheTriumphOfAnaxTest extends BaseCardTest {
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         saga.setCounterCount(CounterType.LORE, 3);
 
-        advanceToNextChapterTarget();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, ownCreature.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of(opposingCreature.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(ownCreature);
@@ -166,7 +166,7 @@ class TheTriumphOfAnaxTest extends BaseCardTest {
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         saga.setCounterCount(CounterType.LORE, 3);
 
-        advanceToNextChapterTarget();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, ownCreature.getId());
         harness.handleMultiplePermanentsChosen(player1, List.of(opposingCreature.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(opposingCreature);
@@ -187,19 +187,12 @@ class TheTriumphOfAnaxTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         saga.setCounterCount(CounterType.LORE, 3);
 
-        advanceToNextChapterTarget();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, ownCreature.getId());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Hill Giant");
         assertThat(ownCreature.getMarkedDamage()).isZero();
         harness.assertInGraveyard(player1, "The Triumph of Anax");
-    }
-
-    private void advanceToNextChapterTarget() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

@@ -31,7 +31,7 @@ class BlitzwingCruelTormentorTest extends BaseCardTest {
     void beginningOfCombatGrantsOneRandomKeywordUntilEndOfTurn() {
         Permanent blitzwing = castConvertedBlitzwing();
 
-        resolveBeginningOfCombat();
+        advanceToBeginningOfCombatAndResolve();
 
         boolean hasFlying = gqs.hasKeyword(gd, blitzwing, Keyword.FLYING);
         boolean hasIndestructible = gqs.hasKeyword(gd, blitzwing, Keyword.INDESTRUCTIBLE);
@@ -125,7 +125,7 @@ class BlitzwingCruelTormentorTest extends BaseCardTest {
     @Test
     void randomKeywordSurvivesConversionAndExpiresAfterTheTurn() {
         Permanent blitzwing = castConvertedBlitzwing();
-        harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, this::resolveBeginningOfCombat);
+        advanceToBeginningOfCombatAndResolve();
         Keyword gained = gqs.hasKeyword(gd, blitzwing, Keyword.FLYING)
                 ? Keyword.FLYING : Keyword.INDESTRUCTIBLE;
         blitzwing.setAttacking(true);
@@ -155,14 +155,6 @@ class BlitzwingCruelTormentorTest extends BaseCardTest {
             harness.passBothPriorities();
         });
         return findPermanent(player1, "Blitzwing, Adaptive Assailant");
-    }
-
-    private void resolveBeginningOfCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
     }
 
     private void advanceToEndStepAndChooseOpponent() {

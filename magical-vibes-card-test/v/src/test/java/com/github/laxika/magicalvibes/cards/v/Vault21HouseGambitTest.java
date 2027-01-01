@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -36,7 +35,7 @@ class Vault21HouseGambitTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn));
         addSaga(loreCounters);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class)).isNotNull();
         harness.handleCardChosen(player1, 0);
 
@@ -52,7 +51,7 @@ class Vault21HouseGambitTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn));
         addSaga(loreCounters);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -83,7 +82,7 @@ class Vault21HouseGambitTest extends BaseCardTest {
         Permanent saga = addSaga(2);
         harness.setHand(player1, cards);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultipleCardsChosen(player1,
                 List.of(cards.get(4).getId(), cards.get(5).getId()));
 
@@ -99,7 +98,7 @@ class Vault21HouseGambitTest extends BaseCardTest {
         addSaga(2);
         harness.setHand(player1, cards);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultipleCardsChosen(player1, cards.stream().map(Card::getId).toList());
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(3);
@@ -115,7 +114,7 @@ class Vault21HouseGambitTest extends BaseCardTest {
         addSaga(2);
         harness.setHand(player1, cards);
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
                 cards.stream().map(Card::getId).toList())).isInstanceOf(IllegalStateException.class);
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
@@ -129,7 +128,7 @@ class Vault21HouseGambitTest extends BaseCardTest {
         Permanent saga = addSaga(2);
         harness.setHand(player1, List.of(card));
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         harness.handleMultipleCardsChosen(player1, List.of());
 
@@ -145,7 +144,7 @@ class Vault21HouseGambitTest extends BaseCardTest {
         addSaga(2);
         harness.setHand(player1, List.of(selected, unrevealed));
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of(selected.getId()));
 
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
@@ -158,7 +157,7 @@ class Vault21HouseGambitTest extends BaseCardTest {
         Permanent saga = addSaga(2);
         harness.setHand(player1, List.of(land));
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(land);
@@ -172,7 +171,7 @@ class Vault21HouseGambitTest extends BaseCardTest {
         addSaga(2);
         harness.setHand(player1, List.of(ballista, chalice));
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of(ballista.getId(), chalice.getId()));
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(2);
@@ -190,7 +189,7 @@ class Vault21HouseGambitTest extends BaseCardTest {
         Permanent saga = addSaga(2);
         harness.setHand(player1, List.of(bearsA, bearsB, giantsA, giantsB, unique, land));
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
 
         PendingInteraction.CardPick choice =
                 gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
@@ -211,14 +210,6 @@ class Vault21HouseGambitTest extends BaseCardTest {
         return saga;
     }
 
-    private void triggerChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        resolveAllTriggers();
-    }
-
     @Test
     @DisplayName("Chapter III shows the opponent only the cards that are revealed")
     void chapterIIIKeepsUnrevealedCardsHidden() {
@@ -228,7 +219,7 @@ class Vault21HouseGambitTest extends BaseCardTest {
         addSaga(2);
         harness.setHand(player1, List.of(kept, bears, otherBears));
 
-        triggerChapter();
+        advanceToPrecombatMainAndResolve();
         assertHiddenFrom(player2, kept, bears);
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), otherBears.getId()));
 

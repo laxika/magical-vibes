@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -149,16 +148,9 @@ class CaitSithFortuneTellerTest extends BaseCardTest {
             Permanent target, InteractionAnswer.ScryOrder scryOrder) {
         advanceToBeginningOfCombat(player1);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
-        harness.passBothPriorities();
+        resolveAllTriggersInStep();
         gs.handleInteractionAnswer(gd, player1, scryOrder);
         harness.handlePermanentChosen(player1, target.getId());
-        harness.passBothPriorities();
-    }
-
-    private void advanceToBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
+        resolveAllTriggersInStep();
     }
 }

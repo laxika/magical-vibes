@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -25,7 +24,7 @@ class SiegeGangLieutenantTest extends BaseCardTest {
     void createsTwoHastyGoblinTokensWhileControllingCommander() {
         addCommanderAndLieutenant();
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(findPermanents(player1, "Goblin")).hasSize(2);
         Permanent goblin = findPermanent(player1, "Goblin");
@@ -40,7 +39,7 @@ class SiegeGangLieutenantTest extends BaseCardTest {
     void doesNotCreateTokensWithoutControllingCommander() {
         harness.addToBattlefield(player1, new SiegeGangLieutenant());
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(findPermanents(player1, "Goblin")).isEmpty();
     }
@@ -48,7 +47,7 @@ class SiegeGangLieutenantTest extends BaseCardTest {
     @Test
     void sacrificesGoblinAndDealsOneDamageToPlayer() {
         addCommanderAndLieutenant();
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         Permanent lieutenant = findPermanent(player1, "Siege-Gang Lieutenant");
         harness.setLife(player2, 20);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -66,7 +65,7 @@ class SiegeGangLieutenantTest extends BaseCardTest {
     void doesNotTriggerOnOpponentsTurn() {
         addCommanderAndLieutenant();
 
-        advanceToBeginningOfCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(findPermanents(player1, "Goblin")).isEmpty();
     }
@@ -78,7 +77,7 @@ class SiegeGangLieutenantTest extends BaseCardTest {
         harness.addToBattlefield(player1, commander);
         harness.addToBattlefield(player1, new SiegeGangLieutenant());
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(findPermanents(player1, "Goblin")).isEmpty();
     }
@@ -116,7 +115,7 @@ class SiegeGangLieutenantTest extends BaseCardTest {
     @Test
     void tokensLoseHasteAfterTurnEnds() {
         addCommanderAndLieutenant();
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
 
@@ -177,9 +176,9 @@ class SiegeGangLieutenantTest extends BaseCardTest {
     @Test
     void createsTokensInEachCombatOnControllersTurn() {
         addCommanderAndLieutenant();
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
-        advanceToBeginningOfCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(findPermanents(player1, "Goblin")).hasSize(4);
     }
@@ -189,13 +188,5 @@ class SiegeGangLieutenantTest extends BaseCardTest {
         gd.makeCommander(player1.getId(), commander);
         harness.addToBattlefield(player1, commander);
         harness.addToBattlefield(player1, new SiegeGangLieutenant());
-    }
-
-    private void advanceToBeginningOfCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntilWithNoAttackers(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
     }
 }

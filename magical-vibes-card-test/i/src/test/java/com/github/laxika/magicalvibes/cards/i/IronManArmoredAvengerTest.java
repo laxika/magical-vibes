@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -30,7 +29,7 @@ class IronManArmoredAvengerTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
@@ -48,7 +47,7 @@ class IronManArmoredAvengerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Island());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         Permanent land = gd.playerBattlefields.get(player1.getId()).get(2);
@@ -101,7 +100,7 @@ class IronManArmoredAvengerTest extends BaseCardTest {
         Permanent ironMan = harness.addToBattlefieldAndReturn(player1, new IronManArmoredAvenger());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, ironMan.getId());
         resolveAllTriggers();
@@ -116,7 +115,7 @@ class IronManArmoredAvengerTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
         assertThat(gd.stack).isEmpty();
@@ -200,12 +199,5 @@ class IronManArmoredAvengerTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, losesCounter, Keyword.FLYING)).isFalse();
         assertThat(gqs.hasKeyword(gd, gainsCounter, Keyword.FLYING)).isTrue();
-    }
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.passUntil(activePlayer, TurnStep.DRAW);
     }
 }

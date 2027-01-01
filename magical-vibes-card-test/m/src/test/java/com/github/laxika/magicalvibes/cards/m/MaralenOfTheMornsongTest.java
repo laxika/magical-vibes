@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.e.ElvishWarrior;
 import com.github.laxika.magicalvibes.cards.i.IndomitableAncients;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -18,14 +17,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({MaralenOfTheMornsong.class, ElvishWarrior.class, IndomitableAncients.class})
 class MaralenOfTheMornsongTest extends BaseCardTest {
 
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2; // avoid the starting player's first-turn draw skip
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.DRAW);
-    }
-
     @Test
     @DisplayName("The normal draw-step draw is prevented for the active player")
     void normalDrawIsPrevented() {
@@ -34,7 +25,7 @@ class MaralenOfTheMornsongTest extends BaseCardTest {
         Card topCard = new ElvishWarrior();
         harness.setLibrary(player1, List.of(topCard));
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(topCard);
     }
@@ -48,7 +39,7 @@ class MaralenOfTheMornsongTest extends BaseCardTest {
                 new IndomitableAncients(), new ElvishWarrior(), new IndomitableAncients()));
         int lifeBefore = gd.getLife(player1.getId());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities(); // resolve the draw-step trigger
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore - 3);
@@ -74,7 +65,7 @@ class MaralenOfTheMornsongTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new ElvishWarrior(), new IndomitableAncients()));
         int lifeBefore = gd.getLife(player2.getId());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         harness.passBothPriorities(); // resolve the draw-step trigger
 
@@ -96,7 +87,7 @@ class MaralenOfTheMornsongTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         int lifeBefore = gd.getLife(player1.getId());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities(); // resolve the draw-step trigger
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore - 3);
@@ -135,7 +126,7 @@ class MaralenOfTheMornsongTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(chosenCard));
         int lifeBefore = gd.getLife(player2.getId());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
         gd.playerBattlefields.get(player1.getId()).clear();
         harness.passBothPriorities();
 

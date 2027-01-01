@@ -26,7 +26,7 @@ class AltarOfShadowsTest extends BaseCardTest {
         Permanent altar = addAltar(player1);
         altar.setCounterCount(CounterType.CHARGE, 3);
 
-        advanceToFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(3);
@@ -38,7 +38,7 @@ class AltarOfShadowsTest extends BaseCardTest {
         Permanent altar = addAltar(player1);
         altar.setCounterCount(CounterType.CHARGE, 3);
 
-        advanceToFirstMainPhase(player2);
+        advanceToPrecombatMain(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
@@ -114,7 +114,7 @@ class AltarOfShadowsTest extends BaseCardTest {
     void firstMainPhaseWithoutChargeCountersAddsNoMana() {
         addAltar(player1);
 
-        advanceToFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
@@ -127,7 +127,7 @@ class AltarOfShadowsTest extends BaseCardTest {
         altar.setCounterCount(CounterType.CHARGE, 2);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AlphaMyr());
 
-        advanceToFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
         harness.addMana(player1, ManaColor.COLORLESS, 7);
         harness.activateAbility(player1, 0, null, target.getId());
@@ -165,7 +165,7 @@ class AltarOfShadowsTest extends BaseCardTest {
     void mainPhaseTriggerUsesLastKnownCountersWhenAltarIsDestroyed() {
         Permanent altar = addAltar(player1);
         altar.setCounterCount(CounterType.CHARGE, 3);
-        advanceToFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
 
         harness.setHand(player1, List.of(new Shatter()));
         harness.addMana(player1, ManaColor.RED, 2);
@@ -239,7 +239,7 @@ class AltarOfShadowsTest extends BaseCardTest {
         Permanent altar = addAltar(player1);
         altar.setCounterCount(CounterType.CHARGE, 2);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AlphaMyr());
-        advanceToFirstMainPhase(player1);
+        advanceToPrecombatMain(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 7);
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
@@ -257,12 +257,5 @@ class AltarOfShadowsTest extends BaseCardTest {
 
     private Permanent addAltar(Player owner) {
         return harness.addToBattlefieldAndReturn(owner, new AltarOfShadows());
-    }
-
-    private void advanceToFirstMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.PRECOMBAT_MAIN);
     }
 }

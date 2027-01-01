@@ -29,7 +29,7 @@ class TheBloodskyMassacreTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new TheBloodskyMassacre());
         saga.setCounterCount(CounterType.LORE, 0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         Permanent token = findPermanent(player1, "Demon Berserker");
@@ -47,7 +47,7 @@ class TheBloodskyMassacreTest extends BaseCardTest {
         addCreatureReady(player2, creature("Berserker", List.of(CardSubtype.BERSERKER)));
         addCreatureReady(player2, creature("Not a Berserker", List.of()));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         declareAttackers(player2, List.of(0, 1));
@@ -64,7 +64,7 @@ class TheBloodskyMassacreTest extends BaseCardTest {
         addCreatureReady(player1, creature("First Berserker", List.of(CardSubtype.BERSERKER)));
         addCreatureReady(player1, creature("Second Berserker", List.of(CardSubtype.BERSERKER)));
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         var manaPool = gd.playerManaPools.get(player1.getId());
@@ -82,7 +82,7 @@ class TheBloodskyMassacreTest extends BaseCardTest {
         addCreatureReady(player1, new WarchanterSkald());
         harness.setHand(player1, List.of());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         gd.playerBattlefields.get(player1.getId()).remove(saga);
         declareAttackers(player1, List.of(0, 1, 2));
@@ -101,7 +101,7 @@ class TheBloodskyMassacreTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, 1);
         addCreatureReady(player2, new BloodskyBerserker());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
@@ -122,7 +122,7 @@ class TheBloodskyMassacreTest extends BaseCardTest {
         addCreatureReady(player1, new WarchanterSkald());
         addCreatureReady(player2, new BloodskyBerserker());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         resolveAllTriggers();
         harness.assertInGraveyard(player1, "The Bloodsky Massacre");
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
@@ -133,12 +133,6 @@ class TheBloodskyMassacreTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
-    }
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 
     private static Card creature(String name, List<CardSubtype> subtypes) {

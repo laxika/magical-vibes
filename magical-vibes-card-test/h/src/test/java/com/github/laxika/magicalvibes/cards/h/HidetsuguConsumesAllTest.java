@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -32,7 +31,7 @@ class HidetsuguConsumesAllTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(p -> p.getCard() instanceof Memnite);
         assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(p -> p.getCard() instanceof Mountain);
@@ -45,7 +44,7 @@ class HidetsuguConsumesAllTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new GrizzlyBears()));
         addSagaWithLore(1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
@@ -57,7 +56,7 @@ class HidetsuguConsumesAllTest extends BaseCardTest {
     void chapterIIITransformsIntoVesselUnderControllerControl() {
         addSagaWithLore(2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         Permanent vessel = findPermanent(player1, "Vessel of the All-Consuming");
         assertThat(vessel.isTransformed()).isTrue();
@@ -96,7 +95,7 @@ class HidetsuguConsumesAllTest extends BaseCardTest {
         harness.addToBattlefield(player2, new NetworkDisruptor());
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         harness.assertNotOnBattlefield(player1, "Network Disruptor");
         harness.assertNotOnBattlefield(player2, "Network Disruptor");
@@ -136,7 +135,7 @@ class HidetsuguConsumesAllTest extends BaseCardTest {
         Permanent saga = addSagaWithLore(2);
         saga.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         Permanent vessel = findPermanent(player1, "Vessel of the All-Consuming");
         assertThat(vessel.getId()).isNotEqualTo(saga.getId());
@@ -150,11 +149,11 @@ class HidetsuguConsumesAllTest extends BaseCardTest {
     @Test
     void chapterISparesAnAlreadyTransformedVessel() {
         addSagaWithLore(2);
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
         Permanent vessel = findPermanent(player1, "Vessel of the All-Consuming");
         addSagaWithLore(0);
 
-        advanceToNextChapter();
+        advanceToPrecombatMainAndResolve();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(vessel);
     }
@@ -231,13 +230,5 @@ class HidetsuguConsumesAllTest extends BaseCardTest {
 
     private Permanent addVessel() {
         return addCreatureReady(player1, new VesselOfTheAllConsuming());
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        resolveAllTriggers();
     }
 }

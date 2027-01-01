@@ -20,7 +20,7 @@ class NinjaPizzaTest extends BaseCardTest {
     void createsFoodAtBeginningOfSecondMainPhase() {
         harness.addToBattlefield(player1, new NinjaPizza());
 
-        advanceToPostcombatMain(player1);
+        advanceToSecondMain(player1);
         assertThat(gd.stack).hasSize(1);
 
         harness.passBothPriorities();
@@ -32,7 +32,7 @@ class NinjaPizzaTest extends BaseCardTest {
     void foodCanBeSacrificedForAnyColorMana() {
         harness.addToBattlefield(player1, new NinjaPizza());
 
-        advanceToPostcombatMain(player1);
+        advanceToSecondMain(player1);
         harness.passBothPriorities();
 
         Permanent food = findPermanents(player1, "Food").getFirst();
@@ -63,7 +63,7 @@ class NinjaPizzaTest extends BaseCardTest {
     @Test
     void foodRetainsItsLifeGainAbility() {
         harness.addToBattlefield(player1, new NinjaPizza());
-        advanceToPostcombatMain(player1);
+        advanceToSecondMain(player1);
         harness.passBothPriorities();
         harness.setLife(player1, 10);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -82,7 +82,7 @@ class NinjaPizzaTest extends BaseCardTest {
     void doesNotCreateFoodDuringOpponentsSecondMainPhase() {
         harness.addToBattlefield(player1, new NinjaPizza());
 
-        advanceToPostcombatMain(player2);
+        advanceToSecondMain(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Food")).isEmpty();
@@ -92,7 +92,7 @@ class NinjaPizzaTest extends BaseCardTest {
     @Test
     void foodLosesGrantedManaAbilityWhenNinjaPizzaLeaves() {
         Permanent pizza = harness.addToBattlefieldAndReturn(player1, new NinjaPizza());
-        advanceToPostcombatMain(player1);
+        advanceToSecondMain(player1);
         harness.passBothPriorities();
         gd.playerBattlefields.get(player1.getId()).remove(pizza);
         Permanent food = findPermanent(player1, "Food");
@@ -107,7 +107,7 @@ class NinjaPizzaTest extends BaseCardTest {
     @Test
     void doesNotGrantManaAbilityToOpponentsFood() {
         harness.addToBattlefield(player2, new NinjaPizza());
-        advanceToPostcombatMain(player2);
+        advanceToSecondMain(player2);
         harness.passBothPriorities();
         gd.playerBattlefields.get(player2.getId()).removeIf(p -> p.getCard() instanceof NinjaPizza);
         harness.addToBattlefield(player1, new NinjaPizza());
@@ -123,7 +123,7 @@ class NinjaPizzaTest extends BaseCardTest {
     @Test
     void createsFoodEvenIfNinjaPizzaLeavesAfterTriggering() {
         Permanent pizza = harness.addToBattlefieldAndReturn(player1, new NinjaPizza());
-        advanceToPostcombatMain(player1);
+        advanceToSecondMain(player1);
         gd.playerBattlefields.get(player1.getId()).remove(pizza);
 
         harness.passBothPriorities();
@@ -153,11 +153,9 @@ class NinjaPizzaTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Food")).hasSize(1);
     }
 
-    private void advanceToPostcombatMain(Player activePlayer) {
+    private void advanceToSecondMain(Player activePlayer) {
         harness.forceActivePlayer(activePlayer);
         PhaseFixtures.setMainPhasesBegun(gd, 1);
-        harness.forceStep(TurnStep.END_OF_COMBAT);
-        harness.clearPriorityPassed();
-        harness.passUntil(activePlayer, TurnStep.POSTCOMBAT_MAIN);
+        advanceToPostcombatMain(activePlayer);
     }
 }

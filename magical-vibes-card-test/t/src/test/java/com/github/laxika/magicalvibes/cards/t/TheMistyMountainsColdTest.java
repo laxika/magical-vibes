@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -47,7 +46,7 @@ class TheMistyMountainsColdTest extends BaseCardTest {
         resolveChapter(saga, 0);
         resolveChapter(saga, 1);
         saga.setCounterCount(CounterType.LORE, 3);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(3);
@@ -79,7 +78,7 @@ class TheMistyMountainsColdTest extends BaseCardTest {
         resolveChapter(saga, 1);
         resolveChapter(saga, 2);
         saga.setCounterCount(CounterType.LORE, 3);
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId()).remove(saga);
         gd.playerGraveyards.get(player1.getId()).add(saga.getCard());
@@ -117,14 +116,6 @@ class TheMistyMountainsColdTest extends BaseCardTest {
 
     private void resolveChapter(Permanent saga, int lore) {
         saga.setCounterCount(CounterType.LORE, lore);
-        advanceToNextChapter();
-        harness.passBothPriorities();
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
+        advanceToPrecombatMainAndResolve();
     }
 }

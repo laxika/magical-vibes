@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -56,7 +55,7 @@ class FoundingTheThirdPathTest extends BaseCardTest {
         harness.setLibrary(player2, milled);
         Permanent saga = addSagaWithLore(1);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
@@ -74,7 +73,7 @@ class FoundingTheThirdPathTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(shock, invalidTypeForChapter));
         addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         PendingInteraction.MultiGraveyardChoice choice = gd.interaction.activeInteraction(
                 PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactly(shock.getId());
@@ -120,7 +119,7 @@ class FoundingTheThirdPathTest extends BaseCardTest {
         harness.setHand(player1, List.of(pact));
         addSagaWithLore(0);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -133,7 +132,7 @@ class FoundingTheThirdPathTest extends BaseCardTest {
         harness.setHand(player1, List.of(new LightningStrike()));
         addSagaWithLore(0);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player2.getId());
@@ -153,7 +152,7 @@ class FoundingTheThirdPathTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opponentsSpell));
         addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)
                 .validCardIds()).containsExactly(spell.getId());
         harness.handleMultipleCardsChosen(player1, List.of(spell.getId()));
@@ -175,7 +174,7 @@ class FoundingTheThirdPathTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(spell));
         addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultipleCardsChosen(player1, List.of(spell.getId()));
         harness.setGraveyard(player1, List.of());
         harness.setHand(player1, List.of(spell));
@@ -196,7 +195,7 @@ class FoundingTheThirdPathTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
         addSagaWithLore(2);
 
-        triggerNextChapter();
+        advanceToPrecombatMain();
         harness.handleMultipleCardsChosen(player1, List.of(spell.getId()));
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.BLUE, 2);
@@ -215,12 +214,5 @@ class FoundingTheThirdPathTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new FoundingTheThirdPath());
         saga.setCounterCount(CounterType.LORE, loreCounters);
         return saga;
-    }
-
-    private void triggerNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

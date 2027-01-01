@@ -188,10 +188,4 @@ class KonaRescueBeastieTest extends BaseCardTest {
                 .anyMatch(permanent -> permanent.getCard() == land);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
     }
-
-    private void advanceToPostcombatMain() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.END_OF_COMBAT);
-        harness.passUntil(TurnStep.POSTCOMBAT_MAIN);
-    }
 }

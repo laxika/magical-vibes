@@ -28,7 +28,7 @@ class OverclockedElectromancerTest extends BaseCardTest {
         Permanent electromancer = addCreatureReady(player1, new OverclockedElectromancer());
         gd.playerEnergyCounters.put(player1.getId(), 3);
 
-        advanceToBeginningOfCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
@@ -41,7 +41,7 @@ class OverclockedElectromancerTest extends BaseCardTest {
         Permanent electromancer = addCreatureReady(player1, new OverclockedElectromancer());
         gd.playerEnergyCounters.put(player1.getId(), 3);
 
-        advanceToBeginningOfCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(3);
@@ -133,7 +133,7 @@ class OverclockedElectromancerTest extends BaseCardTest {
         Permanent electromancer = addCreatureReady(player1, new OverclockedElectromancer());
         gd.playerEnergyCounters.put(player1.getId(), 2);
 
-        advanceToBeginningOfCombat();
+        advanceToBeginningOfCombatAndResolve();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         resolveAllTriggers();
 
@@ -146,7 +146,7 @@ class OverclockedElectromancerTest extends BaseCardTest {
         Permanent electromancer = addCreatureReady(player1, new OverclockedElectromancer());
         gd.playerEnergyCounters.put(player1.getId(), 5);
 
-        advanceToBeginningOfCombat();
+        advanceToBeginningOfCombatAndResolve();
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
 
@@ -203,14 +203,6 @@ class OverclockedElectromancerTest extends BaseCardTest {
         assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(2);
         assertThat(gd.playerEnergyCounters.getOrDefault(player2.getId(), 0)).isZero();
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(attacker);
-    }
-
-    private void advanceToBeginningOfCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
     }
 
     @Test

@@ -58,7 +58,7 @@ class KittKantoMayhemDivaTest extends BaseCardTest {
         Permanent activePlayersCreature = addCreatureReady(player2, new GrizzlyBears());
         Permanent nonActivePlayersCreature = addCreatureReady(player1, new GrizzlyBears());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
@@ -91,7 +91,7 @@ class KittKantoMayhemDivaTest extends BaseCardTest {
         Permanent tapperTwo = addCreatureReady(player1, new GrizzlyBears());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(tapperOne.isTapped()).isFalse();
@@ -109,7 +109,7 @@ class KittKantoMayhemDivaTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         tapper.tap();
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
         assertThat(tapper.isTapped()).isTrue();
@@ -125,7 +125,7 @@ class KittKantoMayhemDivaTest extends BaseCardTest {
         Permanent tapperTwo = addCreatureReady(player1, new GrizzlyBears());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, tapperOne.getId());
         harness.handlePermanentChosen(player1, tapperTwo.getId());
@@ -151,7 +151,7 @@ class KittKantoMayhemDivaTest extends BaseCardTest {
         Permanent kitt = harness.addToBattlefieldAndReturn(player1, new KittKantoMayhemDiva());
         Permanent tapper = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, kitt.getId());
         resolveAllTriggers();
@@ -163,13 +163,5 @@ class KittKantoMayhemDivaTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, kitt, Keyword.TRAMPLE)).isTrue();
         // Goad is two requirements (CR 701.15b): it attacks, and it attacks a player other than the one who goaded it.
         assertThat(als.attackRequirements(gd, kitt).size()).isEqualTo(2);
-    }
-
-    private void advanceToCombat(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
     }
 }

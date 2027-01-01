@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -24,7 +23,7 @@ class OwynShieldmaidenTest extends BaseCardTest {
         harness.addToBattlefield(player1, new OwynShieldmaiden());
         harness.enterBattlefieldAndReturn(player1, new YouthfulKnight());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         List<Permanent> tokens = humanKnightTokens();
         assertThat(tokens).hasSize(2);
@@ -47,7 +46,7 @@ class OwynShieldmaidenTest extends BaseCardTest {
         Card drawnCard = new YouthfulKnight();
         harness.setLibrary(player1, List.of(drawnCard));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(drawnCard);
     }
@@ -57,7 +56,7 @@ class OwynShieldmaidenTest extends BaseCardTest {
         harness.addToBattlefield(player1, new OwynShieldmaiden());
         harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(humanKnightTokens()).isEmpty();
     }
@@ -66,7 +65,7 @@ class OwynShieldmaidenTest extends BaseCardTest {
     void doesNotTriggerWhenOnlyOwynEnters() {
         harness.enterBattlefieldAndReturn(player1, new OwynShieldmaiden());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(humanKnightTokens()).isEmpty();
         assertThat(gd.stack).isEmpty();
@@ -77,7 +76,7 @@ class OwynShieldmaidenTest extends BaseCardTest {
         harness.addToBattlefield(player1, new OwynShieldmaiden());
         harness.enterBattlefieldAndReturn(player2, new YouthfulKnight());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(humanKnightTokens()).isEmpty();
         assertThat(gd.stack).isEmpty();
@@ -88,7 +87,7 @@ class OwynShieldmaidenTest extends BaseCardTest {
         harness.addToBattlefield(player1, new OwynShieldmaiden());
         harness.enterBattlefieldAndReturn(player1, new YouthfulKnight());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombatAndResolve(player2);
 
         assertThat(humanKnightTokens()).isEmpty();
         assertThat(gd.stack).isEmpty();
@@ -103,7 +102,7 @@ class OwynShieldmaidenTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawnCard));
         harness.setHand(player1, List.of());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(humanKnightTokens()).hasSize(2);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -120,7 +119,7 @@ class OwynShieldmaidenTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawnCard));
         harness.setHand(player1, List.of());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(humanKnightTokens()).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -133,7 +132,7 @@ class OwynShieldmaidenTest extends BaseCardTest {
         Permanent human = harness.enterBattlefieldAndReturn(player1, new YouthfulKnight());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, human));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(humanKnightTokens()).hasSize(2);
     }
@@ -143,7 +142,7 @@ class OwynShieldmaidenTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new YouthfulKnight());
         harness.enterBattlefieldAndReturn(player1, new OwynShieldmaiden());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombatAndResolve(player1);
 
         assertThat(humanKnightTokens()).hasSize(2);
     }
@@ -169,12 +168,5 @@ class OwynShieldmaidenTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().getSubtypes().contains(CardSubtype.HUMAN))
                 .filter(permanent -> permanent.getCard().getSubtypes().contains(CardSubtype.KNIGHT))
                 .toList();
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-        harness.passBothPriorities();
     }
 }

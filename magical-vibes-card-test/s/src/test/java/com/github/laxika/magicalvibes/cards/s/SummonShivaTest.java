@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.t.TrollAscetic;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -26,7 +25,7 @@ class SummonShivaTest extends BaseCardTest {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -46,7 +45,7 @@ class SummonShivaTest extends BaseCardTest {
         addSagaWithLore(1);
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, opponentCreature.getId());
         harness.passBothPriorities();
 
@@ -67,7 +66,7 @@ class SummonShivaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new Forest(), new GrizzlyBears()));
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 1);
@@ -81,7 +80,7 @@ class SummonShivaTest extends BaseCardTest {
         addSagaWithLore(lore);
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -95,7 +94,7 @@ class SummonShivaTest extends BaseCardTest {
         Permanent legalTarget = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent hexproofCreature = harness.addToBattlefieldAndReturn(player2, new TrollAscetic());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -124,7 +123,7 @@ class SummonShivaTest extends BaseCardTest {
         opponentCreature.tap();
         opponentCreature.setCounterCount(CounterType.STUN, 1);
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, opponentCreature.getId());
         harness.passBothPriorities();
 
@@ -145,7 +144,7 @@ class SummonShivaTest extends BaseCardTest {
         addSagaWithLore(0);
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.handlePermanentChosen(player1, opponentCreature.getId());
         gd.playerBattlefields.get(player2.getId()).remove(opponentCreature);
         gd.playerBattlefields.get(player1.getId()).add(opponentCreature);
@@ -165,7 +164,7 @@ class SummonShivaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(saga);
         first.untap();
@@ -185,7 +184,7 @@ class SummonShivaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        advanceToNextChapter();
+        advanceToPrecombatMain();
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore);
@@ -197,12 +196,5 @@ class SummonShivaTest extends BaseCardTest {
         Permanent saga = harness.addToBattlefieldAndReturn(player1, new SummonShiva());
         saga.setCounterCount(CounterType.LORE, lore);
         return saga;
-    }
-
-    private void advanceToNextChapter() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DRAW);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

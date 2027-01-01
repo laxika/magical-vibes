@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -23,7 +22,7 @@ class OneirophageTest extends BaseCardTest {
     void triggersOnDrawStepDraw() {
         Permanent oneirophage = harness.addToBattlefieldAndReturn(player1, new Oneirophage());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         harness.passBothPriorities();
 
         assertThat(oneirophage.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -51,7 +50,7 @@ class OneirophageTest extends BaseCardTest {
     void doesNotTriggerOnOpponentDraw() {
         Permanent oneirophage = harness.addToBattlefieldAndReturn(player1, new Oneirophage());
 
-        advanceToDraw(player2);
+        advanceToDrawStep(player2);
 
         assertThat(oneirophage.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -61,7 +60,7 @@ class OneirophageTest extends BaseCardTest {
     void counterWaitsForTriggerResolution() {
         Permanent oneirophage = harness.addToBattlefieldAndReturn(player1, new Oneirophage());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
 
         assertThat(gd.stack).hasSize(1);
         assertThat(oneirophage.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -78,7 +77,7 @@ class OneirophageTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player1, new Oneirophage());
         Permanent opposing = harness.addToBattlefieldAndReturn(player2, new Oneirophage());
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         resolveAllTriggers();
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -92,7 +91,7 @@ class OneirophageTest extends BaseCardTest {
         Oneirophage card = new Oneirophage();
         Permanent original = harness.addToBattlefieldAndReturn(player1, card);
 
-        advanceToDraw(player1);
+        advanceToDrawStep(player1);
         assertThat(gd.stack).hasSize(1);
 
         gd.playerBattlefields.get(player1.getId()).remove(original);
@@ -102,13 +101,5 @@ class OneirophageTest extends BaseCardTest {
         assertThat(returned.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(original.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void advanceToDraw(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        gd.turnNumber = 2;
-        harness.forceStep(TurnStep.UPKEEP);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
     }
 }

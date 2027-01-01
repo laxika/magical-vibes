@@ -27,7 +27,7 @@ class ShriekTreblemakerTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GallantCitizen());
         harness.setHand(player1, List.of(new GallantCitizen()));
 
-        advanceToPrecombatMain(player1);
+        advanceFromUntapToPrecombatMain(player1);
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
@@ -50,7 +50,7 @@ class ShriekTreblemakerTest extends BaseCardTest {
         GallantCitizen cardInHand = new GallantCitizen();
         harness.setHand(player1, List.of(cardInHand));
 
-        advanceToPrecombatMain(player1);
+        advanceFromUntapToPrecombatMain(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -99,7 +99,7 @@ class ShriekTreblemakerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ShriekTreblemaker());
         Permanent blocker = addCreatureReady(player2, new GallantCitizen());
 
-        advanceToPrecombatMain(player1);
+        advanceFromUntapToPrecombatMain(player1);
         harness.setHand(player1, List.of());
         harness.passBothPriorities();
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
@@ -117,7 +117,7 @@ class ShriekTreblemakerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ShriekTreblemaker());
         Permanent creature = addCreatureReady(player1, new GallantCitizen());
 
-        advanceToPrecombatMain(player1);
+        advanceFromUntapToPrecombatMain(player1);
         harness.setHand(player1, List.of(new GallantCitizen()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -137,7 +137,7 @@ class ShriekTreblemakerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ShriekTreblemaker());
         Permanent creature = addCreatureReady(player2, new GallantCitizen());
 
-        advanceToPrecombatMain(player1);
+        advanceFromUntapToPrecombatMain(player1);
         harness.setHand(player1, List.of(new GallantCitizen(), new Shock()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -161,7 +161,7 @@ class ShriekTreblemakerTest extends BaseCardTest {
         GallantCitizen cardInHand = new GallantCitizen();
         harness.setHand(player1, List.of(cardInHand));
 
-        advanceToPrecombatMain(player2);
+        advanceFromUntapToPrecombatMain(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -205,7 +205,7 @@ class ShriekTreblemakerTest extends BaseCardTest {
         harness.assertLife(player2, 19);
     }
 
-    private void advanceToPrecombatMain(Player player) {
+    private void advanceFromUntapToPrecombatMain(Player player) {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.UNTAP);
         harness.clearPriorityPassed();

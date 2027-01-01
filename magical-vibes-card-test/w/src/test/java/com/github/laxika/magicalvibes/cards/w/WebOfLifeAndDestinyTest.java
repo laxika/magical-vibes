@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +24,7 @@ class WebOfLifeAndDestinyTest extends BaseCardTest {
         GrizzlyBears creature = new GrizzlyBears();
         setupWebAndLibrary(creature, new Shock(), new Shock(), new Shock(), new Shock());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -42,7 +40,7 @@ class WebOfLifeAndDestinyTest extends BaseCardTest {
         GrizzlyBears creature = new GrizzlyBears();
         setupWebAndLibrary(creature, new Shock(), new Shock(), new Shock(), new Shock());
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
@@ -56,7 +54,7 @@ class WebOfLifeAndDestinyTest extends BaseCardTest {
     void doesNotTriggerDuringOpponentsCombat() {
         harness.addToBattlefield(player1, new WebOfLifeAndDestiny());
 
-        advanceToCombat(player2);
+        advanceToBeginningOfCombat(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -71,7 +69,7 @@ class WebOfLifeAndDestinyTest extends BaseCardTest {
         setupWebAndLibrary(lookedAt.toArray(Card[]::new));
         gd.playerDecks.get(player1.getId()).addAll(List.of(sixth, seventh));
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of());
 
@@ -90,7 +88,7 @@ class WebOfLifeAndDestinyTest extends BaseCardTest {
         setupWebAndLibrary(lookedAt.toArray(Card[]::new));
         gd.playerDecks.get(player1.getId()).add(sixth);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         List<Card> deck = gd.playerDecks.get(player1.getId());
@@ -107,7 +105,7 @@ class WebOfLifeAndDestinyTest extends BaseCardTest {
         Shock other = new Shock();
         setupWebAndLibrary(creature, other);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
@@ -132,7 +130,7 @@ class WebOfLifeAndDestinyTest extends BaseCardTest {
         Shock sixth = new Shock();
         setupWebAndLibrary(first, second, third, fourth, fifth, sixth);
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         PendingInteraction.LibraryRevealChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
@@ -155,7 +153,7 @@ class WebOfLifeAndDestinyTest extends BaseCardTest {
     void emptyLibraryResolvesWithoutChoice() {
         setupWebAndLibrary();
 
-        advanceToCombat(player1);
+        advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -183,11 +181,5 @@ class WebOfLifeAndDestinyTest extends BaseCardTest {
     private void setupWebAndLibrary(Card... topCards) {
         harness.addToBattlefield(player1, new WebOfLifeAndDestiny());
         harness.setLibrary(player1, List.of(topCards));
-    }
-
-    private void advanceToCombat(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
 }
