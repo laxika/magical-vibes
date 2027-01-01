@@ -278,18 +278,6 @@ several opponents at once. With one opponent the two are the same.
 noncombat-damage-to-opponent collector). Test: in a three-player game, a spell dealing damage to each opponent gives
 Master of Barbs's controller's creatures only +1/+0.
 
-## 22. A paused attacking-token creation restarts its opponent loop
-
-**Found:** 2026-12-13, bugs-to-fix.md entry 76 (token handlers' work after a paused replacement-order creation)
-
-**Problem.** `CreateTokensAttackingEachOpponentEffectHandler` and `CreateTokensForEachOpponentAttackingEffectHandler` rerun
-after a replacement-order answer and restart their loop over opponents, so with more than two players the opponents handled
-before the pause get tokens again. With one opponent the loop has a single pass.
-
-**Needs.** The rerun resumes at the opponent whose creation paused (as `resumedTokenCreator` resumes a creator). Test: in a
-three-player game with Queen Allenal and Parallel Lives, Ainok Strike Leader's ability makes one set of attacking tokens per
-opponent.
-
 ## 23. Gilded Ambusher's damage is untested with two or more opponents
 
 **Found:** 2026-11-27, rules-fixes run PL-1; decided and moved here 2026-12-13 by the owner (refactors-to-do.md entry 17)
@@ -490,3 +478,15 @@ opponents each of them gains the life, and the cost is refused when any one of t
 `Conditions.anOpponent(Conditions.cardsInGraveyardAtLeast(7))`. With two opponents it may attack one with an empty graveyard because of the other's.
 
 **Likely fix:** `Conditions.defendingPlayer(...)`, as the other cards that name the defending player do.
+
+## 39. "For each opponent, create tokens" creates them one opponent after the other
+
+**Found:** 2027-01-01, refactors entry 154 (read in the code, not run)
+
+Furygale Flocking and City of the Daleks create tokens for each opponent that must attack that player this turn. It is one instruction,
+so all the tokens are created at the same time, but `CreateTokensForEachOpponentAttackingEffectHandler` makes each opponent's creation, and the
+requirement on its tokens, steps of their own one after the other. Tokens of a later opponent therefore enter after those of an earlier one, and
+replacement effects are asked about once per opponent. With one opponent there is a single creation.
+
+**Likely fix:** one simultaneous creation as `CreateTokensAttackingEachOpponentEffectHandler` has it (`CreateTokenEffectHandler.spliceTogether`),
+which also keeps which token was created for which opponent, and the requirements in the step after it.
