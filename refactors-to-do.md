@@ -313,6 +313,20 @@ token copies do. Then the loop's two special cases and `chosenXValue` go.
 
 ---
 
+## 167. Copying a card in a graveyard as it enters has two forms
+
+`CopyPermanentOnEnterEffect.ofGraveyardCard` (Body Double, Echoing Deeps) and `CopyCreatureCardInGraveyardOnEnterEffect`
+(Superior Spider-Man and others) say the same. `CopyPermanentOnEnterEffect` with a `CardSubject` of candidates could take both.
+
+---
+
+## 168. Token copies apply "except ..." in code of their own
+
+`TokenCopySupport.buildTokenCopyCard` repeats what `CopyExceptionApplier` does for clones and "becomes a copy", down to
+its own `definesOwnColor`. Switch it over once the token steps (154) have landed.
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

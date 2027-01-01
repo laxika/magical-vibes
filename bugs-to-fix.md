@@ -859,9 +859,60 @@ of +1/+0 counters to be greater than" its cap, so the result after the replaceme
 
 ---
 
-## 766. Phantom Steed's copy always attacks what the Steed attacks
+## 767. A copier that copies twice before it enters keeps the counters of the first copy
 
-**Found:** 2027-01-01, while implementing entry 154 (read from the code, not tested)
+**Found:** 2027-01-01, reading `CloneService` for CopyPermanentOnEnterEffect.
 
-CR 508.4 and the card's ruling of 2021-07-23: its controller chooses which player or planeswalker the token attacks. The card's
-`CreateTokenCopyOfTargetPermanentEffect` leaves `chooseAttackTarget` false. Likely fix: set it. Check other copies that enter tapped and attacking with the flag false.
+CR 707.9e: when another copy effect applies to the object after one whose exception is an additional effect (counters it
+enters with), that exception's effect doesn't happen. Altered Ego (+1/+1 counters, X) that copies an uncopied Clone and then copies a creature has
+no such counters (the rule's own example).
+`CloneService` leaves the counters of the first application on the entry (`enterWithCounters`). Read only, not shown by a
+test. Likely fix: collect the entry's counters per application and drop those of an application that a later one replaces.
+
+---
+
+## 768. A token copy of Vizier of Many Faces counts as embalmed
+
+**Found:** 2027-01-01, `CopyPermanentOnEnterEffect.When.EMBALMED`.
+
+"Except if this creature was embalmed, the token has no mana cost, it's white, and it's a Zombie in addition to its
+other types." `EMBALMED` asks whether the entering permanent is a token, so a token copy of Vizier made another way gets
+the exception too. Likely fix: the embalm ability marks the token it makes, and the condition asks for that mark.
+
+---
+
+## 769. A flickered permanent that may enter as a copy loses what the flicker adds
+
+**Found:** 2027-01-01, `FlickerEffectHandler.placeAfterImmediateExile`.
+
+When the returning card has an "enter as a copy" choice, the method returns `() -> {}` in place of the step that adds the
+return counters or the bonus, so for example Hallowed Respite's +1/+1 counter isn't put on it, whether or not it copies.
+Read only, not shown by a test. Likely fix: run that step once the copy choice is answered.
+
+---
+
+## 770. The Eleventh Hour's Prisoner Zero keeps the copied creature's noncreature subtypes
+
+**Found:** 2027-01-01, while the copy exceptions of token copies got one form.
+
+Ruling (2023-10-13): "The token will still have any card types it normally has, such as creature or artifact, but it will
+lose any non-Alien subtypes it has, such as Human or Vehicle." The engine replaces only the creature types
+(`CopyExceptions.alsoOfCreatureTypes`), which is right for Croaking Counterpart, so a copied Vehicle or Equipment creature
+keeps that subtype.
+
+**Likely fix:** an exception for "these subtypes and no others" in `CopyExceptions`, read by
+`TokenCopySupport.setCopiedTypes`; `TheEleventhHour` uses it. Test with an Equipment creature such as Rabbit Battery.
+
+---
+
+## 771. Grub, Notorious Auntie's token is sacrificed by a delayed trigger instead of its own ability
+
+**Found:** 2027-01-01, same place.
+
+Oracle text (ECL 105, back face): "create a tapped and attacking token that's a copy of the blighted creature, except it has
+'At the beginning of the end step, sacrifice this token.'" The ability is part of the token's copiable values (CR 707.9a): a
+copy of the token has it too, losing all abilities stops it, and the token's controller controls it. The card uses
+`.sacrificedAtNextEndStep()`, a delayed trigger of the creating ability.
+
+**Likely fix:** `.except(CopyExceptions.withAbilities(new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY), new
+SacrificeSelfEffect())))`, as Chandra, Flameshaper does.
