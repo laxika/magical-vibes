@@ -196,16 +196,13 @@ class SafewrightCavalryTest extends BaseCardTest {
     }
 
     private Permanent addAttacker() {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player1, new SafewrightCavalry());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player1, new SafewrightCavalry());
         attacker.setAttacking(true);
         return attacker;
     }
 
     private Permanent addBlocker() {
-        Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        blocker.setSummoningSick(false);
-        return blocker;
+        return addCreatureReady(player2, new GrizzlyBears());
     }
 
     private void declareBlockers(List<BlockerAssignment> assignments) {
@@ -217,8 +214,7 @@ class SafewrightCavalryTest extends BaseCardTest {
     }
 
     private void addSafewrightReady() {
-        Permanent cavalry = harness.addToBattlefieldAndReturn(player1, new SafewrightCavalry());
-        cavalry.setSummoningSick(false);
+        addCreatureReady(player1, new SafewrightCavalry());
         harness.addMana(player1, ManaColor.GREEN, 5);
     }
 }

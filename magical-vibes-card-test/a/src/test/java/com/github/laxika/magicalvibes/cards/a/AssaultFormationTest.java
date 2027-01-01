@@ -223,8 +223,4 @@ class AssaultFormationTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player1, new AssaultFormation());
     }
 
-    private int battlefieldIndex(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
 }

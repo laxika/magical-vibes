@@ -25,10 +25,10 @@ class MischievousMysticTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new MischievousMystic());
         addCardsToDeck(3);
 
-        draw();
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
 
-        draw();
+        drawCard(player1);
         resolveAllTriggers();
 
         Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
@@ -50,10 +50,10 @@ class MischievousMysticTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new MischievousMystic());
         addCardsToDeck(3);
 
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
         resolveAllTriggers();
-        draw();
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
@@ -66,8 +66,8 @@ class MischievousMysticTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MischievousMystic());
         setLibrary(player2, 3);
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(countPermanents(player1, "Faerie")).isZero();
@@ -79,8 +79,8 @@ class MischievousMysticTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MischievousMystic());
         addCardsToDeck(3);
 
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
 
@@ -91,10 +91,10 @@ class MischievousMysticTest extends BaseCardTest {
     @Test
     void firstDrawBeforeMysticEntersStillCounts() {
         addCardsToDeck(3);
-        draw();
+        drawCard(player1);
         harness.addToBattlefield(player1, new MischievousMystic());
 
-        draw();
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
 
@@ -104,11 +104,11 @@ class MischievousMysticTest extends BaseCardTest {
     @Test
     void enteringAfterSecondDrawDoesNotTriggerRetroactively() {
         addCardsToDeck(4);
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
         harness.addToBattlefield(player1, new MischievousMystic());
 
-        draw();
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(countPermanents(player1, "Faerie")).isZero();
@@ -121,15 +121,15 @@ class MischievousMysticTest extends BaseCardTest {
         setLibrary(player2, 8);
         harness.setHand(player1, java.util.List.of());
         harness.setHand(player2, java.util.List.of());
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
         resolveAllTriggers();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.UPKEEP);
-        draw();
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
-        draw();
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
 
@@ -143,13 +143,5 @@ class MischievousMysticTest extends BaseCardTest {
     private void setLibrary(Player player, int count) {
         harness.setLibrary(player, IntStream.range(0, count)
                 .mapToObj(i -> new MischievousMystic()).toList());
-    }
-
-    private void draw() {
-        draw(player1);
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

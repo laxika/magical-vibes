@@ -24,9 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ThunderkinAwakenerTest extends BaseCardTest {
 
     private Permanent addReadyAwakener() {
-        Permanent awakener = harness.addToBattlefieldAndReturn(player1, new ThunderkinAwakener());
-        awakener.setSummoningSick(false);
-        return awakener;
+        return addCreatureReady(player1, new ThunderkinAwakener());
     }
 
     private void declareAttack() {

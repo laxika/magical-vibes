@@ -124,9 +124,7 @@ class StompingGroundTest extends BaseCardTest {
     }
 
     private Permanent addStompingGroundReady(Player player) {
-        Permanent stompingGround = harness.addToBattlefieldAndReturn(player, new StompingGround());
-        stompingGround.setSummoningSick(false);
-        return stompingGround;
+        return addCreatureReady(player, new StompingGround());
     }
 
     private Permanent findStompingGround(Player player) {

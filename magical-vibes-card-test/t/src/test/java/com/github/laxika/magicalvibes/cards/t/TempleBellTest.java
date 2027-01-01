@@ -91,9 +91,7 @@ class TempleBellTest extends BaseCardTest {
     // ===== Helper methods =====
 
     private Permanent addBellReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new TempleBell());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new TempleBell());
     }
 
     @Test

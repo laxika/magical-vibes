@@ -228,8 +228,6 @@ class ManorSkeletonTest extends BaseCardTest {
     }
 
     private Permanent addManorSkeletonReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ManorSkeleton());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ManorSkeleton());
     }
 }

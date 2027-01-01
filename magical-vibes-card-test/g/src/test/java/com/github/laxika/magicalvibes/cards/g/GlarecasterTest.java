@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.h.Hurricane;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -26,7 +25,7 @@ class GlarecasterTest extends BaseCardTest {
         Permanent sharpshooter = addCreatureReady(player1, new GoblinSharpshooter());
 
         activateGlarecaster(glarecaster, destination.getId());
-        harness.activateAbility(player1, indexOf(player1, sharpshooter), null, glarecaster.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sharpshooter), null, glarecaster.getId());
         harness.passBothPriorities();
 
         assertThat(glarecaster.getMarkedDamage()).isZero();
@@ -41,7 +40,7 @@ class GlarecasterTest extends BaseCardTest {
         int lifeBefore = gd.getLife(player1.getId());
 
         activateGlarecaster(glarecaster, destination.getId());
-        harness.activateAbility(player1, indexOf(player1, sharpshooter), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sharpshooter), null, player1.getId());
         harness.passBothPriorities();
 
         assertThat(destination.getMarkedDamage()).isEqualTo(1);
@@ -57,9 +56,9 @@ class GlarecasterTest extends BaseCardTest {
         int lifeBefore = gd.getLife(player1.getId());
 
         activateGlarecaster(glarecaster, destination.getId());
-        harness.activateAbility(player1, indexOf(player1, firstSharpshooter), null, glarecaster.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, firstSharpshooter), null, glarecaster.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, secondSharpshooter), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, secondSharpshooter), null, player1.getId());
         harness.passBothPriorities();
 
         assertThat(glarecaster.getMarkedDamage()).isZero();
@@ -78,9 +77,9 @@ class GlarecasterTest extends BaseCardTest {
         activateGlarecaster(glarecaster, player2.getId());
 
         declareAttackersAndPrepareBlockers(player2, List.of(
-                indexOf(player2, blockedAttacker), indexOf(player2, unblockedAttacker)));
+                battlefieldIndex(player2, blockedAttacker), battlefieldIndex(player2, unblockedAttacker)));
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, glarecaster), indexOf(player2, blockedAttacker))));
+                battlefieldIndex(player1, glarecaster), battlefieldIndex(player2, blockedAttacker))));
         resolveCombat(player2);
 
         assertThat(glarecaster.getMarkedDamage()).isZero();
@@ -97,14 +96,14 @@ class GlarecasterTest extends BaseCardTest {
         int lifeBefore = gd.getLife(player1.getId());
 
         activateGlarecaster(glarecaster, destination.getId());
-        harness.activateAbility(player1, indexOf(player1, firstShooter), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, firstShooter), null, destination.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, secondShooter), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, secondShooter), null, destination.getId());
         harness.passBothPriorities();
         resolveAllTriggers();
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(destination);
 
-        harness.activateAbility(player1, indexOf(player1, firstShooter), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, firstShooter), null, player1.getId());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore - 1);
@@ -122,9 +121,9 @@ class GlarecasterTest extends BaseCardTest {
         activateGlarecaster(firstGlarecaster, player2.getId());
         harness.addMana(player2, ManaColor.COLORLESS, 5);
         harness.addMana(player2, ManaColor.WHITE, 1);
-        harness.activateAbility(player2, indexOf(player2, secondGlarecaster), null, destination.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, secondGlarecaster), null, destination.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, shooter), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shooter), null, player1.getId());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(player1LifeBefore);
@@ -154,12 +153,8 @@ class GlarecasterTest extends BaseCardTest {
     private void activateGlarecaster(Permanent glarecaster, java.util.UUID destinationId) {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.activateAbility(player1, indexOf(player1, glarecaster), null, destinationId);
+        harness.activateAbility(player1, battlefieldIndex(player1, glarecaster), null, destinationId);
         harness.passBothPriorities();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     @Test

@@ -67,8 +67,6 @@ class HurkylsProdigyTest extends BaseCardTest {
     }
 
     private Permanent addReadyProdigy(Player player) {
-        Permanent prodigy = harness.addToBattlefieldAndReturn(player, new HurkylsProdigy());
-        prodigy.setSummoningSick(false);
-        return prodigy;
+        return addCreatureReady(player, new HurkylsProdigy());
     }
 }

@@ -211,9 +211,7 @@ class RiftElementalTest extends BaseCardTest {
     }
 
     private Permanent readySource() {
-        Permanent source = harness.addToBattlefieldAndReturn(player1, new RiftElemental());
-        source.setSummoningSick(false);
-        return source;
+        return addCreatureReady(player1, new RiftElemental());
     }
 
     private void addActivationMana() {
@@ -231,10 +229,6 @@ class RiftElementalTest extends BaseCardTest {
         harness.setExile(owner, List.of(target));
         gd.setExiledCardCounters(target.getId(), CounterType.TIME, timeCounters);
         return target;
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 
     @Test

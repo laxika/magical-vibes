@@ -163,8 +163,6 @@ class SinisterHideoutTest extends BaseCardTest {
     }
 
     private Permanent addReadyHideout() {
-        Permanent hideout = harness.addToBattlefieldAndReturn(player1, new SinisterHideout());
-        hideout.setSummoningSick(false);
-        return hideout;
+        return addCreatureReady(player1, new SinisterHideout());
     }
 }

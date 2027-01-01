@@ -153,7 +153,7 @@ class TreasureMapTest extends BaseCardTest {
     void treasureCoveTapsForColorless() {
         Permanent cove = addTransformedTreasureCove(player1);
 
-        int idx = indexOf(player1, cove);
+        int idx = battlefieldIndex(player1, cove);
         harness.activateAbility(player1, idx, 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
@@ -167,7 +167,7 @@ class TreasureMapTest extends BaseCardTest {
 
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
-        int coveIdx = indexOf(player1, cove);
+        int coveIdx = battlefieldIndex(player1, cove);
         // Activate second ability (index 1) — sacrifice a Treasure to draw
         harness.activateAbility(player1, coveIdx, 1, null, null);
 
@@ -184,7 +184,7 @@ class TreasureMapTest extends BaseCardTest {
     void treasureCoveCannotDrawWithoutTreasure() {
         Permanent cove = addTransformedTreasureCove(player1);
 
-        int coveIdx = indexOf(player1, cove);
+        int coveIdx = battlefieldIndex(player1, cove);
         org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
                 () -> harness.activateAbility(player1, coveIdx, 1, null, null));
     }
@@ -282,7 +282,7 @@ class TreasureMapTest extends BaseCardTest {
         Permanent treasure = addTreasureToken(player1);
         int handSize = gd.playerHands.get(player1.getId()).size();
 
-        harness.activateAbility(player1, indexOf(player1, cove), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, cove), 1, null, null);
 
         assertThat(cove.isTapped()).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(treasure);
@@ -309,7 +309,7 @@ class TreasureMapTest extends BaseCardTest {
         Permanent map = addReadyTreasureMap(player);
         map.setCounterCount(CounterType.LANDMARK, 2);
         harness.addMana(player, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player, indexOf(player, map), null, null);
+        harness.activateAbility(player, battlefieldIndex(player, map), null, null);
         harness.passBothPriorities();
         gs.handleInteractionAnswer(gd, player, new InteractionAnswer.ScryOrder(List.of(0), List.of()));
         List<Permanent> treasures = findPermanents(player, "Treasure");
@@ -319,9 +319,5 @@ class TreasureMapTest extends BaseCardTest {
             harness.getPermanentRemovalService().removePermanentToExile(gd, treasures.get(2));
         });
         return treasures.getFirst();
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

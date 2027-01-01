@@ -19,11 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({BrinelinTheMoonKraken.class, GrizzlyBears.class, Island.class, WurmcoilEngine.class})
 class BrinelinTheMoonKrakenTest extends BaseCardTest {
 
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-    }
-
     @Test
     @DisplayName("When Brinelin enters, accepting the may ability bounces a nonland permanent")
     void etbMayBouncesNonlandPermanent() {

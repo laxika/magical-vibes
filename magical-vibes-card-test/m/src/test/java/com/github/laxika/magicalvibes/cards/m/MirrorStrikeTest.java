@@ -147,8 +147,4 @@ class MirrorStrikeTest extends BaseCardTest {
         attacker.setAttackTarget(defender.getId());
         return attacker;
     }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
 }

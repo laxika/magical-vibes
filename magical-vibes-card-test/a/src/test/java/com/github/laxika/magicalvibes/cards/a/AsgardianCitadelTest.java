@@ -56,9 +56,7 @@ class AsgardianCitadelTest extends BaseCardTest {
     }
 
     private Permanent addReadyCitadel() {
-        Permanent citadel = harness.addToBattlefieldAndReturn(player1, new AsgardianCitadel());
-        citadel.setSummoningSick(false);
-        return citadel;
+        return addCreatureReady(player1, new AsgardianCitadel());
     }
 
     @Test

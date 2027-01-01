@@ -492,6 +492,11 @@ public class GameTestHarness {
         board.setLibrary(player, cards);
     }
 
+    /** Makes {@code cards}, the top one first, the whole library of {@code player}. */
+    public void setLibrary(Player player, Card... cards) {
+        setLibrary(player, List.of(cards));
+    }
+
     public void addMana(Player player, ManaColor color, int amount) {
         ManaPool pool = gameData.playerManaPools.get(player.getId());
         for (int i = 0; i < amount; i++) {

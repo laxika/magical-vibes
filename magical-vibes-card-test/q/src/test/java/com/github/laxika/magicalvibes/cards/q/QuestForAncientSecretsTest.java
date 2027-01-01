@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -63,7 +62,7 @@ class QuestForAncientSecretsTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new Island(), new GrizzlyBears()));
         int librarySize = gd.playerDecks.get(player2.getId()).size();
 
-        harness.activateAbility(player1, indexOf(player1, quest), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, quest), null, player2.getId());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Quest for Ancient Secrets");
@@ -79,7 +78,7 @@ class QuestForAncientSecretsTest extends BaseCardTest {
         Permanent quest = addQuest();
         quest.setCounterCount(CounterType.QUEST, 4);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, quest), null, player2.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, quest), null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -90,7 +89,7 @@ class QuestForAncientSecretsTest extends BaseCardTest {
         quest.setCounterCount(CounterType.QUEST, 5);
         Permanent permanentTarget = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, quest), null,
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, quest), null,
                 permanentTarget.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(quest.getCounterCount(CounterType.QUEST)).isEqualTo(5);
@@ -122,7 +121,7 @@ class QuestForAncientSecretsTest extends BaseCardTest {
         sacrificedQuest.setCounterCount(CounterType.QUEST, 5);
         harness.setGraveyard(player2, List.of());
 
-        harness.activateAbility(player1, indexOf(player1, sacrificedQuest), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sacrificedQuest), null, player2.getId());
         resolveQuestMayAbilities(true);
 
         assertThat(quest.getCounterCount(CounterType.QUEST)).isEqualTo(1);
@@ -140,7 +139,7 @@ class QuestForAncientSecretsTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(island));
         int librarySize = gd.playerDecks.get(player1.getId()).size();
 
-        harness.activateAbility(player1, indexOf(player1, quest), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, quest), null, player1.getId());
 
         harness.assertNotOnBattlefield(player1, "Quest for Ancient Secrets");
         harness.assertInGraveyard(player1, "Quest for Ancient Secrets");
@@ -155,9 +154,7 @@ class QuestForAncientSecretsTest extends BaseCardTest {
     }
 
     private Permanent addQuest() {
-        Permanent quest = harness.addToBattlefieldAndReturn(player1, new QuestForAncientSecrets());
-        quest.setSummoningSick(false);
-        return quest;
+        return addCreatureReady(player1, new QuestForAncientSecrets());
     }
 
     private void resolveQuestMayAbilities(boolean accept) {
@@ -174,9 +171,5 @@ class QuestForAncientSecretsTest extends BaseCardTest {
             }
         }
         throw new IllegalStateException("Quest trigger resolution did not finish");
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

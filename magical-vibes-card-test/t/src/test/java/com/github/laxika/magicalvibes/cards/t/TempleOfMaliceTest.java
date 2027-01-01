@@ -125,9 +125,7 @@ class TempleOfMaliceTest extends BaseCardTest {
     }
 
     private Permanent addTempleReady(Player player) {
-        Permanent temple = harness.addToBattlefieldAndReturn(player, new TempleOfMalice());
-        temple.setSummoningSick(false);
-        return temple;
+        return addCreatureReady(player, new TempleOfMalice());
     }
 
     private Permanent findTemple(Player player) {

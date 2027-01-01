@@ -21,7 +21,7 @@ class SatyrWayfinderTest extends BaseCardTest {
     @Test
     @DisplayName("Only land cards among the revealed four are offered")
     void offersOnlyLands() {
-        setupTopFour(new Forest(), new GrizzlyBears(), new HillGiant(), new Forest());
+        harness.setLibrary(player1, new Forest(), new GrizzlyBears(), new HillGiant(), new Forest());
 
         resolveWayfinder();
 
@@ -39,7 +39,7 @@ class SatyrWayfinderTest extends BaseCardTest {
         Card forest = new Forest();
         Card giant = new HillGiant();
         Card bears2 = new GrizzlyBears();
-        setupTopFour(bears, forest, giant, bears2);
+        harness.setLibrary(player1, bears, forest, giant, bears2);
 
         resolveWayfinder();
         chooseCard(0);
@@ -52,7 +52,7 @@ class SatyrWayfinderTest extends BaseCardTest {
     @Test
     @DisplayName("Declining bins all four into the graveyard")
     void decliningBinsEverything() {
-        setupTopFour(new Forest(), new GrizzlyBears(), new HillGiant(), new Forest());
+        harness.setLibrary(player1, new Forest(), new GrizzlyBears(), new HillGiant(), new Forest());
 
         resolveWayfinder();
         chooseCard(-1);
@@ -66,7 +66,7 @@ class SatyrWayfinderTest extends BaseCardTest {
     @Test
     @DisplayName("With no lands revealed, all four go to the graveyard with no prompt")
     void noLandBinsDirectly() {
-        setupTopFour(new GrizzlyBears(), new HillGiant(), new GrizzlyBears(), new HillGiant());
+        harness.setLibrary(player1, new GrizzlyBears(), new HillGiant(), new GrizzlyBears(), new HillGiant());
 
         resolveWayfinder();
 
@@ -141,9 +141,5 @@ class SatyrWayfinderTest extends BaseCardTest {
     private List<String> searchCards(GameData data) {
         return data.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards()
                 .stream().map(Card::getName).toList();
-    }
-
-    private void setupTopFour(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

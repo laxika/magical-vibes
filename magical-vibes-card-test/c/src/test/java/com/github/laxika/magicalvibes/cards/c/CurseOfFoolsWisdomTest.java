@@ -42,7 +42,7 @@ class CurseOfFoolsWisdomTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setLibrary(player2, List.of(new Forest()));
 
-        draw(player2);
+        drawCard(player2);
         resolveAllTriggers();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
@@ -57,7 +57,7 @@ class CurseOfFoolsWisdomTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setLibrary(player1, List.of(new Forest()));
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
@@ -85,7 +85,7 @@ class CurseOfFoolsWisdomTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLibrary(player1, List.of(new Forest()));
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
@@ -100,7 +100,7 @@ class CurseOfFoolsWisdomTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setLibrary(player2, List.of(new Forest()));
 
-        draw(player2);
+        drawCard(player2);
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
@@ -115,8 +115,8 @@ class CurseOfFoolsWisdomTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setLibrary(player2, List.of(new Forest(), new Forest()));
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).hasSize(2);
         resolveAllTriggers();
@@ -167,9 +167,5 @@ class CurseOfFoolsWisdomTest extends BaseCardTest {
     private void attachCurse(Player controller, Player enchantedPlayer) {
         Permanent curse = harness.addToBattlefieldAndReturn(controller, new CurseOfFoolsWisdom());
         curse.setAttachedTo(enchantedPlayer.getId());
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

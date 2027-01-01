@@ -27,7 +27,7 @@ class BenefactionOfRhonasTest extends BaseCardTest {
     @Test
     @DisplayName("First pick offers only the creature cards among the top five")
     void firstPickOffersCreatures() {
-        setupTopFive(new Colossapede(), new MagmaSpray(), new CartoucheOfSolidarity(), new Forest(), new OashraCultivator());
+        harness.setLibrary(player1, new Colossapede(), new MagmaSpray(), new CartoucheOfSolidarity(), new Forest(), new OashraCultivator());
 
         resolveBenefaction();
 
@@ -39,7 +39,7 @@ class BenefactionOfRhonasTest extends BaseCardTest {
     @Test
     @DisplayName("Taking a creature and an enchantment puts both into hand; the rest go to the graveyard")
     void takesCreatureAndEnchantmentRestToGraveyard() {
-        setupTopFive(new Colossapede(), new MagmaSpray(), new CartoucheOfSolidarity(), new Forest(), new OashraCultivator());
+        harness.setLibrary(player1, new Colossapede(), new MagmaSpray(), new CartoucheOfSolidarity(), new Forest(), new OashraCultivator());
 
         resolveBenefaction();
 
@@ -65,7 +65,7 @@ class BenefactionOfRhonasTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot take two creatures - the second pick is enchantment-only")
     void cannotTakeTwoCreatures() {
-        setupTopFive(new Colossapede(), new CartoucheOfSolidarity(), new OashraCultivator(), new MagmaSpray(), new Forest());
+        harness.setLibrary(player1, new Colossapede(), new CartoucheOfSolidarity(), new OashraCultivator(), new MagmaSpray(), new Forest());
 
         resolveBenefaction();
 
@@ -78,7 +78,7 @@ class BenefactionOfRhonasTest extends BaseCardTest {
     @Test
     @DisplayName("Declining the creature still offers the enchantment pick")
     void decliningCreatureStillOffersEnchantment() {
-        setupTopFive(new Colossapede(), new MagmaSpray(), new CartoucheOfSolidarity(), new Forest(), new OashraCultivator());
+        harness.setLibrary(player1, new Colossapede(), new MagmaSpray(), new CartoucheOfSolidarity(), new Forest(), new OashraCultivator());
 
         resolveBenefaction();
 
@@ -92,7 +92,7 @@ class BenefactionOfRhonasTest extends BaseCardTest {
     @Test
     @DisplayName("With no creatures, the enchantment pick begins directly")
     void noCreaturesGoesStraightToEnchantment() {
-        setupTopFive(new CartoucheOfSolidarity(), new MagmaSpray(), new Forest(), new TrialOfSolidarity(), new Forest());
+        harness.setLibrary(player1, new CartoucheOfSolidarity(), new MagmaSpray(), new Forest(), new TrialOfSolidarity(), new Forest());
 
         resolveBenefaction();
 
@@ -104,7 +104,7 @@ class BenefactionOfRhonasTest extends BaseCardTest {
     @Test
     @DisplayName("Declining both picks bins all five into the graveyard")
     void decliningBothBinsEverything() {
-        setupTopFive(new Colossapede(), new CartoucheOfSolidarity(), new MagmaSpray(), new Forest(), new OashraCultivator());
+        harness.setLibrary(player1, new Colossapede(), new CartoucheOfSolidarity(), new MagmaSpray(), new Forest(), new OashraCultivator());
 
         resolveBenefaction();
 
@@ -121,7 +121,7 @@ class BenefactionOfRhonasTest extends BaseCardTest {
     @Test
     @DisplayName("With no creatures or enchantments, all five are binned directly")
     void noEligibleBinsToGraveyardDirectly() {
-        setupTopFive(new MagmaSpray(), new MagmaSpray(), new Forest(), new Forest(), new MagmaSpray());
+        harness.setLibrary(player1, new MagmaSpray(), new MagmaSpray(), new Forest(), new Forest(), new MagmaSpray());
 
         resolveBenefaction();
 
@@ -136,7 +136,7 @@ class BenefactionOfRhonasTest extends BaseCardTest {
     void takingOnlyCreaturePutsEnchantmentIntoGraveyard() {
         Colossapede creature = new Colossapede();
         CartoucheOfSolidarity enchantment = new CartoucheOfSolidarity();
-        setupTopFive(creature, enchantment, new Forest(), new Forest(), new MagmaSpray());
+        harness.setLibrary(player1, creature, enchantment, new Forest(), new Forest(), new MagmaSpray());
 
         resolveBenefaction();
         GameData gd = harness.getGameData();
@@ -152,7 +152,7 @@ class BenefactionOfRhonasTest extends BaseCardTest {
     void shortLibraryAllowsTakingOnlyEnchantment() {
         Colossapede creature = new Colossapede();
         CartoucheOfSolidarity enchantment = new CartoucheOfSolidarity();
-        setupTopFive(creature, enchantment);
+        harness.setLibrary(player1, creature, enchantment);
 
         resolveBenefaction();
         GameData gd = harness.getGameData();
@@ -169,7 +169,7 @@ class BenefactionOfRhonasTest extends BaseCardTest {
     void leavesCardsBelowTopFiveInOriginalOrder() {
         Colossapede sixth = new Colossapede();
         CartoucheOfSolidarity seventh = new CartoucheOfSolidarity();
-        setupTopFive(new Forest(), new Forest(), new MagmaSpray(), new Forest(), new MagmaSpray(),
+        harness.setLibrary(player1, new Forest(), new Forest(), new MagmaSpray(), new Forest(), new MagmaSpray(),
                 sixth, seventh);
 
         resolveBenefaction();
@@ -183,7 +183,7 @@ class BenefactionOfRhonasTest extends BaseCardTest {
 
     @Test
     void emptyLibraryFinishesWithoutChoice() {
-        setupTopFive();
+        harness.setLibrary(player1, List.of());
 
         resolveBenefaction();
 
@@ -197,7 +197,7 @@ class BenefactionOfRhonasTest extends BaseCardTest {
     @Test
     void onlyCreatureFinishesWithoutEnchantmentChoice() {
         Colossapede creature = new Colossapede();
-        setupTopFive(creature);
+        harness.setLibrary(player1, creature);
 
         resolveBenefaction();
         GameData gd = harness.getGameData();
@@ -222,9 +222,5 @@ class BenefactionOfRhonasTest extends BaseCardTest {
     private List<String> searchCards(GameData gd) {
         return gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards()
                 .stream().map(Card::getName).toList();
-    }
-
-    private void setupTopFive(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

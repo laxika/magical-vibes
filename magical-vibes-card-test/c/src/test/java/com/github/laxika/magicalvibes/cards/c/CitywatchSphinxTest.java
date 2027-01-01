@@ -161,8 +161,6 @@ class CitywatchSphinxTest extends BaseCardTest {
     }
 
     private Permanent addReadySphinx(Player player) {
-        Permanent sphinx = harness.addToBattlefieldAndReturn(player, new CitywatchSphinx());
-        sphinx.setSummoningSick(false);
-        return sphinx;
+        return addCreatureReady(player, new CitywatchSphinx());
     }
 }

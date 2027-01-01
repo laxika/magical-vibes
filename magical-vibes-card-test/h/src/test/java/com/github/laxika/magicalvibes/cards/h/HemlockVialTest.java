@@ -134,20 +134,14 @@ class HemlockVialTest extends BaseCardTest {
     }
 
     private Permanent addReadyVial(Player player) {
-        Permanent vial = harness.addToBattlefieldAndReturn(player, new HemlockVial());
-        vial.setSummoningSick(false);
-        return vial;
+        return addCreatureReady(player, new HemlockVial());
     }
 
     private Permanent addReadyEquipment(Player player) {
-        Permanent equipment = harness.addToBattlefieldAndReturn(player, new Hookblade());
-        equipment.setSummoningSick(false);
-        return equipment;
+        return addCreatureReady(player, new Hookblade());
     }
 
     private Permanent addCreatureReady(Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new AssassinInitiate());
-        creature.setSummoningSick(false);
-        return creature;
+        return addCreatureReady(player, new AssassinInitiate());
     }
 }

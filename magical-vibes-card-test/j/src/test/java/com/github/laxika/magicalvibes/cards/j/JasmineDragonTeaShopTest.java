@@ -177,9 +177,7 @@ class JasmineDragonTeaShopTest extends BaseCardTest {
     }
 
     private Permanent addReadyShop() {
-        Permanent shop = harness.addToBattlefieldAndReturn(player1, new JasmineDragonTeaShop());
-        shop.setSummoningSick(false);
-        return shop;
+        return addCreatureReady(player1, new JasmineDragonTeaShop());
     }
 
     private static Card createCreature(String name, String manaCost, CardColor color, CardSubtype subtype) {

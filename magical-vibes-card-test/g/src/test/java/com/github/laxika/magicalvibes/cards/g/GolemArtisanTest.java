@@ -470,14 +470,10 @@ class GolemArtisanTest extends BaseCardTest {
     }
 
     private Permanent addGolemReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new GolemArtisan());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new GolemArtisan());
     }
 
     private Permanent addArtifactCreature(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new GoldMyr());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new GoldMyr());
     }
 }

@@ -24,7 +24,7 @@ class StudentOfWarfareTest extends BaseCardTest {
     void levelsUpAtThresholds() {
         Permanent student = addCreatureReady(player1, new StudentOfWarfare());
 
-        assertStats(student, 1, 1);
+        assertPowerToughness(student, 1, 1);
         assertThat(gqs.hasKeyword(gd, student, Keyword.FIRST_STRIKE)).isFalse();
         assertThat(gqs.hasKeyword(gd, student, Keyword.DOUBLE_STRIKE)).isFalse();
 
@@ -32,14 +32,14 @@ class StudentOfWarfareTest extends BaseCardTest {
         levelUp(player1);
 
         assertThat(student.getCounterCount(CounterType.LEVEL)).isEqualTo(1);
-        assertStats(student, 1, 1);
+        assertPowerToughness(student, 1, 1);
         assertThat(gqs.hasKeyword(gd, student, Keyword.FIRST_STRIKE)).isFalse();
         assertThat(gqs.hasKeyword(gd, student, Keyword.DOUBLE_STRIKE)).isFalse();
 
         levelUp(player1);
 
         assertThat(student.getCounterCount(CounterType.LEVEL)).isEqualTo(2);
-        assertStats(student, 3, 3);
+        assertPowerToughness(student, 3, 3);
         assertThat(gqs.hasKeyword(gd, student, Keyword.FIRST_STRIKE)).isTrue();
         assertThat(gqs.hasKeyword(gd, student, Keyword.DOUBLE_STRIKE)).isFalse();
 
@@ -48,14 +48,14 @@ class StudentOfWarfareTest extends BaseCardTest {
         }
 
         assertThat(student.getCounterCount(CounterType.LEVEL)).isEqualTo(6);
-        assertStats(student, 3, 3);
+        assertPowerToughness(student, 3, 3);
         assertThat(gqs.hasKeyword(gd, student, Keyword.FIRST_STRIKE)).isTrue();
         assertThat(gqs.hasKeyword(gd, student, Keyword.DOUBLE_STRIKE)).isFalse();
 
         levelUp(player1);
 
         assertThat(student.getCounterCount(CounterType.LEVEL)).isEqualTo(7);
-        assertStats(student, 4, 4);
+        assertPowerToughness(student, 4, 4);
         assertThat(gqs.hasKeyword(gd, student, Keyword.FIRST_STRIKE)).isFalse();
         assertThat(gqs.hasKeyword(gd, student, Keyword.DOUBLE_STRIKE)).isTrue();
     }
@@ -116,7 +116,7 @@ class StudentOfWarfareTest extends BaseCardTest {
         levelUp(player1);
 
         assertThat(student.getCounterCount(CounterType.LEVEL)).isEqualTo(8);
-        assertStats(student, 4, 4);
+        assertPowerToughness(student, 4, 4);
         assertThat(gqs.hasKeyword(gd, student, Keyword.DOUBLE_STRIKE)).isTrue();
         assertThat(student.isTapped()).isTrue();
     }
@@ -125,15 +125,15 @@ class StudentOfWarfareTest extends BaseCardTest {
     void losingLevelCountersRestoresEarlierLevels() {
         Permanent student = addCreatureReady(player1, new StudentOfWarfare());
         student.setCounterCount(CounterType.LEVEL, 7);
-        assertStats(student, 4, 4);
+        assertPowerToughness(student, 4, 4);
 
         student.setCounterCount(CounterType.LEVEL, 6);
-        assertStats(student, 3, 3);
+        assertPowerToughness(student, 3, 3);
         assertThat(gqs.hasKeyword(gd, student, Keyword.FIRST_STRIKE)).isTrue();
         assertThat(gqs.hasKeyword(gd, student, Keyword.DOUBLE_STRIKE)).isFalse();
 
         student.setCounterCount(CounterType.LEVEL, 1);
-        assertStats(student, 1, 1);
+        assertPowerToughness(student, 1, 1);
         assertThat(gqs.hasKeyword(gd, student, Keyword.FIRST_STRIKE)).isFalse();
         assertThat(gqs.hasKeyword(gd, student, Keyword.DOUBLE_STRIKE)).isFalse();
     }
@@ -160,10 +160,5 @@ class StudentOfWarfareTest extends BaseCardTest {
     private void levelUp(Player player) {
         harness.activateAbility(player, 0, 0, null, null);
         harness.passBothPriorities();
-    }
-
-    private void assertStats(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
     }
 }

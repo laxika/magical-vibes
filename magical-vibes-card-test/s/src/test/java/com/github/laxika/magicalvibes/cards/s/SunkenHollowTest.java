@@ -120,9 +120,7 @@ class SunkenHollowTest extends BaseCardTest {
     }
 
     private Permanent addReadySunkenHollow(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new SunkenHollow());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new SunkenHollow());
     }
 
     private Permanent findSunkenHollow(Player player) {

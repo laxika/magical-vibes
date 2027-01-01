@@ -78,10 +78,6 @@ class PinnacleKillShipTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, ship, Keyword.FLYING)).isFalse();
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     @Test
     void enteringCanDeclineAnAvailableCreature() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new PinnacleKillShip());

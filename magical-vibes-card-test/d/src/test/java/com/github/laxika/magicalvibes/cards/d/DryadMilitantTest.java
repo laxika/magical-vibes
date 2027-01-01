@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.m.MindRot;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +26,7 @@ class DryadMilitantTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DryadMilitant());
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
 
         harness.castAndResolveInstant(player2, 0, player1.getId());
 
@@ -46,7 +45,7 @@ class DryadMilitantTest extends BaseCardTest {
         UUID bearsId = harness.getPermanentId(player1, "Grizzly Bears");
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
 
         harness.castAndResolveInstant(player2, 0, bearsId);
 
@@ -63,7 +62,7 @@ class DryadMilitantTest extends BaseCardTest {
         UUID dryadId = harness.getPermanentId(player1, "Dryad Militant");
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
 
         harness.castAndResolveInstant(player2, 0, dryadId);
 
@@ -142,11 +141,5 @@ class DryadMilitantTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(milledCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(milledCard);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(milledCard);
-    }
-
-    private void preparePlayer2MainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

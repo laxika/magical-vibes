@@ -132,8 +132,4 @@ class HaroldAndBobFirstNumensTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, source.getId());
         harness.passBothPriorities();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

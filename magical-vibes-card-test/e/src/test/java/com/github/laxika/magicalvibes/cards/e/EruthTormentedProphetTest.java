@@ -25,10 +25,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         WretchedThrong.class, SharedFate.class})
 class EruthTormentedProphetTest extends BaseCardTest {
 
-    private void resolveDraw() {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
-    }
-
     @Test
     @DisplayName("Replaces a draw by exiling the top two cards with play permission")
     void replacesDrawWithTopTwoExileAndPlayPermission() {
@@ -38,7 +34,7 @@ class EruthTormentedProphetTest extends BaseCardTest {
         harness.addToBattlefield(player1, new EruthTormentedProphet());
 
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(first, second);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -58,7 +54,7 @@ class EruthTormentedProphetTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(only));
         harness.addToBattlefield(player1, new EruthTormentedProphet());
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(only);
@@ -71,7 +67,7 @@ class EruthTormentedProphetTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         harness.addToBattlefield(player1, new EruthTormentedProphet());
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
@@ -115,7 +111,7 @@ class EruthTormentedProphetTest extends BaseCardTest {
         harness.addToBattlefield(player1, new EruthTormentedProphet());
         harness.addToBattlefield(player2, new DressDown());
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(first);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(second);
@@ -129,7 +125,7 @@ class EruthTormentedProphetTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(first, second));
         harness.addToBattlefield(player1, new EruthTormentedProphet());
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        resolveDraw();
+        drawCard(player1);
 
         harness.castFromExile(player1, first.getId());
 
@@ -146,7 +142,7 @@ class EruthTormentedProphetTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(spell));
         harness.addToBattlefield(player1, new EruthTormentedProphet());
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        resolveDraw();
+        drawCard(player1);
 
         assertThatThrownBy(() -> harness.castFromExile(player1, spell.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -165,7 +161,7 @@ class EruthTormentedProphetTest extends BaseCardTest {
         Mountain second = new Mountain();
         harness.setLibrary(player1, List.of(first, second));
         harness.addToBattlefield(player1, new EruthTormentedProphet());
-        resolveDraw();
+        drawCard(player1);
 
         harness.passUntil(player2, TurnStep.UPKEEP);
 
@@ -184,7 +180,7 @@ class EruthTormentedProphetTest extends BaseCardTest {
         harness.addToBattlefield(player1, new EruthTormentedProphet());
         harness.addToBattlefield(player2, new SharedFate());
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.interaction.isAwaitingInput() || !gd.pendingMayAbilities.isEmpty()).isTrue();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(ownFirst, ownSecond);

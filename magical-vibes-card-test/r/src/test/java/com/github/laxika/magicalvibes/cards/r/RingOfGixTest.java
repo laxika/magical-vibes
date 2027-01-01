@@ -237,9 +237,7 @@ class RingOfGixTest extends BaseCardTest {
     }
 
     private Permanent addReadyRing() {
-        Permanent ring = harness.addToBattlefieldAndReturn(player1, new RingOfGix());
-        ring.setSummoningSick(false);
-        return ring;
+        return addCreatureReady(player1, new RingOfGix());
     }
 
     private void activate(Permanent ring, Permanent target) {

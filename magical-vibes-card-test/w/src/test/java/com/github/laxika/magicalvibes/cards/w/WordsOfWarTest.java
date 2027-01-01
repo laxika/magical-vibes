@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -26,7 +25,7 @@ class WordsOfWarTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         activateWordsOfWar(player2.getId());
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -42,7 +41,7 @@ class WordsOfWarTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new WretchedAnurid());
 
         activateWordsOfWar(target.getId());
-        draw(player1);
+        drawCard(player1);
 
         assertThat(target.getMarkedDamage()).isEqualTo(2);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -60,9 +59,9 @@ class WordsOfWarTest extends BaseCardTest {
         activateWordsOfWar(player2.getId());
         activateWordsOfWar(player2.getId());
 
-        draw(player1);
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(16);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -81,9 +80,9 @@ class WordsOfWarTest extends BaseCardTest {
         activateWordsOfWar(player2.getId());
         activateWordsOfWar(permanentTarget.getId());
 
-        draw(player1);
+        drawCard(player1);
         harness.handleListChoice(player1, "Words of War — " + player2.getUsername());
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
         assertThat(permanentTarget.getMarkedDamage()).isEqualTo(2);
@@ -102,14 +101,14 @@ class WordsOfWarTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         activateWordsOfWar(player2.getId());
-        draw(player2);
+        drawCard(player2);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -125,7 +124,7 @@ class WordsOfWarTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         activateWordsOfWar(player2.getId());
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
@@ -147,7 +146,7 @@ class WordsOfWarTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -165,7 +164,7 @@ class WordsOfWarTest extends BaseCardTest {
 
         activateWordsOfWar(player2.getId());
         activateWordsOfWar(target.getId());
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
@@ -184,7 +183,7 @@ class WordsOfWarTest extends BaseCardTest {
 
         activateWordsOfWar(player2.getId());
         harness.inMutationScope(() -> gd.playerBattlefields.get(player1.getId()).clear());
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -201,12 +200,12 @@ class WordsOfWarTest extends BaseCardTest {
 
         activateWordsOfWar(target.getId());
         harness.inMutationScope(() -> gd.playerBattlefields.get(player2.getId()).clear());
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
@@ -219,9 +218,5 @@ class WordsOfWarTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, targetId);
         harness.passBothPriorities();
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

@@ -178,8 +178,6 @@ class ParadiseMantleTest extends BaseCardTest {
     }
 
     private Permanent addMantleReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ParadiseMantle());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ParadiseMantle());
     }
 }

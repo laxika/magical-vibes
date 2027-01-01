@@ -39,7 +39,7 @@ class TheShireTest extends BaseCardTest {
     void tapsForGreenMana() {
         Permanent shire = addReadyShire();
 
-        harness.activateAbility(player1, indexOf(shire), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(shire), 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(shire.isTapped()).isTrue();
@@ -53,7 +53,7 @@ class TheShireTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        harness.activateAbility(player1, indexOf(shire), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(shire), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(shire.isTapped()).isTrue();
@@ -68,7 +68,7 @@ class TheShireTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(shire), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(shire), 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough untapped permanents to tap");
     }
@@ -107,7 +107,7 @@ class TheShireTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.setLife(player1, 20);
 
-        harness.activateAbility(player1, indexOf(shire), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(shire), 1, null, null);
 
         assertThat(creature.isTapped()).isTrue();
         assertThat(shire.isTapped()).isTrue();
@@ -116,7 +116,7 @@ class TheShireTest extends BaseCardTest {
 
         Permanent food = findPermanent(player1, "Food");
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(food), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(food), 0, null, null);
 
         assertThat(countPermanents(player1, "Food")).isZero();
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
@@ -132,7 +132,7 @@ class TheShireTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(shire), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(shire), 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(creature.isTapped()).isFalse();
@@ -147,7 +147,7 @@ class TheShireTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(shire), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(shire), 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(countPermanents(player1, "Food")).isZero();
@@ -160,9 +160,5 @@ class TheShireTest extends BaseCardTest {
 
     private Permanent addReadyShire() {
         return harness.addToBattlefieldAndReturn(player1, new TheShire());
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

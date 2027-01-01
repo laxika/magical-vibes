@@ -105,8 +105,7 @@ class ArgothSanctumOfNatureTest extends BaseCardTest {
     }
 
     private Permanent addReadyArgoth(Player player) {
-        Permanent argoth = harness.addToBattlefieldAndReturn(player, new ArgothSanctumOfNature());
-        argoth.setSummoningSick(false);
+        Permanent argoth = addCreatureReady(player, new ArgothSanctumOfNature());
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

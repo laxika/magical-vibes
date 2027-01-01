@@ -119,9 +119,7 @@ class ScuttlegatorTest extends BaseCardTest {
     }
 
     private Permanent addScuttlegator() {
-        Permanent scuttlegator = harness.addToBattlefieldAndReturn(player1, new Scuttlegator());
-        scuttlegator.setSummoningSick(false);
-        return scuttlegator;
+        return addCreatureReady(player1, new Scuttlegator());
     }
 
     private void addAdaptMana() {

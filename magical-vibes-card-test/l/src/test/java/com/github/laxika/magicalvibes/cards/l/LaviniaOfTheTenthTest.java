@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
@@ -47,7 +46,7 @@ class LaviniaOfTheTenthTest extends BaseCardTest {
 
         castLavinia();
 
-        assertThatThrownBy(() -> harness.tapPermanent(player2, indexOf(player2, elves)))
+        assertThatThrownBy(() -> harness.tapPermanent(player2, battlefieldIndex(player2, elves)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be activated");
     }
@@ -70,7 +69,7 @@ class LaviniaOfTheTenthTest extends BaseCardTest {
 
         castLavinia();
 
-        assertThatCode(() -> harness.tapPermanent(player1, indexOf(player1, elves)))
+        assertThatCode(() -> harness.tapPermanent(player1, battlefieldIndex(player1, elves)))
                 .doesNotThrowAnyException();
     }
 
@@ -112,7 +111,7 @@ class LaviniaOfTheTenthTest extends BaseCardTest {
         harness.beginBlockerDeclarationInput();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, blocker), indexOf(player1, attacker)))))
+                List.of(new BlockerAssignment(battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't block");
     }
@@ -124,10 +123,10 @@ class LaviniaOfTheTenthTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.WHITE, 1);
         harness.addMana(player2, ManaColor.BLUE, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player2, indexOf(player2, cluestone), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player2, battlefieldIndex(player2, cluestone), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be activated");
-        assertThatThrownBy(() -> harness.activateAbility(player2, indexOf(player2, cluestone), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player2, battlefieldIndex(player2, cluestone), 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be activated");
     }
@@ -138,7 +137,7 @@ class LaviniaOfTheTenthTest extends BaseCardTest {
         gate.untap();
         castLavinia();
 
-        assertThatCode(() -> harness.activateAbility(player2, indexOf(player2, gate), 0, null, null))
+        assertThatCode(() -> harness.activateAbility(player2, battlefieldIndex(player2, gate), 0, null, null))
                 .doesNotThrowAnyException();
     }
 
@@ -185,7 +184,7 @@ class LaviniaOfTheTenthTest extends BaseCardTest {
         harness.beginBlockerDeclarationInput();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, maaka), indexOf(player1, lavinia)))))
+                List.of(new BlockerAssignment(battlefieldIndex(player2, maaka), battlefieldIndex(player1, lavinia)))))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -214,7 +213,7 @@ class LaviniaOfTheTenthTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginBlockerDeclarationInput();
         gs.declareBlockers(gd, player1,
-                List.of(new BlockerAssignment(indexOf(player1, lavinia), indexOf(player2, maaka))));
+                List.of(new BlockerAssignment(battlefieldIndex(player1, lavinia), battlefieldIndex(player2, maaka))));
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
 
         harness.resolveCombatDamage();
@@ -237,7 +236,7 @@ class LaviniaOfTheTenthTest extends BaseCardTest {
         harness.beginBlockerDeclarationInput();
 
         assertThatCode(() -> gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, bear), indexOf(player1, lavinia)))))
+                List.of(new BlockerAssignment(battlefieldIndex(player2, bear), battlefieldIndex(player1, lavinia)))))
                 .doesNotThrowAnyException();
     }
     private void castLavinia() {
@@ -252,10 +251,6 @@ class LaviniaOfTheTenthTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player2, List.of(indexOf(player2, creature)), null, null);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
+        gs.declareAttackers(gd, player2, List.of(battlefieldIndex(player2, creature)), null, null);
     }
 }

@@ -29,7 +29,7 @@ class JadeStatueTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        int index = indexOf(statue);
+        int index = battlefieldIndex(statue);
         assertThatThrownBy(() -> harness.activateAbility(player1, index, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
@@ -46,7 +46,7 @@ class JadeStatueTest extends BaseCardTest {
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.clearPriorityPassed();
 
-        harness.activateAbility(player1, indexOf(statue), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(statue), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, statue)).isTrue();
@@ -63,7 +63,7 @@ class JadeStatueTest extends BaseCardTest {
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.clearPriorityPassed();
 
-        harness.activateAbility(player1, indexOf(statue), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(statue), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -84,7 +84,7 @@ class JadeStatueTest extends BaseCardTest {
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.clearPriorityPassed();
 
-        harness.activateAbility(player1, indexOf(statue), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(statue), 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(0);
     }
@@ -99,7 +99,7 @@ class JadeStatueTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.clearPriorityPassed();
-        harness.activateAbility(player1, indexOf(statue), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(statue), 0, null, null);
         harness.passBothPriorities();
         assertThat(gd.animatedByFloatingEffect(statue.getId())).isTrue();
         assertThat(gqs.isCreature(gd, statue)).isTrue();
@@ -112,10 +112,6 @@ class JadeStatueTest extends BaseCardTest {
         assertThat(gqs.getEffectiveSubtypes(gd, statue)).doesNotContain(CardSubtype.GOLEM);
     }
 
-    private int indexOf(Permanent perm) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(perm);
-    }
-
     @Test
     @CardUsed({JadeStatue.class, RayOfCommand.class})
     @DisplayName("Changing control during combat does not end the animation")
@@ -126,7 +122,7 @@ class JadeStatueTest extends BaseCardTest {
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.clearPriorityPassed();
         harness.withAutoStop(TurnStep.BEGINNING_OF_COMBAT, () -> {
-            harness.activateAbility(player1, indexOf(statue), 0, null, null);
+            harness.activateAbility(player1, battlefieldIndex(statue), 0, null, null);
             harness.passBothPriorities();
         });
 
@@ -155,7 +151,7 @@ class JadeStatueTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         harness.withAutoStop(TurnStep.END_OF_COMBAT, () -> {
-            harness.activateAbility(player1, indexOf(statue), 0, null, null);
+            harness.activateAbility(player1, battlefieldIndex(statue), 0, null, null);
             harness.passBothPriorities();
         });
 
@@ -176,7 +172,7 @@ class JadeStatueTest extends BaseCardTest {
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.clearPriorityPassed();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(statue), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(statue), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gqs.isCreature(gd, statue)).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -200,7 +196,7 @@ class JadeStatueTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.clearPriorityPassed();
-        harness.activateAbility(player1, indexOf(statue), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(statue), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, statue)).isEqualTo(3);

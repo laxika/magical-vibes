@@ -109,10 +109,7 @@ class CaseOfTheMarketMeleeTest extends BaseCardTest {
     }
 
     private Permanent addReadyCreature(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent permanent = new Permanent(new GiantSpider());
-        permanent.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(permanent);
-        return permanent;
+        return addCreatureReady(player, new GiantSpider());
     }
 
     private void resolveEndStepTriggers() {

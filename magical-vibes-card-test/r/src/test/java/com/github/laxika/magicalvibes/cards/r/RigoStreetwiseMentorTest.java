@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -91,7 +90,7 @@ class RigoStreetwiseMentorTest extends BaseCardTest {
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new ElspethResplendent());
         planeswalker.setCounterCount(CounterType.LOYALTY, 5);
 
-        declareAttackersAtTargets(List.of(1, 2), Map.of(1, player2.getId(), 2, planeswalker.getId()));
+        declareAttackers(player1, List.of(1, 2), Map.of(1, player2.getId(), 2, planeswalker.getId()));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
@@ -108,7 +107,7 @@ class RigoStreetwiseMentorTest extends BaseCardTest {
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new ElspethResplendent());
         planeswalker.setCounterCount(CounterType.LOYALTY, 5);
 
-        declareAttackersAtTargets(List.of(1), Map.of(1, planeswalker.getId()));
+        declareAttackers(player1, List.of(1), Map.of(1, planeswalker.getId()));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -126,7 +125,7 @@ class RigoStreetwiseMentorTest extends BaseCardTest {
         battle.setCounterCount(CounterType.DEFENSE, 3);
         battle.setProtectorPlayerId(player2.getId());
 
-        declareAttackersAtTargets(List.of(1), Map.of(1, battle.getId()));
+        declareAttackers(player1, List.of(1), Map.of(1, battle.getId()));
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -218,14 +217,6 @@ class RigoStreetwiseMentorTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(rigo);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(rigo.getCard());
-    }
-
-    private void declareAttackersAtTargets(List<Integer> attackerIndices, Map<Integer, UUID> targets) {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player1, attackerIndices, targets);
     }
 
     private Permanent castRigo() {

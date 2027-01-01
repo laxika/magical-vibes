@@ -30,7 +30,7 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(firstTarget, secondTarget));
         addManaForFirstAbility();
 
-        gs.activateAbility(gd, player1, indexOf(champion), 0, 2, null, Zone.GRAVEYARD,
+        gs.activateAbility(gd, player1, battlefieldIndex(champion), 0, 2, null, Zone.GRAVEYARD,
                 List.of(firstTarget.getId(), secondTarget.getId()), null, null);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(firstSacrifice, secondSacrifice);
 
@@ -51,7 +51,7 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(firstTarget, secondTarget));
         addManaForFirstAbility();
 
-        assertThatThrownBy(() -> gs.activateAbility(gd, player1, indexOf(champion), 0, 2, null,
+        assertThatThrownBy(() -> gs.activateAbility(gd, player1, battlefieldIndex(champion), 0, 2, null,
                 Zone.GRAVEYARD, List.of(firstTarget.getId(), secondTarget.getId()), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(champion, otherCreature);
@@ -83,7 +83,7 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(target));
         addManaForFirstAbility();
 
-        assertThatThrownBy(() -> gs.activateAbility(gd, player1, indexOf(champion), 0, 2, null,
+        assertThatThrownBy(() -> gs.activateAbility(gd, player1, battlefieldIndex(champion), 0, 2, null,
                 Zone.GRAVEYARD, List.of(target.getId()), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -98,7 +98,7 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of());
         addManaForFirstAbility();
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(champion), 0, 0, List.of());
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(champion), 0, 0, List.of());
         assertThat(champion.isTapped()).isTrue();
         harness.passBothPriorities();
 
@@ -113,7 +113,7 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new NyxbornRollicker()));
         addManaForFirstAbility();
 
-        assertThatThrownBy(() -> gs.activateAbility(gd, player1, indexOf(champion), 0, 1, null,
+        assertThatThrownBy(() -> gs.activateAbility(gd, player1, battlefieldIndex(champion), 0, 1, null,
                 Zone.GRAVEYARD, List.of(sacrifice.getCard().getId()), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(champion, sacrifice);
@@ -128,7 +128,7 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opponentTarget));
         addManaForFirstAbility();
 
-        assertThatThrownBy(() -> gs.activateAbility(gd, player1, indexOf(champion), 0, 1, null,
+        assertThatThrownBy(() -> gs.activateAbility(gd, player1, battlefieldIndex(champion), 0, 1, null,
                 Zone.GRAVEYARD, List.of(opponentTarget.getId()), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -142,7 +142,7 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(target, new NyxbornRollicker()));
         addManaForFirstAbility();
 
-        assertThatThrownBy(() -> gs.activateAbility(gd, player1, indexOf(champion), 0, 2, null,
+        assertThatThrownBy(() -> gs.activateAbility(gd, player1, battlefieldIndex(champion), 0, 2, null,
                 Zone.GRAVEYARD, List.of(target.getId(), target.getId()), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -157,7 +157,7 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(removedTarget, remainingTarget));
         addManaForFirstAbility();
 
-        gs.activateAbility(gd, player1, indexOf(champion), 0, 2, null, Zone.GRAVEYARD,
+        gs.activateAbility(gd, player1, battlefieldIndex(champion), 0, 2, null, Zone.GRAVEYARD,
                 List.of(removedTarget.getId(), remainingTarget.getId()), null, null);
         gd.playerGraveyards.get(player1.getId()).remove(removedTarget);
         harness.setExile(player1, List.of(removedTarget));
@@ -180,7 +180,7 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(target));
         addManaForFirstAbility();
 
-        assertThatThrownBy(() -> gs.activateAbility(gd, player1, indexOf(champion), 0, 1, null,
+        assertThatThrownBy(() -> gs.activateAbility(gd, player1, battlefieldIndex(champion), 0, 1, null,
                 Zone.GRAVEYARD, List.of(target.getId()), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -229,7 +229,7 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(artifact, new NyxbornRollicker()));
         addManaForFirstAbility();
 
-        assertThatThrownBy(() -> gs.activateAbility(gd, player1, indexOf(champion), 0, 1, null,
+        assertThatThrownBy(() -> gs.activateAbility(gd, player1, battlefieldIndex(champion), 0, 1, null,
                 Zone.GRAVEYARD, List.of(artifact.getId()), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -243,7 +243,7 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(target));
         addManaForFirstAbility();
 
-        gs.activateAbility(gd, player1, indexOf(champion), 0, 1, null,
+        gs.activateAbility(gd, player1, battlefieldIndex(champion), 0, 1, null,
                 Zone.GRAVEYARD, List.of(target.getId()), null, null);
         harness.handlePermanentChosen(player1, chosen.getId());
         harness.passBothPriorities();
@@ -264,9 +264,5 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
     private void addManaForFirstAbility() {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

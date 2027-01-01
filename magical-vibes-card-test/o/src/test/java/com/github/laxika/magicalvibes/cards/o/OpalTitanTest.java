@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -33,12 +32,6 @@ class OpalTitanTest extends BaseCardTest {
 
     private Permanent addOpalTitan() {
         return harness.addToBattlefieldAndReturn(player1, new OpalTitan());
-    }
-
-    private void prepareOpponentCast() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void castOpponentWoollyThoctar() {
@@ -65,7 +58,7 @@ class OpalTitanTest extends BaseCardTest {
     @DisplayName("An opponent's creature spell makes Opal Titan a 4/4 Giant with protection from its colors")
     void becomesGiantWithProtectionFromTriggeringSpellColors() {
         Permanent opal = addOpalTitan();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentWoollyThoctar();
         harness.passBothPriorities();
@@ -85,7 +78,7 @@ class OpalTitanTest extends BaseCardTest {
     @DisplayName("The trigger does not fire after Opal Titan has become a creature")
     void doesNotTriggerWhenAlreadyCreature() {
         Permanent opal = addOpalTitan();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentGorillaWarrior();
         resolveAllTriggers();
@@ -101,7 +94,7 @@ class OpalTitanTest extends BaseCardTest {
     @DisplayName("A noncreature spell does not trigger Opal Titan")
     void doesNotTriggerForNoncreatureSpell() {
         Permanent opal = addOpalTitan();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentVoltaicKey();
 
@@ -127,7 +120,7 @@ class OpalTitanTest extends BaseCardTest {
     @DisplayName("The first resolving queued trigger determines Opal Titan's protection")
     void queuedTriggersUseTheirOwnSpellColors() {
         Permanent opal = addOpalTitan();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentCathodion();
         castOpponentHussarPatrol();
@@ -147,7 +140,7 @@ class OpalTitanTest extends BaseCardTest {
     @DisplayName("A colorless creature spell transforms Opal Titan without granting protection")
     void colorlessCreatureSpellTransformsWithoutProtection() {
         Permanent opal = addOpalTitan();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentCathodion();
         resolveAllTriggers();
@@ -169,7 +162,7 @@ class OpalTitanTest extends BaseCardTest {
     @DisplayName("A countered creature spell still supplies its colors to Opal Titan")
     void counteredCreatureSpellStillGrantsProtection() {
         Permanent opal = addOpalTitan();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         GorillaWarrior gorillaWarrior = new GorillaWarrior();
         harness.castFromHand(player2, gorillaWarrior, "{2}{G}");
@@ -190,7 +183,7 @@ class OpalTitanTest extends BaseCardTest {
     @DisplayName("Copying an animated Opal Titan produces an unanimated enchantment")
     void copyingAnimatedTitanDoesNotCopyAnimation() {
         Permanent opal = addOpalTitan();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         castOpponentGorillaWarrior();
         resolveAllTriggers();
 
@@ -211,7 +204,7 @@ class OpalTitanTest extends BaseCardTest {
     @DisplayName("A creature of the triggering spell's color cannot block Opal Titan")
     void protectionPreventsBlockingByTriggeringColor() {
         Permanent opal = addOpalTitan();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         castOpponentGorillaWarrior();
         resolveAllTriggers();
         opal.setAttacking(true);
@@ -227,7 +220,7 @@ class OpalTitanTest extends BaseCardTest {
     @DisplayName("A colorless creature can block Opal Titan with protection from green")
     void protectionAllowsBlockingByUnprotectedColor() {
         Permanent opal = addOpalTitan();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         castOpponentGorillaWarrior();
         resolveAllTriggers();
         Permanent blocker = addCreatureReady(player2, new Cathodion());
@@ -244,7 +237,7 @@ class OpalTitanTest extends BaseCardTest {
     @DisplayName("Protection uses the creature spell's colors when the trigger resolves")
     void protectionUsesCurrentSpellColors() {
         Permanent opal = addOpalTitan();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         GorillaWarrior spell = new GorillaWarrior();
         harness.castFromHand(player2, spell, "{2}{G}");
         harness.setHand(player1, List.of(new Thoughtlace()));
@@ -263,7 +256,7 @@ class OpalTitanTest extends BaseCardTest {
     @DisplayName("Protection uses the last colors of a creature spell changed before being countered")
     void protectionUsesLastKnownSpellColorsAfterCountering() {
         Permanent opal = addOpalTitan();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         GorillaWarrior spell = new GorillaWarrior();
         harness.castFromHand(player2, spell, "{2}{G}");
         harness.setHand(player1, List.of(new Thoughtlace()));
@@ -284,7 +277,7 @@ class OpalTitanTest extends BaseCardTest {
     @DisplayName("A face-down creature spell is colorless, so Opal Titan gains protection from no color")
     void faceDownSpellGivesNoProtection() {
         Permanent opal = addOpalTitan();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Willbender()));
         harness.addMana(player2, ManaColor.COLORLESS, 3);
 
@@ -299,7 +292,7 @@ class OpalTitanTest extends BaseCardTest {
     void counteredSpellSuppliesPaintersServantColor() {
         Permanent opal = addOpalTitan();
         harness.addToBattlefieldAndReturn(player2, new PaintersServant()).setChosenColor(CardColor.RED);
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         GorillaWarrior gorillaWarrior = new GorillaWarrior();
         harness.castFromHand(player2, gorillaWarrior, "{2}{G}");
         harness.passPriority(player2);

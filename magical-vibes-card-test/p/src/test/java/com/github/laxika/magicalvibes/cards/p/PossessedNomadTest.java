@@ -249,8 +249,7 @@ class PossessedNomadTest extends BaseCardTest {
     }
 
     private Permanent addReadyNomad() {
-        Permanent nomad = harness.addToBattlefieldAndReturn(player1, new PossessedNomad());
-        nomad.setSummoningSick(false);
+        Permanent nomad = addCreatureReady(player1, new PossessedNomad());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

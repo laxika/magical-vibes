@@ -34,7 +34,7 @@ class ShardConvergenceTest extends BaseCardTest {
     @DisplayName("Finds a Plains, an Island, a Swamp, and a Mountain — one of each into hand")
     void findsOneOfEachBasicLandType() {
         setupAndCast();
-        setupLibrary(new Plains(), new Island(), new Swamp(), new Mountain(), new GrizzlyBears());
+        harness.setLibrary(player1, new Plains(), new Island(), new Swamp(), new Mountain(), new GrizzlyBears());
 
         harness.passBothPriorities(); // resolve → first (Plains) search prompt
 
@@ -61,7 +61,7 @@ class ShardConvergenceTest extends BaseCardTest {
     @DisplayName("Found lands are revealed and available lands may be left unfound")
     void searchesAreRestricted() {
         setupAndCast();
-        setupLibrary(new Plains(), new Island(), new Swamp(), new Mountain());
+        harness.setLibrary(player1, new Plains(), new Island(), new Swamp(), new Mountain());
 
         harness.passBothPriorities();
 
@@ -86,7 +86,7 @@ class ShardConvergenceTest extends BaseCardTest {
     @DisplayName("A basic land type absent from the library is skipped; the others are still found")
     void absentSubtypeIsSkipped() {
         setupAndCast();
-        setupLibrary(new Plains(), new Swamp(), new Mountain()); // no Island
+        harness.setLibrary(player1, new Plains(), new Swamp(), new Mountain()); // no Island
 
         harness.passBothPriorities();
 
@@ -123,7 +123,7 @@ class ShardConvergenceTest extends BaseCardTest {
     void shufflesOnlyOnceAfterFindingAllLands() {
         harness.addToBattlefield(player2, new PsychogenicProbe());
         setupAndCast();
-        setupLibrary(new Plains(), new Island(), new Swamp(), new Mountain());
+        harness.setLibrary(player1, new Plains(), new Island(), new Swamp(), new Mountain());
 
         harness.passBothPriorities();
         for (int i = 0; i < 4; i++) {
@@ -154,7 +154,7 @@ class ShardConvergenceTest extends BaseCardTest {
     @DisplayName("All available lands may be left unfound")
     void mayFindNoCardsDespiteAvailableMatches() {
         setupAndCast();
-        setupLibrary(new Plains(), new Island(), new Swamp(), new Mountain());
+        harness.setLibrary(player1, new Plains(), new Island(), new Swamp(), new Mountain());
 
         harness.passBothPriorities();
         for (int i = 0; i < 4; i++) {
@@ -174,7 +174,7 @@ class ShardConvergenceTest extends BaseCardTest {
         harness.addToBattlefield(player2, new ObNixilisUnshackled());
         harness.setLife(player1, 30);
         setupAndCast();
-        setupLibrary(new Plains(), new Island(), new Swamp(), new Mountain());
+        harness.setLibrary(player1, new Plains(), new Island(), new Swamp(), new Mountain());
 
         harness.passBothPriorities();
         for (int i = 0; i < 4; i++) {
@@ -191,7 +191,7 @@ class ShardConvergenceTest extends BaseCardTest {
         harness.addToBattlefield(player2, new ObNixilisUnshackled());
         harness.setLife(player1, 30);
         setupAndCast();
-        setupLibrary(new Plains(), new Swamp()); // no Island, no Mountain
+        harness.setLibrary(player1, new Plains(), new Swamp()); // no Island, no Mountain
 
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
@@ -226,7 +226,7 @@ class ShardConvergenceTest extends BaseCardTest {
         harness.addToBattlefield(player2, new PsychogenicProbe());
         harness.setLife(player1, 30);
         setupAndCast();
-        setupLibrary(new Plains(), new Island(), new Swamp(), new Mountain());
+        harness.setLibrary(player1, new Plains(), new Island(), new Swamp(), new Mountain());
 
         harness.passBothPriorities();
         resolveAllTriggers();
@@ -246,7 +246,7 @@ class ShardConvergenceTest extends BaseCardTest {
         harness.addToBattlefield(player2, new ObNixilisUnshackled());
         harness.setLife(player1, 30);
         setupAndCast();
-        setupLibrary(new Plains(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(),
+        harness.setLibrary(player1, new Plains(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(),
                 new Island(), new Swamp(), new Mountain());
 
         harness.passBothPriorities();
@@ -264,7 +264,7 @@ class ShardConvergenceTest extends BaseCardTest {
     void avenMindcensorTopFourStayTheSameAcrossTheParts() {
         harness.addToBattlefield(player2, new AvenMindcensor());
         setupAndCast();
-        setupLibrary(new Plains(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(),
+        harness.setLibrary(player1, new Plains(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(),
                 new Island(), new Swamp(), new Mountain());
 
         harness.passBothPriorities();
@@ -284,10 +284,6 @@ class ShardConvergenceTest extends BaseCardTest {
         harness.castSorcery(player1, 0, 0);
     }
 
-    private void setupLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
-    }
-
     private void assertNextSearchIsFor(GameData gd, String subtypeName) {
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).as("expected a library search for %s", subtypeName).isNotNull();
@@ -301,7 +297,7 @@ class ShardConvergenceTest extends BaseCardTest {
     void findsNonbasicPlainsCard() {
         TempleGarden garden = new TempleGarden();
         setupAndCast();
-        setupLibrary(garden);
+        harness.setLibrary(player1, garden);
 
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);

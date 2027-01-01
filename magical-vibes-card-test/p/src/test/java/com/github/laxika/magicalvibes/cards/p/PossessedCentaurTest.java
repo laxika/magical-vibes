@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -54,7 +53,7 @@ class PossessedCentaurTest extends BaseCardTest {
         Permanent centaur = addReadyCentaur();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new KrosanConstrictor());
 
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.activateAbility(player1, 0, null, target.getId());
@@ -72,7 +71,7 @@ class PossessedCentaurTest extends BaseCardTest {
         addReadyCentaur();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new PardicLancer());
 
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -88,7 +87,7 @@ class PossessedCentaurTest extends BaseCardTest {
         addReadyCentaur();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Narcissism());
 
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -104,7 +103,7 @@ class PossessedCentaurTest extends BaseCardTest {
         Permanent centaur = addReadyCentaur();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new KrosanConstrictor());
 
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.activateAbility(player1, 0, null, target.getId());
@@ -143,7 +142,7 @@ class PossessedCentaurTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, centaur)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, centaur)).isEqualTo(4);
         assertThat(gqs.getEffectiveColors(gd, centaur)).containsExactly(CardColor.BLACK);
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.activateAbility(player1, 0, null, target.getId());
@@ -161,7 +160,7 @@ class PossessedCentaurTest extends BaseCardTest {
         addReadyCentaur();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new PossessedCentaur());
 
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.activateAbility(player1, 0, null, target.getId());
@@ -176,12 +175,6 @@ class PossessedCentaurTest extends BaseCardTest {
 
     private Permanent addReadyCentaur() {
         return addCreatureReady(player1, new PossessedCentaur());
-    }
-
-    private void prepareActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void fillGraveyard(Player player, int count) {

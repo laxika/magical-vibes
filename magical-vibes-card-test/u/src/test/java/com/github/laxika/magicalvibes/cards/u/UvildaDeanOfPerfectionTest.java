@@ -415,8 +415,7 @@ class UvildaDeanOfPerfectionTest extends BaseCardTest {
     }
 
     private Permanent addReadyUvilda() {
-        Permanent uvilda = harness.addToBattlefieldAndReturn(player1, new UvildaDeanOfPerfection());
-        uvilda.setSummoningSick(false);
+        Permanent uvilda = addCreatureReady(player1, new UvildaDeanOfPerfection());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

@@ -142,9 +142,7 @@ class RakkaMarTest extends BaseCardTest {
     }
 
     private Permanent addRakkaMarReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new RakkaMar());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new RakkaMar());
     }
 
     private Permanent token(Player player) {

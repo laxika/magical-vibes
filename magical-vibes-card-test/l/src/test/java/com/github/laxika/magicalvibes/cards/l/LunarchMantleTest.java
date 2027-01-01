@@ -175,8 +175,7 @@ class LunarchMantleTest extends BaseCardTest {
     }
 
     private Permanent attachMantleToBears() {
-        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        bears.setSummoningSick(false);
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new LunarchMantle());
         aura.setAttachedTo(bears.getId());

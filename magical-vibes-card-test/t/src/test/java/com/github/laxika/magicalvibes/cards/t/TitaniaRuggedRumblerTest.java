@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.service.cast.CastStart;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
@@ -75,7 +74,7 @@ class TitaniaRuggedRumblerTest extends BaseCardTest {
     @DisplayName("Ward can be paid with mana when discarding is also available")
     void wardCanBePaidWithMana() {
         Permanent titania = addReadyTitania();
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock(), new Forest()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
@@ -95,7 +94,7 @@ class TitaniaRuggedRumblerTest extends BaseCardTest {
     @DisplayName("Ward can be paid by discarding when its mana cost cannot be paid")
     void wardCanBePaidByDiscarding() {
         Permanent titania = addReadyTitania();
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock(), new Forest()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -115,7 +114,7 @@ class TitaniaRuggedRumblerTest extends BaseCardTest {
     @DisplayName("Ward counters the spell when its controller pays neither option")
     void wardCountersWhenNeitherOptionIsPaid() {
         Permanent titania = addReadyTitania();
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -130,7 +129,7 @@ class TitaniaRuggedRumblerTest extends BaseCardTest {
     @DisplayName("Ward offers its mana payment when the mana can still be made, though the pool is empty (CR 118.3, 605.3a)")
     void wardOffersManaThePayerCanStillMake() {
         Permanent titania = addReadyTitania();
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.addToBattlefield(player2, new Forest());
         harness.addToBattlefield(player2, new Forest());
         harness.setHand(player2, List.of(new Shock(), new Forest()));
@@ -211,22 +210,14 @@ class TitaniaRuggedRumblerTest extends BaseCardTest {
     }
 
     private Permanent addReadyTitania() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new TitaniaRuggedRumbler());
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
-    private void beginOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
+        return addCreatureReady(player1, new TitaniaRuggedRumbler());
     }
 
     @Test
     @DisplayName("Ward allows discarding instead of paying when both options are available")
     void wardCanDiscardInsteadOfPayingMana() {
         Permanent titania = addReadyTitania();
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock(), new Forest()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
@@ -246,7 +237,7 @@ class TitaniaRuggedRumblerTest extends BaseCardTest {
     @DisplayName("Ward counters an activated ability when both available payments are declined")
     void wardCountersActivatedAbilityWhenBothPaymentsAreDeclined() {
         Permanent titania = addReadyTitania();
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         Permanent bullseye = harness.addToBattlefieldAndReturn(player2, new BullseyeDeathDealer());
         bullseye.setSummoningSick(false);
         harness.addToBattlefield(player2, new CaptainAmericasShield());
@@ -281,7 +272,7 @@ class TitaniaRuggedRumblerTest extends BaseCardTest {
     @DisplayName("Paying ward for an activated ability actually spends the mana")
     void wardManaPaymentForActivatedAbilitySpendsMana() {
         Permanent titania = addReadyTitania();
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         Permanent bullseye = harness.addToBattlefieldAndReturn(player2, new BullseyeDeathDealer());
         bullseye.setSummoningSick(false);
         harness.addToBattlefield(player2, new CaptainAmericasShield());
@@ -302,7 +293,7 @@ class TitaniaRuggedRumblerTest extends BaseCardTest {
     @DisplayName("Ward asks for its ransom even when the spell can't be countered, and paying it discards the card (owner's decision, CR 118.12a)")
     void wardAsksWhenTheSpellCantBeCountered() {
         Permanent titania = addReadyTitania();
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.addToBattlefield(player2, new SphinxOfTheFinalWord());
         harness.setHand(player2, List.of(new Shock(), new Forest()));
         harness.addMana(player2, ManaColor.RED, 1);

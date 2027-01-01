@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -70,7 +69,7 @@ class StratusDancerTest extends BaseCardTest {
     void turningFaceUpCountersInstantSpell() {
         Permanent dancer = castFaceDown();
         VolcanicRush rush = new VolcanicRush();
-        preparePlayerTwoMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(rush));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 4);
@@ -114,7 +113,7 @@ class StratusDancerTest extends BaseCardTest {
     }
 
     private void castLavaAxe(LavaAxe lavaAxe) {
-        preparePlayerTwoMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(lavaAxe));
         harness.addMana(player2, ManaColor.RED, 5);
         harness.castSorcery(player2, 0, player1.getId());
@@ -122,18 +121,12 @@ class StratusDancerTest extends BaseCardTest {
     }
 
     private void castGrizzlyBears(GrizzlyBears bears) {
-        preparePlayerTwoMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(bears));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castCreature(player2, 0);
         harness.passPriority(player2);
-    }
-
-    private void preparePlayerTwoMainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void turnFaceUp(Permanent dancer) {

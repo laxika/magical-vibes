@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.f.Flatten;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -22,7 +21,7 @@ class SunscorchRegentTest extends BaseCardTest {
     @DisplayName("An opponent casting a spell puts a +1/+1 counter on Sunscorch Regent and gains you 1 life")
     void opponentCastingSpellAddsCounterAndLife() {
         Permanent regent = harness.addToBattlefieldAndReturn(player1, new SunscorchRegent());
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new DragonScarredBear(), "{2}{G}");
         harness.passBothPriorities();
 
@@ -44,7 +43,7 @@ class SunscorchRegentTest extends BaseCardTest {
     @DisplayName("Each opponent spell triggers independently before that spell resolves")
     void repeatedOpponentSpellsEachAddCounterAndLife() {
         Permanent regent = harness.addToBattlefieldAndReturn(player1, new SunscorchRegent());
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
 
         for (int count = 1; count <= 2; count++) {
             harness.castFromHand(player2, new DragonScarredBear(), "{2}{G}");
@@ -78,7 +77,7 @@ class SunscorchRegentTest extends BaseCardTest {
     @DisplayName("The trigger still gains life when Regent dies before it resolves")
     void gainsLifeWhenSourceLeavesBeforeResolution() {
         Permanent regent = harness.addToBattlefieldAndReturn(player1, new SunscorchRegent());
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new DragonScarredBear(), "{2}{G}");
         harness.setHand(player1, List.of(new Flatten()));
         harness.addMana(player1, ManaColor.BLACK, 4);
@@ -92,11 +91,5 @@ class SunscorchRegentTest extends BaseCardTest {
 
         harness.assertLife(player1, 21);
         harness.assertLife(player2, 20);
-    }
-
-    private void prepareOpponentMainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

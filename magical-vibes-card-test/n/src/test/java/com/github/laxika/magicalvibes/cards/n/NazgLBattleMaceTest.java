@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -43,7 +42,7 @@ class NazgLBattleMaceTest extends BaseCardTest {
     void opponentMayPayToKeepSacrificedPermanent() {
         equipMaceToCreature();
         Permanent spellbook = harness.addToBattlefieldAndReturn(player2, new Spellbook());
-        preparePlayerTwoSorcery();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new KuldothaRebirth()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -64,7 +63,7 @@ class NazgLBattleMaceTest extends BaseCardTest {
     void opponentDecliningPaymentStealsSacrificedPermanent() {
         equipMaceToCreature();
         Permanent spellbook = harness.addToBattlefieldAndReturn(player2, new Spellbook());
-        preparePlayerTwoSorcery();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new KuldothaRebirth()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -82,7 +81,7 @@ class NazgLBattleMaceTest extends BaseCardTest {
     void unattachedMaceDoesNotTrigger() {
         harness.addToBattlefield(player1, new NazgLBattleMace());
         Permanent spellbook = harness.addToBattlefieldAndReturn(player2, new Spellbook());
-        preparePlayerTwoSorcery();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new KuldothaRebirth()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -102,7 +101,7 @@ class NazgLBattleMaceTest extends BaseCardTest {
         equipMaceToCreature();
         harness.addToBattlefield(player1, new com.github.laxika.magicalvibes.cards.r.RestInPeace());
         Permanent spellbook = harness.addToBattlefieldAndReturn(player2, new Spellbook());
-        preparePlayerTwoSorcery();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new KuldothaRebirth()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -118,11 +117,5 @@ class NazgLBattleMaceTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         Permanent mace = harness.addToBattlefieldAndReturn(player1, new NazgLBattleMace());
         mace.setAttachedTo(creature.getId());
-    }
-
-    private void preparePlayerTwoSorcery() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

@@ -29,7 +29,7 @@ class SpringjackPastureTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         Permanent pasture = addPasture();
-        int idx = indexOf(pasture);
+        int idx = battlefieldIndex(pasture);
 
         harness.activateAbility(player1, idx, 0, null, null);
 
@@ -46,7 +46,7 @@ class SpringjackPastureTest extends BaseCardTest {
         Permanent pasture = addPasture();
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        int idx = indexOf(pasture);
+        int idx = battlefieldIndex(pasture);
         harness.activateAbility(player1, idx, 1, null, null);
         harness.passBothPriorities();
 
@@ -70,7 +70,7 @@ class SpringjackPastureTest extends BaseCardTest {
         Permanent goat2 = addGoat(player1);
         int lifeBefore = gd.getLife(player1.getId());
 
-        int idx = indexOf(pasture);
+        int idx = battlefieldIndex(pasture);
         // X=2: exactly two Goats available -> both auto-sacrificed
         harness.activateAbility(player1, idx, 2, 2, null);
 
@@ -98,7 +98,7 @@ class SpringjackPastureTest extends BaseCardTest {
         Permanent goat2 = addGoat(player1);
         Permanent goat3 = addGoat(player1);
 
-        int idx = indexOf(pasture);
+        int idx = battlefieldIndex(pasture);
         // X=2 with 3 Goats -> player chooses which two
         harness.activateAbility(player1, idx, 2, 2, null);
         harness.handlePermanentChosen(player1, goat1.getId());
@@ -118,7 +118,7 @@ class SpringjackPastureTest extends BaseCardTest {
         Permanent pasture = addPasture();
         addGoat(player1);
 
-        int idx = indexOf(pasture);
+        int idx = battlefieldIndex(pasture);
         // X=2 but only one Goat
         assertThatThrownBy(() -> harness.activateAbility(player1, idx, 2, 2, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -132,7 +132,7 @@ class SpringjackPastureTest extends BaseCardTest {
         Permanent pasture = addPasture();
         int lifeBefore = gd.getLife(player1.getId());
 
-        harness.activateAbility(player1, indexOf(pasture), 2, 0, null);
+        harness.activateAbility(player1, battlefieldIndex(pasture), 2, 0, null);
 
         assertThat(pasture.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
@@ -151,7 +151,7 @@ class SpringjackPastureTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(pasture), 2, 1, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(pasture), 2, 1, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opposingGoat);
@@ -166,13 +166,13 @@ class SpringjackPastureTest extends BaseCardTest {
         Permanent pasture = addPasture();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(pasture), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(pasture), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(pasture.isTapped()).isFalse();
         harness.assertNotOnBattlefield(player1, "Goat");
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(pasture), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(pasture), 1, null, null);
 
         assertThat(gd.stack).hasSize(1);
         harness.assertNotOnBattlefield(player1, "Goat");
@@ -191,7 +191,7 @@ class SpringjackPastureTest extends BaseCardTest {
         addGoat(player1);
         int lifeBefore = gd.getLife(player1.getId());
 
-        harness.activateAbility(player1, indexOf(pasture), 2, 2, null);
+        harness.activateAbility(player1, battlefieldIndex(pasture), 2, 2, null);
         harness.handleListChoice(player1, color.name());
 
         for (ManaColor poolColor : ManaColor.values()) {
@@ -215,7 +215,7 @@ class SpringjackPastureTest extends BaseCardTest {
         Permanent goat = harness.addToBattlefieldAndReturn(player1, axe);
         int lifeBefore = gd.getLife(player1.getId());
 
-        harness.activateAbility(player1, indexOf(pasture), 2, 1, null);
+        harness.activateAbility(player1, battlefieldIndex(pasture), 2, 1, null);
         harness.handleListChoice(player1, "BLUE");
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(goat);
@@ -241,9 +241,5 @@ class SpringjackPastureTest extends BaseCardTest {
         harness.passBothPriorities();
         pasture.untap();
         return gd.playerBattlefields.get(player.getId()).getLast();
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

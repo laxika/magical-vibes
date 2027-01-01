@@ -196,9 +196,7 @@ class ArtificersHexTest extends BaseCardTest {
     }
 
     private Permanent addEquipment(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new AccordersShield());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new AccordersShield());
     }
 
     private Permanent addHexOn(Player player, Permanent equipment) {

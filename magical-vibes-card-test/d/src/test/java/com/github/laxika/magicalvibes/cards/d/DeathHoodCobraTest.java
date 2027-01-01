@@ -280,8 +280,6 @@ class DeathHoodCobraTest extends BaseCardTest {
     }
 
     private Permanent addCobraReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new DeathHoodCobra());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new DeathHoodCobra());
     }
 }

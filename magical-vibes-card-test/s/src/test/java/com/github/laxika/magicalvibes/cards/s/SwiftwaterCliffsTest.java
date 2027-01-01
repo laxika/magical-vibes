@@ -123,8 +123,6 @@ class SwiftwaterCliffsTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
     private Permanent addReadyCliffs(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SwiftwaterCliffs());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SwiftwaterCliffs());
     }
 }

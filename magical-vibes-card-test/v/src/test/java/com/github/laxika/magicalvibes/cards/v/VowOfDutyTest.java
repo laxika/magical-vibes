@@ -41,7 +41,7 @@ class VowOfDutyTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player2, new VowOfDuty());
         aura.setAttachedTo(creature.getId());
 
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1,
                 List.of(0), Map.of(0, player2.getId())))
@@ -57,7 +57,7 @@ class VowOfDutyTest extends BaseCardTest {
         aura.setAttachedTo(creature.getId());
         Permanent planeswalker = addPlaneswalker(player2);
 
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1,
                 List.of(0), Map.of(0, planeswalker.getId())))
@@ -186,20 +186,13 @@ class VowOfDutyTest extends BaseCardTest {
         battle.setCounterCount(CounterType.DEFENSE, 3);
         battle.setProtectorPlayerId(player2.getId());
 
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> gs.declareAttackers(gd, player1, List.of(0), Map.of(0, battle.getId())));
 
         assertThat(creature.isAttacking()).isTrue();
         assertThat(creature.getAttackTarget()).isEqualTo(battle.getId());
         assertThat(creature.isTapped()).isFalse();
-    }
-
-    private void beginAttack(Player attacker) {
-        harness.forceActivePlayer(attacker);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 
     private Permanent addPlaneswalker(Player player) {

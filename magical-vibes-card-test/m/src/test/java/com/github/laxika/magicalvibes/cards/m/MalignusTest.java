@@ -176,8 +176,6 @@ class MalignusTest extends BaseCardTest {
     }
 
     private Permanent addMalignus(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new Malignus());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new Malignus());
     }
 }

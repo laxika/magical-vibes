@@ -53,9 +53,7 @@ class SyndicateTraffickerTest extends BaseCardTest {
     }
 
     private Permanent addReadyTrafficker(Player player) {
-        Permanent trafficker = harness.addToBattlefieldAndReturn(player, new SyndicateTrafficker());
-        trafficker.setSummoningSick(false);
-        return trafficker;
+        return addCreatureReady(player, new SyndicateTrafficker());
     }
 
     @Test

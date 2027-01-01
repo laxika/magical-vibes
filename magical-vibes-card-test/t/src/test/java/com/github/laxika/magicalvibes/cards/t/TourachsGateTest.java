@@ -52,7 +52,7 @@ class TourachsGateTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.activateAbility(player1, indexOf(aura), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(aura), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(aura.getCounterCount(CounterType.TIME)).isEqualTo(3);
@@ -69,7 +69,7 @@ class TourachsGateTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(aura), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(aura), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -83,7 +83,7 @@ class TourachsGateTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(aura), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(aura), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -123,8 +123,8 @@ class TourachsGateTest extends BaseCardTest {
         Permanent nonAttacker = addCreatureReady(player1, new ArmorThrull());
         Permanent opponentCreature = addCreatureReady(player2, new ArmorThrull());
 
-        declareAttackers(player1, java.util.List.of(indexOf(attacker)));
-        harness.activateAbility(player1, indexOf(aura), 1, null, null);
+        declareAttackers(player1, java.util.List.of(battlefieldIndex(attacker)));
+        harness.activateAbility(player1, battlefieldIndex(aura), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(land.isTapped()).isTrue();
@@ -145,8 +145,8 @@ class TourachsGateTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new ArmorThrull());
         addCreatureReady(player2, new ArmorThrull());
 
-        declareAttackers(player1, java.util.List.of(indexOf(attacker)));
-        harness.activateAbility(player1, indexOf(aura), 1, null, null);
+        declareAttackers(player1, java.util.List.of(battlefieldIndex(attacker)));
+        harness.activateAbility(player1, battlefieldIndex(aura), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(3);
@@ -163,10 +163,10 @@ class TourachsGateTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new HavenwoodBattleground());
         Permanent aura = addGate(land);
         Permanent attacker = addCreatureReady(player1, new ArmorThrull());
-        declareAttackers(player1, java.util.List.of(indexOf(attacker)));
+        declareAttackers(player1, java.util.List.of(battlefieldIndex(attacker)));
         land.tap();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(aura), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(aura), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -206,7 +206,7 @@ class TourachsGateTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ArmorThrull());
 
         advanceToUpkeep(player1);
-        harness.activateAbility(player1, indexOf(aura), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(aura), 0, null, null);
         resolveAllTriggers();
 
         assertThat(aura.getCounterCount(CounterType.TIME)).isEqualTo(2);
@@ -218,9 +218,5 @@ class TourachsGateTest extends BaseCardTest {
         aura.setAttachedTo(land.getId());
         land.untap();
         return aura;
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

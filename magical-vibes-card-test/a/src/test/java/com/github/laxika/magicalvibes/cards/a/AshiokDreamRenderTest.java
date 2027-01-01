@@ -54,7 +54,7 @@ class AshiokDreamRenderTest extends BaseCardTest {
         List<Card> library = List.of(new Forest(), new GrizzlyBears(), new Shock(), new Forest(),
                 new GrizzlyBears(), new Shock(), new Forest(), new GrizzlyBears());
         harness.setLibrary(player2, library);
-        startMainPhase(player2);
+        prepareMainPhase(player2);
 
         harness.castCreature(player2, 0);
         harness.passBothPriorities();
@@ -90,7 +90,7 @@ class AshiokDreamRenderTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Card land = new Forest();
         harness.setLibrary(player1, List.of(land, new Shock()));
-        startMainPhase(player2);
+        prepareMainPhase(player2);
 
         castTrophy(player2, target);
         harness.handleMayAbilityChosen(player1, true);
@@ -107,7 +107,7 @@ class AshiokDreamRenderTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Bribery()));
         harness.addMana(player2, ManaColor.BLUE, 5);
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new Forest()));
-        startMainPhase(player2);
+        prepareMainPhase(player2);
 
         harness.castAndResolveSorcery(player2, 0, player1.getId());
         harness.handleCardChosen(player2, 0);
@@ -209,12 +209,6 @@ class AshiokDreamRenderTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(ashiok.getCard());
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(opponentCard);
-    }
-
-    private void startMainPhase(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void castTrophy(Player caster, Permanent target) {

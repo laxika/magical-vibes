@@ -66,7 +66,7 @@ class ElderGargarothTest extends BaseCardTest {
     @Test
     @DisplayName("Blocking with Elder Gargaroth triggers the modal ability")
     void blockTrigger() {
-        Permanent attacker = addReadyCreature(player1, new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         attacker.setAttacking(true);
         Permanent gargaroth = addReadyGargaroth(player2);
 
@@ -99,8 +99,8 @@ class ElderGargarothTest extends BaseCardTest {
     @Test
     @DisplayName("Blocking multiple creatures triggers only once")
     void blockingMultipleCreaturesTriggersOnce() {
-        Permanent first = addReadyCreature(player1, new GrizzlyBears());
-        Permanent second = addReadyCreature(player1, new GrizzlyBears());
+        Permanent first = addCreatureReady(player1, new GrizzlyBears());
+        Permanent second = addCreatureReady(player1, new GrizzlyBears());
         first.setAttacking(true);
         second.setAttacking(true);
         Permanent gargaroth = addReadyGargaroth(player2);
@@ -124,7 +124,7 @@ class ElderGargarothTest extends BaseCardTest {
     @Test
     @DisplayName("Blocking and choosing draw gives the defending controller a card")
     void blockDrawMode() {
-        Permanent attacker = addReadyCreature(player1, new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         attacker.setAttacking(true);
         Permanent gargaroth = addReadyGargaroth(player2);
         ElderGargaroth cardToDraw = new ElderGargaroth();
@@ -147,7 +147,7 @@ class ElderGargarothTest extends BaseCardTest {
     @Test
     @DisplayName("Blocking and choosing token creates a Beast for the defender")
     void blockTokenMode() {
-        Permanent attacker = addReadyCreature(player1, new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         attacker.setAttacking(true);
         Permanent gargaroth = addReadyGargaroth(player2);
         harness.forceActivePlayer(player1);
@@ -168,13 +168,7 @@ class ElderGargarothTest extends BaseCardTest {
     }
 
     private Permanent addReadyGargaroth(com.github.laxika.magicalvibes.model.Player player) {
-        return addReadyCreature(player, new ElderGargaroth());
-    }
-
-    private Permanent addReadyCreature(com.github.laxika.magicalvibes.model.Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new ElderGargaroth());
     }
 
     private void declareAttackers(Permanent attacker) {

@@ -34,7 +34,7 @@ class TelJiladChosenTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, artifactCreature), indexOf(player1, chosen)))))
+                battlefieldIndex(player2, artifactCreature), battlefieldIndex(player1, chosen)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
     }
@@ -48,7 +48,7 @@ class TelJiladChosenTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, creature), indexOf(player1, chosen))));
+                battlefieldIndex(player2, creature), battlefieldIndex(player1, chosen))));
 
         assertThat(creature.isBlocking()).isTrue();
     }
@@ -62,7 +62,7 @@ class TelJiladChosenTest extends BaseCardTest {
         prepareDeclareBlockers(player2);
 
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, chosen), indexOf(player2, artifactCreature))));
+                battlefieldIndex(player1, chosen), battlefieldIndex(player2, artifactCreature))));
         harness.passBothPriorities();
 
         assertThat(chosen.getMarkedDamage()).isZero();
@@ -78,7 +78,7 @@ class TelJiladChosenTest extends BaseCardTest {
         prepareDeclareBlockers(player2);
 
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, chosen), indexOf(player2, creature))));
+                battlefieldIndex(player1, chosen), battlefieldIndex(player2, creature))));
         harness.passBothPriorities();
 
         assertThat(chosen.getMarkedDamage()).isEqualTo(1);
@@ -96,7 +96,7 @@ class TelJiladChosenTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, equipment), null, chosen.getId()))
+                player1, battlefieldIndex(player1, equipment), null, chosen.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
     }
@@ -109,7 +109,7 @@ class TelJiladChosenTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, spellbomb), null, chosen.getId()))
+                player1, battlefieldIndex(player1, spellbomb), null, chosen.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(spellbomb);
@@ -146,9 +146,5 @@ class TelJiladChosenTest extends BaseCardTest {
         Permanent permanent = addCreatureReady(player, card);
         permanent.setAttacking(attacking);
         return permanent;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

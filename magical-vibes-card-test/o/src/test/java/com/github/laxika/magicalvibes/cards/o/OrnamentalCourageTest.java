@@ -116,8 +116,7 @@ class OrnamentalCourageTest extends BaseCardTest {
     }
 
     private Permanent addTappedCreature(Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new ThrivingRhino());
-        creature.setSummoningSick(false);
+        Permanent creature = addCreatureReady(player, new ThrivingRhino());
         creature.tap();
         return creature;
     }

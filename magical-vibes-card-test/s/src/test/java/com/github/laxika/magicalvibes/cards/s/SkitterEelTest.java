@@ -89,9 +89,7 @@ class SkitterEelTest extends BaseCardTest {
     }
 
     private Permanent addEel() {
-        Permanent eel = harness.addToBattlefieldAndReturn(player1, new SkitterEel());
-        eel.setSummoningSick(false);
-        return eel;
+        return addCreatureReady(player1, new SkitterEel());
     }
 
     private void addAdaptMana() {

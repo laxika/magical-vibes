@@ -21,9 +21,9 @@ class HeavenlyQilinTest extends BaseCardTest {
     @Test
     @DisplayName("Attacking lets the trigger target another creature you control")
     void attackTriggerTargetsAnotherCreatureYouControl() {
-        Permanent qilin = addReadyCreature(player1, new HeavenlyQilin());
-        Permanent bears = addReadyCreature(player1, new GrizzlyBears());
-        Permanent opponentCreature = addReadyCreature(player2, new GrizzlyBears());
+        Permanent qilin = addCreatureReady(player1, new HeavenlyQilin());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0));
 
@@ -36,8 +36,8 @@ class HeavenlyQilinTest extends BaseCardTest {
     @Test
     @DisplayName("The attack trigger grants flying until end of turn")
     void attackTriggerGrantsFlyingUntilEndOfTurn() {
-        addReadyCreature(player1, new HeavenlyQilin());
-        Permanent bears = addReadyCreature(player1, new GrizzlyBears());
+        addCreatureReady(player1, new HeavenlyQilin());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0));
         harness.handlePermanentChosen(player1, bears.getId());
@@ -55,8 +55,8 @@ class HeavenlyQilinTest extends BaseCardTest {
     @Test
     @DisplayName("The attack trigger rejects the attacking source as a target")
     void attackTriggerRejectsSource() {
-        Permanent qilin = addReadyCreature(player1, new HeavenlyQilin());
-        addReadyCreature(player1, new GrizzlyBears());
+        Permanent qilin = addCreatureReady(player1, new HeavenlyQilin());
+        addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0));
 
@@ -67,8 +67,8 @@ class HeavenlyQilinTest extends BaseCardTest {
     @Test
     @DisplayName("The attack trigger still resolves after Qilin leaves the battlefield")
     void attackTriggerResolvesWithoutSource() {
-        Permanent qilin = addReadyCreature(player1, new HeavenlyQilin());
-        Permanent bears = addReadyCreature(player1, new GrizzlyBears());
+        Permanent qilin = addCreatureReady(player1, new HeavenlyQilin());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0));
         harness.handlePermanentChosen(player1, bears.getId());
@@ -82,8 +82,8 @@ class HeavenlyQilinTest extends BaseCardTest {
     @Test
     @DisplayName("A target that changes controllers before resolution does not gain flying")
     void attackTriggerDoesNotAffectTargetNowControlledByOpponent() {
-        addReadyCreature(player1, new HeavenlyQilin());
-        Permanent bears = addReadyCreature(player1, new GrizzlyBears());
+        addCreatureReady(player1, new HeavenlyQilin());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0));
         harness.handlePermanentChosen(player1, bears.getId());
@@ -98,24 +98,17 @@ class HeavenlyQilinTest extends BaseCardTest {
     @Test
     @DisplayName("Removing the target does not grant flying to a replacement creature")
     void attackTriggerDoesNotAffectReplacementCreature() {
-        addReadyCreature(player1, new HeavenlyQilin());
-        Permanent bears = addReadyCreature(player1, new GrizzlyBears());
+        addCreatureReady(player1, new HeavenlyQilin());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0));
         harness.handlePermanentChosen(player1, bears.getId());
         gd.playerBattlefields.get(player1.getId()).remove(bears);
         gd.playerGraveyards.get(player1.getId()).add(bears.getCard());
-        Permanent replacement = addReadyCreature(player1, new GrizzlyBears());
+        Permanent replacement = addCreatureReady(player1, new GrizzlyBears());
         resolveAllTriggers();
 
         assertThat(gqs.hasKeyword(gd, replacement, Keyword.FLYING)).isFalse();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private Permanent addReadyCreature(com.github.laxika.magicalvibes.model.Player player,
-                                       com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

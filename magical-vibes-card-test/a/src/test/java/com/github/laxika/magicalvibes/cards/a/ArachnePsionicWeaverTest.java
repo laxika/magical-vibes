@@ -281,8 +281,7 @@ class ArachnePsionicWeaverTest extends BaseCardTest {
     }
 
     private void addReadyArachne(Player player, CardType chosenType) {
-        Permanent arachne = harness.addToBattlefieldAndReturn(player, new ArachnePsionicWeaver());
-        arachne.setSummoningSick(false);
+        Permanent arachne = addCreatureReady(player, new ArachnePsionicWeaver());
         arachne.setChosenCardType(chosenType);
     }
 }

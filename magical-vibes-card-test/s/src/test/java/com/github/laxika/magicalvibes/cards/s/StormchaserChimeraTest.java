@@ -123,8 +123,6 @@ class StormchaserChimeraTest extends BaseCardTest {
     }
 
     private Permanent addReadyChimera(Player player) {
-        Permanent chimera = harness.addToBattlefieldAndReturn(player, new StormchaserChimera());
-        chimera.setSummoningSick(false);
-        return chimera;
+        return addCreatureReady(player, new StormchaserChimera());
     }
 }

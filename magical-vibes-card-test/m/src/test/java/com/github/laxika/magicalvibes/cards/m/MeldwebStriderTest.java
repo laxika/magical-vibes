@@ -38,7 +38,7 @@ class MeldwebStriderTest extends BaseCardTest {
     void removingOilCounterAnimatesIt() {
         Permanent strider = addReadyStrider(1);
 
-        harness.activateAbility(player1, indexOf(strider), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(strider), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(strider.getCounterCount(CounterType.OIL)).isZero();
@@ -59,7 +59,7 @@ class MeldwebStriderTest extends BaseCardTest {
     void cannotRemoveMissingOilCounter() {
         Permanent strider = addReadyStrider(0);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(strider), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(strider), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -69,7 +69,7 @@ class MeldwebStriderTest extends BaseCardTest {
         Permanent strider = addReadyStrider(0);
         Permanent giant = addCreatureReady(player1, new FurnaceStrider());
 
-        harness.activateAbility(player1, indexOf(strider), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(strider), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(giant.isTapped()).isTrue();
@@ -83,7 +83,7 @@ class MeldwebStriderTest extends BaseCardTest {
     void oilIsPaidBeforeResolution() {
         Permanent strider = addReadyStrider(1);
 
-        harness.activateAbility(player1, indexOf(strider), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(strider), 0, null, null);
 
         assertThat(strider.getCounterCount(CounterType.OIL)).isZero();
         assertThat(gqs.isCreature(gd, strider)).isFalse();
@@ -100,7 +100,7 @@ class MeldwebStriderTest extends BaseCardTest {
         strider.setSummoningSick(true);
         strider.tap();
 
-        harness.activateAbility(player1, indexOf(strider), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(strider), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, strider)).isTrue();
@@ -112,10 +112,10 @@ class MeldwebStriderTest extends BaseCardTest {
     @DisplayName("An animated Strider attacks without tapping")
     void animatedStriderHasVigilance() {
         Permanent strider = addReadyStrider(1);
-        harness.activateAbility(player1, indexOf(strider), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(strider), 0, null, null);
         harness.passBothPriorities();
 
-        declareAttackers(List.of(indexOf(strider)));
+        declareAttackers(List.of(battlefieldIndex(strider)));
 
         assertThat(strider.isTapped()).isFalse();
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(15);
@@ -128,7 +128,7 @@ class MeldwebStriderTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new FurnaceStrider());
         creature.setSummoningSick(true);
 
-        harness.activateAbility(player1, indexOf(strider), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(strider), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(creature.isTapped()).isTrue();
@@ -148,7 +148,7 @@ class MeldwebStriderTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new FurnaceStrider());
         creature.tap();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(strider), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(strider), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gqs.isCreature(gd, strider)).isFalse();
@@ -158,10 +158,10 @@ class MeldwebStriderTest extends BaseCardTest {
     @DisplayName("An animated Vehicle cannot crew itself")
     void animatedVehicleCannotCrewItself() {
         Permanent strider = addReadyStrider(1);
-        harness.activateAbility(player1, indexOf(strider), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(strider), 0, null, null);
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(strider), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(strider), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(strider.isTapped()).isFalse();
@@ -171,9 +171,5 @@ class MeldwebStriderTest extends BaseCardTest {
         Permanent strider = addCreatureReady(player1, new MeldwebStrider());
         strider.setCounterCount(CounterType.OIL, oilCounters);
         return strider;
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

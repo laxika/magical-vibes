@@ -199,15 +199,11 @@ class AgadeemOccultistTest extends BaseCardTest {
     }
 
     private Permanent addOccultist() {
-        Permanent occultist = harness.addToBattlefieldAndReturn(player1, new AgadeemOccultist());
-        occultist.setSummoningSick(false);
-        return occultist;
+        return addCreatureReady(player1, new AgadeemOccultist());
     }
 
     private Permanent addAlly() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new AgadeemOccultist());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new AgadeemOccultist());
     }
 
 }

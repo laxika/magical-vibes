@@ -99,9 +99,7 @@ class LakesideShackTest extends BaseCardTest {
     }
 
     private Permanent addReadyShack() {
-        Permanent shack = harness.addToBattlefieldAndReturn(player1, new LakesideShack());
-        shack.setSummoningSick(false);
-        return shack;
+        return addCreatureReady(player1, new LakesideShack());
     }
 
     private Permanent shack() {

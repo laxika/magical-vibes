@@ -124,10 +124,6 @@ class MastersCouncillorsTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
     }
 
-    private void drawCard(com.github.laxika.magicalvibes.model.Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
-    }
-
     private List<Card> graveyardOf(int count) {
         return IntStream.range(0, count).mapToObj(ignored -> (Card) new MastersCouncillors()).toList();
     }

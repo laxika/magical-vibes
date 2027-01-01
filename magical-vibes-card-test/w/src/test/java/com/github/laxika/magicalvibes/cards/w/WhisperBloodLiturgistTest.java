@@ -394,8 +394,6 @@ class WhisperBloodLiturgistTest extends BaseCardTest {
     }
 
     private Permanent addReadyWhisper(Player player) {
-        Permanent whisper = harness.addToBattlefieldAndReturn(player, new WhisperBloodLiturgist());
-        whisper.setSummoningSick(false);
-        return whisper;
+        return addCreatureReady(player, new WhisperBloodLiturgist());
     }
 }

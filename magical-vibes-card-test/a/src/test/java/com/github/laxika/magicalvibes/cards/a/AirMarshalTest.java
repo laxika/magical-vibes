@@ -161,20 +161,14 @@ class AirMarshalTest extends BaseCardTest {
     }
 
     private Permanent addReadyAirMarshal(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new AirMarshal());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new AirMarshal());
     }
 
     private Permanent addReadySoldier(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new YotianFrontliner());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new YotianFrontliner());
     }
 
     private Permanent addReadyNonSoldier(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new ArgothianSprite());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new ArgothianSprite());
     }
 }

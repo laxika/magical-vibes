@@ -34,12 +34,6 @@ class DetentionSphereTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
     }
 
-    private void resetForFollowUpSpell() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Resolving ETB triggers may ability prompt")
     void resolvingTriggersMayPrompt() {
@@ -112,7 +106,7 @@ class DetentionSphereTest extends BaseCardTest {
         UUID targetId = harness.getPermanentId(player2, "Grizzly Bears");
         castAndExileTarget(targetId);
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         harness.setHand(player2, List.of(new Naturalize()));
         harness.addMana(player2, ManaColor.GREEN, 2);
@@ -179,7 +173,7 @@ class DetentionSphereTest extends BaseCardTest {
     void returnWaitsForLeavesAbilityResolution() {
         harness.addToBattlefield(player2, new GrizzlyBears());
         castAndExileTarget(harness.getPermanentId(player2, "Grizzly Bears"));
-        resetForFollowUpSpell();
+        prepareMainPhase();
         UUID sphereId = harness.getPermanentId(player1, "Detention Sphere");
         harness.setHand(player2, List.of(new Naturalize()));
         harness.addMana(player2, ManaColor.GREEN, 2);
@@ -205,7 +199,7 @@ class DetentionSphereTest extends BaseCardTest {
         harness.addToBattlefield(player2, new SoulWarden());
         harness.setLife(player2, 20);
         castAndExileTarget(harness.getPermanentId(player2, "Soul Warden"));
-        resetForFollowUpSpell();
+        prepareMainPhase();
         UUID sphereId = harness.getPermanentId(player1, "Detention Sphere");
         harness.setHand(player2, List.of(new Naturalize()));
         harness.addMana(player2, ManaColor.GREEN, 2);

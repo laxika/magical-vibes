@@ -61,7 +61,7 @@ class DionBahamutTest extends BaseCardTest {
         dion.setSummoningSick(false);
 
         addTransformMana();
-        harness.activateAbility(player1, indexOf(player1, dion), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, dion), 0, null, null);
         harness.passBothPriorities();
 
         Permanent bahamut = findPermanent(player1, BahamutWardenOfLight.class);
@@ -84,7 +84,7 @@ class DionBahamutTest extends BaseCardTest {
         dion.setSummoningSick(false);
 
         addTransformMana();
-        harness.activateAbility(player1, indexOf(player1, dion), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, dion), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -171,7 +171,7 @@ class DionBahamutTest extends BaseCardTest {
         Permanent dion = findPermanent(player1, DionBahamut.class);
         addTransformMana();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, dion), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, dion), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(dion.isTapped()).isFalse();
     }
@@ -184,7 +184,7 @@ class DionBahamutTest extends BaseCardTest {
         addTransformMana();
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, dion), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, dion), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(dion.isTapped()).isFalse();
     }
@@ -195,12 +195,12 @@ class DionBahamutTest extends BaseCardTest {
         Permanent dion = findPermanent(player1, DionBahamut.class);
         dion.setSummoningSick(false);
         addTransformMana();
-        harness.activateAbility(player1, indexOf(player1, dion), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, dion), 0, null, null);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
         Permanent bahamut = findPermanent(player1, BahamutWardenOfLight.class);
-        assertThatThrownBy(() -> declareAttackers(List.of(indexOf(player1, bahamut))))
+        assertThatThrownBy(() -> declareAttackers(List.of(battlefieldIndex(player1, bahamut))))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -215,7 +215,7 @@ class DionBahamutTest extends BaseCardTest {
 
         Permanent dion = findPermanent(player1, DionBahamut.class);
         addTransformMana();
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, dion), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, dion), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -238,7 +238,7 @@ class DionBahamutTest extends BaseCardTest {
         harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
         addTransformMana();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, dion), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, dion), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(dion.isTapped()).isFalse();
     }
@@ -276,9 +276,5 @@ class DionBahamutTest extends BaseCardTest {
                 .filter(permanent -> cardClass.isInstance(permanent.getCard()))
                 .findFirst()
                 .orElseThrow();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

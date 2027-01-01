@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +30,7 @@ class DeathsPresenceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new HillGiant());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -58,7 +57,7 @@ class DeathsPresenceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HillGiant());
         harness.addToBattlefield(player2, new HillGiant());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -92,7 +91,7 @@ class DeathsPresenceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Opalescence());
         harness.addToBattlefield(player1, new DeathsPresence());
         harness.addToBattlefield(player1, new GrizzlyBears());
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Naturalize()));
         harness.addMana(player2, ManaColor.GREEN, 2);
 
@@ -112,7 +111,7 @@ class DeathsPresenceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new HillGiant());
         findPermanent(player1, "Grizzly Bears").setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock(), new Shock()));
         harness.addMana(player2, ManaColor.RED, 2);
         UUID bearsId = harness.getPermanentId(player1, "Grizzly Bears");
@@ -130,7 +129,7 @@ class DeathsPresenceTest extends BaseCardTest {
     void deathWithoutSurvivingCreatureHasNoLegalTarget() {
         harness.addToBattlefield(player1, new DeathsPresence());
         harness.addToBattlefield(player1, new GrizzlyBears());
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -139,11 +138,5 @@ class DeathsPresenceTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Grizzly Bears");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

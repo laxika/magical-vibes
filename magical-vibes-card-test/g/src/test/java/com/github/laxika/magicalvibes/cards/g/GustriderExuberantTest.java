@@ -21,9 +21,9 @@ class GustriderExuberantTest extends BaseCardTest {
     @DisplayName("Creatures with power 5 or greater gain flying; the ability sacrifices the source")
     void grantsFlyingToBigCreatures() {
         addReadyGustrider();
-        Permanent big = addReadyCreature(new CavernThoctar());
+        Permanent big = addCreatureReady(player1, new CavernThoctar());
         big.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
-        Permanent small = addReadyCreature(new CylianElf());  // 2/2
+        Permanent small = addCreatureReady(player1, new CylianElf());  // 2/2
 
         activateGustrider();
 
@@ -36,7 +36,7 @@ class GustriderExuberantTest extends BaseCardTest {
     @DisplayName("Creature with exactly power 5 gains flying")
     void grantsFlyingAtPowerFive() {
         addReadyGustrider();
-        Permanent thoctar = addReadyCreature(new WoollyThoctar()); // 5/4
+        Permanent thoctar = addCreatureReady(player1, new WoollyThoctar()); // 5/4
 
         activateGustrider();
 
@@ -47,7 +47,7 @@ class GustriderExuberantTest extends BaseCardTest {
     @DisplayName("Opponent's creatures with power 5 or greater do not gain flying")
     void doesNotGrantFlyingToOpponentsCreatures() {
         addReadyGustrider();
-        addReadyCreature(new CavernThoctar());
+        addCreatureReady(player1, new CavernThoctar());
         harness.addToBattlefield(player2, new CavernThoctar());
 
         activateGustrider();
@@ -60,8 +60,8 @@ class GustriderExuberantTest extends BaseCardTest {
     @DisplayName("Power is checked only as the ability resolves")
     void powerCheckedOnlyAtResolution() {
         addReadyGustrider();
-        Permanent small = addReadyCreature(new CylianElf()); // 2/2
-        Permanent big = addReadyCreature(new WoollyThoctar());  // 5/4
+        Permanent small = addCreatureReady(player1, new CylianElf()); // 2/2
+        Permanent big = addCreatureReady(player1, new WoollyThoctar());  // 5/4
 
         activateGustrider();
         assertThat(gqs.hasKeyword(gd, small, Keyword.FLYING)).isFalse();
@@ -79,7 +79,7 @@ class GustriderExuberantTest extends BaseCardTest {
     @DisplayName("Granted flying wears off at end of turn")
     void flyingWearsOff() {
         addReadyGustrider();
-        Permanent big = addReadyCreature(new CavernThoctar());
+        Permanent big = addCreatureReady(player1, new CavernThoctar());
 
         activateGustrider();
         assertThat(gqs.hasKeyword(gd, big, Keyword.FLYING)).isTrue();
@@ -115,7 +115,7 @@ class GustriderExuberantTest extends BaseCardTest {
     @DisplayName("Creatures entering after resolution do not gain flying")
     void doesNotAffectLaterCreatures() {
         addReadyGustrider();
-        Permanent original = addReadyCreature(new WoollyThoctar());
+        Permanent original = addCreatureReady(player1, new WoollyThoctar());
         activateGustrider();
 
         Permanent later = harness.enterBattlefieldAndReturn(player1, new CavernThoctar());
@@ -140,10 +140,6 @@ class GustriderExuberantTest extends BaseCardTest {
 
     private void addReadyGustrider() {
         addCreatureReady(player1, new GustriderExuberant());
-    }
-
-    private Permanent addReadyCreature(com.github.laxika.magicalvibes.model.Card card) {
-        return addCreatureReady(player1, card);
     }
 
     private void activateGustrider() {

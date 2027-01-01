@@ -21,7 +21,7 @@ class HearthbornBattlerTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setHand(player2, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 6);
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.castCreature(player2, 0);
         resolveAllTriggers();
@@ -55,7 +55,7 @@ class HearthbornBattlerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HearthbornBattler());
         harness.setHand(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 4);
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.castCreature(player2, 0);
         resolveAllTriggers();
@@ -139,11 +139,5 @@ class HearthbornBattlerTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertLife(player2, 16);
-    }
-
-    private void prepareOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

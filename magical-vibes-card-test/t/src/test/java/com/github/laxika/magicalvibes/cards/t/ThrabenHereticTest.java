@@ -187,8 +187,6 @@ class ThrabenHereticTest extends BaseCardTest {
     }
 
     private Permanent addReadyHeretic(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ThrabenHeretic());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ThrabenHeretic());
     }
 }

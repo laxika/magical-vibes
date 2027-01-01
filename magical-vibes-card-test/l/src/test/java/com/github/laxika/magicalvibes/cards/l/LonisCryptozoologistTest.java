@@ -252,9 +252,6 @@ class LonisCryptozoologistTest extends BaseCardTest {
                 List.of(new SacrificeSelfCost(), new DrawCardEffect()),
                 "{2}, Sacrifice this token: Draw a card."
         ));
-        Permanent clue = new Permanent(clueCard);
-        clue.setSummoningSick(false);
-        gd.playerBattlefields.get(player1.getId()).add(clue);
-        return clue;
+        return addCreatureReady(player1, clueCard);
     }
 }

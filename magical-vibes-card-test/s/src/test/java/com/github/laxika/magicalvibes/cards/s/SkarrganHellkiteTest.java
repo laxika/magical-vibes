@@ -190,9 +190,7 @@ class SkarrganHellkiteTest extends BaseCardTest {
     }
 
     private Permanent addReadyHellkite() {
-        Permanent hellkite = harness.addToBattlefieldAndReturn(player1, new SkarrganHellkite());
-        hellkite.setSummoningSick(false);
-        return hellkite;
+        return addCreatureReady(player1, new SkarrganHellkite());
     }
 
     private Permanent findHellkite() {

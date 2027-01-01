@@ -139,9 +139,7 @@ class CaveOfTheFrostDragonTest extends BaseCardTest {
     }
 
     private Permanent addCaveReady(Player player) {
-        Permanent cave = harness.addToBattlefieldAndReturn(player, new CaveOfTheFrostDragon());
-        cave.setSummoningSick(false);
-        return cave;
+        return addCreatureReady(player, new CaveOfTheFrostDragon());
     }
 
     private Permanent findCave() {

@@ -58,9 +58,7 @@ class RaucousTheaterTest extends BaseCardTest {
     }
 
     private Permanent addReadyTheater() {
-        Permanent theater = harness.addToBattlefieldAndReturn(player1, new RaucousTheater());
-        theater.setSummoningSick(false);
-        return theater;
+        return addCreatureReady(player1, new RaucousTheater());
     }
 
     @Test

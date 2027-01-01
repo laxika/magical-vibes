@@ -28,7 +28,7 @@ class ShadowProphecyTest extends BaseCardTest {
         Card first = new Mountain();
         Card second = new Forest();
         Card third = new Plains();
-        setupDeck(first, second, third);
+        harness.setLibrary(player1, first, second, third);
 
         castShadowProphecy();
 
@@ -58,7 +58,7 @@ class ShadowProphecyTest extends BaseCardTest {
         Card second = new Forest();
         Card third = new Mountain();
         Card untouched = new Forest();
-        setupDeck(first, second, third, untouched);
+        harness.setLibrary(player1, first, second, third, untouched);
 
         castShadowProphecy();
         harness.handleMultipleCardsChosen(player1, List.of(first.getId()));
@@ -72,7 +72,7 @@ class ShadowProphecyTest extends BaseCardTest {
     @DisplayName("With no basic land types, Shadow Prophecy only causes its life loss")
     void domainZeroDoesNotLookAtCards() {
         Card topCard = new Forest();
-        setupDeck(topCard);
+        harness.setLibrary(player1, topCard);
 
         castShadowProphecy();
 
@@ -88,7 +88,7 @@ class ShadowProphecyTest extends BaseCardTest {
     void domainOneMayKeepZeroCards() {
         harness.addToBattlefield(player1, new Plains());
         Card onlyCard = new Forest();
-        setupDeck(onlyCard);
+        harness.setLibrary(player1, onlyCard);
 
         castShadowProphecy();
 
@@ -108,7 +108,7 @@ class ShadowProphecyTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Swamp());
         Card first = new Forest();
         Card second = new Mountain();
-        setupDeck(first, second);
+        harness.setLibrary(player1, first, second);
 
         castShadowProphecy();
 
@@ -128,7 +128,7 @@ class ShadowProphecyTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Island());
         harness.addToBattlefield(player1, new Swamp());
         Card onlyCard = new Forest();
-        setupDeck(onlyCard);
+        harness.setLibrary(player1, onlyCard);
 
         castShadowProphecy();
 
@@ -149,7 +149,7 @@ class ShadowProphecyTest extends BaseCardTest {
         Card first = new Forest();
         Card second = new Mountain();
         Card third = new Plains();
-        setupDeck(first, second, third);
+        harness.setLibrary(player1, first, second, third);
 
         castShadowProphecy();
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -165,7 +165,7 @@ class ShadowProphecyTest extends BaseCardTest {
     @DisplayName("An empty library still causes two life loss")
     void emptyLibraryStillLosesLife() {
         harness.addToBattlefield(player1, new Swamp());
-        setupDeck();
+        harness.setLibrary(player1, List.of());
 
         castShadowProphecy();
 
@@ -182,7 +182,7 @@ class ShadowProphecyTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Island());
         harness.addToBattlefield(player2, new Swamp());
         Card topCard = new Forest();
-        setupDeck(topCard);
+        harness.setLibrary(player1, topCard);
 
         castShadowProphecy();
 
@@ -197,9 +197,5 @@ class ShadowProphecyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castAndResolveInstant(player1, 0);
-    }
-
-    private void setupDeck(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

@@ -25,9 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class HeWhoHungersTest extends BaseCardTest {
 
     private Permanent readyHeWhoHungers() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new HeWhoHungers());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new HeWhoHungers());
     }
 
     private void mainPhaseWithMana() {

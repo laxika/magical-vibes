@@ -22,12 +22,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         SidisiBroodTyrant.class})
 class RotFarmSkeletonTest extends BaseCardTest {
 
-    private void mainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void payMana() {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -47,7 +41,7 @@ class RotFarmSkeletonTest extends BaseCardTest {
     @Test
     @DisplayName("Graveyard ability mills four and returns the Skeleton to the battlefield")
     void graveyardAbilityReturnsSkeleton() {
-        mainPhase();
+        prepareMainPhase();
         harness.setGraveyard(player1, List.of(new RotFarmSkeleton()));
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
         payMana();
@@ -65,7 +59,7 @@ class RotFarmSkeletonTest extends BaseCardTest {
     @Test
     @DisplayName("Can't activate with fewer than four cards in library (CR 701.17b)")
     void cannotActivateWithSmallLibrary() {
-        mainPhase();
+        prepareMainPhase();
         harness.setGraveyard(player1, List.of(new RotFarmSkeleton()));
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
         payMana();
@@ -97,7 +91,7 @@ class RotFarmSkeletonTest extends BaseCardTest {
     @Test
     @DisplayName("Milling is paid immediately and only the activating Skeleton returns")
     void millCostIsPaidBeforeResolutionAndReturnsOnlySource() {
-        mainPhase();
+        prepareMainPhase();
         RotFarmSkeleton source = new RotFarmSkeleton();
         RotFarmSkeleton other = new RotFarmSkeleton();
         harness.setGraveyard(player1, List.of(source));
@@ -137,7 +131,7 @@ class RotFarmSkeletonTest extends BaseCardTest {
     @Test
     @DisplayName("The old ability cannot return a Skeleton that left and reentered the graveyard")
     void cannotReturnNewGraveyardObject() {
-        mainPhase();
+        prepareMainPhase();
         RotFarmSkeleton source = new RotFarmSkeleton();
         harness.setGraveyard(player1, List.of(source));
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(),
@@ -163,7 +157,7 @@ class RotFarmSkeletonTest extends BaseCardTest {
     @Test
     @DisplayName("A trigger the milled cards cause waits above the ability")
     void millTriggerWaitsAboveTheAbility() {
-        mainPhase();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new SidisiBroodTyrant());
         harness.setGraveyard(player1, List.of(new RotFarmSkeleton()));
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new Forest(), new Forest(), new Forest()));

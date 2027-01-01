@@ -270,8 +270,7 @@ class SpellbinderTest extends BaseCardTest {
 
     private Permanent addReadySpellbinderWithImprint(MetalFatigue imprintedCard) {
         Spellbinder spellbinderCard = new Spellbinder();
-        Permanent spellbinder = harness.addToBattlefieldAndReturn(player1, spellbinderCard);
-        spellbinder.setSummoningSick(false);
+        Permanent spellbinder = addCreatureReady(player1, spellbinderCard);
         gd.setImprintedCard(spellbinderCard, imprintedCard);
         gd.exiledCards.add(new ExiledCardEntry(imprintedCard, player1.getId(), spellbinder.getId()));
         return spellbinder;

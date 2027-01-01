@@ -22,7 +22,7 @@ class RovingKeepTest extends BaseCardTest {
     @DisplayName("Cannot attack without activating the ability")
     void cannotAttackWithDefender() {
         addKeepReady();
-        beginAttackers();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -42,7 +42,7 @@ class RovingKeepTest extends BaseCardTest {
         assertThat(PermanentGrants.toughnessBoostOf(gd, keep)).isZero();
         assertThat(PermanentGrants.keywordsOf(gd, keep)).contains(Keyword.TRAMPLE);
 
-        beginAttackers();
+        prepareDeclareAttackers();
         declareKeepAttack();
 
         assertThat(keep.isAttacking()).isTrue();
@@ -65,7 +65,7 @@ class RovingKeepTest extends BaseCardTest {
         assertThat(PermanentGrants.toughnessBoostOf(gd, keep)).isZero();
         assertThat(PermanentGrants.keywordsOf(gd, keep)).doesNotContain(Keyword.TRAMPLE);
 
-        beginAttackers();
+        prepareDeclareAttackers();
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
@@ -98,7 +98,7 @@ class RovingKeepTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, keep, Keyword.TRAMPLE)).isTrue();
         assertThat(gqs.hasKeyword(gd, keep, Keyword.DEFENDER)).isTrue();
 
-        beginAttackers();
+        prepareDeclareAttackers();
         declareKeepAttack();
         assertThat(keep.isAttacking()).isTrue();
     }
@@ -115,7 +115,7 @@ class RovingKeepTest extends BaseCardTest {
 
         assertThat(PermanentGrants.powerBoostOf(gd, keep)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, keep, Keyword.TRAMPLE)).isTrue();
-        beginAttackers();
+        prepareDeclareAttackers();
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
@@ -138,7 +138,7 @@ class RovingKeepTest extends BaseCardTest {
         assertThat(PermanentGrants.powerBoostOf(gd, keep)).isEqualTo(2);
         assertThat(PermanentGrants.powerBoostOf(gd, otherKeep)).isZero();
         assertThat(gqs.hasKeyword(gd, otherKeep, Keyword.TRAMPLE)).isFalse();
-        beginAttackers();
+        prepareDeclareAttackers();
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(1), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
@@ -148,20 +148,11 @@ class RovingKeepTest extends BaseCardTest {
     }
 
     private Permanent addKeepReady() {
-        Permanent keep = harness.addToBattlefieldAndReturn(player1, new RovingKeep());
-        keep.setSummoningSick(false);
-        return keep;
+        return addCreatureReady(player1, new RovingKeep());
     }
 
     private void declareKeepAttack() {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> gs.declareAttackers(gd, player1, List.of(0), null, null));
-    }
-
-    private void beginAttackers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 }

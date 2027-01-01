@@ -27,19 +27,19 @@ class NullChampionTest extends BaseCardTest {
         levelUp(player1);
 
         assertThat(champion.getCounterCount(CounterType.LEVEL)).isEqualTo(1);
-        assertStats(champion, 4, 2);
+        assertPowerToughness(champion, 4, 2);
 
         for (int i = 0; i < 2; i++) {
             levelUp(player1);
         }
 
         assertThat(champion.getCounterCount(CounterType.LEVEL)).isEqualTo(3);
-        assertStats(champion, 4, 2);
+        assertPowerToughness(champion, 4, 2);
 
         levelUp(player1);
 
         assertThat(champion.getCounterCount(CounterType.LEVEL)).isEqualTo(4);
-        assertStats(champion, 7, 3);
+        assertPowerToughness(champion, 7, 3);
     }
 
     @Test
@@ -106,7 +106,7 @@ class NullChampionTest extends BaseCardTest {
         levelUp(player1);
 
         assertThat(champion.getCounterCount(CounterType.LEVEL)).isEqualTo(5);
-        assertStats(champion, 7, 3);
+        assertPowerToughness(champion, 7, 3);
     }
 
     @Test
@@ -125,7 +125,7 @@ class NullChampionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(champion.getCounterCount(CounterType.LEVEL)).isEqualTo(1);
-        assertStats(champion, 4, 2);
+        assertPowerToughness(champion, 4, 2);
     }
 
     private void prepareForLeveling(Player player) {
@@ -138,10 +138,5 @@ class NullChampionTest extends BaseCardTest {
     private void levelUp(Player player) {
         harness.activateAbility(player, 0, 0, null, null);
         harness.passBothPriorities();
-    }
-
-    private void assertStats(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
     }
 }

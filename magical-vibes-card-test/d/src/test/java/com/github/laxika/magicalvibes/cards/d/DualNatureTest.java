@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.p.PygmyRazorback;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -70,7 +69,7 @@ class DualNatureTest extends BaseCardTest {
     @DisplayName("A copy trigger resolves even if Dual Nature leaves first")
     void copyTriggerStillCreatesUnlinkedTokenAfterDualNatureLeaves() {
         Permanent dualNature = harness.addToBattlefieldAndReturn(player1, new DualNature());
-        preparePlayer1MainPhase();
+        prepareMainPhase();
         harness.castFromHand(player1, new PygmyRazorback(), "{1}{G}");
         harness.passBothPriorities();
 
@@ -201,21 +200,5 @@ class DualNatureTest extends BaseCardTest {
                 .filter(permanent -> !permanent.getCard().isToken())
                 .findFirst()
                 .orElseThrow();
-    }
-
-    private void prepareMainPhase(Player player) {
-        harness.forceActivePlayer(player);
-        preparePlayer1MainPhaseIfNeeded(player);
-        harness.clearPriorityPassed();
-    }
-
-    private void preparePlayer1MainPhase() {
-        prepareMainPhase(player1);
-    }
-
-    private void preparePlayer1MainPhaseIfNeeded(Player player) {
-        if (gd.currentStep != TurnStep.PRECOMBAT_MAIN || !gd.activePlayerId.equals(player.getId())) {
-            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        }
     }
 }

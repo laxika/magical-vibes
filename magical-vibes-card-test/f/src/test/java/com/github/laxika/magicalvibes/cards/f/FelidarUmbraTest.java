@@ -54,9 +54,9 @@ class FelidarUmbraTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        prepareAbilityActivation();
+        prepareMainPhase();
 
-        harness.activateAbility(player1, indexOf(player1, aura), null, second.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, second.getId());
         harness.passBothPriorities();
 
         assertThat(aura.getAttachedTo()).isEqualTo(second.getId());
@@ -73,10 +73,10 @@ class FelidarUmbraTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        prepareAbilityActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, aura), null, opponentCreature.getId()))
+                player1, battlefieldIndex(player1, aura), null, opponentCreature.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("creature you control");
     }
@@ -87,7 +87,7 @@ class FelidarUmbraTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FelidarUmbra()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        prepareAbilityActivation();
+        prepareMainPhase();
 
         harness.castEnchantment(player1, 0, creature.getId());
         harness.passBothPriorities();
@@ -158,8 +158,8 @@ class FelidarUmbraTest extends BaseCardTest {
         Permanent aura = attachAura(player1, first);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        prepareAbilityActivation();
-        harness.activateAbility(player1, indexOf(player1, aura), null, second.getId());
+        prepareMainPhase();
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, second.getId());
         gd.playerBattlefields.get(player1.getId()).remove(second);
         gd.playerBattlefields.get(player2.getId()).add(second);
 
@@ -171,24 +171,12 @@ class FelidarUmbraTest extends BaseCardTest {
     }
 
     private Permanent readyCreature(Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        creature.setSummoningSick(false);
-        return creature;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 
     private Permanent attachAura(Player controller, Permanent creature) {
         Permanent aura = harness.addToBattlefieldAndReturn(controller, new FelidarUmbra());
         aura.setAttachedTo(creature.getId());
         return aura;
-    }
-
-    private void prepareAbilityActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

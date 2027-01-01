@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.cards.s.Shock;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -23,7 +22,7 @@ class TomakulScrapsmithTest extends BaseCardTest {
     @DisplayName("ETB mills three and offers a milled artifact for the hand")
     void acceptsMilledArtifact() {
         Millstone millstone = new Millstone();
-        setLibrary(millstone, new Forest(), new Shock());
+        harness.setLibrary(player1, millstone, new Forest(), new Shock());
 
         Permanent scrapsmith = castAndResolveEtb();
 
@@ -39,7 +38,7 @@ class TomakulScrapsmithTest extends BaseCardTest {
     @DisplayName("Declining the milled artifact puts a +1/+1 counter on Tomakul Scrapsmith")
     void declinesMilledArtifactAndGetsCounter() {
         Millstone millstone = new Millstone();
-        setLibrary(millstone, new Forest(), new Shock());
+        harness.setLibrary(player1, millstone, new Forest(), new Shock());
 
         Permanent scrapsmith = castAndResolveEtb();
         chooseOfferedCards(player1);
@@ -52,7 +51,7 @@ class TomakulScrapsmithTest extends BaseCardTest {
     @Test
     @DisplayName("No milled artifact automatically puts a +1/+1 counter on Tomakul Scrapsmith")
     void noMilledArtifactGetsCounter() {
-        setLibrary(new Forest(), new Shock(), new Forest());
+        harness.setLibrary(player1, new Forest(), new Shock(), new Forest());
 
         Permanent scrapsmith = castAndResolveEtb();
 
@@ -67,7 +66,7 @@ class TomakulScrapsmithTest extends BaseCardTest {
         Millstone first = new Millstone();
         Millstone second = new Millstone();
         Forest land = new Forest();
-        setLibrary(first, second, land);
+        harness.setLibrary(player1, first, second, land);
 
         Permanent scrapsmith = castAndResolveEtb();
         chooseOfferedCards(player1, 0);
@@ -83,7 +82,7 @@ class TomakulScrapsmithTest extends BaseCardTest {
     void choosesLaterArtifact() {
         Millstone first = new Millstone();
         Millstone second = new Millstone();
-        setLibrary(first, second, new Forest());
+        harness.setLibrary(player1, first, second, new Forest());
 
         Permanent scrapsmith = castAndResolveEtb();
         assertThat(scrapsmith.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -101,7 +100,7 @@ class TomakulScrapsmithTest extends BaseCardTest {
         Millstone first = new Millstone();
         Millstone second = new Millstone();
         Forest land = new Forest();
-        setLibrary(first, second, land);
+        harness.setLibrary(player1, first, second, land);
 
         Permanent scrapsmith = castAndResolveEtb();
         assertThat(scrapsmith.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -119,7 +118,7 @@ class TomakulScrapsmithTest extends BaseCardTest {
         Millstone oldArtifact = new Millstone();
         Millstone unMilledArtifact = new Millstone();
         harness.setGraveyard(player1, List.of(oldArtifact));
-        setLibrary(new Forest(), new Shock(), new Forest(), unMilledArtifact);
+        harness.setLibrary(player1, new Forest(), new Shock(), new Forest(), unMilledArtifact);
 
         Permanent scrapsmith = castAndResolveEtb();
 
@@ -134,7 +133,7 @@ class TomakulScrapsmithTest extends BaseCardTest {
     @DisplayName("A library with fewer than three cards still permits returning a milled artifact")
     void shortLibraryStillReturnsArtifact() {
         Millstone artifact = new Millstone();
-        setLibrary(artifact);
+        harness.setLibrary(player1, artifact);
 
         Permanent scrapsmith = castAndResolveEtb();
         chooseOfferedCards(player1, 0);
@@ -148,7 +147,7 @@ class TomakulScrapsmithTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library gives the counter without requiring a card to be milled")
     void emptyLibraryGetsCounter() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         Permanent scrapsmith = castAndResolveEtb();
 
@@ -163,9 +162,5 @@ class TomakulScrapsmithTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         return findPermanent(player1, "Tomakul Scrapsmith");
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

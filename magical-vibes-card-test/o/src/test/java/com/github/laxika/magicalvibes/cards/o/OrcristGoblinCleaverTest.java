@@ -68,9 +68,7 @@ class OrcristGoblinCleaverTest extends BaseCardTest {
     }
 
     private Permanent addEquipmentReady(Player player) {
-        Permanent equipment = harness.addToBattlefieldAndReturn(player, new OrcristGoblinCleaver());
-        equipment.setSummoningSick(false);
-        return equipment;
+        return addCreatureReady(player, new OrcristGoblinCleaver());
     }
 
     @Test

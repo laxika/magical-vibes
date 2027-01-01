@@ -210,10 +210,4 @@ class WaterbenderAscensionTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be blocked");
     }
-
-    private void declareBlock(Permanent blocker, Permanent attacker) {
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
-                gd.playerBattlefields.get(player1.getId()).indexOf(attacker))));
-    }
 }

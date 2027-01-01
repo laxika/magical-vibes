@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.h.HumbleBudoka;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -17,12 +16,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({BloodSpeaker.class, GutwrencherOni.class, HumbleBudoka.class})
 class BloodSpeakerTest extends BaseCardTest {
-
-    private void prepareMain(com.github.laxika.magicalvibes.model.Player active) {
-        harness.forceActivePlayer(active);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 
     @Test
     @DisplayName("Accepting the upkeep trigger sacrifices Blood Speaker and tutors a Demon to hand")
@@ -68,7 +61,7 @@ class BloodSpeakerTest extends BaseCardTest {
     @DisplayName("A Demon entering under your control returns Blood Speaker from the graveyard to hand")
     void demonEntersReturnsFromGraveyard() {
         harness.setGraveyard(player1, List.of(new BloodSpeaker()));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.setHand(player1, List.of(new GutwrencherOni()));
         harness.addMana(player1, ManaColor.BLACK, 2);
@@ -84,7 +77,7 @@ class BloodSpeakerTest extends BaseCardTest {
     @DisplayName("A non-Demon creature entering does not return Blood Speaker")
     void nonDemonDoesNotReturn() {
         harness.setGraveyard(player1, List.of(new BloodSpeaker()));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.setHand(player1, List.of(new HumbleBudoka()));
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -98,7 +91,7 @@ class BloodSpeakerTest extends BaseCardTest {
     @DisplayName("A Demon an opponent controls entering does not return Blood Speaker")
     void opponentDemonDoesNotReturn() {
         harness.setGraveyard(player1, List.of(new BloodSpeaker()));
-        prepareMain(player2);
+        prepareMainPhase(player2);
 
         harness.setHand(player2, List.of(new GutwrencherOni()));
         harness.addMana(player2, ManaColor.BLACK, 2);
@@ -149,7 +142,7 @@ class BloodSpeakerTest extends BaseCardTest {
         var second = new BloodSpeaker();
         var unrelated = new HumbleBudoka();
         harness.setGraveyard(player1, List.of(first, second, unrelated));
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new GutwrencherOni()));
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -167,7 +160,7 @@ class BloodSpeakerTest extends BaseCardTest {
     void demonDoesNotReturnBloodSpeakerOutsideGraveyard() {
         harness.addToBattlefield(player1, new BloodSpeaker());
         harness.setExile(player1, List.of(new BloodSpeaker()));
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new GutwrencherOni()));
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);

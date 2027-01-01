@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.n.NahiriTheLithomancer;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -27,7 +26,7 @@ class SpectralGraspTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new SkysnareSpider());
         addAura(player2, creature);
 
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
 
         int creatureIndex = gd.playerBattlefields.get(player1.getId()).indexOf(creature);
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1,
@@ -43,7 +42,7 @@ class SpectralGraspTest extends BaseCardTest {
         addAura(player2, creature);
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new NahiriTheLithomancer());
 
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
 
         int creatureIndex = gd.playerBattlefields.get(player1.getId()).indexOf(creature);
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1,
@@ -183,13 +182,6 @@ class SpectralGraspTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(controller, new SpectralGrasp());
         aura.setAttachedTo(enchanted.getId());
         return aura;
-    }
-
-    private void beginAttack(Player attacker) {
-        harness.forceActivePlayer(attacker);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 
 }

@@ -25,7 +25,7 @@ class GlintNestCraneTest extends BaseCardTest {
     @DisplayName("ETB offers only artifact cards among the top four")
     void etbOffersOnlyArtifacts() {
         Card artifact = card("Test Artifact", CardType.ARTIFACT);
-        setupTopCards(List.of(artifact, card("Test Creature", CardType.CREATURE),
+        harness.setLibrary(player1, List.of(artifact, card("Test Creature", CardType.CREATURE),
                 card("Test Land", CardType.LAND), card("Test Sorcery", CardType.SORCERY)));
 
         castAndResolveEtb();
@@ -42,7 +42,7 @@ class GlintNestCraneTest extends BaseCardTest {
         Card creature = card("Test Creature", CardType.CREATURE);
         Card land = card("Test Land", CardType.LAND);
         Card sorcery = card("Test Sorcery", CardType.SORCERY);
-        setupTopCards(List.of(artifact, creature, land, sorcery));
+        harness.setLibrary(player1, List.of(artifact, creature, land, sorcery));
 
         castAndResolveEtb();
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
@@ -58,7 +58,7 @@ class GlintNestCraneTest extends BaseCardTest {
     void noArtifactNeedsNoCardChoice() {
         List<Card> topCards = List.of(card("Test Creature", CardType.CREATURE), card("Test Land", CardType.LAND),
                 card("Test Sorcery", CardType.SORCERY), card("Test Instant", CardType.INSTANT));
-        setupTopCards(topCards);
+        harness.setLibrary(player1, topCards);
 
         castAndResolveEtb();
 
@@ -163,10 +163,6 @@ class GlintNestCraneTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private void castAndResolveEtb() {

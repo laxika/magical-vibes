@@ -167,12 +167,6 @@ class DesdemonaFreedomsEdgeTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private Permanent addReadyDesdemona() {
         return addCreatureReady(player1, new DesdemonaFreedomsEdge());
     }

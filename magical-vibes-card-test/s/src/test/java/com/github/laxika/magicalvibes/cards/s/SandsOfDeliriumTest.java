@@ -167,9 +167,7 @@ class SandsOfDeliriumTest extends BaseCardTest {
     }
 
     private Permanent addReadySands(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SandsOfDelirium());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SandsOfDelirium());
     }
 
     private int trimDeck(Player player, int size) {

@@ -25,7 +25,7 @@ class StarCharterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new StarCharter());
         Card eligibleCreature = new LlanowarElves();
         Card secondEligibleCreature = new GrizzlyBears();
-        setupTopFour(List.of(eligibleCreature, new AirElemental(), new Shock(), secondEligibleCreature));
+        harness.setLibrary(player1, List.of(eligibleCreature, new AirElemental(), new Shock(), secondEligibleCreature));
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
 
         advanceToEndStep();
@@ -42,7 +42,7 @@ class StarCharterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new StarCharter());
         harness.setHand(player1, List.of());
         Card eligibleCreature = new GrizzlyBears();
-        setupTopFour(List.of(new Shock(), new AirElemental(), eligibleCreature, new LlanowarElves()));
+        harness.setLibrary(player1, List.of(new Shock(), new AirElemental(), eligibleCreature, new LlanowarElves()));
         LifeHistoryFixtures.lostLife(gd, player1.getId(), 1);
 
         advanceToEndStep();
@@ -197,10 +197,6 @@ class StarCharterTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
-    }
-
-    private void setupTopFour(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private void advanceToEndStep() {

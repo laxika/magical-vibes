@@ -43,8 +43,8 @@ class IntimidationBoltTest extends BaseCardTest {
         List<Integer> attackable = harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId());
 
-        int targetIndex = indexOf(player1, target);
-        int otherIndex = indexOf(player1, other);
+        int targetIndex = battlefieldIndex(player1, target);
+        int otherIndex = battlefieldIndex(player1, other);
         assertThat(attackable).contains(targetIndex);
         assertThat(attackable).doesNotContain(otherIndex);
     }
@@ -73,7 +73,7 @@ class IntimidationBoltTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId()))
-                .doesNotContain(indexOf(player1, bear));
+                .doesNotContain(battlefieldIndex(player1, bear));
 
         // player1 -> player2 -> player1: the transition clears the restriction.
         advanceTurn();
@@ -81,7 +81,7 @@ class IntimidationBoltTest extends BaseCardTest {
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId()))
-                .contains(indexOf(player1, bear));
+                .contains(battlefieldIndex(player1, bear));
     }
 
     @Test
@@ -118,7 +118,7 @@ class IntimidationBoltTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId()))
-                .doesNotContain(indexOf(player1, drake));
+                .doesNotContain(battlefieldIndex(player1, drake));
     }
 
     @Test
@@ -139,7 +139,7 @@ class IntimidationBoltTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId()))
-                .contains(indexOf(player1, attacker));
+                .contains(battlefieldIndex(player1, attacker));
     }
 
     @Test
@@ -163,7 +163,7 @@ class IntimidationBoltTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GiantSpider());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
-                () -> declareAttackers(player1, List.of(indexOf(player1, attacker))));
+                () -> declareAttackers(player1, List.of(battlefieldIndex(player1, attacker))));
         castBolt(player1, target.getId());
 
         assertThat(attacker.isAttacking()).isTrue();
@@ -176,10 +176,6 @@ class IntimidationBoltTest extends BaseCardTest {
         harness.addMana(caster, ManaColor.WHITE, 1);
         harness.addMana(caster, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(caster, 0, targetId);
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 
     private void advanceTurn() {

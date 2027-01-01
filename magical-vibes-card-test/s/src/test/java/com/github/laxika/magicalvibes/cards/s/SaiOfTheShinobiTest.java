@@ -147,8 +147,6 @@ class SaiOfTheShinobiTest extends BaseCardTest {
     }
 
     private Permanent addSaiReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new SaiOfTheShinobi());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new SaiOfTheShinobi());
     }
 }

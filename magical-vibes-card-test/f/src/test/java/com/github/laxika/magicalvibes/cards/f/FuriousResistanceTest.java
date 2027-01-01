@@ -119,8 +119,7 @@ class FuriousResistanceTest extends BaseCardTest {
     }
 
     private Permanent addBlockingBear(Player player) {
-        Permanent bear = harness.addToBattlefieldAndReturn(player, new DiscipleOfTheOldWays());
-        bear.setSummoningSick(false);
+        Permanent bear = addCreatureReady(player, new DiscipleOfTheOldWays());
         bear.setBlocking(true);
         return bear;
     }

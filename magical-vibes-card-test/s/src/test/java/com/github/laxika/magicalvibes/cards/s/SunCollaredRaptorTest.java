@@ -118,8 +118,6 @@ class SunCollaredRaptorTest extends BaseCardTest {
     }
 
     private Permanent addReadyRaptor(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SunCollaredRaptor());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SunCollaredRaptor());
     }
 }

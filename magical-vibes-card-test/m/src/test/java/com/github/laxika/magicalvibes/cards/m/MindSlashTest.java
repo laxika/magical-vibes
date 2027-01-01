@@ -63,7 +63,7 @@ class MindSlashTest extends BaseCardTest {
     @DisplayName("Cannot activate without a creature to sacrifice")
     void cannotActivateWithoutCreature() {
         int index = addMindSlash(player1);
-        prepareSorcerySpeedActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, index, null, player2.getId()))
@@ -84,7 +84,7 @@ class MindSlashTest extends BaseCardTest {
     void cannotActivateWithoutBlackMana() {
         int index = addMindSlash(player1);
         harness.addToBattlefield(player1, new GrizzlyBears());
-        prepareSorcerySpeedActivation(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, index, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -96,7 +96,7 @@ class MindSlashTest extends BaseCardTest {
     void cannotSacrificeNoncreaturePermanent() {
         int index = addMindSlash(player1);
         harness.addToBattlefield(player1, new DisruptingScepter());
-        prepareSorcerySpeedActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, index, null, player2.getId()))
@@ -181,7 +181,7 @@ class MindSlashTest extends BaseCardTest {
     void cannotSacrificeOpponentsCreature() {
         int index = addMindSlash(player1);
         harness.addToBattlefield(player2, new GrizzlyBears());
-        prepareSorcerySpeedActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, index, null, player2.getId()))
@@ -216,7 +216,7 @@ class MindSlashTest extends BaseCardTest {
     private int setupMindSlashWithCreature(Player player) {
         int index = addMindSlash(player);
         harness.addToBattlefield(player, new GrizzlyBears());
-        prepareSorcerySpeedActivation(player);
+        prepareMainPhase(player);
         harness.addMana(player, ManaColor.BLACK, 1);
         return index;
     }
@@ -224,11 +224,5 @@ class MindSlashTest extends BaseCardTest {
     private int addMindSlash(Player player) {
         harness.addToBattlefield(player, new MindSlash());
         return gd.playerBattlefields.get(player.getId()).size() - 1;
-    }
-
-    private void prepareSorcerySpeedActivation(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

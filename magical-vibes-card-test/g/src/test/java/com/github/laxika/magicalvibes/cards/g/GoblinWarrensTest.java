@@ -25,7 +25,7 @@ class GoblinWarrensTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.activateAbility(player1, indexOf(warrens), null, null);
+        harness.activateAbility(player1, battlefieldIndex(warrens), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -52,7 +52,7 @@ class GoblinWarrensTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.activateAbility(player1, indexOf(warrens), null, null);
+        harness.activateAbility(player1, battlefieldIndex(warrens), null, null);
         harness.passBothPriorities();
 
         var createdTokens = findPermanents(player1, "Goblin");
@@ -61,7 +61,7 @@ class GoblinWarrensTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.activateAbility(player1, indexOf(warrens), null, null);
+        harness.activateAbility(player1, battlefieldIndex(warrens), null, null);
         harness.handlePermanentChosen(player1, createdTokens.get(0).getId());
         harness.handlePermanentChosen(player1, createdTokens.get(1).getId());
         harness.passBothPriorities();
@@ -79,7 +79,7 @@ class GoblinWarrensTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GoblinHero());
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(warrens), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(warrens), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana");
     }
@@ -93,7 +93,7 @@ class GoblinWarrensTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 1);
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(warrens), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(warrens), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough permanents to sacrifice");
     }
@@ -109,7 +109,7 @@ class GoblinWarrensTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.activateAbility(player1, indexOf(warrens), null, null);
+        harness.activateAbility(player1, battlefieldIndex(warrens), null, null);
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, nonGoblin.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -139,7 +139,7 @@ class GoblinWarrensTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 1);
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(warrens), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(warrens), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough permanents to sacrifice");
     }
@@ -155,7 +155,7 @@ class GoblinWarrensTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.activateAbility(player1, indexOf(warrens), null, null);
+        harness.activateAbility(player1, battlefieldIndex(warrens), null, null);
 
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .containsExactlyInAnyOrder(goblin.getCard(), otherGoblin.getCard());
@@ -171,9 +171,5 @@ class GoblinWarrensTest extends BaseCardTest {
                     assertThat(token.isSummoningSick()).isTrue();
                 });
         assertThat(findPermanents(player2, "Goblin")).isEmpty();
-    }
-
-    private int indexOf(Permanent perm) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(perm);
     }
 }

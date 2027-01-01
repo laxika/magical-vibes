@@ -38,7 +38,7 @@ class HealersHeaddressTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new Arachnoid());
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        harness.activateAbility(player1, indexOf(player1, headdress), 0, null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, headdress), 0, null, creature.getId());
         harness.passBothPriorities();
 
         assertThat(headdress.getAttachedTo()).isEqualTo(creature.getId());
@@ -51,7 +51,7 @@ class HealersHeaddressTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new Arachnoid());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, headdress), 1, null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, headdress), 1, null, creature.getId());
         harness.passBothPriorities();
 
         assertThat(headdress.getAttachedTo()).isEqualTo(creature.getId());
@@ -66,10 +66,10 @@ class HealersHeaddressTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new DrossCrocodile());
         harness.setLife(player1, 20);
 
-        harness.activateAbility(player1, indexOf(player1, creature), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, creature), null, player1.getId());
         harness.passBothPriorities();
 
-        declareAttackersAndPrepareBlockers(player2, List.of(indexOf(player2, attacker)));
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, attacker)));
         gs.declareBlockers(gd, player1, List.of());
         resolveCombat(player2);
 
@@ -85,12 +85,12 @@ class HealersHeaddressTest extends BaseCardTest {
         Permanent protectedCreature = addCreatureReady(player1, new Arachnoid());
         Permanent attacker = addCreatureReady(player2, new DrossCrocodile());
 
-        harness.activateAbility(player1, indexOf(player1, abilitySource), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, abilitySource), null, protectedCreature.getId());
         harness.passBothPriorities();
 
-        declareAttackersAndPrepareBlockers(player2, List.of(indexOf(player2, attacker)));
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, attacker)));
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, protectedCreature), indexOf(player2, attacker))));
+                battlefieldIndex(player1, protectedCreature), battlefieldIndex(player2, attacker))));
         resolveCombat(player2);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(protectedCreature);
@@ -105,13 +105,13 @@ class HealersHeaddressTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.WHITE, 2);
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, headdress), 0, null, opponentCreature.getId()))
+                player1, battlefieldIndex(player1, headdress), 0, null, opponentCreature.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("creature you control");
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, headdress), 1, null, opponentCreature.getId()))
+                player1, battlefieldIndex(player1, headdress), 1, null, opponentCreature.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("creature you control");
     }
@@ -129,10 +129,10 @@ class HealersHeaddressTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, headdress), 1, null, creature.getId()))
+                player1, battlefieldIndex(player1, headdress), 1, null, creature.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
-        harness.activateAbility(player1, indexOf(player1, headdress), 0, null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, headdress), 0, null, creature.getId());
         harness.passBothPriorities();
 
         assertThat(headdress.getAttachedTo()).isEqualTo(creature.getId());
@@ -147,7 +147,7 @@ class HealersHeaddressTest extends BaseCardTest {
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.clearPriorityPassed();
 
-        harness.activateAbility(player1, indexOf(player1, headdress), 0, null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, headdress), 0, null, creature.getId());
         harness.passBothPriorities();
 
         assertThat(headdress.getAttachedTo()).isEqualTo(creature.getId());
@@ -162,8 +162,8 @@ class HealersHeaddressTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        harness.activateAbility(player1, indexOf(player1, headdress), 1, null, firstCreature.getId());
-        harness.activateAbility(player1, indexOf(player1, headdress), 0, null, secondCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, headdress), 1, null, firstCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, headdress), 0, null, secondCreature.getId());
         harness.passBothPriorities();
 
         assertThat(headdress.getAttachedTo()).isEqualTo(secondCreature.getId());
@@ -180,15 +180,15 @@ class HealersHeaddressTest extends BaseCardTest {
         headdress.setAttachedTo(firstCreature.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, headdress), 1, null, secondCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, headdress), 1, null, secondCreature.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectiveToughness(gd, firstCreature)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, secondCreature)).isEqualTo(8);
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, firstCreature), null, player1.getId()))
+                player1, battlefieldIndex(player1, firstCreature), null, player1.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        harness.activateAbility(player1, indexOf(player1, secondCreature), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, secondCreature), null, player1.getId());
         harness.passBothPriorities();
         assertThat(secondCreature.isTapped()).isTrue();
         assertThat(headdress.isTapped()).isFalse();
@@ -203,7 +203,7 @@ class HealersHeaddressTest extends BaseCardTest {
         headdress.setAttachedTo(creature.getId());
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, creature), null, player1.getId()))
+                player1, battlefieldIndex(player1, creature), null, player1.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(creature.isTapped()).isFalse();
     }
@@ -218,11 +218,11 @@ class HealersHeaddressTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new DrossCrocodile());
         harness.setLife(player1, 20);
 
-        harness.activateAbility(player1, indexOf(player1, firstCreature), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, firstCreature), null, player1.getId());
         headdress.setAttachedTo(secondCreature.getId());
         harness.passBothPriorities();
 
-        declareAttackersAndPrepareBlockers(player2, List.of(indexOf(player2, attacker)));
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, attacker)));
         gs.declareBlockers(gd, player1, List.of());
         resolveCombat(player2);
 
@@ -231,9 +231,5 @@ class HealersHeaddressTest extends BaseCardTest {
 
     private Permanent addHeaddress(Player player) {
         return harness.addToBattlefieldAndReturn(player, new HealersHeaddress());
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

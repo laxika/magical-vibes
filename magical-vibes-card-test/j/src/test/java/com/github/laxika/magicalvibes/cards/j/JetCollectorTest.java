@@ -58,7 +58,7 @@ class JetCollectorTest extends BaseCardTest {
     @Test
     @DisplayName("Returns a creature with mana value X from the graveyard with a finality counter")
     void returnsCreatureWithFinalityCounter() {
-        prepareSorceryPhase();
+        prepareMainPhase();
         harness.addToBattlefieldAndReturn(player1, new JetCollector());
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
@@ -79,7 +79,7 @@ class JetCollectorTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot target a creature with mana value greater than X")
     void cannotTargetCreatureAboveX() {
-        prepareSorceryPhase();
+        prepareMainPhase();
         harness.addToBattlefieldAndReturn(player1, new JetCollector());
         Card target = new HillGiant();
         harness.setGraveyard(player1, List.of(target));
@@ -96,11 +96,5 @@ class JetCollectorTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
         assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
-    }
-
-    private void prepareSorceryPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

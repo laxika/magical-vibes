@@ -120,8 +120,6 @@ class SunbillowVergeTest extends BaseCardTest {
     }
 
     private Permanent addReadyVerge(Player player) {
-        Permanent verge = harness.addToBattlefieldAndReturn(player, new SunbillowVerge());
-        verge.setSummoningSick(false);
-        return verge;
+        return addCreatureReady(player, new SunbillowVerge());
     }
 }

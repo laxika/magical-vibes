@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -59,7 +58,7 @@ class SimicGuildmageTest extends BaseCardTest {
         addCreatureReady(player1, new SimicGuildmage());
         Permanent creature = addCreatureReady(player1, new AssaultZeppelid());
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        prepareAbilityActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -74,7 +73,7 @@ class SimicGuildmageTest extends BaseCardTest {
         addCreatureReady(player1, new SimicGuildmage());
         Permanent source = addCreatureReady(player1, new AssaultZeppelid());
         Permanent opponentCreature = addCreatureReady(player2, new AssaultZeppelid());
-        prepareAbilityActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -91,7 +90,7 @@ class SimicGuildmageTest extends BaseCardTest {
         Permanent source = addCreatureReady(player1, new AssaultZeppelid());
         Permanent destination = addCreatureReady(player1, new AssaultZeppelid());
         source.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        prepareAbilityActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(source.getId(), destination.getId()));
@@ -114,7 +113,7 @@ class SimicGuildmageTest extends BaseCardTest {
         Permanent invalidRecipient = harness.addToBattlefieldAndReturn(player2, new BreedingPool());
         Permanent aura = addAura(player1, new OcularHalo(), host);
 
-        prepareAbilityActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, 1, null, aura.getId());
@@ -138,7 +137,7 @@ class SimicGuildmageTest extends BaseCardTest {
     void auraAbilityRejectsNonAuraTarget() {
         addCreatureReady(player1, new SimicGuildmage());
         Permanent creature = addCreatureReady(player1, new AssaultZeppelid());
-        prepareAbilityActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -169,7 +168,7 @@ class SimicGuildmageTest extends BaseCardTest {
         Permanent source = addCreatureReady(player1, new AssaultZeppelid());
         Permanent destination = addCreatureReady(player1, new AssaultZeppelid());
         source.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        prepareAbilityActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(source.getId(), destination.getId()));
@@ -189,7 +188,7 @@ class SimicGuildmageTest extends BaseCardTest {
         Permanent host = addCreatureReady(player2, new AssaultZeppelid());
         harness.addToBattlefield(player2, new BreedingPool());
         Permanent aura = addAura(player1, new OcularHalo(), host);
-        prepareAbilityActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -207,7 +206,7 @@ class SimicGuildmageTest extends BaseCardTest {
         Permanent host = addCreatureReady(player2, new AssaultZeppelid());
         Permanent destination = addCreatureReady(player2, new AssaultZeppelid());
         Permanent aura = addAura(player1, new OcularHalo(), host);
-        prepareAbilityActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -225,15 +224,10 @@ class SimicGuildmageTest extends BaseCardTest {
     }
 
     private void activateCounterAbility(Permanent source, Permanent destination) {
-        prepareAbilityActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(source.getId(), destination.getId()));
         harness.passBothPriorities();
-    }
-
-    private void prepareAbilityActivation(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
     }
 }

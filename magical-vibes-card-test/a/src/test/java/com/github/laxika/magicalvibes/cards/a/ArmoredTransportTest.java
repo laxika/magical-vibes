@@ -24,15 +24,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ArmoredTransportTest extends BaseCardTest {
 
     private Permanent addAttacker(Player controller, Card card) {
-        Permanent attacker = harness.addToBattlefieldAndReturn(controller, card);
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(controller, card);
         attacker.setAttacking(true);
         return attacker;
     }
 
     private Permanent addBlocker(Player controller, Card card, int blockingTarget) {
-        Permanent blocker = harness.addToBattlefieldAndReturn(controller, card);
-        blocker.setSummoningSick(false);
+        Permanent blocker = addCreatureReady(controller, card);
         blocker.setBlocking(true);
         blockAttackerAt(blocker, blockingTarget);
         return blocker;

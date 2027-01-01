@@ -34,7 +34,7 @@ class UrsineFylgjaTest extends BaseCardTest {
     void removeCounterShieldsItself() {
         Permanent creature = castUrsineFylgja();
 
-        harness.activateAbility(player1, indexOf(creature), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(creature), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(creature.getCounterCount(CounterType.HEALING)).isEqualTo(3);
@@ -49,7 +49,7 @@ class UrsineFylgjaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.RED, 2);
 
-        harness.activateAbility(player1, indexOf(creature), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(creature), 0, null, null);
         harness.passBothPriorities();
         harness.castAndResolveInstant(player1, 0, creature.getId());
 
@@ -65,9 +65,9 @@ class UrsineFylgjaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.RED, 2);
 
-        harness.activateAbility(player1, indexOf(creature), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(creature), 0, null, null);
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(creature), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(creature), 0, null, null);
         harness.passBothPriorities();
         harness.castAndResolveInstant(player1, 0, creature.getId());
 
@@ -82,12 +82,12 @@ class UrsineFylgjaTest extends BaseCardTest {
         Permanent creature = castUrsineFylgja();
         Permanent attacker = addCreatureReady(player2, new KrovikanScoundrel());
 
-        harness.activateAbility(player1, indexOf(creature), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(creature), 0, null, null);
         harness.passBothPriorities();
 
         attacker.setAttacking(true);
         prepareDeclareBlockers(player2);
-        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(indexOf(creature), 0)));
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(battlefieldIndex(creature), 0)));
         harness.passBothPriorities();
 
         assertThat(creature.getMarkedDamage()).isEqualTo(1);
@@ -99,7 +99,7 @@ class UrsineFylgjaTest extends BaseCardTest {
         Permanent creature = castUrsineFylgja();
         creature.setCounterCount(CounterType.HEALING, 0);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(creature), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(creature), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -110,7 +110,7 @@ class UrsineFylgjaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.activateAbility(player1, indexOf(creature), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(creature), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(creature.getCounterCount(CounterType.HEALING)).isEqualTo(5);
@@ -121,7 +121,7 @@ class UrsineFylgjaTest extends BaseCardTest {
     void shieldClearedAtEndOfTurn() {
         Permanent creature = castUrsineFylgja();
 
-        harness.activateAbility(player1, indexOf(creature), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(creature), 0, null, null);
         harness.passBothPriorities();
         assertThat(Prevention.next(gd, creature.getId())).isEqualTo(1);
 
@@ -138,7 +138,7 @@ class UrsineFylgjaTest extends BaseCardTest {
         Permanent creature = castUrsineFylgja();
         creature.tap();
 
-        harness.activateAbility(player1, indexOf(creature), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(creature), 0, null, null);
 
         assertThat(creature.getCounterCount(CounterType.HEALING)).isEqualTo(3);
         assertThat(Prevention.next(gd, creature.getId())).isZero();
@@ -157,12 +157,12 @@ class UrsineFylgjaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.activateAbility(player1, indexOf(creature), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(creature), 1, null, null);
         assertThat(creature.getCounterCount(CounterType.HEALING)).isZero();
         harness.passBothPriorities();
         assertThat(creature.getCounterCount(CounterType.HEALING)).isEqualTo(1);
 
-        harness.activateAbility(player1, indexOf(creature), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(creature), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(creature.getCounterCount(CounterType.HEALING)).isZero();
@@ -177,7 +177,7 @@ class UrsineFylgjaTest extends BaseCardTest {
         harness.setHand(player1, List.of(new LightningStorm()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.RED, 2);
-        harness.activateAbility(player1, indexOf(creature), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(creature), 0, null, null);
         harness.passBothPriorities();
 
         harness.castAndResolveInstant(player1, 0, player1.getId());
@@ -191,9 +191,5 @@ class UrsineFylgjaTest extends BaseCardTest {
         harness.castFromHand(player1, new UrsineFylgja(), "{4}{W}");
         harness.passBothPriorities();
         return findPermanent(player1, "Ursine Fylgja");
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

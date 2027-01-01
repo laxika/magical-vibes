@@ -58,9 +58,6 @@ class StormforgedArmorTest extends BaseCardTest {
     }
 
     private Permanent addArmorReady(Player player) {
-        Permanent permanent = new Permanent(new StormforgedArmor());
-        permanent.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(permanent);
-        return permanent;
+        return addCreatureReady(player, new StormforgedArmor());
     }
 }

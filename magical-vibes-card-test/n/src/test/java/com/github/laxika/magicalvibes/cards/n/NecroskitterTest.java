@@ -111,7 +111,7 @@ class NecroskitterTest extends BaseCardTest {
         Permanent dying = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         dying.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 1);
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -120,12 +120,6 @@ class NecroskitterTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         harness.assertInGraveyard(player1, "Grizzly Bears");
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     @Test

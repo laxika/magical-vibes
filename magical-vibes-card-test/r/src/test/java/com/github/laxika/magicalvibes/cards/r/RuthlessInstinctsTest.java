@@ -174,9 +174,7 @@ class RuthlessInstinctsTest extends BaseCardTest {
     }
 
     private Permanent addCreature(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new FeralKrushok());
-        creature.setSummoningSick(false);
-        return creature;
+        return addCreatureReady(player, new FeralKrushok());
     }
 
     private Permanent addAttackingCreature() {

@@ -281,8 +281,6 @@ class SanarUnfinishedGeniusWildIdeaTest extends BaseCardTest {
     }
 
     private Permanent addReadySanar() {
-        Permanent sanar = harness.addToBattlefieldAndReturn(player1, new SanarUnfinishedGeniusWildIdea());
-        sanar.setSummoningSick(false);
-        return sanar;
+        return addCreatureReady(player1, new SanarUnfinishedGeniusWildIdea());
     }
 }

@@ -144,8 +144,7 @@ class DruidsDeliveranceTest extends BaseCardTest {
     }
 
     private void addAttacker(Player attackerController, Player defender) {
-        Permanent perm = harness.addToBattlefieldAndReturn(attackerController, new DrudgeBeetle());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(attackerController, new DrudgeBeetle());
         perm.setAttacking(true);
         perm.setAttackTarget(defender.getId());
     }

@@ -217,8 +217,6 @@ class ChromeDomeTest extends BaseCardTest {
     }
 
     private Permanent addReadyDome(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new ChromeDome());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new ChromeDome());
     }
 }

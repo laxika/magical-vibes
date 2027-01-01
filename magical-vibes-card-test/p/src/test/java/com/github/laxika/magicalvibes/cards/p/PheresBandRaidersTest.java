@@ -79,8 +79,7 @@ class PheresBandRaidersTest extends BaseCardTest {
     }
 
     private void addTappedRaiders() {
-        Permanent raiders = harness.addToBattlefieldAndReturn(player1, new PheresBandRaiders());
-        raiders.setSummoningSick(false);
+        Permanent raiders = addCreatureReady(player1, new PheresBandRaiders());
         raiders.tap();
     }
 

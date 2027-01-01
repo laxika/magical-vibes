@@ -183,7 +183,7 @@ class MoggToadyTest extends BaseCardTest {
         addCreatureReady(player3, new Mossdog());
         addCreatureReady(player3, new Mossdog());
         addCreatureReady(player3, new Mossdog());
-        prepareAttack(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), Map.of(0, player3.getId())))
                 .isInstanceOf(IllegalStateException.class);
@@ -202,7 +202,7 @@ class MoggToadyTest extends BaseCardTest {
         addCreatureReady(player3, new Mossdog());
         addCreatureReady(player1, new MoggToady());
         addCreatureReady(player1, new Mossdog());
-        prepareAttack(player3);
+        prepareDeclareAttackers(player3);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> gs.declareAttackers(gd, player3, List.of(0), Map.of(0, player1.getId())));
         prepareDeclareBlockers(player3);
@@ -210,12 +210,5 @@ class MoggToadyTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.declareBlockers(gd, player1,
                 List.of(new BlockerAssignment(0, 0))))
                 .isInstanceOf(IllegalStateException.class);
-    }
-
-    private void prepareAttack(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 }

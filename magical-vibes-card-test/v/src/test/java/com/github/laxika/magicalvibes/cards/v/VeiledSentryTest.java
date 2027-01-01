@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.s.StrokeOfGenius;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +25,7 @@ class VeiledSentryTest extends BaseCardTest {
     @DisplayName("Becomes an Illusion creature sized to an opponent's spell")
     void becomesCreatureWithOpponentsSpellManaValue() {
         Permanent sentry = harness.addToBattlefieldAndReturn(player1, new VeiledSentry());
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CoralMerfolk()));
         harness.addMana(player2, ManaColor.BLUE, 2);
 
@@ -58,7 +57,7 @@ class VeiledSentryTest extends BaseCardTest {
     @DisplayName("Uses the chosen X value from an opponent's spell")
     void usesChosenXValueFromOpponentSpell() {
         Permanent sentry = harness.addToBattlefieldAndReturn(player1, new VeiledSentry());
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new StrokeOfGenius()));
         harness.addMana(player2, ManaColor.BLUE, 6);
 
@@ -73,7 +72,7 @@ class VeiledSentryTest extends BaseCardTest {
     @DisplayName("Only the last of multiple queued triggers changes the sentry")
     void onlyLastOfMultipleQueuedTriggersChangesSentry() {
         Permanent sentry = harness.addToBattlefieldAndReturn(player1, new VeiledSentry());
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new StrokeOfGenius(), new DarkRitual()));
         harness.addMana(player2, ManaColor.BLUE, 3);
         harness.addMana(player2, ManaColor.BLACK, 1);
@@ -90,7 +89,7 @@ class VeiledSentryTest extends BaseCardTest {
     @DisplayName("Still becomes a creature if the triggering spell is countered")
     void becomesCreatureIfTriggeringSpellIsCountered() {
         Permanent sentry = harness.addToBattlefieldAndReturn(player1, new VeiledSentry());
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new VoltaicKey()));
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castArtifact(player2, 0);
@@ -112,7 +111,7 @@ class VeiledSentryTest extends BaseCardTest {
         Permanent sentry = harness.addToBattlefieldAndReturn(player1, new VeiledSentry());
         animateWithOpponentSpell(sentry);
 
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new ClawsOfGix()));
         harness.castArtifact(player2, 0);
 
@@ -124,7 +123,7 @@ class VeiledSentryTest extends BaseCardTest {
     @DisplayName("A zero-mana-value spell makes the sentry die as a zero-toughness creature")
     void diesWhenOpponentCastsZeroManaValueSpell() {
         harness.addToBattlefield(player1, new VeiledSentry());
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new ClawsOfGix()));
 
         harness.castArtifact(player2, 0);
@@ -142,7 +141,7 @@ class VeiledSentryTest extends BaseCardTest {
     void doesNotTriggerForOpponentActivatedAbility() {
         Permanent sentry = harness.addToBattlefieldAndReturn(player1, new VeiledSentry());
         Permanent key = harness.addToBattlefieldAndReturn(player2, new VoltaicKey());
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player2, 0, null, key.getId());
@@ -155,17 +154,11 @@ class VeiledSentryTest extends BaseCardTest {
     }
 
     private void animateWithOpponentSpell(Permanent sentry) {
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CoralMerfolk()));
         harness.addMana(player2, ManaColor.BLUE, 2);
         harness.castCreature(player2, 0);
         resolveAllTriggers();
         assertThat(gqs.isCreature(gd, sentry)).isTrue();
-    }
-
-    private void prepareOpponentCast() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

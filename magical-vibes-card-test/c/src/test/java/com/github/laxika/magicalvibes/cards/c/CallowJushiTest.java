@@ -309,16 +309,6 @@ class CallowJushiTest extends BaseCardTest {
         return addCreatureReady(player1, new CallowJushi());
     }
 
-    private void prepareMainPhase() {
-        prepareMainPhase(player1);
-    }
-
-    private void prepareMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void advanceToEndStep(Player activePlayer) {
         harness.forceActivePlayer(activePlayer);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);

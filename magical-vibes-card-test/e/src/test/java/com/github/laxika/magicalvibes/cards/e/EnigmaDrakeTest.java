@@ -119,8 +119,6 @@ class EnigmaDrakeTest extends BaseCardTest {
     }
 
     private Permanent addDrakeReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new EnigmaDrake());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new EnigmaDrake());
     }
 }

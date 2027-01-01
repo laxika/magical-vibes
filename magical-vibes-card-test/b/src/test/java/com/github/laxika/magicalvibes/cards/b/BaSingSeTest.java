@@ -299,10 +299,4 @@ class BaSingSeTest extends BaseCardTest {
         prepareMainPhase();
         harness.playLand(player1, 0);
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

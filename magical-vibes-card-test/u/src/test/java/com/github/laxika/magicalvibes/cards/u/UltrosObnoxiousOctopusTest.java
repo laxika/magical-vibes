@@ -27,7 +27,7 @@ class UltrosObnoxiousOctopusTest extends BaseCardTest {
     void cheapNoncreatureSpellDoesNotTrigger() {
         Permanent ultros = addUltros();
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        setUpMainPhase();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
@@ -44,7 +44,7 @@ class UltrosObnoxiousOctopusTest extends BaseCardTest {
     void fourManaSpellTapsAndStunsOpponentCreature() {
         Permanent ultros = addUltros();
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        setUpMainPhase();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -64,7 +64,7 @@ class UltrosObnoxiousOctopusTest extends BaseCardTest {
     void eightManaSpellAddsEightCountersAndTapsAndStuns() {
         Permanent ultros = addUltros();
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        setUpMainPhase();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.GREEN, 8);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -85,7 +85,7 @@ class UltrosObnoxiousOctopusTest extends BaseCardTest {
     void cannotTargetOwnCreature() {
         addUltros();
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        setUpMainPhase();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -100,7 +100,7 @@ class UltrosObnoxiousOctopusTest extends BaseCardTest {
     void sevenManaDoesNotAddCountersToUltros() {
         Permanent ultros = addUltros();
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        setUpMainPhase();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.GREEN, 7);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -117,7 +117,7 @@ class UltrosObnoxiousOctopusTest extends BaseCardTest {
     @DisplayName("The eight-mana ability resolves even with no opposing creatures")
     void eightManaAddsCountersWithoutAnOpposingCreature() {
         Permanent ultros = addUltros();
-        setUpMainPhase();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.GREEN, 8);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -136,7 +136,7 @@ class UltrosObnoxiousOctopusTest extends BaseCardTest {
         addUltros();
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         bears.tap();
-        setUpMainPhase();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -175,7 +175,7 @@ class UltrosObnoxiousOctopusTest extends BaseCardTest {
     void expensiveCreatureSpellDoesNotTrigger() {
         Permanent ultros = addUltros();
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        setUpMainPhase();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.GREEN, 6);
         harness.setHand(player1, List.of(new CrawWurm()));
@@ -190,10 +190,5 @@ class UltrosObnoxiousOctopusTest extends BaseCardTest {
 
     private Permanent addUltros() {
         return harness.addToBattlefieldAndReturn(player1, new UltrosObnoxiousOctopus());
-    }
-
-    private void setUpMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
     }
 }

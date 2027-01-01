@@ -68,7 +68,7 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.BLACK, 1);
-        player2MainPhase();
+        prepareMainPhase(player2);
 
         harness.activateAbility(player2, gd.playerBattlefields.get(player2.getId()).indexOf(greed), null, null);
 
@@ -93,7 +93,7 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
         harness.setHand(player2, List.of(new ToxicDeluge()));
         harness.addMana(player2, ManaColor.BLACK, 3);
-        player2MainPhase();
+        prepareMainPhase(player2);
 
         harness.castSorcery(player2, 0, 2);
 
@@ -122,7 +122,7 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Swamp());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player2, List.of(new SnuffOut()));
-        player2MainPhase();
+        prepareMainPhase(player2);
 
         harness.castInstantWithAlternateCost(player2, 0, bears.getId(), List.of());
 
@@ -147,7 +147,7 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
         Card reaper = new CleavingReaper();
         harness.setGraveyard(player2, List.of(reaper));
-        player2MainPhase();
+        prepareMainPhase(player2);
         harness.enterBattlefieldAndReturn(player2, new CleavingReaper());
 
         harness.activateGraveyardAbility(player2, 0);
@@ -172,7 +172,7 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
         harness.setHand(player2, List.of(new StreetWraith()));
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
-        player2MainPhase();
+        prepareMainPhase(player2);
 
         harness.activateHandAbility(player2, 0, null);
 
@@ -253,7 +253,7 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
         harness.setHand(player2, List.of(new MutagenicGrowth()));
-        player2MainPhase();
+        prepareMainPhase(player2);
 
         harness.castInstant(player2, 0, bears.getId());
 
@@ -277,7 +277,7 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
     void activationPhyrexianLifePaymentAsksTheMasteryBeforeAnythingIsPaid() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
         Permanent dragon = addCreatureReady(player2, new MoltensteelDragon());
-        player2MainPhase();
+        prepareMainPhase(player2);
 
         harness.activateAbility(player2, gd.playerBattlefields.get(player2.getId()).indexOf(dragon), null, null);
 
@@ -301,7 +301,7 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
         Permanent mastery = masteryWithOneShieldBetweenWheelAndLeyline();
         Permanent terror = addCreatureReady(player1, new TerrorOfThePeaks());
         harness.setHand(player2, List.of(new MutagenicGrowth()));
-        player2MainPhase();
+        prepareMainPhase(player2);
 
         // Mutagenic Growth's {G/P} paid with 2 life, then Terror of the Peaks' 3 more life to target it.
         harness.castInstant(player2, 0, terror.getId());
@@ -327,7 +327,7 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
     @DisplayName("Channel's 1 life for {C} asks the Mastery's sacrifice before the life is paid or the mana added")
     void channelLifePaymentAsksTheMasteryBeforeTheManaIsAdded() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
-        player2MainPhase();
+        prepareMainPhase(player2);
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Channel", null, player2.getId(),
                 new MayPayLifeForColorlessManaEffect(), player2.getId(),
                 Duration.UNTIL_END_OF_TURN));
@@ -355,7 +355,7 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
         Permanent portal = harness.addToBattlefieldAndReturn(player2, new ThranPortal());
         portal.setChosenSubtype(CardSubtype.SWAMP);
         portal.setSummoningSick(false);
-        player2MainPhase();
+        prepareMainPhase(player2);
 
         harness.tapPermanent(player2, gd.playerBattlefields.get(player2.getId()).indexOf(portal));
 
@@ -476,7 +476,7 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
-        player2MainPhase();
+        prepareMainPhase(player2);
 
         harness.castFlashback(player2, 0, player2.getId());
 
@@ -502,7 +502,7 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
         harness.addToBattlefield(player2, new BolassCitadel());
         GrizzlyBears bears = new GrizzlyBears();
         gd.playerDecks.get(player2.getId()).addFirst(bears);
-        player2MainPhase();
+        prepareMainPhase(player2);
 
         harness.castFromLibraryTop(player2);
 
@@ -531,7 +531,7 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.addMana(player2, ManaColor.WHITE, 2);
         harness.addMana(player2, ManaColor.BLACK, 1);
-        player2MainPhase();
+        prepareMainPhase(player2);
         harness.ensurePriority(player2);
 
         gs.castCommander(gd, player2, commander.getId(), () -> gs.playCard(gd, player2, CastRequest.forCard(0).build()));
@@ -555,7 +555,7 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
     @DisplayName("A morph cost of 5 life asks the Mastery's sacrifice before the permanent is turned face up")
     void morphLifeCostAsksTheMasteryBeforeTurningFaceUp() {
         Permanent mastery = noncreatureShieldlessMasteryBetweenWheelAndLeyline();
-        player2MainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new ZombieCutthroat()));
         harness.addMana(player2, ManaColor.COLORLESS, 3);
         harness.castCreatureWithMorph(player2, 0);
@@ -587,7 +587,7 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
         harness.setHand(player2, List.of(new BitterTriumph()));
         harness.addMana(player2, ManaColor.BLACK, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
-        player2MainPhase();
+        prepareMainPhase(player2);
 
         harness.castInstant(player2, 0, bears.getId());
 
@@ -617,7 +617,7 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
         gd.commanderTaxByCardId.put(commander.getId(), 2);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.addMana(player2, ManaColor.WHITE, 2);
-        player2MainPhase();
+        prepareMainPhase(player2);
         harness.ensurePriority(player2);
 
         gs.castCommander(gd, player2, commander.getId(),
@@ -632,12 +632,6 @@ class LichsDuelMasteryLifeCostTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(mastery.getCard());
         harness.assertLife(player2, 20);
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(commander.getId()));
-    }
-
-    private void player2MainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void assertMasteryAskedLibraryOrExile() {

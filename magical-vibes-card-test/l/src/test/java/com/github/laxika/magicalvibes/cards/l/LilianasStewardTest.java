@@ -152,8 +152,7 @@ class LilianasStewardTest extends BaseCardTest {
     }
 
     private Permanent addReadySteward(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new LilianasSteward());
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(player, new LilianasSteward());
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

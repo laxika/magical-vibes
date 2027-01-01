@@ -19,13 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class PitTrapTest extends BaseCardTest {
 
     private Permanent addReadyTrap(Player player) {
-        Permanent trap = harness.addToBattlefieldAndReturn(player, new PitTrap());
-        trap.setSummoningSick(false);
-        return trap;
-    }
-
-    private int idxOf(Player player, Permanent p) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(p);
+        return addCreatureReady(player, new PitTrap());
     }
 
     private Permanent addAttacker(Player owner, Card card) {
@@ -42,7 +36,7 @@ class PitTrapTest extends BaseCardTest {
         Permanent attacker = addAttacker(player2, new GoblinSpelunkers());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, idxOf(player1, trap), 0, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, trap), 0, null, attacker.getId());
         harness.passBothPriorities();
 
         // Pit Trap sacrificed as a cost
@@ -62,7 +56,7 @@ class PitTrapTest extends BaseCardTest {
         WaitingEffects.addRegenerationShields(gd, attacker.getId(), 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, idxOf(player1, trap), 0, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, trap), 0, null, attacker.getId());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Goblin Spelunkers");
@@ -77,7 +71,7 @@ class PitTrapTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, idxOf(player1, trap), 0, null, flyer.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, trap), 0, null, flyer.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -90,7 +84,7 @@ class PitTrapTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, idxOf(player1, trap), 0, null, targetId))
+                harness.activateAbility(player1, battlefieldIndex(player1, trap), 0, null, targetId))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -102,7 +96,7 @@ class PitTrapTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, idxOf(player1, trap), 0, null, attacker.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, trap), 0, null, attacker.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertOnBattlefield(player1, "Pit Trap");
@@ -116,7 +110,7 @@ class PitTrapTest extends BaseCardTest {
         Permanent attacker = addAttacker(player2, new GoblinSpelunkers());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, idxOf(player1, trap), 0, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, trap), 0, null, attacker.getId());
         attacker.setAttacking(false);
         harness.passBothPriorities();
 
@@ -132,7 +126,7 @@ class PitTrapTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, idxOf(player1, trap), 0, null, attacker.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, trap), 0, null, attacker.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertOnBattlefield(player1, "Pit Trap");
@@ -148,7 +142,7 @@ class PitTrapTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, idxOf(player1, trap), 0, null, attacker.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, trap), 0, null, attacker.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertOnBattlefield(player1, "Pit Trap");
@@ -162,7 +156,7 @@ class PitTrapTest extends BaseCardTest {
         Permanent attacker = addAttacker(player2, new GoblinSpelunkers());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, idxOf(player1, trap), 0, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, trap), 0, null, attacker.getId());
         PermanentGrants.keywordUntilEndOfTurn(gd, attacker, Keyword.FLYING);
         harness.passBothPriorities();
 
@@ -178,7 +172,7 @@ class PitTrapTest extends BaseCardTest {
         PermanentGrants.keywordUntilEndOfTurn(gd, attacker, Keyword.INDESTRUCTIBLE);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, idxOf(player1, trap), 0, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, trap), 0, null, attacker.getId());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Pit Trap");
@@ -193,7 +187,7 @@ class PitTrapTest extends BaseCardTest {
         Permanent attacker = addAttacker(player2, new GoblinSpelunkers());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, idxOf(player1, trap), 0, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, trap), 0, null, attacker.getId());
 
         harness.assertNotOnBattlefield(player1, "Pit Trap");
         harness.assertInGraveyard(player1, "Pit Trap");
@@ -213,7 +207,7 @@ class PitTrapTest extends BaseCardTest {
         attacker.setAttackTarget(player2.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, idxOf(player1, trap), 0, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, trap), 0, null, attacker.getId());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Pit Trap");

@@ -86,7 +86,7 @@ class SusurianVoidbornTest extends BaseCardTest {
 
         harness.setHand(player2, List.of(new LightningBolt()));
         harness.addMana(player2, ManaColor.RED, 1);
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
         harness.castAndResolveInstant(player2, 0, bearsId);
 
@@ -133,7 +133,7 @@ class SusurianVoidbornTest extends BaseCardTest {
         harness.addToBattlefield(player2, new MindStone());
         harness.setHand(player2, List.of(new Naturalize()));
         harness.addMana(player2, ManaColor.GREEN, 2);
-        setupPlayer2Active();
+        prepareMainPhase(player2);
 
         harness.castAndResolveInstant(player2, 0, harness.getPermanentId(player2, "Mind Stone"));
 
@@ -226,7 +226,7 @@ class SusurianVoidbornTest extends BaseCardTest {
                                            String permanentName) {
         harness.setHand(player2, List.of(new LightningBolt()));
         harness.addMana(player2, ManaColor.RED, 1);
-        setupPlayer2Active();
+        prepareMainPhase(player2);
 
         UUID permanentId = harness.getPermanentId(controller, permanentName);
         harness.castAndResolveInstant(player2, 0, permanentId);
@@ -235,7 +235,7 @@ class SusurianVoidbornTest extends BaseCardTest {
     private void destroyArtifact(String permanentName) {
         harness.setHand(player2, List.of(new Naturalize()));
         harness.addMana(player2, ManaColor.GREEN, 2);
-        setupPlayer2Active();
+        prepareMainPhase(player2);
 
         UUID permanentId = harness.getPermanentId(player1, permanentName);
         harness.castAndResolveInstant(player2, 0, permanentId);
@@ -244,11 +244,5 @@ class SusurianVoidbornTest extends BaseCardTest {
     private void resolveDrain(UUID targetId) {
         harness.handlePermanentChosen(player1, targetId);
         harness.passBothPriorities();
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

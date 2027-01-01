@@ -107,8 +107,6 @@ class LocthwainGargoyleTest extends BaseCardTest {
     }
 
     private Permanent addReadyGargoyle(Player player) {
-        Permanent gargoyle = harness.addToBattlefieldAndReturn(player, new LocthwainGargoyle());
-        gargoyle.setSummoningSick(false);
-        return gargoyle;
+        return addCreatureReady(player, new LocthwainGargoyle());
     }
 }

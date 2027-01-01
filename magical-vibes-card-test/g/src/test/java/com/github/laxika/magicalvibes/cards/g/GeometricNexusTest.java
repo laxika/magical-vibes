@@ -164,8 +164,6 @@ class GeometricNexusTest extends BaseCardTest {
     }
 
     private Permanent addNexus(Player player) {
-        Permanent nexus = harness.addToBattlefieldAndReturn(player, new GeometricNexus());
-        nexus.setSummoningSick(false);
-        return nexus;
+        return addCreatureReady(player, new GeometricNexus());
     }
 }

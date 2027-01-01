@@ -35,7 +35,7 @@ class PyromancersGogglesTest extends BaseCardTest {
     void activationAddsRedManaWithCopyRider() {
         Permanent goggles = addGoggles(player1);
 
-        harness.activateAbility(player1, indexOf(player1, goggles), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, goggles), 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
         assertThat(gogglesMana()).isEqualTo(1);
@@ -47,7 +47,7 @@ class PyromancersGogglesTest extends BaseCardTest {
         Permanent goggles = addGoggles(player1);
         harness.addMana(player1, ManaColor.RED, 2);
 
-        harness.activateAbility(player1, indexOf(player1, goggles), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, goggles), 0, null, null);
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.RED)).isEqualTo(3);
@@ -152,7 +152,7 @@ class PyromancersGogglesTest extends BaseCardTest {
     @DisplayName("Spending Goggles mana on a non-red spell cannot copy a later red spell")
     void manaSpentOnNonRedSpellDoesNotCopyLaterSpell() {
         Permanent goggles = addGoggles(player1);
-        harness.activateAbility(player1, indexOf(player1, goggles), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, goggles), 0, null, null);
         harness.setHand(player1, List.of(new Divination(), new LightningBolt()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -171,9 +171,9 @@ class PyromancersGogglesTest extends BaseCardTest {
     @DisplayName("Only Goggles mana actually spent on a spell creates copies")
     void unspentGogglesManaDoesNotCreateExtraCopies() {
         Permanent goggles = addGoggles(player1);
-        harness.activateAbility(player1, indexOf(player1, goggles), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, goggles), 0, null, null);
         goggles.untap();
-        harness.activateAbility(player1, indexOf(player1, goggles), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, goggles), 0, null, null);
         harness.setHand(player1, List.of(new LightningBolt(), new LightningBolt()));
 
         harness.castInstant(player1, 0, player2.getId());
@@ -192,7 +192,7 @@ class PyromancersGogglesTest extends BaseCardTest {
     void doubledManaCreatesTwoCopiesWhenBothManaAreSpent() {
         harness.addToBattlefield(player1, new ManaReflection());
         Permanent goggles = addGoggles(player1);
-        harness.activateAbility(player1, indexOf(player1, goggles), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, goggles), 0, null, null);
         harness.setHand(player1, List.of(new ExquisiteFirecraft()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -207,7 +207,7 @@ class PyromancersGogglesTest extends BaseCardTest {
     void redSorceryCopyDealsDamageWithoutPayingAgain() {
         harness.setLife(player2, 20);
         Permanent goggles = addGoggles(player1);
-        harness.activateAbility(player1, indexOf(player1, goggles), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, goggles), 0, null, null);
         harness.setHand(player1, List.of(new ExquisiteFirecraft()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -228,7 +228,7 @@ class PyromancersGogglesTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
         Permanent goggles = addGoggles(player1);
-        harness.activateAbility(player1, indexOf(player1, goggles), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, goggles), 0, null, null);
         harness.setHand(player1, List.of(new ExquisiteFirecraft()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -249,7 +249,7 @@ class PyromancersGogglesTest extends BaseCardTest {
     @DisplayName("The mana still grants a copy after the Goggles leaves the battlefield")
     void copyTriggerDoesNotRequireGogglesToRemainOnBattlefield() {
         Permanent goggles = addGoggles(player1);
-        harness.activateAbility(player1, indexOf(player1, goggles), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, goggles), 0, null, null);
         gd.playerBattlefields.get(player1.getId()).remove(goggles);
         gd.playerGraveyards.get(player1.getId()).add(goggles.getCard());
         harness.setHand(player1, List.of(new ExquisiteFirecraft()));
@@ -303,7 +303,7 @@ class PyromancersGogglesTest extends BaseCardTest {
 
     private void activateGoggles() {
         Permanent goggles = addGoggles(player1);
-        harness.activateAbility(player1, indexOf(player1, goggles), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, goggles), 0, null, null);
     }
 
     private int gogglesMana() {
@@ -312,9 +312,5 @@ class PyromancersGogglesTest extends BaseCardTest {
 
     private Permanent addGoggles(Player player) {
         return addCreatureReady(player, new PyromancersGoggles());
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

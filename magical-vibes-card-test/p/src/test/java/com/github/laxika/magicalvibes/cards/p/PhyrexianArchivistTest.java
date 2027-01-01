@@ -145,8 +145,7 @@ class PhyrexianArchivistTest extends BaseCardTest {
     }
 
     private int addReadyArchivist() {
-        Permanent archivist = harness.addToBattlefieldAndReturn(player1, new PhyrexianArchivist());
-        archivist.setSummoningSick(false);
+        Permanent archivist = addCreatureReady(player1, new PhyrexianArchivist());
         return gd.playerBattlefields.get(player1.getId()).indexOf(archivist);
     }
 }

@@ -73,7 +73,7 @@ class CircleOfDespairTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, hunter.getId());
 
-        harness.activateAbility(player1, indexOf(player1, hunter), null, victim.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, hunter), null, victim.getId());
         harness.passBothPriorities();
 
         assertThat(victim.getMarkedDamage()).isEqualTo(0);
@@ -139,7 +139,7 @@ class CircleOfDespairTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, decoy.getId());
 
-        harness.activateAbility(player1, indexOf(player1, hunter), null, victim.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, hunter), null, victim.getId());
         harness.passBothPriorities();
 
         assertThat(victim.getMarkedDamage()).isEqualTo(1);
@@ -191,7 +191,7 @@ class CircleOfDespairTest extends BaseCardTest {
         Permanent victim = addCreatureReady(player2, new GiantMantis());
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        harness.activateAbility(player1, indexOf(player1, hunter), null, victim.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, hunter), null, victim.getId());
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
@@ -236,12 +236,12 @@ class CircleOfDespairTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, fodder.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, hunter.getId());
-        harness.activateAbility(player1, indexOf(player1, hunter), null, victim.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, hunter), null, victim.getId());
         harness.passBothPriorities();
         assertThat(victim.getMarkedDamage()).isZero();
 
         hunter.untap();
-        harness.activateAbility(player1, indexOf(player1, hunter), null, victim.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, hunter), null, victim.getId());
         harness.passBothPriorities();
 
         assertThat(victim.getMarkedDamage()).isEqualTo(1);
@@ -263,9 +263,5 @@ class CircleOfDespairTest extends BaseCardTest {
 
     private Permanent addReadyCircle(Player player) {
         return addCreatureReady(player, new CircleOfDespair());
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

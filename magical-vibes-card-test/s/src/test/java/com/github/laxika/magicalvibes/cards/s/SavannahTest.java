@@ -65,8 +65,6 @@ class SavannahTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
     private Permanent addSavannahReady() {
-        Permanent savannah = harness.addToBattlefieldAndReturn(player1, new Savannah());
-        savannah.setSummoningSick(false);
-        return savannah;
+        return addCreatureReady(player1, new Savannah());
     }
 }

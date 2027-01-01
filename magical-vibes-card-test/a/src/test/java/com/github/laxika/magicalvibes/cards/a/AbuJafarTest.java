@@ -112,7 +112,7 @@ class AbuJafarTest extends BaseCardTest {
     void deathBeforeCombatDamageDestroysBlocker() {
         Permanent abu = addCreatureReady(player1, new AbuJafar());
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
-        declareBlock(abu, blocker);
+        attackAndBlock(abu, blocker);
 
         abu.setMarkedDamage(1);
         harness.runStateBasedActions();
@@ -128,7 +128,7 @@ class AbuJafarTest extends BaseCardTest {
         Permanent abu = addCreatureReady(player1, new AbuJafar());
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         WaitingEffects.addRegenerationShields(gd, blocker.getId(), 1);
-        declareBlock(abu, blocker);
+        attackAndBlock(abu, blocker);
 
         blocker.setMarkedDamage(2);
         harness.runStateBasedActions();
@@ -149,7 +149,7 @@ class AbuJafarTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         WaitingEffects.addRegenerationShields(gd, attacker.getId(), 1);
         Permanent abu = addCreatureReady(player2, new AbuJafar());
-        declareBlock(attacker, abu);
+        attackAndBlock(attacker, abu);
 
         attacker.setMarkedDamage(2);
         harness.runStateBasedActions();
@@ -169,7 +169,7 @@ class AbuJafarTest extends BaseCardTest {
     void destroysBlockerWhenReturnedToBattlefieldInResponse() {
         Permanent abu = addCreatureReady(player1, new AbuJafar());
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
-        declareBlock(abu, blocker);
+        attackAndBlock(abu, blocker);
 
         abu.setMarkedDamage(1);
         harness.runStateBasedActions();
@@ -193,7 +193,7 @@ class AbuJafarTest extends BaseCardTest {
         Permanent abu = addCreatureReady(player1, new AbuJafar());
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         WaitingEffects.addRegenerationShields(gd, blocker.getId(), 1);
-        declareBlock(abu, blocker);
+        attackAndBlock(abu, blocker);
 
         abu.setMarkedDamage(1);
         blocker.setMarkedDamage(2);
@@ -211,7 +211,7 @@ class AbuJafarTest extends BaseCardTest {
         Permanent abu = addCreatureReady(player1, new AbuJafar());
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         WaitingEffects.addRegenerationShields(gd, blocker.getId(), 1);
-        declareBlock(abu, blocker);
+        attackAndBlock(abu, blocker);
 
         abu.setMarkedDamage(1);
         harness.runStateBasedActions();
@@ -224,7 +224,7 @@ class AbuJafarTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Grizzly Bears");
     }
 
-    private void declareBlock(Permanent attacker, Permanent blocker) {
+    private void attackAndBlock(Permanent attacker, Permanent blocker) {
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
         declareAttackersAndPrepareBlockers(player1, List.of(attackerIndex));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(

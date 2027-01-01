@@ -190,21 +190,14 @@ class MatzalantliTheGreatDoorTest extends BaseCardTest {
     }
 
     private Permanent addReadyDoor() {
-        Permanent door = harness.addToBattlefieldAndReturn(player1, new MatzalantliTheGreatDoor());
-        door.setSummoningSick(false);
-        return door;
+        return addCreatureReady(player1, new MatzalantliTheGreatDoor());
     }
 
     private Permanent addTransformedDoor() {
         MatzalantliTheGreatDoor card = new MatzalantliTheGreatDoor();
-        Permanent door = harness.addToBattlefieldAndReturn(player1, card);
-        door.setSummoningSick(false);
+        Permanent door = addCreatureReady(player1, card);
         door.setCard(card.getBackFaceCard());
         door.setTransformed(true);
         return door;
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

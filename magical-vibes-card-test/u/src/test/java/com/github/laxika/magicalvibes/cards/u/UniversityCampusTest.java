@@ -125,8 +125,6 @@ class UniversityCampusTest extends BaseCardTest {
     }
 
     private Permanent addReadyCampus() {
-        Permanent campus = harness.addToBattlefieldAndReturn(player1, new UniversityCampus());
-        campus.setSummoningSick(false);
-        return campus;
+        return addCreatureReady(player1, new UniversityCampus());
     }
 }

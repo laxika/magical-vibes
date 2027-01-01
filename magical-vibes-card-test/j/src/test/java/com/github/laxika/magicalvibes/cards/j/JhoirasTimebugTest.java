@@ -171,8 +171,4 @@ class JhoirasTimebugTest extends BaseCardTest {
         harness.activateAbility(player1, battlefieldIndex(timebug), null, targetId, zone);
         harness.passBothPriorities();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

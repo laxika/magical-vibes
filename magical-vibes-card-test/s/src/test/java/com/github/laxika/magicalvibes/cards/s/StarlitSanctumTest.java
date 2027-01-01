@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.g.GlorySeeker;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -49,7 +48,7 @@ class StarlitSanctumTest extends BaseCardTest {
         harness.addToBattlefield(player1, new StarlitSanctum());
         harness.addToBattlefield(player1, new AncestorsProphet());
         harness.addMana(player1, ManaColor.WHITE, 1);
-        prepareAbility();
+        prepareMainPhase();
 
         harness.setLife(player1, 10);
         harness.activateAbility(player1, 0, 1, null, null);
@@ -65,7 +64,7 @@ class StarlitSanctumTest extends BaseCardTest {
         harness.addToBattlefield(player1, new StarlitSanctum());
         harness.addToBattlefield(player1, new FallenCleric());
         harness.addMana(player1, ManaColor.BLACK, 1);
-        prepareAbility();
+        prepareMainPhase();
 
         harness.setLife(player2, 20);
         harness.activateAbility(player1, 0, 2, null, player2.getId());
@@ -81,7 +80,7 @@ class StarlitSanctumTest extends BaseCardTest {
         harness.addToBattlefield(player1, new StarlitSanctum());
         harness.addToBattlefield(player1, new FallenCleric());
         harness.addMana(player1, ManaColor.BLACK, 1);
-        prepareAbility();
+        prepareMainPhase();
 
         harness.setLife(player1, 20);
         harness.activateAbility(player1, 0, 2, null, player1.getId());
@@ -96,7 +95,7 @@ class StarlitSanctumTest extends BaseCardTest {
         harness.addToBattlefield(player1, new StarlitSanctum());
         harness.addToBattlefield(player1, new GlorySeeker());
         harness.addMana(player1, ManaColor.WHITE, 1);
-        prepareAbility();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -111,7 +110,7 @@ class StarlitSanctumTest extends BaseCardTest {
         cleric.setMarkedDamage(3);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.setLife(player1, 10);
-        prepareAbility();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 1, null, null);
 
@@ -131,7 +130,7 @@ class StarlitSanctumTest extends BaseCardTest {
         cleric.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.setLife(player2, 20);
-        prepareAbility();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 2, null, player2.getId());
 
@@ -150,7 +149,7 @@ class StarlitSanctumTest extends BaseCardTest {
         Permanent chosen = harness.addToBattlefieldAndReturn(player1, new FallenCleric());
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.setLife(player1, 10);
-        prepareAbility();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.handlePermanentChosen(player1, chosen.getId());
@@ -169,7 +168,7 @@ class StarlitSanctumTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FallenCleric());
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.setLife(player2, 20);
-        prepareAbility();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 2, null, player2.getId());
         harness.handlePermanentChosen(player1, chosen.getId());
@@ -188,7 +187,7 @@ class StarlitSanctumTest extends BaseCardTest {
         PermanentGrants.setPowerBoost(gd, cleric, -3);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.setLife(player2, 20);
-        prepareAbility();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 2, null, player2.getId());
         harness.passBothPriorities();
@@ -203,7 +202,7 @@ class StarlitSanctumTest extends BaseCardTest {
         Permanent sanctum = harness.addToBattlefieldAndReturn(player1, new StarlitSanctum());
         harness.addToBattlefield(player2, new AncestorsProphet());
         harness.addMana(player1, ManaColor.WHITE, 1);
-        prepareAbility();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -211,10 +210,5 @@ class StarlitSanctumTest extends BaseCardTest {
         assertThat(sanctum.isTapped()).isFalse();
         harness.assertOnBattlefield(player2, "Ancestor's Prophet");
         assertThat(gd.stack).isEmpty();
-    }
-    private void prepareAbility() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

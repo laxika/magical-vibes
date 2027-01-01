@@ -106,9 +106,7 @@ class SavageGorgerTest extends BaseCardTest {
     }
 
     private Permanent addReadyGorger() {
-        Permanent gorger = harness.addToBattlefieldAndReturn(player1, new SavageGorger());
-        gorger.setSummoningSick(false);
-        return gorger;
+        return addCreatureReady(player1, new SavageGorger());
     }
 
     private void dealDamage(Player target) {

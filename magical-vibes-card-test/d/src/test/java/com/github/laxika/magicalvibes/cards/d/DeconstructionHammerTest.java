@@ -198,15 +198,11 @@ class DeconstructionHammerTest extends BaseCardTest {
     }
 
     private Permanent addReadyCreature(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 
     private Permanent addReadyHammer(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new DeconstructionHammer());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new DeconstructionHammer());
     }
 
     private Permanent addReadyArtifact(Player player) {

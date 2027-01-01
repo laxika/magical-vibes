@@ -127,9 +127,7 @@ class CloudPlanetsChampionTest extends BaseCardTest {
     }
 
     private Permanent addCloudReady(Player player) {
-        Permanent cloud = harness.addToBattlefieldAndReturn(player, new CloudPlanetsChampion());
-        cloud.setSummoningSick(false);
-        return cloud;
+        return addCreatureReady(player, new CloudPlanetsChampion());
     }
 
     private void attachScimitarTo(Permanent cloud, Player player) {

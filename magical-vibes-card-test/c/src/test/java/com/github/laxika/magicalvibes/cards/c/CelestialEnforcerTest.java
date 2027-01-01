@@ -24,7 +24,7 @@ class CelestialEnforcerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(enforcer), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(enforcer), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
@@ -39,7 +39,7 @@ class CelestialEnforcerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(enforcer), null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(enforcer), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("creatures with flying");
         assertThat(enforcer.isTapped()).isFalse();
@@ -55,7 +55,7 @@ class CelestialEnforcerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(enforcer), null, land.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(enforcer), null, land.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -66,7 +66,7 @@ class CelestialEnforcerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(enforcer), null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(enforcer), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("creatures with flying");
         assertThat(enforcer.isTapped()).isFalse();
@@ -82,7 +82,7 @@ class CelestialEnforcerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(enforcer), null, flyer.getId());
+        harness.activateAbility(player1, battlefieldIndex(enforcer), null, flyer.getId());
         harness.passBothPriorities();
 
         assertThat(enforcer.isTapped()).isTrue();
@@ -98,7 +98,7 @@ class CelestialEnforcerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(enforcer), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(enforcer), null, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(flyer);
         gd.playerGraveyards.get(player1.getId()).add(flyer.getCard());
         harness.passBothPriorities();
@@ -113,7 +113,7 @@ class CelestialEnforcerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(enforcer), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(enforcer), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
@@ -128,7 +128,7 @@ class CelestialEnforcerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(enforcer), null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(enforcer), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(enforcer.isTapped()).isFalse();
         assertThat(target.isTapped()).isFalse();
@@ -141,13 +141,9 @@ class CelestialEnforcerTest extends BaseCardTest {
         addCreatureReady(player1, new ConcordiaPegasus());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(enforcer), null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(enforcer), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(enforcer.isTapped()).isFalse();
         assertThat(target.isTapped()).isFalse();
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

@@ -1,12 +1,10 @@
 package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -43,8 +41,8 @@ class KyoshiBattleFanTest extends BaseCardTest {
     @Test
     @DisplayName("Equip {2} attaches Kyoshi Battle Fan to a creature you control")
     void equipAttachesToCreature() {
-        Permanent fan = addReady(player1, new KyoshiBattleFan());
-        Permanent bears = addReady(player1, new GrizzlyBears());
+        Permanent fan = addCreatureReady(player1, new KyoshiBattleFan());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, null, bears.getId());
@@ -137,11 +135,5 @@ class KyoshiBattleFanTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(fan.getAttachedTo()).isNull();
-    }
-
-    private Permanent addReady(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

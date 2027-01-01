@@ -171,8 +171,6 @@ class BloodBairnTest extends BaseCardTest {
     }
 
     private Permanent addBloodBairnReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new BloodBairn());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new BloodBairn());
     }
 }

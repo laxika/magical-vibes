@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.b.BorealCentaur;
 import com.github.laxika.magicalvibes.cards.r.RonomUnicorn;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,7 +27,7 @@ class DiamondFaerieTest extends BaseCardTest {
         Permanent opponentSnowCreature = addCreatureReady(player2, new BorealCentaur());
 
         addAbilityMana();
-        harness.activateAbility(player1, indexOf(player1, diamond), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, diamond), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, diamond)).isEqualTo(diamond.getCard().getPower() + 1);
@@ -48,7 +47,7 @@ class DiamondFaerieTest extends BaseCardTest {
         Permanent ownSnowCreature = addCreatureReady(player1, new BorealCentaur());
 
         addAbilityMana();
-        harness.activateAbility(player1, indexOf(player1, diamond), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, diamond), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, diamond)).isEqualTo(4);
@@ -70,7 +69,7 @@ class DiamondFaerieTest extends BaseCardTest {
         Permanent diamond = addCreatureReady(player1, new DiamondFaerie());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, diamond), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, diamond), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana");
     }
@@ -83,7 +82,7 @@ class DiamondFaerieTest extends BaseCardTest {
 
         for (int i = 0; i < 2; i++) {
             addAbilityMana();
-            harness.activateAbility(player1, indexOf(player1, diamond), 0, null, null);
+            harness.activateAbility(player1, battlefieldIndex(player1, diamond), 0, null, null);
             harness.passBothPriorities();
         }
 
@@ -102,7 +101,7 @@ class DiamondFaerieTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         gd.playerManaPools.get(player1.getId()).add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
-        harness.activateAbility(player1, indexOf(player1, diamond), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, diamond), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, diamond)).isEqualTo(4);
@@ -115,7 +114,7 @@ class DiamondFaerieTest extends BaseCardTest {
         Permanent diamond = addCreatureReady(player1, new DiamondFaerie());
         gd.playerManaPools.get(player1.getId()).add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, diamond), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, diamond), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana");
         assertThat(gd.stack).isEmpty();
@@ -126,7 +125,7 @@ class DiamondFaerieTest extends BaseCardTest {
     void affectedCreaturesAreDeterminedOnResolution() {
         Permanent diamond = addCreatureReady(player1, new DiamondFaerie());
         addAbilityMana();
-        harness.activateAbility(player1, indexOf(player1, diamond), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, diamond), 0, null, null);
         Permanent beforeResolution = harness.addToBattlefieldAndReturn(player1, new BorealCentaur());
 
         harness.passBothPriorities();
@@ -141,9 +140,5 @@ class DiamondFaerieTest extends BaseCardTest {
     private void addAbilityMana() {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

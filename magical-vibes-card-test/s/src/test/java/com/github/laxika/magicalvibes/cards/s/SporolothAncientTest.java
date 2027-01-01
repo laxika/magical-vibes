@@ -201,10 +201,6 @@ class SporolothAncientTest extends BaseCardTest {
         assertThat(controlledSaprolings()).hasSize(1);
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     private List<Permanent> controlledSaprolings() {
         return findPermanents(player1, "Saproling").stream()
                 .filter(permanent -> permanent.getCard().isToken())

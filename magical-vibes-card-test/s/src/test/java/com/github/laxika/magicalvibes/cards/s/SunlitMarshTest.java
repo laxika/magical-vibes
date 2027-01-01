@@ -79,8 +79,7 @@ class SunlitMarshTest extends BaseCardTest {
     }
 
     private void tapFor(ManaColor manaColor, String choice) {
-        Permanent marsh = harness.addToBattlefieldAndReturn(player1, new SunlitMarsh());
-        marsh.setSummoningSick(false);
+        Permanent marsh = addCreatureReady(player1, new SunlitMarsh());
 
         harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, choice);

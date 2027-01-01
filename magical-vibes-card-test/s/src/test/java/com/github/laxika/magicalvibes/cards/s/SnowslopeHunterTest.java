@@ -26,7 +26,7 @@ class SnowslopeHunterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         addReadyHunter();
         harness.addToBattlefield(player1, new GrizzlyBears());
-        prepareYourTurn();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -50,7 +50,7 @@ class SnowslopeHunterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         addReadyHunter();
         harness.addToBattlefield(player1, new Spellbook());
-        prepareYourTurn();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -65,7 +65,7 @@ class SnowslopeHunterTest extends BaseCardTest {
         addReadyHunter();
         Permanent firstSacrifice = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new Spellbook());
-        prepareYourTurn();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, null);
         harness.handlePermanentChosen(player1, firstSacrifice.getId());
@@ -91,7 +91,7 @@ class SnowslopeHunterTest extends BaseCardTest {
     @Test
     void cannotActivateWithoutAnotherCreatureOrArtifact() {
         addReadyHunter();
-        prepareYourTurn();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -120,7 +120,7 @@ class SnowslopeHunterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         addReadyHunter();
         harness.addToBattlefield(player1, new SnowslopeHunter());
-        prepareYourTurn();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -135,7 +135,7 @@ class SnowslopeHunterTest extends BaseCardTest {
         addReadyHunter();
         harness.addToBattlefield(player1, new Forest());
         harness.addToBattlefield(player2, new SnowslopeHunter());
-        prepareYourTurn();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -150,7 +150,7 @@ class SnowslopeHunterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         addReadyHunter();
         harness.addToBattlefield(player1, new SnowslopeHunter());
-        prepareYourTurn();
+        prepareMainPhase();
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
@@ -176,7 +176,7 @@ class SnowslopeHunterTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         addReadyHunter();
         harness.addToBattlefield(player1, new SnowslopeHunter());
-        prepareYourTurn();
+        prepareMainPhase();
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
@@ -192,10 +192,5 @@ class SnowslopeHunterTest extends BaseCardTest {
 
     private Permanent addReadyHunter() {
         return addCreatureReady(player1, new SnowslopeHunter());
-    }
-
-    private void prepareYourTurn() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
     }
 }

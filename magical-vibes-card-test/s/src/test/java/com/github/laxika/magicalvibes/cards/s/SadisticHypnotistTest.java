@@ -24,7 +24,7 @@ class SadisticHypnotistTest extends BaseCardTest {
         addReadyHypnotist(player1);
         harness.addToBattlefield(player1, new AngelicWall());
         harness.setHand(player2, List.of(new Forest(), new Forest(), new Forest()));
-        readyForSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Angelic Wall"));
@@ -49,7 +49,7 @@ class SadisticHypnotistTest extends BaseCardTest {
         addReadyHypnotist(player1);
         harness.addToBattlefield(player1, new AngelicWall());
         harness.setHand(player1, List.of(new Forest(), new Forest(), new Forest()));
-        readyForSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, player1.getId());
         harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Angelic Wall"));
@@ -82,7 +82,7 @@ class SadisticHypnotistTest extends BaseCardTest {
         addReadyHypnotist(player1);
         harness.addToBattlefield(player1, new AngelicWall());
         harness.setHand(player2, List.of(new Forest(), new Forest()));
-        readyForSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Sadistic Hypnotist"));
@@ -104,7 +104,7 @@ class SadisticHypnotistTest extends BaseCardTest {
         addReadyHypnotist(player1);
         harness.addToBattlefield(player1, new AngelicWall());
         harness.setHand(player2, List.of(new Forest()));
-        readyForSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Angelic Wall"));
@@ -124,7 +124,7 @@ class SadisticHypnotistTest extends BaseCardTest {
         addReadyHypnotist(player1);
         harness.addToBattlefield(player1, new AngelicWall());
         harness.setHand(player2, List.of());
-        readyForSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Angelic Wall"));
@@ -143,7 +143,7 @@ class SadisticHypnotistTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new SadisticHypnotist()).setSummoningSick(true);
         harness.addToBattlefield(player1, new AngelicWall());
         harness.setHand(player2, List.of(new Forest(), new Forest()));
-        readyForSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Sadistic Hypnotist"));
@@ -161,7 +161,7 @@ class SadisticHypnotistTest extends BaseCardTest {
     @DisplayName("Cannot activate outside a main phase")
     void cannotActivateDuringUpkeep() {
         addReadyHypnotist(player1);
-        readyForSorcerySpeed(player1);
+        prepareMainPhase(player1);
         harness.forceStep(TurnStep.UPKEEP);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
@@ -177,7 +177,7 @@ class SadisticHypnotistTest extends BaseCardTest {
         addReadyHypnotist(player1);
         harness.addToBattlefield(player1, new AngelicWall());
         harness.setHand(player2, List.of(new Forest(), new Forest()));
-        readyForSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Angelic Wall"));
@@ -197,11 +197,5 @@ class SadisticHypnotistTest extends BaseCardTest {
 
     private void addReadyHypnotist(Player player) {
         addCreatureReady(player, new SadisticHypnotist());
-    }
-
-    private void readyForSorcerySpeed(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

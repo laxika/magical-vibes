@@ -36,9 +36,7 @@ class ScrublandTest extends BaseCardTest {
     }
 
     private Permanent addScrublandReady() {
-        Permanent scrubland = harness.addToBattlefieldAndReturn(player1, new Scrubland());
-        scrubland.setSummoningSick(false);
-        return scrubland;
+        return addCreatureReady(player1, new Scrubland());
     }
 
     @Test

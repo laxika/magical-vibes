@@ -34,12 +34,6 @@ class OblivionRingTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve ETB -> exile
     }
 
-    private void resetForFollowUpSpell() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("ETB exiles target nonland permanent an opponent controls")
     void etbExilesOpponentPermanent() {
@@ -100,7 +94,7 @@ class OblivionRingTest extends BaseCardTest {
         UUID stalwartId = harness.getPermanentId(player2, "Goldmeadow Stalwart");
         castAndResolveOblivionRing(stalwartId);
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Destroy Oblivion Ring
         harness.setHand(player2, List.of(new Rootgrapple()));
@@ -129,7 +123,7 @@ class OblivionRingTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .anyMatch(c -> c.getName().equals("Goldmeadow Stalwart"));
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
         harness.setHand(player2, List.of(new Rootgrapple()));
         harness.addMana(player2, ManaColor.GREEN, 5);
         UUID ringId = harness.getPermanentId(player1, "Oblivion Ring");
@@ -148,7 +142,7 @@ class OblivionRingTest extends BaseCardTest {
         UUID stalwartId = harness.getPermanentId(player2, "Goldmeadow Stalwart");
         castAndResolveOblivionRing(stalwartId);
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         harness.setHand(player2, List.of(new Rootgrapple()));
         harness.addMana(player2, ManaColor.GREEN, 5);
@@ -167,7 +161,7 @@ class OblivionRingTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GoldmeadowStalwart());
         castAndResolveOblivionRing(target.getId());
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
         harness.setHand(player2, List.of(new Rootgrapple()));
         harness.addMana(player2, ManaColor.GREEN, 5);
         UUID ringId = harness.getPermanentId(player1, "Oblivion Ring");
@@ -189,7 +183,7 @@ class OblivionRingTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GoldmeadowStalwart());
         castAndResolveOblivionRing(target.getId());
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
         harness.setHand(player2, List.of(new Rootgrapple()));
         harness.addMana(player2, ManaColor.GREEN, 5);
         UUID ringId = harness.getPermanentId(player1, "Oblivion Ring");
@@ -254,7 +248,7 @@ class OblivionRingTest extends BaseCardTest {
         manifested.setFaceDown(2, 2, java.util.Set.of(CardType.CREATURE), java.util.Set.of());
         castAndResolveOblivionRing(manifested.getId());
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
         harness.setHand(player2, List.of(new Rootgrapple()));
         harness.addMana(player2, ManaColor.GREEN, 5);
         UUID ringId = harness.getPermanentId(player1, "Oblivion Ring");

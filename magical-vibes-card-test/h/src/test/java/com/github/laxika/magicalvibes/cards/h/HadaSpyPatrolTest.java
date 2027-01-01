@@ -26,7 +26,7 @@ class HadaSpyPatrolTest extends BaseCardTest {
     void levelsUpAtThresholds() {
         Permanent patrol = addCreatureReady(player1, new HadaSpyPatrol());
 
-        assertStats(patrol, 1, 1);
+        assertPowerToughness(patrol, 1, 1);
         assertThat(gqs.hasCantBeBlocked(gd, patrol)).isFalse();
         assertThat(gqs.hasKeyword(gd, patrol, Keyword.SHROUD)).isFalse();
 
@@ -34,16 +34,16 @@ class HadaSpyPatrolTest extends BaseCardTest {
         levelUp(player1);
 
         assertThat(patrol.getCounterCount(CounterType.LEVEL)).isEqualTo(1);
-        assertStats(patrol, 2, 2);
+        assertPowerToughness(patrol, 2, 2);
         assertThat(gqs.hasCantBeBlocked(gd, patrol)).isTrue();
         assertThat(gqs.hasKeyword(gd, patrol, Keyword.SHROUD)).isFalse();
 
         levelUp(player1);
-        assertStats(patrol, 2, 2);
+        assertPowerToughness(patrol, 2, 2);
 
         levelUp(player1);
         assertThat(patrol.getCounterCount(CounterType.LEVEL)).isEqualTo(3);
-        assertStats(patrol, 3, 3);
+        assertPowerToughness(patrol, 3, 3);
         assertThat(gqs.hasCantBeBlocked(gd, patrol)).isTrue();
         assertThat(gqs.hasKeyword(gd, patrol, Keyword.SHROUD)).isTrue();
     }
@@ -90,14 +90,14 @@ class HadaSpyPatrolTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
 
         assertThat(patrol.getCounterCount(CounterType.LEVEL)).isZero();
-        assertStats(patrol, 1, 1);
+        assertPowerToughness(patrol, 1, 1);
         assertThat(gqs.hasCantBeBlocked(gd, patrol)).isFalse();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.passBothPriorities();
         assertThat(patrol.getCounterCount(CounterType.LEVEL)).isEqualTo(1);
-        assertStats(patrol, 2, 2);
+        assertPowerToughness(patrol, 2, 2);
     }
 
     @Test
@@ -111,7 +111,7 @@ class HadaSpyPatrolTest extends BaseCardTest {
         levelUp(player1);
 
         assertThat(patrol.getCounterCount(CounterType.LEVEL)).isEqualTo(4);
-        assertStats(patrol, 3, 3);
+        assertPowerToughness(patrol, 3, 3);
         assertThat(gqs.hasCantBeBlocked(gd, patrol)).isTrue();
         assertThat(gqs.hasKeyword(gd, patrol, Keyword.SHROUD)).isTrue();
     }
@@ -160,10 +160,5 @@ class HadaSpyPatrolTest extends BaseCardTest {
     private void levelUp(Player player) {
         harness.activateAbility(player, 0, 0, null, null);
         harness.passBothPriorities();
-    }
-
-    private void assertStats(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
     }
 }

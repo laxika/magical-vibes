@@ -199,13 +199,7 @@ class ReturnTheFavorTest extends BaseCardTest {
     }
 
     private Permanent addReadyPyromancer() {
-        Permanent pyromancer = harness.addToBattlefieldAndReturn(player1, new ProdigalPyromancer());
-        pyromancer.setSummoningSick(false);
-        return pyromancer;
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return harness.getGameData().playerBattlefields.get(player1.getId()).indexOf(permanent);
+        return addCreatureReady(player1, new ProdigalPyromancer());
     }
 
     private void cast(int[] modes, List<UUID> targets) {

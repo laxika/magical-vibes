@@ -177,8 +177,6 @@ class WitnessOfTomorrowsTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(4);
     }
     private Permanent addReadyWitness() {
-        Permanent witness = harness.addToBattlefieldAndReturn(player1, new WitnessOfTomorrows());
-        witness.setSummoningSick(false);
-        return witness;
+        return addCreatureReady(player1, new WitnessOfTomorrows());
     }
 }

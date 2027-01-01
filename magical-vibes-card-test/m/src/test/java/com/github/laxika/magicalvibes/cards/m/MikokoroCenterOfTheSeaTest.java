@@ -92,8 +92,6 @@ class MikokoroCenterOfTheSeaTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
     private Permanent addReadyMikokoro(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new MikokoroCenterOfTheSea());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new MikokoroCenterOfTheSea());
     }
 }

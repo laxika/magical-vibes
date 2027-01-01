@@ -207,8 +207,6 @@ class ThermoAlchemistTest extends BaseCardTest {
     }
 
     private Permanent addAlchemistReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ThermoAlchemist());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ThermoAlchemist());
     }
 }

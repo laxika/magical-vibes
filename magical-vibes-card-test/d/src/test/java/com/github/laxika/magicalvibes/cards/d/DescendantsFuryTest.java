@@ -28,7 +28,7 @@ class DescendantsFuryTest extends BaseCardTest {
     @DisplayName("Declining keeps the creature and reveals nothing")
     void mayDeclineSacrifice() {
         harness.addToBattlefield(player1, new DescendantsFury());
-        Permanent attacker = addReadyCreature(new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new RuneclawBear()));
 
         dealUnblockedCombat(attacker);
@@ -43,8 +43,8 @@ class DescendantsFuryTest extends BaseCardTest {
     @DisplayName("Sacrifices the chosen dealer and puts the first creature card sharing a type onto the battlefield")
     void sacrificesChosenDealerAndRevealsUntilSharedCreatureType() {
         harness.addToBattlefield(player1, new DescendantsFury());
-        Permanent firstAttacker = addReadyCreature(new GrizzlyBears());
-        Permanent secondAttacker = addReadyCreature(new GrizzlyBears());
+        Permanent firstAttacker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent secondAttacker = addCreatureReady(player1, new GrizzlyBears());
         Card nonmatching = new Shock();
         Card matching = new RuneclawBear();
         harness.setLibrary(player1, List.of(nonmatching, matching));
@@ -65,7 +65,7 @@ class DescendantsFuryTest extends BaseCardTest {
     @DisplayName("A lone dealer that can't be sacrificed offers no sacrifice, so nothing is revealed")
     void cannotSacrificeDamageDealerProtectedByAssaultSuit() {
         harness.addToBattlefield(player1, new DescendantsFury());
-        Permanent attacker = addReadyCreature(new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         Permanent suit = harness.addToBattlefieldAndReturn(player1, new AssaultSuit());
         suit.setAttachedTo(attacker.getId());
         Card matching = new RuneclawBear();
@@ -83,7 +83,7 @@ class DescendantsFuryTest extends BaseCardTest {
     @DisplayName("Accepting with a lone dealer sacrifices it, and the cards not revealed stay above the rest")
     void singleDamageDealerIsSacrificedAndUnrevealedCardsStayAboveRest() {
         harness.addToBattlefield(player1, new DescendantsFury());
-        Permanent attacker = addReadyCreature(new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         Card revealed = new Shock();
         Card matching = new RuneclawBear();
         Card unrevealed = new GrizzlyBears();
@@ -103,7 +103,7 @@ class DescendantsFuryTest extends BaseCardTest {
     @DisplayName("With no matching creature card the whole library is revealed and put back")
     void noMatchingCreatureReturnsEntireLibraryWithoutPuttingAnythingOntoBattlefield() {
         harness.addToBattlefield(player1, new DescendantsFury());
-        Permanent attacker = addReadyCreature(new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         Card first = new Shock();
         Card second = new Shock();
         harness.setLibrary(player1, List.of(first, second));
@@ -121,7 +121,7 @@ class DescendantsFuryTest extends BaseCardTest {
     @DisplayName("An empty library still lets the creature be sacrificed")
     void emptyLibraryStillAllowsSacrifice() {
         harness.addToBattlefield(player1, new DescendantsFury());
-        Permanent attacker = addReadyCreature(new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         harness.setLibrary(player1, List.of());
 
         dealUnblockedCombat(attacker);
@@ -136,8 +136,8 @@ class DescendantsFuryTest extends BaseCardTest {
     @DisplayName("A dealer that can't be sacrificed is no choice: the other one is sacrificed unasked")
     void dealerThatCantBeSacrificedIsNotOffered() {
         harness.addToBattlefield(player1, new DescendantsFury());
-        Permanent suited = addReadyCreature(new GrizzlyBears());
-        Permanent other = addReadyCreature(new GrizzlyBears());
+        Permanent suited = addCreatureReady(player1, new GrizzlyBears());
+        Permanent other = addCreatureReady(player1, new GrizzlyBears());
         harness.addToBattlefieldAndReturn(player1, new AssaultSuit()).setAttachedTo(suited.getId());
         Card matching = new RuneclawBear();
         harness.setLibrary(player1, List.of(matching));
@@ -155,7 +155,7 @@ class DescendantsFuryTest extends BaseCardTest {
     @DisplayName("A noncreature Kindred card sharing the creature type is revealed past, not put onto the battlefield")
     void kindredNoncreatureCardIsNotACreatureCard() {
         harness.addToBattlefield(player1, new DescendantsFury());
-        Permanent elves = addReadyCreature(new LlanowarElves());
+        Permanent elves = addCreatureReady(player1, new LlanowarElves());
         Card promenade = new ElvishPromenade();
         Card matching = new LlanowarElves();
         harness.setLibrary(player1, List.of(promenade, matching));
@@ -172,7 +172,7 @@ class DescendantsFuryTest extends BaseCardTest {
     @DisplayName("A sacrificed changeling shares a creature type with any creature card")
     void sacrificedChangelingSharesEveryCreatureType() {
         harness.addToBattlefield(player1, new DescendantsFury());
-        Permanent changeling = addReadyCreature(new ChangelingOutcast());
+        Permanent changeling = addCreatureReady(player1, new ChangelingOutcast());
         Card nonmatching = new Shock();
         Card matching = new GrizzlyBears();
         harness.setLibrary(player1, List.of(nonmatching, matching));
@@ -190,8 +190,8 @@ class DescendantsFuryTest extends BaseCardTest {
     @DisplayName("With no dealer that can be sacrificed, the sacrifice isn't offered and nothing is revealed")
     void noSacrificeableDealerOffersNoSacrifice() {
         harness.addToBattlefield(player1, new DescendantsFury());
-        Permanent first = addReadyCreature(new GrizzlyBears());
-        Permanent second = addReadyCreature(new GrizzlyBears());
+        Permanent first = addCreatureReady(player1, new GrizzlyBears());
+        Permanent second = addCreatureReady(player1, new GrizzlyBears());
         harness.addToBattlefieldAndReturn(player1, new AssaultSuit()).setAttachedTo(first.getId());
         harness.addToBattlefieldAndReturn(player1, new AssaultSuit()).setAttachedTo(second.getId());
         Card matching = new RuneclawBear();
@@ -203,12 +203,6 @@ class DescendantsFuryTest extends BaseCardTest {
         assertThat(gd.pendingMayAbilities).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(first, second);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(matching);
-    }
-
-    private Permanent addReadyCreature(Card card) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player1, card);
-        creature.setSummoningSick(false);
-        return creature;
     }
 
     private void dealUnblockedCombat(Permanent... attackers) {

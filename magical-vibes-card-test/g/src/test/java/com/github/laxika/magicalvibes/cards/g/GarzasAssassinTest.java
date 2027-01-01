@@ -249,8 +249,7 @@ class GarzasAssassinTest extends BaseCardTest {
     }
 
     private void addReadyAssassin() {
-        Permanent assassin = harness.addToBattlefieldAndReturn(player1, new GarzasAssassin());
-        assassin.setSummoningSick(false);
+        addCreatureReady(player1, new GarzasAssassin());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

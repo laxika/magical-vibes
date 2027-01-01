@@ -61,7 +61,7 @@ class DeflectingPalmTest extends BaseCardTest {
 
         harness.forceActivePlayer(player2);
         harness.clearPriorityPassed();
-        harness.activateAbility(player2, indexOf(player2, piker), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, piker), null, player1.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
@@ -95,11 +95,11 @@ class DeflectingPalmTest extends BaseCardTest {
 
         harness.forceActivePlayer(player2);
         harness.clearPriorityPassed();
-        harness.activateAbility(player2, indexOf(player2, source), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, source), null, player1.getId());
         harness.passBothPriorities();
         source.untap();
         harness.clearPriorityPassed();
-        harness.activateAbility(player2, indexOf(player2, source), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, source), null, player1.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 19);
@@ -112,7 +112,7 @@ class DeflectingPalmTest extends BaseCardTest {
         Permanent source = addCreatureReady(player2, new ProdigalPyromancer());
         addCreatureReady(player2, new GoblinPiker());
         harness.forceActivePlayer(player2);
-        harness.activateAbility(player2, indexOf(player2, source), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, source), null, player1.getId());
         gd.playerBattlefields.get(player2.getId()).remove(source);
         harness.setGraveyard(player2, List.of(source.getCard()));
         castPalm(player1);
@@ -185,9 +185,5 @@ class DeflectingPalmTest extends BaseCardTest {
         harness.addMana(player, ManaColor.RED, 1);
         harness.addMana(player, ManaColor.WHITE, 1);
         harness.castInstant(player, 0);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

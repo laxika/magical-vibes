@@ -28,7 +28,7 @@ class BoromirGondorsHopeTest extends BaseCardTest {
         Card instant = card("Top Instant", CardType.INSTANT);
         Card land = card("Top Land", CardType.LAND);
         Card enchantment = card("Top Enchantment", CardType.ENCHANTMENT);
-        setLibrary(human, artifact, otherCreature, instant, land, enchantment);
+        harness.setLibrary(player1, human, artifact, otherCreature, instant, land, enchantment);
 
         castBoromir();
 
@@ -49,7 +49,7 @@ class BoromirGondorsHopeTest extends BaseCardTest {
     void attacksAndMayDecline() {
         addCreatureReady(player1, new BoromirGondorsHope());
         Card artifact = artifact("Top Artifact");
-        setLibrary(artifact, card("Top One", CardType.INSTANT), card("Top Two", CardType.LAND),
+        harness.setLibrary(player1, artifact, card("Top One", CardType.INSTANT), card("Top Two", CardType.LAND),
                 card("Top Three", CardType.ENCHANTMENT), card("Top Four", CardType.SORCERY),
                 card("Top Five", CardType.PLANESWALKER));
 
@@ -71,7 +71,7 @@ class BoromirGondorsHopeTest extends BaseCardTest {
         Card human = new AragornKingOfGondor();
         Card artifact = new SolRing();
         Card instant = new SwordsToPlowshares();
-        setLibrary(human, artifact, instant);
+        harness.setLibrary(player1, human, artifact, instant);
 
         castBoromir();
         harness.handleMultipleCardsChosen(player1, List.of(artifact.getId()));
@@ -102,7 +102,7 @@ class BoromirGondorsHopeTest extends BaseCardTest {
     @Test
     void soleEligibleCardMayBeDeclined() {
         Card human = new AragornKingOfGondor();
-        setLibrary(human);
+        harness.setLibrary(player1, human);
 
         castBoromir();
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -113,7 +113,7 @@ class BoromirGondorsHopeTest extends BaseCardTest {
 
     @Test
     void emptyLibraryFinishesWithoutChoice() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         castBoromir();
 
@@ -129,10 +129,6 @@ class BoromirGondorsHopeTest extends BaseCardTest {
         harness.addMana(player1, com.github.laxika.magicalvibes.model.ManaColor.COLORLESS, 2);
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     private static Card creature(String name, CardSubtype subtype) {

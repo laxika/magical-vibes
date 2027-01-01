@@ -196,8 +196,4 @@ class GiantSharkTest extends BaseCardTest {
     private Permanent addReadyShark(Player player) {
         return addCreatureReady(player, new GiantShark());
     }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
 }

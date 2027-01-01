@@ -122,8 +122,6 @@ class SkeletalKathariTest extends BaseCardTest {
     }
 
     private Permanent addKathariReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SkeletalKathari());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SkeletalKathari());
     }
 }

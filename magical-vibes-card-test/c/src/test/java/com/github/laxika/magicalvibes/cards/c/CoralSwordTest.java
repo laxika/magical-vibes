@@ -184,8 +184,6 @@ class CoralSwordTest extends BaseCardTest {
     }
 
     private Permanent addSwordReady(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent sword = harness.addToBattlefieldAndReturn(player, new CoralSword());
-        sword.setSummoningSick(false);
-        return sword;
+        return addCreatureReady(player, new CoralSword());
     }
 }

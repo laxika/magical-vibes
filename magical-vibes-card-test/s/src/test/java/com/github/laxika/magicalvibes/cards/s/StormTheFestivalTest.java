@@ -28,7 +28,7 @@ class StormTheFestivalTest extends BaseCardTest {
         Card angel = new SerraAngel();
         Card shock = new Shock();
         Card dragon = new ShivanDragon();
-        setLibrary(bears, mindStone, angel, shock, dragon);
+        harness.setLibrary(player1, bears, mindStone, angel, shock, dragon);
         harness.setHand(player1, List.of(new StormTheFestival()));
         addMana(3, 3);
 
@@ -53,7 +53,7 @@ class StormTheFestivalTest extends BaseCardTest {
     @DisplayName("Flashback exiles Storm the Festival after resolving")
     void flashbackExilesAfterResolving() {
         Card bears = new GrizzlyBears();
-        setLibrary(bears, new Shock());
+        harness.setLibrary(player1, bears, new Shock());
         harness.setGraveyard(player1, List.of(new StormTheFestival()));
         addMana(7, 3);
 
@@ -76,7 +76,7 @@ class StormTheFestivalTest extends BaseCardTest {
         Card fifthForest = new Forest();
         Card sixthForest = new Forest();
         List<Card> lookedAt = List.of(forest, secondForest, thirdForest, fourthForest, fifthForest);
-        setLibrary(forest, secondForest, thirdForest, fourthForest, fifthForest, sixthForest);
+        harness.setLibrary(player1, forest, secondForest, thirdForest, fourthForest, fifthForest, sixthForest);
         harness.setHand(player1, List.of(new StormTheFestival()));
         addMana(3, 3);
 
@@ -98,7 +98,7 @@ class StormTheFestivalTest extends BaseCardTest {
     @Test
     void mayPutOneLandOntoBattlefieldFromAShortLibrary() {
         Card forest = new Forest();
-        setLibrary(forest);
+        harness.setLibrary(player1, forest);
         harness.setHand(player1, List.of(new StormTheFestival()));
         addMana(3, 3);
 
@@ -114,7 +114,7 @@ class StormTheFestivalTest extends BaseCardTest {
     void resolvesWithoutAChoiceWhenNoCardsAreEligible() {
         Card shock = new Shock();
         Card dragon = new ShivanDragon();
-        setLibrary(shock, dragon);
+        harness.setLibrary(player1, shock, dragon);
         harness.setHand(player1, List.of(new StormTheFestival()));
         addMana(3, 3);
 
@@ -130,7 +130,7 @@ class StormTheFestivalTest extends BaseCardTest {
     void manaValueLimitAppliesToEachSelectedCardRatherThanTheirCombinedValue() {
         Card angel = new SerraAngel();
         Card bears = new GrizzlyBears();
-        setLibrary(angel, bears);
+        harness.setLibrary(player1, angel, bears);
         harness.setHand(player1, List.of(new StormTheFestival()));
         addMana(3, 3);
 
@@ -144,7 +144,7 @@ class StormTheFestivalTest extends BaseCardTest {
 
     @Test
     void resolvesWithAnEmptyLibrary() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         harness.setHand(player1, List.of(new StormTheFestival()));
         addMana(3, 3);
 
@@ -160,7 +160,7 @@ class StormTheFestivalTest extends BaseCardTest {
         var host = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Card aura = new Candletrap();
         Card forest = new Forest();
-        setLibrary(aura, forest);
+        harness.setLibrary(player1, aura, forest);
         harness.setHand(player1, List.of(new StormTheFestival()));
         addMana(3, 3);
 
@@ -181,7 +181,7 @@ class StormTheFestivalTest extends BaseCardTest {
     void auraWithoutALegalHostIsNotOffered() {
         Card aura = new Candletrap();
         Card forest = new Forest();
-        setLibrary(aura, forest);
+        harness.setLibrary(player1, aura, forest);
         harness.setHand(player1, List.of(new StormTheFestival()));
         addMana(3, 3);
 
@@ -197,9 +197,5 @@ class StormTheFestivalTest extends BaseCardTest {
     private void addMana(int colorless, int green) {
         harness.addMana(player1, ManaColor.COLORLESS, colorless);
         harness.addMana(player1, ManaColor.GREEN, green);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

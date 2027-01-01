@@ -186,9 +186,7 @@ class SkinshifterTest extends BaseCardTest {
     }
 
     private Permanent addSkinshifter(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new Skinshifter());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new Skinshifter());
     }
 
     /** Pays {G}, chooses the mode during activation and resolves the ability. */

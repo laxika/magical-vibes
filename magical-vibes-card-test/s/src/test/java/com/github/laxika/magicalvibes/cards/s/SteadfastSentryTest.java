@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +24,7 @@ class SteadfastSentryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SteadfastSentry());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -49,7 +48,7 @@ class SteadfastSentryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -67,7 +66,7 @@ class SteadfastSentryTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SteadfastSentry());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -96,7 +95,7 @@ class SteadfastSentryTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent survivor = harness.addToBattlefieldAndReturn(player1, new SteadfastSentry());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock(), new Shock()));
         harness.addMana(player2, ManaColor.RED, 2);
 
@@ -112,11 +111,5 @@ class SteadfastSentryTest extends BaseCardTest {
         assertThat(survivor.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

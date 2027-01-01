@@ -159,21 +159,15 @@ class CankerbloomTest extends BaseCardTest {
     }
 
     private Permanent addReadyCankerbloom(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new Cankerbloom());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new Cankerbloom());
     }
 
     private Permanent addReadyArtifact(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new PropheticPrism());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new PropheticPrism());
     }
 
     private Permanent addReadyEnchantment(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new SkrelvsHive());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new SkrelvsHive());
     }
 
     private Permanent addCreatureWithCounter(Player player) {

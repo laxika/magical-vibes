@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.h.HelmOfKaldra;
 import com.github.laxika.magicalvibes.cards.e.EchoingRuin;
 import com.github.laxika.magicalvibes.cards.m.MyrMoonvessel;
 import com.github.laxika.magicalvibes.cards.n.NemesisMask;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -26,8 +25,8 @@ class ShieldOfKaldraTest extends BaseCardTest {
     @DisplayName("Shield of Kaldra and other Kaldra Equipment have indestructible")
     void kaldraEquipmentHasIndestructible() {
         Permanent shield = addShieldReady(player1);
-        Permanent sword = addEquipmentReady(player2, new SwordOfKaldra());
-        Permanent otherEquipment = addEquipmentReady(player2, new NemesisMask());
+        Permanent sword = addCreatureReady(player2, new SwordOfKaldra());
+        Permanent otherEquipment = addCreatureReady(player2, new NemesisMask());
 
         assertThat(gqs.hasKeyword(gd, shield, Keyword.INDESTRUCTIBLE)).isTrue();
         assertThat(gqs.hasKeyword(gd, sword, Keyword.INDESTRUCTIBLE)).isTrue();
@@ -38,7 +37,7 @@ class ShieldOfKaldraTest extends BaseCardTest {
     @DisplayName("Helm of Kaldra has indestructible")
     void helmOfKaldraHasIndestructible() {
         addShieldReady(player1);
-        Permanent helm = addEquipmentReady(player2, new HelmOfKaldra());
+        Permanent helm = addCreatureReady(player2, new HelmOfKaldra());
 
         assertThat(gqs.hasKeyword(gd, helm, Keyword.INDESTRUCTIBLE)).isTrue();
     }
@@ -84,7 +83,7 @@ class ShieldOfKaldraTest extends BaseCardTest {
     @Test
     void opposingKaldraEquipmentSurvivesDestruction() {
         addShieldReady(player1);
-        Permanent sword = addEquipmentReady(player2, new SwordOfKaldra());
+        Permanent sword = addCreatureReady(player2, new SwordOfKaldra());
         castEchoingRuin(sword);
         harness.assertOnBattlefield(player2, "Sword of Kaldra");
         harness.assertNotInGraveyard(player2, "Sword of Kaldra");
@@ -124,12 +123,6 @@ class ShieldOfKaldraTest extends BaseCardTest {
     }
 
     private Permanent addShieldReady(Player player) {
-        return addEquipmentReady(player, new ShieldOfKaldra());
-    }
-
-    private Permanent addEquipmentReady(Player player, Card card) {
-        Permanent equipment = harness.addToBattlefieldAndReturn(player, card);
-        equipment.setSummoningSick(false);
-        return equipment;
+        return addCreatureReady(player, new ShieldOfKaldra());
     }
 }

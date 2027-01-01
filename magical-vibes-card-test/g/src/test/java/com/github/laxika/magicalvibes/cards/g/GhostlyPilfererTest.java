@@ -155,8 +155,7 @@ class GhostlyPilfererTest extends BaseCardTest {
     }
 
     private Permanent addTappedPilferer(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new GhostlyPilferer());
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(player, new GhostlyPilferer());
         permanent.tap();
         return permanent;
     }

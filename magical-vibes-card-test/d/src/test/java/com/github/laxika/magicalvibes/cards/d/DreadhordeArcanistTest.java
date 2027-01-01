@@ -183,9 +183,7 @@ class DreadhordeArcanistTest extends BaseCardTest {
     }
 
     private Permanent addReadyArcanist() {
-        Permanent arcanist = harness.addToBattlefieldAndReturn(player1, new DreadhordeArcanist());
-        arcanist.setSummoningSick(false);
-        return arcanist;
+        return addCreatureReady(player1, new DreadhordeArcanist());
     }
 
     @Test

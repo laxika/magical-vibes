@@ -159,8 +159,6 @@ class VanquishersAxeTest extends BaseCardTest {
     }
 
     private Permanent addAxeReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new VanquishersAxe());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new VanquishersAxe());
     }
 }

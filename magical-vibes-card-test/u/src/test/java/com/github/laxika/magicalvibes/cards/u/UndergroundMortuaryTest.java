@@ -110,8 +110,6 @@ class UndergroundMortuaryTest extends BaseCardTest {
     }
 
     private Permanent addReadyMortuary() {
-        Permanent mortuary = harness.addToBattlefieldAndReturn(player1, new UndergroundMortuary());
-        mortuary.setSummoningSick(false);
-        return mortuary;
+        return addCreatureReady(player1, new UndergroundMortuary());
     }
 }

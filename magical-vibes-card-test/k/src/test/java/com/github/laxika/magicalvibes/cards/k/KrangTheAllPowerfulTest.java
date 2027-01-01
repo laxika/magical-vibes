@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.b.BiogenicOoze;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -20,8 +19,8 @@ class KrangTheAllPowerfulTest extends BaseCardTest {
         Permanent krang = harness.addToBattlefieldAndReturn(player1, new KrangTheAllPowerful());
         harness.setLibrary(player1, List.of(new KrangTheAllPowerful(), new KrangTheAllPowerful()));
 
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         assertThat(gd.stack).hasSize(2);
         resolveAllTriggers();
@@ -34,8 +33,8 @@ class KrangTheAllPowerfulTest extends BaseCardTest {
         Permanent krang = harness.addToBattlefieldAndReturn(player1, new KrangTheAllPowerful());
         harness.setLibrary(player2, List.of(new KrangTheAllPowerful(), new KrangTheAllPowerful()));
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).hasSize(2);
         resolveAllTriggers();
@@ -62,23 +61,19 @@ class KrangTheAllPowerfulTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new KrangTheAllPowerful(), new KrangTheAllPowerful(),
                 new KrangTheAllPowerful()));
 
-        draw(player1);
-        draw(player2);
+        drawCard(player1);
+        drawCard(player2);
         assertThat(gd.stack).isEmpty();
 
-        draw(player1);
-        draw(player2);
+        drawCard(player1);
+        drawCard(player2);
         assertThat(gd.stack).hasSize(4);
         resolveAllTriggers();
         assertThat(krang.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
 
-        draw(player1);
-        draw(player2);
+        drawCard(player1);
+        drawCard(player2);
         assertThat(gd.stack).isEmpty();
         assertThat(krang.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

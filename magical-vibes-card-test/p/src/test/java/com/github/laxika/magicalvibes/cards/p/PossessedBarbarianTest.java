@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -38,7 +37,7 @@ class PossessedBarbarianTest extends BaseCardTest {
         Permanent barbarian = addReadyBarbarian();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new PardicLancer());
 
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.activateAbility(player1, 0, null, target.getId());
@@ -55,7 +54,7 @@ class PossessedBarbarianTest extends BaseCardTest {
         addReadyBarbarian();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AvenTrooper());
 
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -70,7 +69,7 @@ class PossessedBarbarianTest extends BaseCardTest {
         addReadyBarbarian();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Pyromania());
 
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -102,7 +101,7 @@ class PossessedBarbarianTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, barbarian)).doesNotContain(CardColor.BLACK);
         assertThat(gs.getEffectiveActivatedAbilities(gd, barbarian)).isEmpty();
 
-        prepareActivation();
+        prepareMainPhase();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -112,7 +111,7 @@ class PossessedBarbarianTest extends BaseCardTest {
         fillGraveyard(player1, 7);
         addReadyBarbarian();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new PardicLancer());
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.activateAbility(player1, 0, null, target.getId());
@@ -130,7 +129,7 @@ class PossessedBarbarianTest extends BaseCardTest {
         fillGraveyard(player2, 6);
         addReadyBarbarian();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new PossessedBarbarian());
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.activateAbility(player1, 0, null, target.getId());
@@ -158,12 +157,6 @@ class PossessedBarbarianTest extends BaseCardTest {
 
     private Permanent addReadyBarbarian() {
         return addCreatureReady(player1, new PossessedBarbarian());
-    }
-
-    private void prepareActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void fillGraveyard(Player player, int count) {

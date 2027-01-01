@@ -201,8 +201,6 @@ class PhyrexianTotemTest extends BaseCardTest {
     }
 
     private Permanent addReadyTotem(Player player) {
-        Permanent totem = harness.addToBattlefieldAndReturn(player, new PhyrexianTotem());
-        totem.setSummoningSick(false);
-        return totem;
+        return addCreatureReady(player, new PhyrexianTotem());
     }
 }

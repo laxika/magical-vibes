@@ -18,9 +18,9 @@ class OrphansOfTheWheatTest extends BaseCardTest {
     @Test
     @DisplayName("Attacking prompts to tap untapped creatures and boosts Orphans of the Wheat")
     void attackTriggerTapsCreaturesAndBoostsSource() {
-        Permanent orphans = addReadyCreature(new OrphansOfTheWheat());
-        Permanent firstCreature = addReadyCreature(new OrphansOfTheWheat());
-        Permanent secondCreature = addReadyCreature(new OrphansOfTheWheat());
+        Permanent orphans = addCreatureReady(player1, new OrphansOfTheWheat());
+        Permanent firstCreature = addCreatureReady(player1, new OrphansOfTheWheat());
+        Permanent secondCreature = addCreatureReady(player1, new OrphansOfTheWheat());
 
         declareAttack(orphans);
         harness.passBothPriorities();
@@ -37,8 +37,8 @@ class OrphansOfTheWheatTest extends BaseCardTest {
     @Test
     @DisplayName("Choosing no creatures leaves the source unchanged")
     void choosingNoCreaturesDoesNotBoostSource() {
-        Permanent orphans = addReadyCreature(new OrphansOfTheWheat());
-        Permanent creature = addReadyCreature(new OrphansOfTheWheat());
+        Permanent orphans = addCreatureReady(player1, new OrphansOfTheWheat());
+        Permanent creature = addCreatureReady(player1, new OrphansOfTheWheat());
 
         declareAttack(orphans);
         harness.passBothPriorities();
@@ -52,8 +52,8 @@ class OrphansOfTheWheatTest extends BaseCardTest {
     @Test
     @DisplayName("The attack boost wears off at end of turn")
     void attackBoostWearsOffAtEndOfTurn() {
-        Permanent orphans = addReadyCreature(new OrphansOfTheWheat());
-        Permanent creature = addReadyCreature(new OrphansOfTheWheat());
+        Permanent orphans = addCreatureReady(player1, new OrphansOfTheWheat());
+        Permanent creature = addCreatureReady(player1, new OrphansOfTheWheat());
 
         declareAttack(orphans);
         harness.passBothPriorities();
@@ -70,11 +70,11 @@ class OrphansOfTheWheatTest extends BaseCardTest {
     @Test
     @DisplayName("Summoning-sick creatures can be tapped, but tapped and opposing creatures cannot")
     void onlyUntappedControlledCreaturesAreOffered() {
-        Permanent orphans = addReadyCreature(new OrphansOfTheWheat());
+        Permanent orphans = addCreatureReady(player1, new OrphansOfTheWheat());
         Permanent sickCreature = harness.addToBattlefieldAndReturn(player1, new OrphansOfTheWheat());
         sickCreature.setSummoningSick(true);
-        Permanent unchosenCreature = addReadyCreature(new OrphansOfTheWheat());
-        Permanent tappedCreature = addReadyCreature(new OrphansOfTheWheat());
+        Permanent unchosenCreature = addCreatureReady(player1, new OrphansOfTheWheat());
+        Permanent tappedCreature = addCreatureReady(player1, new OrphansOfTheWheat());
         tappedCreature.tap();
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new OrphansOfTheWheat());
 
@@ -96,7 +96,7 @@ class OrphansOfTheWheatTest extends BaseCardTest {
     @Test
     @DisplayName("An attack with no untapped creatures resolves without a choice or boost")
     void noUntappedCreaturesDoesNotPrompt() {
-        Permanent orphans = addReadyCreature(new OrphansOfTheWheat());
+        Permanent orphans = addCreatureReady(player1, new OrphansOfTheWheat());
 
         declareAttack(orphans);
         harness.passBothPriorities();
@@ -109,7 +109,7 @@ class OrphansOfTheWheatTest extends BaseCardTest {
     @Test
     @DisplayName("Orphans can tap itself if it is untapped before its attack trigger resolves")
     void untappedSourceCanTapItself() {
-        Permanent orphans = addReadyCreature(new OrphansOfTheWheat());
+        Permanent orphans = addCreatureReady(player1, new OrphansOfTheWheat());
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> declareAttack(orphans));
         orphans.untap();
@@ -119,10 +119,6 @@ class OrphansOfTheWheatTest extends BaseCardTest {
         assertThat(orphans.isTapped()).isTrue();
         assertThat(gqs.getEffectivePower(gd, orphans)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, orphans)).isEqualTo(2);
-    }
-
-    private Permanent addReadyCreature(com.github.laxika.magicalvibes.model.Card card) {
-        return addCreatureReady(player1, card);
     }
 
     private void declareAttack(Permanent orphans) {

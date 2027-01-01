@@ -69,8 +69,7 @@ class KingMacarTheGoldCursedTest extends BaseCardTest {
     }
 
     private Permanent addTappedKingMacar() {
-        Permanent kingMacar = harness.addToBattlefieldAndReturn(player1, new KingMacarTheGoldCursed());
-        kingMacar.setSummoningSick(false);
+        Permanent kingMacar = addCreatureReady(player1, new KingMacarTheGoldCursed());
         kingMacar.tap();
         return kingMacar;
     }

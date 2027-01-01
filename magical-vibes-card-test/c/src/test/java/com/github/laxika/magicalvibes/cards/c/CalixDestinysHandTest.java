@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -58,8 +57,8 @@ class CalixDestinysHandTest extends BaseCardTest {
     @DisplayName("-3 exiles the first target until the second target enchantment leaves")
     void minusThreeUsesTheEnchantmentAsDurationAnchor() {
         Permanent calix = addReadyCalix(4);
-        Permanent creature = addPermanent(player2, new HyraxTowerScout());
-        Permanent enchantment = addPermanent(player1, new UnderworldDreams());
+        Permanent creature = addCreatureReady(player2, new HyraxTowerScout());
+        Permanent enchantment = addCreatureReady(player1, new UnderworldDreams());
 
         harness.activateAbilityWithMultiTargets(player1, 0, 1,
                 List.of(creature.getId(), enchantment.getId()));
@@ -81,9 +80,9 @@ class CalixDestinysHandTest extends BaseCardTest {
     @DisplayName("-3 requires an opposing creature or enchantment and a controlled enchantment")
     void minusThreeTargetRestrictions() {
         addReadyCalix(4);
-        Permanent ownCreature = addPermanent(player1, new HyraxTowerScout());
-        Permanent opposingLand = addPermanent(player2, new Forest());
-        Permanent enchantment = addPermanent(player1, new UnderworldDreams());
+        Permanent ownCreature = addCreatureReady(player1, new HyraxTowerScout());
+        Permanent opposingLand = addCreatureReady(player2, new Forest());
+        Permanent enchantment = addCreatureReady(player1, new UnderworldDreams());
 
         assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, 0, 1,
                 List.of(ownCreature.getId(), enchantment.getId())))
@@ -131,8 +130,8 @@ class CalixDestinysHandTest extends BaseCardTest {
     @Test
     void minusThreeDoesNotExileWhenAnchorLeavesBeforeResolution() {
         addReadyCalix(4);
-        Permanent creature = addPermanent(player2, new HyraxTowerScout());
-        Permanent anchor = addPermanent(player1, new UnderworldDreams());
+        Permanent creature = addCreatureReady(player2, new HyraxTowerScout());
+        Permanent anchor = addCreatureReady(player1, new UnderworldDreams());
         harness.activateAbilityWithMultiTargets(player1, 0, 1,
                 List.of(creature.getId(), anchor.getId()));
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, anchor));
@@ -146,8 +145,8 @@ class CalixDestinysHandTest extends BaseCardTest {
     @Test
     void minusThreeCanExileOpposingNoncreatureEnchantment() {
         addReadyCalix(4);
-        Permanent target = addPermanent(player2, new UnderworldDreams());
-        Permanent anchor = addPermanent(player1, new UnderworldDreams());
+        Permanent target = addCreatureReady(player2, new UnderworldDreams());
+        Permanent anchor = addCreatureReady(player1, new UnderworldDreams());
         harness.activateAbilityWithMultiTargets(player1, 0, 1,
                 List.of(target.getId(), anchor.getId()));
         harness.passBothPriorities();
@@ -161,8 +160,8 @@ class CalixDestinysHandTest extends BaseCardTest {
     @Test
     void minusSevenReturnsAuraAttachedToChosenCreature() {
         addReadyCalix(7);
-        Permanent first = addPermanent(player1, new HyraxTowerScout());
-        Permanent chosen = addPermanent(player1, new HyraxTowerScout());
+        Permanent first = addCreatureReady(player1, new HyraxTowerScout());
+        Permanent chosen = addCreatureReady(player1, new HyraxTowerScout());
         Card aura = new SetessanTraining();
         harness.setGraveyard(player1, List.of(aura));
 
@@ -221,12 +220,6 @@ class CalixDestinysHandTest extends BaseCardTest {
         return perm;
     }
 
-    private Permanent addPermanent(Player player, Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
-        return perm;
-    }
-
     @Test
     @DisplayName("Both cards of a melded creature exiled with -3 return when the enchantment leaves")
     @CardUsed({ChitteringHost.class, GrafRats.class, MidnightScavengers.class})
@@ -234,7 +227,7 @@ class CalixDestinysHandTest extends BaseCardTest {
         addReadyCalix(4);
         Permanent melded = harness.addToBattlefieldAndReturn(player2, new ChitteringHost());
         melded.getMeldComponentCards().addAll(List.of(new GrafRats(), new MidnightScavengers()));
-        Permanent enchantment = addPermanent(player1, new UnderworldDreams());
+        Permanent enchantment = addCreatureReady(player1, new UnderworldDreams());
 
         harness.activateAbilityWithMultiTargets(player1, 0, 1, List.of(melded.getId(), enchantment.getId()));
         harness.passBothPriorities();

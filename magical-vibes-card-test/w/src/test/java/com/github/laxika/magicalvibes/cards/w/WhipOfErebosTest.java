@@ -251,13 +251,7 @@ class WhipOfErebosTest extends BaseCardTest {
     }
 
     private Permanent addReadyWhip() {
-        Permanent whip = harness.addToBattlefieldAndReturn(player1, new WhipOfErebos());
-        whip.setSummoningSick(false);
-        return whip;
-    }
-
-    private int battlefieldIndex(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
+        return addCreatureReady(player1, new WhipOfErebos());
     }
 
 }

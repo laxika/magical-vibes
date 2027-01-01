@@ -62,9 +62,6 @@ class TangleweaveArmorTest extends BaseCardTest {
     }
 
     private Permanent addArmorReady(Player player) {
-        Permanent armor = new Permanent(new TangleweaveArmor());
-        armor.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(armor);
-        return armor;
+        return addCreatureReady(player, new TangleweaveArmor());
     }
 }

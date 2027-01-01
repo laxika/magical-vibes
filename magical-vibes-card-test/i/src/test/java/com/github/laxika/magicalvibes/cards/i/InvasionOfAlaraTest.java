@@ -45,7 +45,7 @@ class InvasionOfAlaraTest extends BaseCardTest {
         GrizzlyBears untouched = new GrizzlyBears();
         HillGiant handCard = new HillGiant();
         Plains land = new Plains();
-        setLibrary(List.of(land, handCard, castCard, untouched));
+        harness.setLibrary(player1, List.of(land, handCard, castCard, untouched));
         castInvasion();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(untouched);
@@ -66,7 +66,7 @@ class InvasionOfAlaraTest extends BaseCardTest {
     void offersOnlyOneQualifyingCard() {
         CounselOfTheSoratami onlyQualifyingCard = new CounselOfTheSoratami();
         Plains land = new Plains();
-        setLibrary(List.of(land, onlyQualifyingCard));
+        harness.setLibrary(player1, List.of(land, onlyQualifyingCard));
         castInvasion();
 
         assertCastOffer("Counsel of the Soratami");
@@ -84,7 +84,7 @@ class InvasionOfAlaraTest extends BaseCardTest {
     void declineFreeCastPutsOneQualifyingCardIntoHand() {
         CounselOfTheSoratami first = new CounselOfTheSoratami();
         GrizzlyBears second = new GrizzlyBears();
-        setLibrary(List.of(first, second));
+        harness.setLibrary(player1, List.of(first, second));
         castInvasion();
 
         harness.handleMayAbilityChosen(player1, false);
@@ -103,7 +103,7 @@ class InvasionOfAlaraTest extends BaseCardTest {
     void unpaidCostIncreaseLeavesTheHandChoice() {
         CounselOfTheSoratami counsel = new CounselOfTheSoratami();
         GrizzlyBears bears = new GrizzlyBears();
-        setLibrary(List.of(counsel, bears));
+        harness.setLibrary(player1, List.of(counsel, bears));
         castInvasion();
         harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
         harness.addToBattlefield(player1, new Plains());
@@ -132,7 +132,7 @@ class InvasionOfAlaraTest extends BaseCardTest {
         Shock shock = new Shock();
         GrizzlyBears bears = new GrizzlyBears();
         Plains land = new Plains();
-        setLibrary(List.of(land, shock, bears));
+        harness.setLibrary(player1, List.of(land, shock, bears));
         castInvasion();
         harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
         Permanent bloodPet = harness.addToBattlefieldAndReturn(player1, new BloodPet());
@@ -164,7 +164,7 @@ class InvasionOfAlaraTest extends BaseCardTest {
     void decliningAfterTheTargetLeavesTheHandChoice() {
         Shock shock = new Shock();
         GrizzlyBears bears = new GrizzlyBears();
-        setLibrary(List.of(shock, bears));
+        harness.setLibrary(player1, List.of(shock, bears));
         castInvasion();
         harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
         harness.addToBattlefield(player1, new Plains());
@@ -209,16 +209,12 @@ class InvasionOfAlaraTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private void setLibrary(List<com.github.laxika.magicalvibes.model.Card> cards) {
-        harness.setLibrary(player1, cards);
-    }
-
     @Test
     @DisplayName("Returns all exiled cards to the library when none qualify")
     void noQualifyingCardsReturnToLibrary() {
         Plains first = new Plains();
         InvasionOfAlara second = new InvasionOfAlara();
-        setLibrary(List.of(first, second));
+        harness.setLibrary(player1, List.of(first, second));
 
         castInvasion();
 
@@ -234,7 +230,7 @@ class InvasionOfAlaraTest extends BaseCardTest {
         GrizzlyBears first = new GrizzlyBears();
         HillGiant second = new HillGiant();
         Plains untouched = new Plains();
-        setLibrary(List.of(expensive, first, second, untouched));
+        harness.setLibrary(player1, List.of(expensive, first, second, untouched));
         castInvasion();
 
         assertCastOffer("Grizzly Bears");
@@ -252,7 +248,7 @@ class InvasionOfAlaraTest extends BaseCardTest {
     void declineOnlyQualifyingCardPutsItIntoHand() {
         CounselOfTheSoratami card = new CounselOfTheSoratami();
         Plains land = new Plains();
-        setLibrary(List.of(land, card));
+        harness.setLibrary(player1, List.of(land, card));
         castInvasion();
 
         harness.handleMayAbilityChosen(player1, false);
@@ -266,7 +262,7 @@ class InvasionOfAlaraTest extends BaseCardTest {
     @Test
     @DisplayName("Awaken the Maelstrom cannot be cast without an opponent's permanent to target")
     void defeatWithoutLegalTargetsLeavesBattleExiled() {
-        setLibrary(List.of());
+        harness.setLibrary(player1, List.of());
         castInvasion();
         gd.playerBattlefields.get(player2.getId()).clear();
         var battle = gd.playerBattlefields.get(player1.getId()).stream()
@@ -285,7 +281,7 @@ class InvasionOfAlaraTest extends BaseCardTest {
     @Test
     @DisplayName("Defeating the Siege offers a choice before casting its targeted back face")
     void defeatOffersCastChoice() {
-        setLibrary(List.of());
+        harness.setLibrary(player1, List.of());
         castInvasion();
         harness.addToBattlefield(player2, new Plains());
         var battle = gd.playerBattlefields.get(player1.getId()).stream()
@@ -303,7 +299,7 @@ class InvasionOfAlaraTest extends BaseCardTest {
     @Test
     @DisplayName("The targeted back face is cast transformed from exile with the front face's mana value")
     void defeatCastsTargetedBackFaceTransformed() {
-        setLibrary(List.of());
+        harness.setLibrary(player1, List.of());
         castInvasion();
         Permanent plains = harness.addToBattlefieldAndReturn(player2, new Plains());
         var battle = gd.playerBattlefields.get(player1.getId()).stream()
@@ -332,7 +328,7 @@ class InvasionOfAlaraTest extends BaseCardTest {
         harness.addToBattlefield(player1, new UpTheBeanstalk());
         GrizzlyBears drawn = new GrizzlyBears();
         harness.setHand(player1, List.of());
-        setLibrary(List.of(drawn));
+        harness.setLibrary(player1, List.of(drawn));
 
         defeatAndCastAwakenTheMaelstrom();
 
@@ -348,7 +344,7 @@ class InvasionOfAlaraTest extends BaseCardTest {
     @DisplayName("A cascade given to the back face cast transformed digs below the front face's mana value of 5")
     void transformedCastCascadesOffTheFrontFacesManaValue() {
         harness.addToBattlefield(player1, new MaelstromNexus());
-        setLibrary(List.of(new HillGiant(), new Plains()));
+        harness.setLibrary(player1, List.of(new HillGiant(), new Plains()));
 
         defeatAndCastAwakenTheMaelstrom();
         harness.passBothPriorities();
@@ -419,7 +415,7 @@ class InvasionOfAlaraTest extends BaseCardTest {
         Permanent plains = harness.addToBattlefieldAndReturn(player1, new Plains());
         Permanent nexus = harness.addToBattlefieldAndReturn(player1, new MaelstromNexus());
         harness.setHand(player1, List.of());
-        setLibrary(List.of(new Plains(), new Plains(), new Plains(), new Plains()));
+        harness.setLibrary(player1, List.of(new Plains(), new Plains(), new Plains(), new Plains()));
         defeatAndCastAwakenTheMaelstrom();
         // Maelstrom Nexus gives the spell cascade, whose trigger resolves first and finds only lands.
         for (int i = 0; i < 10 && !(gd.interaction.activeInteraction() instanceof PendingInteraction.PermanentChoice); i++) {
@@ -456,7 +452,7 @@ class InvasionOfAlaraTest extends BaseCardTest {
     @Test
     @DisplayName("Cards are exiled and named also when none qualifies")
     void exilesAndNamesCardsWhenNoneQualifies() {
-        setLibrary(List.of(new Plains()));
+        harness.setLibrary(player1, List.of(new Plains()));
 
         castInvasion();
 
@@ -468,7 +464,7 @@ class InvasionOfAlaraTest extends BaseCardTest {
     @Test
     @DisplayName("Every card exiled before the free-cast choice is named")
     void namesTheExiledCards() {
-        setLibrary(List.of(new Plains(), new GrizzlyBears()));
+        harness.setLibrary(player1, List.of(new Plains(), new GrizzlyBears()));
 
         castInvasion();
 

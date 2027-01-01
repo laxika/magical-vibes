@@ -107,9 +107,7 @@ class MalevolentNobleTest extends BaseCardTest {
     }
 
     private Permanent addNobleReady() {
-        Permanent noble = harness.addToBattlefieldAndReturn(player1, new MalevolentNoble());
-        noble.setSummoningSick(false);
-        return noble;
+        return addCreatureReady(player1, new MalevolentNoble());
     }
 
     private void addActivationMana() {

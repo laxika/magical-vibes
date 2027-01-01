@@ -175,10 +175,6 @@ class DebrisFieldCrusherTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 5);
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("The station ability's activated ability survives an earlier Humility (CR 613.6)")
     void activatedAbilitySurvivesEarlierHumility() {

@@ -4,14 +4,11 @@ import com.github.laxika.magicalvibes.cards.s.SporecapSpider;
 import com.github.laxika.magicalvibes.cards.y.YouthfulKnight;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -24,7 +21,7 @@ class RampartSmasherTest extends BaseCardTest {
     void cannotBeBlockedByKnight() {
         Permanent blocker = addReadyBlocker(new YouthfulKnight());
         Permanent attacker = addReadyAttacker();
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         assertThatThrownBy(() -> declareBlock(blocker, attacker))
                 .isInstanceOf(IllegalStateException.class);
@@ -35,7 +32,7 @@ class RampartSmasherTest extends BaseCardTest {
     void cannotBeBlockedByWall() {
         Permanent blocker = addReadyBlocker(new RovingKeep());
         Permanent attacker = addReadyAttacker();
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         assertThatThrownBy(() -> declareBlock(blocker, attacker))
                 .isInstanceOf(IllegalStateException.class);
@@ -46,7 +43,7 @@ class RampartSmasherTest extends BaseCardTest {
     void canBeBlockedByOtherCreature() {
         Permanent blocker = addReadyBlocker(new SporecapSpider());
         Permanent attacker = addReadyAttacker();
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         declareBlock(blocker, attacker);
 
@@ -61,7 +58,7 @@ class RampartSmasherTest extends BaseCardTest {
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, new SporecapSpider());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         declareBlock(blocker, attacker);
 
@@ -75,7 +72,7 @@ class RampartSmasherTest extends BaseCardTest {
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, new YouthfulKnight());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         declareBlock(blocker, attacker);
 
@@ -83,28 +80,12 @@ class RampartSmasherTest extends BaseCardTest {
     }
 
     private Permanent addReadyBlocker(Card card) {
-        Permanent blocker = harness.addToBattlefieldAndReturn(player2, card);
-        blocker.setSummoningSick(false);
-        return blocker;
+        return addCreatureReady(player2, card);
     }
 
     private Permanent addReadyAttacker() {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player1, new RampartSmasher());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player1, new RampartSmasher());
         attacker.setAttacking(true);
         return attacker;
-    }
-
-    private void beginBlockerDeclaration() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
-    }
-
-    private void declareBlock(Permanent blocker, Permanent attacker) {
-        int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
-        int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIndex, attackerIndex)));
     }
 }

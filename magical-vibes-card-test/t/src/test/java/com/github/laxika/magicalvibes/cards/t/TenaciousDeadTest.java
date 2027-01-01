@@ -41,11 +41,9 @@ class TenaciousDeadTest extends BaseCardTest {
     }
 
     private void setUpLethalCombat(TenaciousDead card) {
-        Permanent dead = harness.addToBattlefieldAndReturn(player1, card);
-        dead.setSummoningSick(false);
+        Permanent dead = addCreatureReady(player1, card);
         dead.setBlocking(true);
-        Permanent attacker = harness.addToBattlefieldAndReturn(player2, new RumblingBaloth());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player2, new RumblingBaloth());
         attacker.setAttacking(true);
         blockAttackerAt(dead, 0);
 

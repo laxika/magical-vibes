@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.n.NessianCourser;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -25,7 +24,7 @@ class DarksteelGarrisonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         prepareMainPhase(player1);
 
-        harness.activateAbility(player1, indexOf(player1, garrison), null, land.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, garrison), null, land.getId());
         harness.passBothPriorities();
 
         assertThat(garrison.getAttachedTo()).isEqualTo(land.getId());
@@ -42,7 +41,7 @@ class DarksteelGarrisonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         prepareMainPhase(player1);
 
-        harness.activateAbility(player1, indexOf(player1, garrison), null, land.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, garrison), null, land.getId());
         harness.passBothPriorities();
 
         assertThat(garrison.getAttachedTo()).isEqualTo(land.getId());
@@ -57,7 +56,7 @@ class DarksteelGarrisonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         prepareMainPhase(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, garrison), null, creature.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, garrison), null, creature.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be a land");
     }
@@ -70,7 +69,7 @@ class DarksteelGarrisonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         prepareMainPhase(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, garrison), null, land.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, garrison), null, land.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be a land you control");
     }
@@ -85,7 +84,7 @@ class DarksteelGarrisonTest extends BaseCardTest {
         harness.forceStep(TurnStep.UPKEEP);
         harness.clearPriorityPassed();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, garrison), null, land.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, garrison), null, land.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("sorcery speed");
     }
@@ -98,7 +97,7 @@ class DarksteelGarrisonTest extends BaseCardTest {
         garrison.setAttachedTo(land.getId());
         Permanent creature = addCreatureReady(player1, new NessianCourser());
 
-        harness.tapPermanent(player1, indexOf(player1, land));
+        harness.tapPermanent(player1, battlefieldIndex(player1, land));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
@@ -131,7 +130,7 @@ class DarksteelGarrisonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         prepareMainPhase(player1);
 
-        harness.activateAbility(player1, indexOf(player1, garrison), null, newLand.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, garrison), null, newLand.getId());
         harness.passBothPriorities();
 
         assertThat(garrison.getAttachedTo()).isEqualTo(newLand.getId());
@@ -148,7 +147,7 @@ class DarksteelGarrisonTest extends BaseCardTest {
         garrison.setAttachedTo(land.getId());
         Permanent creature = addCreatureReady(player2, new NessianCourser());
 
-        harness.tapPermanent(player1, indexOf(player1, land));
+        harness.tapPermanent(player1, battlefieldIndex(player1, land));
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, creature.getId());
         gd.playerBattlefields.get(player1.getId()).remove(garrison);
@@ -158,15 +157,5 @@ class DarksteelGarrisonTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, land, Keyword.INDESTRUCTIBLE)).isFalse();
-    }
-
-    private void prepareMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

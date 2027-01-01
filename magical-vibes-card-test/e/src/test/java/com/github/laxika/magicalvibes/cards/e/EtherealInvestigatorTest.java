@@ -196,8 +196,4 @@ class EtherealInvestigatorTest extends BaseCardTest {
 
         assertThat(countPermanents(player1, "Spirit")).isZero();
     }
-
-    private void drawCard(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
-    }
 }

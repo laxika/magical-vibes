@@ -22,26 +22,26 @@ class NirkanaCutthroatTest extends BaseCardTest {
     void levelsUpAtThresholds() {
         Permanent cutthroat = addCreatureReady(player1, new NirkanaCutthroat());
 
-        assertStats(cutthroat, 3, 2);
+        assertPowerToughness(cutthroat, 3, 2);
         assertThat(gqs.hasKeyword(gd, cutthroat, Keyword.FIRST_STRIKE)).isFalse();
 
         prepareForLeveling(player1);
         levelUp(player1);
 
         assertThat(cutthroat.getCounterCount(CounterType.LEVEL)).isEqualTo(1);
-        assertStats(cutthroat, 4, 3);
+        assertPowerToughness(cutthroat, 4, 3);
         assertThat(gqs.hasKeyword(gd, cutthroat, Keyword.FIRST_STRIKE)).isFalse();
 
         levelUp(player1);
 
         assertThat(cutthroat.getCounterCount(CounterType.LEVEL)).isEqualTo(2);
-        assertStats(cutthroat, 4, 3);
+        assertPowerToughness(cutthroat, 4, 3);
         assertThat(gqs.hasKeyword(gd, cutthroat, Keyword.FIRST_STRIKE)).isFalse();
 
         levelUp(player1);
 
         assertThat(cutthroat.getCounterCount(CounterType.LEVEL)).isEqualTo(3);
-        assertStats(cutthroat, 5, 4);
+        assertPowerToughness(cutthroat, 5, 4);
         assertThat(gqs.hasKeyword(gd, cutthroat, Keyword.FIRST_STRIKE)).isTrue();
     }
 
@@ -75,7 +75,7 @@ class NirkanaCutthroatTest extends BaseCardTest {
             assertThat(gqs.hasKeyword(gd, cutthroat, Keyword.DEATHTOUCH)).isTrue();
             assertThat(gqs.hasKeyword(gd, cutthroat, Keyword.FIRST_STRIKE)).isEqualTo(level >= 3);
         }
-        assertStats(cutthroat, 5, 4);
+        assertPowerToughness(cutthroat, 5, 4);
     }
 
     @Test
@@ -87,7 +87,7 @@ class NirkanaCutthroatTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
 
         assertThat(cutthroat.getCounterCount(CounterType.LEVEL)).isZero();
-        assertStats(cutthroat, 3, 2);
+        assertPowerToughness(cutthroat, 3, 2);
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("stack is empty");
@@ -95,7 +95,7 @@ class NirkanaCutthroatTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(cutthroat.getCounterCount(CounterType.LEVEL)).isEqualTo(1);
-        assertStats(cutthroat, 4, 3);
+        assertPowerToughness(cutthroat, 4, 3);
     }
 
     @Test
@@ -109,7 +109,7 @@ class NirkanaCutthroatTest extends BaseCardTest {
         levelUp(player1);
 
         assertThat(cutthroat.getCounterCount(CounterType.LEVEL)).isEqualTo(1);
-        assertStats(cutthroat, 4, 3);
+        assertPowerToughness(cutthroat, 4, 3);
         assertThat(cutthroat.isTapped()).isTrue();
     }
     private void prepareForLeveling(Player player) {
@@ -123,10 +123,5 @@ class NirkanaCutthroatTest extends BaseCardTest {
     private void levelUp(Player player) {
         harness.activateAbility(player, 0, 0, null, null);
         harness.passBothPriorities();
-    }
-
-    private void assertStats(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
     }
 }

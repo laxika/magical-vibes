@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.j;
 
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -119,9 +118,5 @@ class JadedAnalystTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.hasKeyword(gd, analyst, Keyword.DEFENDER)).isTrue();
         assertThat(gqs.hasKeyword(gd, analyst, Keyword.VIGILANCE)).isFalse();
-    }
-
-    private void drawCard(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

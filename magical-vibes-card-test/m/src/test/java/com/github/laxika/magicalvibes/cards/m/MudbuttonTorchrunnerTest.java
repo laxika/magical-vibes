@@ -30,8 +30,7 @@ class MudbuttonTorchrunnerTest extends BaseCardTest {
         torchrunner.setSummoningSick(false);
         torchrunner.setAttacking(true);
 
-        Permanent blockerPerm = harness.addToBattlefieldAndReturn(player2, new WoodlandChangeling());
-        blockerPerm.setSummoningSick(false);
+        Permanent blockerPerm = addCreatureReady(player2, new WoodlandChangeling());
         blockerPerm.setBlocking(true);
         blockAttackerAt(blockerPerm, 0);
 

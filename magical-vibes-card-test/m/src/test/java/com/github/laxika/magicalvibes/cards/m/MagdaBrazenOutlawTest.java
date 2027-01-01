@@ -246,9 +246,7 @@ class MagdaBrazenOutlawTest extends BaseCardTest {
         treasure.setSubtypes(List.of(CardSubtype.TREASURE));
         treasure.setToken(true);
 
-        Permanent permanent = new Permanent(treasure);
-        permanent.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(permanent);
+        addCreatureReady(player, treasure);
     }
 
     private static Card creature(String name, CardSubtype subtype) {

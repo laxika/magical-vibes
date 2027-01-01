@@ -24,7 +24,7 @@ class CombustibleGearhulkTest extends BaseCardTest {
     @Test
     @DisplayName("The targeted opponent chooses whether the controller draws")
     void targetedOpponentChoosesMode() {
-        setupLibrary(new GrizzlyBears(), new Shock(), new SerraAngel());
+        harness.setLibrary(player1, new GrizzlyBears(), new Shock(), new SerraAngel());
         castAndResolveEnterTrigger();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -36,7 +36,7 @@ class CombustibleGearhulkTest extends BaseCardTest {
     @DisplayName("Accepting draws three cards for the controller")
     void acceptingDrawsThreeCards() {
         List<Card> cards = List.of(new GrizzlyBears(), new Shock(), new SerraAngel());
-        setupLibrary(cards.toArray(Card[]::new));
+        harness.setLibrary(player1, cards.toArray(Card[]::new));
         castAndResolveEnterTrigger();
 
         harness.handleMayAbilityChosen(player2, true);
@@ -51,7 +51,7 @@ class CombustibleGearhulkTest extends BaseCardTest {
     @DisplayName("Declining mills three cards and deals their total mana value")
     void decliningMillsAndDealsTotalManaValue() {
         List<Card> cards = List.of(new GrizzlyBears(), new Shock(), new SerraAngel());
-        setupLibrary(cards.toArray(Card[]::new));
+        harness.setLibrary(player1, cards.toArray(Card[]::new));
         castAndResolveEnterTrigger();
 
         harness.handleMayAbilityChosen(player2, false);
@@ -65,7 +65,7 @@ class CombustibleGearhulkTest extends BaseCardTest {
     @Test
     @DisplayName("Accepting with fewer than three cards causes an empty-library loss")
     void acceptingWithFewerThanThreeCardsLoses() {
-        setupLibrary(new GrizzlyBears(), new Shock());
+        harness.setLibrary(player1, new GrizzlyBears(), new Shock());
         castAndResolveEnterTrigger();
 
         harness.handleMayAbilityChosen(player2, true);
@@ -79,7 +79,7 @@ class CombustibleGearhulkTest extends BaseCardTest {
     void exiledMilledCardsContributeToDamage() {
         harness.addToBattlefield(player2, new RestInPeace());
         List<Card> cards = List.of(new GrizzlyBears(), new Shock(), new SerraAngel());
-        setupLibrary(cards.toArray(Card[]::new));
+        harness.setLibrary(player1, cards.toArray(Card[]::new));
         castAndResolveEnterTrigger();
 
         harness.handleMayAbilityChosen(player2, false);
@@ -94,7 +94,7 @@ class CombustibleGearhulkTest extends BaseCardTest {
     @DisplayName("Declining with two cards mills both and deals only their total mana value")
     void decliningWithShortLibraryDoesNotLose() {
         List<Card> cards = List.of(new GrizzlyBears(), new Shock());
-        setupLibrary(cards.toArray(Card[]::new));
+        harness.setLibrary(player1, cards.toArray(Card[]::new));
         castAndResolveEnterTrigger();
 
         harness.handleMayAbilityChosen(player2, false);
@@ -109,7 +109,7 @@ class CombustibleGearhulkTest extends BaseCardTest {
     @Test
     @DisplayName("Declining with an empty library deals no damage and does not cause a loss")
     void decliningWithEmptyLibraryDoesNotLose() {
-        setupLibrary();
+        harness.setLibrary(player1, List.of());
         castAndResolveEnterTrigger();
 
         harness.handleMayAbilityChosen(player2, false);
@@ -124,7 +124,7 @@ class CombustibleGearhulkTest extends BaseCardTest {
     void decliningLeavesRemainingLibraryUntouched() {
         List<Card> milled = List.of(new GrizzlyBears(), new Shock(), new SerraAngel());
         Card remaining = new SerraAngel();
-        setupLibrary(milled.get(0), milled.get(1), milled.get(2), remaining);
+        harness.setLibrary(player1, milled.get(0), milled.get(1), milled.get(2), remaining);
         castAndResolveEnterTrigger();
 
         harness.handleMayAbilityChosen(player2, false);
@@ -145,9 +145,5 @@ class CombustibleGearhulkTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
-    }
-
-    private void setupLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

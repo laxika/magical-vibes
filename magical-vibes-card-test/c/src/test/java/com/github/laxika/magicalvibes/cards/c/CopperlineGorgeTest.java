@@ -219,9 +219,7 @@ class CopperlineGorgeTest extends BaseCardTest {
     }
 
     private Permanent addGorgeReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CopperlineGorge());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new CopperlineGorge());
     }
 
     private void addBasicLand(Player player) {

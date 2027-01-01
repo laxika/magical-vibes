@@ -61,7 +61,7 @@ class TaigamSidisisHandTest extends BaseCardTest {
         Shock first = new Shock();
         Shock second = new Shock();
         harness.setGraveyard(player1, List.of(first, second));
-        forceMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
@@ -78,7 +78,7 @@ class TaigamSidisisHandTest extends BaseCardTest {
     void activatedAbilityCannotTargetNoncreaturePermanent() {
         addCreatureReady(player1, new TaigamSidisisHand());
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
-        forceMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, forest.getId()))
@@ -91,7 +91,7 @@ class TaigamSidisisHandTest extends BaseCardTest {
         Forest remaining = new Forest();
         harness.setLibrary(player1, List.of(remaining));
         gd.turnNumber = 2;
-        forceMainPhase();
+        prepareMainPhase();
         harness.forceStep(TurnStep.UPKEEP);
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
@@ -142,7 +142,7 @@ class TaigamSidisisHandTest extends BaseCardTest {
         Permanent taigam = addCreatureReady(player1, new TaigamSidisisHand());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of());
-        forceMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
@@ -180,7 +180,7 @@ class TaigamSidisisHandTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TaigamSidisisHand());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(new Forest()));
-        forceMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, target.getId()))
@@ -193,7 +193,7 @@ class TaigamSidisisHandTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         Forest payment = new Forest();
         harness.setGraveyard(player1, List.of(payment));
-        forceMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
@@ -209,11 +209,5 @@ class TaigamSidisisHandTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(2);
-    }
-
-    private void forceMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

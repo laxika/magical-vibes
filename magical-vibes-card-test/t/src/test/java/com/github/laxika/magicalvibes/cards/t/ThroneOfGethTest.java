@@ -208,9 +208,7 @@ class ThroneOfGethTest extends BaseCardTest {
     }
 
     private Permanent addReadyThrone(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ThroneOfGeth());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ThroneOfGeth());
     }
 
 }

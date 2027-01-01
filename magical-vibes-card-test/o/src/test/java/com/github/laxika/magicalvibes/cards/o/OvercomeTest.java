@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -25,9 +24,9 @@ class OvercomeTest extends BaseCardTest {
     @Test
     @DisplayName("Resolving Overcome gives own creatures +2/+2 and trample")
     void resolvesAndBuffsOwnCreatures() {
-        Permanent p1a = addReadyCreature(player1, new GrizzlyBears());
-        Permanent p1b = addReadyCreature(player1, new GrizzlyBears());
-        Permanent p2 = addReadyCreature(player2, new GrizzlyBears());
+        Permanent p1a = addCreatureReady(player1, new GrizzlyBears());
+        Permanent p1b = addCreatureReady(player1, new GrizzlyBears());
+        Permanent p2 = addCreatureReady(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new Overcome()));
         harness.addMana(player1, ManaColor.GREEN, 5);
 
@@ -49,8 +48,8 @@ class OvercomeTest extends BaseCardTest {
     @DisplayName("Overcome trample assigns excess damage to defending player")
     void trampleAssignsExcessDamageToDefender() {
         harness.setLife(player2, 20);
-        Permanent attacker = addReadyCreature(player1, new GrizzlyBears());
-        Permanent blocker = addReadyCreature(player2, new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new Overcome()));
         harness.addMana(player1, ManaColor.GREEN, 5);
 
@@ -79,7 +78,7 @@ class OvercomeTest extends BaseCardTest {
     @Test
     @DisplayName("Overcome effects wear off at end of turn")
     void effectsWearOffAtEndOfTurn() {
-        Permanent creature = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new Overcome()));
         harness.addMana(player1, ManaColor.GREEN, 5);
 
@@ -156,11 +155,5 @@ class OvercomeTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player1, "Overcome");
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
-    }
-
-    private Permanent addReadyCreature(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

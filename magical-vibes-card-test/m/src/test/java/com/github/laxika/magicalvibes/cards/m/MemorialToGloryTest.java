@@ -174,8 +174,6 @@ class MemorialToGloryTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
     }
     private Permanent addMemorialReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new MemorialToGlory());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new MemorialToGlory());
     }
 }

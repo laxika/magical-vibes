@@ -34,7 +34,7 @@ class StarscreamPowerHungryTest extends BaseCardTest {
         harness.setLife(player2, 20);
         gd.monarchPlayerId = player1.getId();
 
-        drawCard();
+        drawCard(player1);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
@@ -52,7 +52,7 @@ class StarscreamPowerHungryTest extends BaseCardTest {
         harness.setLife(player2, 20);
         gd.monarchPlayerId = player2.getId();
 
-        drawCard();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
@@ -136,7 +136,7 @@ class StarscreamPowerHungryTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         gd.monarchPlayerId = player1.getId();
 
-        drawCard();
+        drawCard(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         gd.monarchPlayerId = player2.getId();
@@ -195,9 +195,5 @@ class StarscreamPowerHungryTest extends BaseCardTest {
         harness.castWithAlternateCost(player1, 0, List.of());
         resolveAllTriggers();
         return findPermanent(player1, "Starscream, Seeker Leader");
-    }
-
-    private void drawCard() {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
     }
 }

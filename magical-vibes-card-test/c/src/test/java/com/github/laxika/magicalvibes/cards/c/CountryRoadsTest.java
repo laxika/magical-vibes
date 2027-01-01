@@ -188,9 +188,7 @@ class CountryRoadsTest extends BaseCardTest {
     }
 
     private Permanent addCountryRoadsReady(Player player) {
-        Permanent roads = harness.addToBattlefieldAndReturn(player, new CountryRoads());
-        roads.setSummoningSick(false);
-        return roads;
+        return addCreatureReady(player, new CountryRoads());
     }
 
     private Permanent findCountryRoads(Player player) {

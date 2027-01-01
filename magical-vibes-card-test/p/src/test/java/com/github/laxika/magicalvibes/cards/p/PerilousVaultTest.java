@@ -146,8 +146,6 @@ class PerilousVaultTest extends BaseCardTest {
     }
 
     private Permanent addReadyVault(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new PerilousVault());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new PerilousVault());
     }
 }

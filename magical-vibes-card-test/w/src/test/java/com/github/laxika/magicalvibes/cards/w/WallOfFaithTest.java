@@ -240,8 +240,6 @@ class WallOfFaithTest extends BaseCardTest {
     }
 
     private Permanent addWallOfFaithReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new WallOfFaith());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new WallOfFaith());
     }
 }

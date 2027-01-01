@@ -102,8 +102,6 @@ class DruidOfTheSpadeTest extends BaseCardTest {
         tokenCard.setType(CardType.CREATURE);
         tokenCard.setToken(true);
 
-        Permanent token = harness.addToBattlefieldAndReturn(player, tokenCard);
-        token.setSummoningSick(false);
-        return token;
+        return addCreatureReady(player, tokenCard);
     }
 }

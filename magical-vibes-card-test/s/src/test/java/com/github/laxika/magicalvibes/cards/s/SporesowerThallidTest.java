@@ -138,8 +138,4 @@ class SporesowerThallidTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

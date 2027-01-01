@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -76,7 +75,7 @@ class ElderOwynLyonsTest extends BaseCardTest {
     void artifactWardCountersUnpaidOpponentSpell() {
         harness.addToBattlefield(player1, new ElderOwynLyons());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new BraidwoodCup());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Naturalize()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -91,7 +90,7 @@ class ElderOwynLyonsTest extends BaseCardTest {
     void artifactWardAllowsOpponentSpellWhenPaid() {
         harness.addToBattlefield(player1, new ElderOwynLyons());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new BraidwoodCup());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Naturalize()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
@@ -109,7 +108,7 @@ class ElderOwynLyonsTest extends BaseCardTest {
     void artifactWardCountersSpellWhenOpponentDeclinesPayment() {
         harness.addToBattlefield(player1, new ElderOwynLyons());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new BraidwoodCup());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Naturalize()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
@@ -173,7 +172,7 @@ class ElderOwynLyonsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LiquimetalCoating());
         harness.activateAbility(player1, 1, null, elder.getId());
         harness.passBothPriorities();
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Murder()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -188,11 +187,5 @@ class ElderOwynLyonsTest extends BaseCardTest {
         harness.addMana(player, ManaColor.WHITE, 1);
         harness.addMana(player, ManaColor.BLUE, 1);
         harness.addMana(player, ManaColor.COLORLESS, 2);
-    }
-
-    private void prepareOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

@@ -22,10 +22,10 @@ class WitchsVengeanceTest extends BaseCardTest {
     @Test
     @DisplayName("Creatures of the chosen type get -3/-3 on every battlefield")
     void weakensCreaturesOfChosenType() {
-        Permanent ownAvatar = addReadyCreature(player1, new AvatarOfMight());
-        Permanent opposingAvatar = addReadyCreature(player2, new AvatarOfMight());
-        Permanent ownBear = addReadyCreature(player1, new GrizzlyBears());
-        Permanent opposingBear = addReadyCreature(player2, new GrizzlyBears());
+        Permanent ownAvatar = addCreatureReady(player1, new AvatarOfMight());
+        Permanent opposingAvatar = addCreatureReady(player2, new AvatarOfMight());
+        Permanent ownBear = addCreatureReady(player1, new GrizzlyBears());
+        Permanent opposingBear = addCreatureReady(player2, new GrizzlyBears());
 
         castWitchsVengeance(player1);
         harness.handleListChoice(player1, "AVATAR");
@@ -43,7 +43,7 @@ class WitchsVengeanceTest extends BaseCardTest {
     @Test
     @DisplayName("The -3/-3 wears off at end of turn")
     void modifierWearsOffAtEndOfTurn() {
-        Permanent avatar = addReadyCreature(player2, new AvatarOfMight());
+        Permanent avatar = addCreatureReady(player2, new AvatarOfMight());
 
         castWitchsVengeance(player1);
         harness.handleListChoice(player1, "AVATAR");
@@ -160,11 +160,5 @@ class WitchsVengeanceTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, avatar)).isEqualTo(5);
         harness.assertNotOnBattlefield(player2, "Youthful Knight");
         harness.assertInGraveyard(player2, "Youthful Knight");
-    }
-
-    private Permanent addReadyCreature(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

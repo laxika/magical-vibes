@@ -71,8 +71,7 @@ class WhisperSquadTest extends BaseCardTest {
     }
 
     private void addReadyWhisperSquad() {
-        Permanent squad = harness.addToBattlefieldAndReturn(player1, new WhisperSquad());
-        squad.setSummoningSick(false);
+        addCreatureReady(player1, new WhisperSquad());
     }
 
     @Test

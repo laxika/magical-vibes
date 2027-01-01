@@ -156,7 +156,7 @@ class SearchForAzcantaTest extends BaseCardTest {
         Permanent azcanta = addTransformedAzcanta(player1);
 
         int blueManaBefore = gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE);
-        int azcantaIdx = indexOf(player1, azcanta);
+        int azcantaIdx = battlefieldIndex(player1, azcanta);
         harness.activateAbility(player1, azcantaIdx, 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE))
@@ -278,7 +278,7 @@ class SearchForAzcantaTest extends BaseCardTest {
     private void activateSearch(Permanent azcanta) {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, azcanta), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, azcanta), 1, null, null);
         harness.passBothPriorities();
     }
 
@@ -306,9 +306,5 @@ class SearchForAzcantaTest extends BaseCardTest {
     private void fillGraveyard(Player player, int count) {
         harness.setGraveyard(player, IntStream.range(0, count)
                 .mapToObj(i -> (Card) new Opt()).toList());
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

@@ -99,9 +99,7 @@ class SlagwurmArmorTest extends BaseCardTest {
     }
 
     private Permanent addSlagwurmArmorReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SlagwurmArmor());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SlagwurmArmor());
     }
 
     @Test

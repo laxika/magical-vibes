@@ -21,7 +21,7 @@ class OvergrownEstateTest extends BaseCardTest {
         harness.addToBattlefield(player1, new OvergrownEstate());
         harness.addToBattlefieldAndReturn(player1, new CavesOfKoilos());
 
-        prepareAbilityActivation();
+        prepareMainPhase();
         harness.setLife(player1, 20);
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -37,7 +37,7 @@ class OvergrownEstateTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new CavesOfKoilos());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new CavesOfKoilos());
 
-        prepareAbilityActivation();
+        prepareMainPhase();
         harness.setLife(player1, 20);
         harness.activateAbility(player1, 0, 0, null, null);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
@@ -53,7 +53,7 @@ class OvergrownEstateTest extends BaseCardTest {
     void requiresLandToSacrifice() {
         harness.addToBattlefield(player1, new OvergrownEstate());
 
-        prepareAbilityActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -65,7 +65,7 @@ class OvergrownEstateTest extends BaseCardTest {
         harness.addToBattlefield(player1, new OvergrownEstate());
         harness.addToBattlefield(player2, new CavesOfKoilos());
 
-        prepareAbilityActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -78,7 +78,7 @@ class OvergrownEstateTest extends BaseCardTest {
         harness.addToBattlefield(player1, new OvergrownEstate());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new CavesOfKoilos());
         land.tap();
-        prepareAbilityActivation();
+        prepareMainPhase();
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
@@ -115,10 +115,5 @@ class OvergrownEstateTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertLife(player1, 26);
         assertThat(estate.isTapped()).isFalse();
-    }
-    private void prepareAbilityActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

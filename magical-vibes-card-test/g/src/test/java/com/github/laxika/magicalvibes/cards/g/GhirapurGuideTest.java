@@ -4,9 +4,7 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.t.TitanicGrowth;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +26,7 @@ class GhirapurGuideTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
         activate(guide, target);
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, target)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, target)));
 
         assertThatThrownBy(() -> declareBlock(blocker, target))
                 .isInstanceOf(IllegalStateException.class);
@@ -42,7 +40,7 @@ class GhirapurGuideTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new HillGiant());
 
         activate(guide, target);
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, target)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, target)));
         declareBlock(blocker, target);
 
         assertThat(blocker.isBlocking()).isTrue();
@@ -56,7 +54,7 @@ class GhirapurGuideTest extends BaseCardTest {
         addActivationMana();
 
         assertThatThrownBy(() -> harness.activateAbility(player1,
-                indexOf(player1, guide), null, opponentCreature.getId()))
+                battlefieldIndex(player1, guide), null, opponentCreature.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -67,7 +65,7 @@ class GhirapurGuideTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
         activate(guide, guide);
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, guide)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, guide)));
 
         assertThatThrownBy(() -> declareBlock(blocker, guide))
                 .isInstanceOf(IllegalStateException.class);
@@ -83,7 +81,7 @@ class GhirapurGuideTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
         activate(guide, target);
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, target)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, target)));
 
         assertThatThrownBy(() -> declareBlock(blocker, target))
                 .isInstanceOf(IllegalStateException.class);
@@ -100,7 +98,7 @@ class GhirapurGuideTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.castAndResolveInstant(player2, 0, blocker.getId());
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, guide)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, guide)));
         declareBlock(blocker, guide);
 
         assertThat(blocker.isBlocking()).isTrue();
@@ -116,7 +114,7 @@ class GhirapurGuideTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, guide)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, guide)));
         declareBlock(blocker, guide);
 
         assertThat(blocker.isBlocking()).isTrue();
@@ -124,21 +122,12 @@ class GhirapurGuideTest extends BaseCardTest {
 
     private void activate(Permanent guide, Permanent target) {
         addActivationMana();
-        harness.activateAbility(player1, indexOf(player1, guide), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guide), null, target.getId());
         harness.passBothPriorities();
-    }
-
-    private void declareBlock(Permanent blocker, Permanent attacker) {
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, attacker))));
     }
 
     private void addActivationMana() {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.GREEN, 1);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

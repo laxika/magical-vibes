@@ -132,8 +132,6 @@ class CallerOfGalesTest extends BaseCardTest {
     }
 
     private Permanent addReadyCallerOfGales(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new CallerOfGales());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new CallerOfGales());
     }
 }

@@ -209,8 +209,6 @@ class FreejamRegentTest extends BaseCardTest {
     }
 
     private Permanent addReadyRegent(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new FreejamRegent());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new FreejamRegent());
     }
 }

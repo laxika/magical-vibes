@@ -215,10 +215,6 @@ class DeathmarkPrelateTest extends BaseCardTest {
         assertThat(prelate.isTapped()).isFalse();
     }
 
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
     private void addAbilityMana(Player player) {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

@@ -21,8 +21,8 @@ class SpearbreakerBehemothTest extends BaseCardTest {
     @Test
     @DisplayName("Activating grants indestructible to a target creature with power 5 or greater")
     void grantsIndestructibleToBigCreature() {
-        addReady(player1, new SpearbreakerBehemoth());
-        Permanent avatar = addReady(player1, new AvatarOfMight());
+        addCreatureReady(player1, new SpearbreakerBehemoth());
+        Permanent avatar = addCreatureReady(player1, new AvatarOfMight());
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 0, null, avatar.getId());
@@ -34,8 +34,8 @@ class SpearbreakerBehemothTest extends BaseCardTest {
     @Test
     @DisplayName("Granted creature survives lethal damage")
     void survivesLethalDamage() {
-        addReady(player1, new SpearbreakerBehemoth());
-        Permanent avatar = addReady(player1, new AvatarOfMight());
+        addCreatureReady(player1, new SpearbreakerBehemoth());
+        Permanent avatar = addCreatureReady(player1, new AvatarOfMight());
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 0, null, avatar.getId());
@@ -50,8 +50,8 @@ class SpearbreakerBehemothTest extends BaseCardTest {
     @Test
     @DisplayName("Indestructible wears off at end of turn")
     void wearsOffAtEndOfTurn() {
-        addReady(player1, new SpearbreakerBehemoth());
-        Permanent avatar = addReady(player1, new AvatarOfMight());
+        addCreatureReady(player1, new SpearbreakerBehemoth());
+        Permanent avatar = addCreatureReady(player1, new AvatarOfMight());
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 0, null, avatar.getId());
@@ -66,8 +66,8 @@ class SpearbreakerBehemothTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot target a creature with power less than 5")
     void cannotTargetSmallCreature() {
-        addReady(player1, new SpearbreakerBehemoth());
-        Permanent bears = addReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new SpearbreakerBehemoth());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, bears.getId()))
@@ -83,7 +83,7 @@ class SpearbreakerBehemothTest extends BaseCardTest {
         Permanent behemoth = harness.addToBattlefieldAndReturn(player1, new SpearbreakerBehemoth());
         behemoth.setSummoningSick(true);
         behemoth.tap();
-        Permanent avatar = addReady(player2, new AvatarOfMight());
+        Permanent avatar = addCreatureReady(player2, new AvatarOfMight());
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 0, null, avatar.getId());
@@ -95,8 +95,8 @@ class SpearbreakerBehemothTest extends BaseCardTest {
     @Test
     @DisplayName("A creature with exactly five effective power is a legal target")
     void canTargetExactlyFiveEffectivePower() {
-        addReady(player1, new SpearbreakerBehemoth());
-        Permanent avatar = addReady(player1, new AvatarOfMight());
+        addCreatureReady(player1, new SpearbreakerBehemoth());
+        Permanent avatar = addCreatureReady(player1, new AvatarOfMight());
         PermanentGrants.setPowerBoost(gd, avatar, -3);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -109,8 +109,8 @@ class SpearbreakerBehemothTest extends BaseCardTest {
     @Test
     @DisplayName("The ability does not resolve if the target's power drops below five")
     void targetBecomesIllegalBeforeResolution() {
-        addReady(player1, new SpearbreakerBehemoth());
-        Permanent avatar = addReady(player1, new AvatarOfMight());
+        addCreatureReady(player1, new SpearbreakerBehemoth());
+        Permanent avatar = addCreatureReady(player1, new AvatarOfMight());
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 0, null, avatar.getId());
@@ -124,8 +124,8 @@ class SpearbreakerBehemothTest extends BaseCardTest {
     @Test
     @DisplayName("Indestructible remains if the creature's power drops below five after resolution")
     void grantRemainsAfterPowerDrops() {
-        addReady(player1, new SpearbreakerBehemoth());
-        Permanent avatar = addReady(player1, new AvatarOfMight());
+        addCreatureReady(player1, new SpearbreakerBehemoth());
+        Permanent avatar = addCreatureReady(player1, new AvatarOfMight());
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 0, null, avatar.getId());
@@ -141,8 +141,8 @@ class SpearbreakerBehemothTest extends BaseCardTest {
     @Test
     @DisplayName("The ability still resolves when Spearbreaker Behemoth leaves the battlefield")
     void resolvesAfterSourceLeavesBattlefield() {
-        Permanent behemoth = addReady(player1, new SpearbreakerBehemoth());
-        Permanent avatar = addReady(player1, new AvatarOfMight());
+        Permanent behemoth = addCreatureReady(player1, new SpearbreakerBehemoth());
+        Permanent avatar = addCreatureReady(player1, new AvatarOfMight());
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 0, null, avatar.getId());
@@ -156,17 +156,11 @@ class SpearbreakerBehemothTest extends BaseCardTest {
     @Test
     @DisplayName("Spearbreaker Behemoth survives lethal damage without activating its ability")
     void intrinsicIndestructiblePreventsLethalDamage() {
-        Permanent behemoth = addReady(player1, new SpearbreakerBehemoth());
+        Permanent behemoth = addCreatureReady(player1, new SpearbreakerBehemoth());
         behemoth.setMarkedDamage(20);
 
         harness.runStateBasedActions();
 
         harness.assertOnBattlefield(player1, "Spearbreaker Behemoth");
-    }
-
-    private Permanent addReady(com.github.laxika.magicalvibes.model.Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
-        return perm;
     }
 }

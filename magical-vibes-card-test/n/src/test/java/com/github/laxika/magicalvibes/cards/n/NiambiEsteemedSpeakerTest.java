@@ -211,8 +211,7 @@ class NiambiEsteemedSpeakerTest extends BaseCardTest {
     }
 
     private void addReadyNiambi() {
-        Permanent niambi = harness.addToBattlefieldAndReturn(player1, new NiambiEsteemedSpeaker());
-        niambi.setSummoningSick(false);
+        addCreatureReady(player1, new NiambiEsteemedSpeaker());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

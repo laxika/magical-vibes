@@ -32,7 +32,7 @@ class AnzragsRampageTest extends BaseCardTest {
 
         Card creature = new GrizzlyBears();
         Card noncreature = new Shock();
-        setLibrary(creature, noncreature);
+        harness.setLibrary(player1, creature, noncreature);
         harness.setHand(player1, List.of(new AnzragsRampage()));
         addRampageMana();
 
@@ -62,7 +62,7 @@ class AnzragsRampageTest extends BaseCardTest {
     void doesNothingToTheLibraryWhenNoArtifactsWerePutIntoGraveyards() {
         Card creature = new GrizzlyBears();
         Card noncreature = new Shock();
-        setLibrary(creature, noncreature);
+        harness.setLibrary(player1, creature, noncreature);
         harness.setHand(player1, List.of(new AnzragsRampage()));
         addRampageMana();
 
@@ -81,7 +81,7 @@ class AnzragsRampageTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Ornithopter());
         Card creature = new GrizzlyBears();
         Card noncreature = new Shock();
-        setLibrary(creature, noncreature);
+        harness.setLibrary(player1, creature, noncreature);
         harness.setHand(player1, List.of(new AnzragsRampage()));
         addRampageMana();
 
@@ -100,7 +100,7 @@ class AnzragsRampageTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Ornithopter());
         Card creature = new GrizzlyBears();
         Card untouched = new Shock();
-        setLibrary(creature, untouched);
+        harness.setLibrary(player1, creature, untouched);
         harness.setHand(player1, List.of(new AnzragsRampage()));
         addRampageMana();
 
@@ -120,7 +120,7 @@ class AnzragsRampageTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Ornithopter());
         harness.addToBattlefield(player2, new Ornithopter());
         Card noncreature = new Shock();
-        setLibrary(noncreature);
+        harness.setLibrary(player1, noncreature);
         harness.setHand(player1, List.of(new AnzragsRampage()));
         addRampageMana();
 
@@ -136,7 +136,7 @@ class AnzragsRampageTest extends BaseCardTest {
     @DisplayName("Returns the chosen creature at the next end step even on an opponent's turn")
     void returnsCreatureAtOpponentsEndStep() {
         harness.addToBattlefield(player2, new Ornithopter());
-        setLibrary(new GrizzlyBears());
+        harness.setLibrary(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new AnzragsRampage()));
         addRampageMana();
         harness.castSorcery(player1, 0, 0);
@@ -159,7 +159,7 @@ class AnzragsRampageTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Ornithopter());
         Card legend = new AnzragTheQuakeMole();
         Card noncreature = new Shock();
-        setLibrary(legend, noncreature);
+        harness.setLibrary(player1, legend, noncreature);
         castRampageChoosingFirstCreature();
 
         harness.handlePermanentChosen(player1, existing.getId());
@@ -174,7 +174,7 @@ class AnzragsRampageTest extends BaseCardTest {
     @DisplayName("The creature keeps haste on later turns if the return ability is countered (CR 611.2a)")
     void hasteLastsBeyondTheTurn() {
         harness.addToBattlefield(player2, new Ornithopter());
-        setLibrary(new GrizzlyBears());
+        harness.setLibrary(player1, new GrizzlyBears());
         castRampageChoosingFirstCreature();
         Permanent bears = findPermanent(player1, "Grizzly Bears");
         harness.setHand(player1, List.of(new Stifle()));
@@ -195,7 +195,7 @@ class AnzragsRampageTest extends BaseCardTest {
     @DisplayName("The source of the delayed return ability is Anzrag's Rampage, not the creature (CR 603.7d)")
     void returnAbilityHasTheSpellAsItsSource() {
         harness.addToBattlefield(player2, new Ornithopter());
-        setLibrary(new GrizzlyBears());
+        harness.setLibrary(player1, new GrizzlyBears());
         castRampageChoosingFirstCreature();
 
         advanceToNextEndStep();
@@ -215,10 +215,6 @@ class AnzragsRampageTest extends BaseCardTest {
     private void addRampageMana() {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.RED, 2);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     private void advanceToNextEndStep() {

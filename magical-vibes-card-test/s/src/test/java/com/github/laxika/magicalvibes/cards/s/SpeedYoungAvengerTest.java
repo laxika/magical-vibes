@@ -36,7 +36,7 @@ class SpeedYoungAvengerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         target.setAttacking(true);
-        prepareBlockers();
+        prepareDeclareBlockers();
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(target);
         int normalBlockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(normalBlocker);
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
@@ -79,7 +79,7 @@ class SpeedYoungAvengerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         target.setAttacking(true);
-        prepareBlockers();
+        prepareDeclareBlockers();
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(target);
         int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIndex, attackerIndex)));
@@ -155,12 +155,5 @@ class SpeedYoungAvengerTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         return target;
-    }
-
-    private void prepareBlockers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
     }
 }

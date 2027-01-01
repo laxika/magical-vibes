@@ -85,10 +85,7 @@ class BrilliantWingsTest extends BaseCardTest {
     }
 
     private Permanent addReadyCreature(Player player) {
-        Permanent creature = new Permanent(new GrizzlyBears());
-        creature.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(creature);
-        return creature;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 
     private Permanent addAttachedWings(Permanent host) {

@@ -14,14 +14,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MirrorSigilSergeantTest extends BaseCardTest {
 
     private Permanent addReadySergeant(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new MirrorSigilSergeant());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new MirrorSigilSergeant());
     }
 
     private void addBluePermanent(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new FugitiveWizard());
-        perm.setSummoningSick(false);
+        addCreatureReady(player, new FugitiveWizard());
     }
 
     private long sergeantCount(Player player) {

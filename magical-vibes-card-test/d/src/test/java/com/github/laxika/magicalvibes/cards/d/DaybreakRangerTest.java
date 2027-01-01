@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.a.AbbeyGriffin;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +24,7 @@ class DaybreakRangerTest extends BaseCardTest {
         harness.addToBattlefield(player2, new AbbeyGriffin());
         Permanent pegasus = findPermanent(player2, "Abbey Griffin");
 
-        int rangerIdx = indexOf(player1, ranger);
+        int rangerIdx = battlefieldIndex(player1, ranger);
         harness.activateAbility(player1, rangerIdx, null, pegasus.getId());
         harness.passBothPriorities();
 
@@ -40,7 +39,7 @@ class DaybreakRangerTest extends BaseCardTest {
         harness.addToBattlefield(player2, new DarkthicketWolf());
         Permanent bear = findPermanent(player2, "Darkthicket Wolf");
 
-        int rangerIdx = indexOf(player1, ranger);
+        int rangerIdx = battlefieldIndex(player1, ranger);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, rangerIdx, null, bear.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -142,7 +141,7 @@ class DaybreakRangerTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.RED, 1);
 
-        int rangerIdx = indexOf(player1, ranger);
+        int rangerIdx = battlefieldIndex(player1, ranger);
         harness.activateAbility(player1, rangerIdx, null, bear.getId());
         harness.passBothPriorities();
 
@@ -176,7 +175,7 @@ class DaybreakRangerTest extends BaseCardTest {
         Permanent ranger = addCreatureReady(player1, new DaybreakRanger());
         Permanent griffin = harness.addToBattlefieldAndReturn(player2, new AbbeyGriffin());
 
-        harness.activateAbility(player1, indexOf(player1, ranger), null, griffin.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, ranger), null, griffin.getId());
         PermanentGrants.removeKeywordUntilEndOfTurn(gd, griffin, Keyword.FLYING);
         harness.passBothPriorities();
 
@@ -190,7 +189,7 @@ class DaybreakRangerTest extends BaseCardTest {
         Permanent ranger = harness.addToBattlefieldAndReturn(player1, new DaybreakRanger());
         Permanent griffin = harness.addToBattlefieldAndReturn(player2, new AbbeyGriffin());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, ranger), null, griffin.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, ranger), null, griffin.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(ranger.isTapped()).isFalse();
     }
@@ -201,7 +200,7 @@ class DaybreakRangerTest extends BaseCardTest {
         Permanent wolf = harness.addToBattlefieldAndReturn(player2, new DarkthicketWolf());
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, predator), null, wolf.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, predator), null, wolf.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(predator.isTapped()).isFalse();
     }
@@ -211,7 +210,7 @@ class DaybreakRangerTest extends BaseCardTest {
         Permanent predator = transformReadyRanger();
         Permanent wolf = harness.addToBattlefieldAndReturn(player2, new DarkthicketWolf());
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.activateAbility(player1, indexOf(player1, predator), null, wolf.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, predator), null, wolf.getId());
         gd.playerBattlefields.get(player1.getId()).remove(predator);
         gd.playerGraveyards.get(player1.getId()).add(predator.getOriginalCard());
         harness.passBothPriorities();
@@ -225,7 +224,7 @@ class DaybreakRangerTest extends BaseCardTest {
         Permanent predator = transformReadyRanger();
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.activateAbility(player1, indexOf(player1, predator), null, predator.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, predator), null, predator.getId());
         harness.passBothPriorities();
 
         assertThat(predator.getMarkedDamage()).isEqualTo(8);
@@ -239,8 +238,8 @@ class DaybreakRangerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.GREEN, 3);
 
-        harness.activateAbility(player1, indexOf(player1, predator), null, wolf.getId());
-        harness.activateAbility(player2, indexOf(player2, wolf), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, predator), null, wolf.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, wolf), null, null);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -255,7 +254,7 @@ class DaybreakRangerTest extends BaseCardTest {
         LastTurnFixtures.spellsCast(gd, player1.getId(), 2);
         advanceToUpkeep(player2);
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.activateAbility(player1, indexOf(player1, predator), null, wolf.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, predator), null, wolf.getId());
         harness.passBothPriorities();
         assertThat(predator.getMarkedDamage()).isEqualTo(2);
         harness.assertNotOnBattlefield(player2, "Darkthicket Wolf");
@@ -272,9 +271,5 @@ class DaybreakRangerTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(ranger.isTransformed()).isTrue();
         return ranger;
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

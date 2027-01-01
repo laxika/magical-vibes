@@ -231,9 +231,7 @@ class AethericAmplifierTest extends BaseCardTest {
     }
 
     private Permanent addReadyAmplifier() {
-        Permanent amplifier = harness.addToBattlefieldAndReturn(player1, new AethericAmplifier());
-        amplifier.setSummoningSick(false);
-        return amplifier;
+        return addCreatureReady(player1, new AethericAmplifier());
     }
 
     private void addFourMana() {

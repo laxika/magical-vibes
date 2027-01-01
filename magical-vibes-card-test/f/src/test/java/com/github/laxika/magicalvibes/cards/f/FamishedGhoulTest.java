@@ -26,7 +26,7 @@ class FamishedGhoulTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(available));
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        harness.activateAbilityWithGraveyardTargets(player1, ghoulIndex(ghoul), 0, List.of());
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(ghoul), 0, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(ghoul);
@@ -44,7 +44,7 @@ class FamishedGhoulTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(card1, card2));
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        harness.activateAbilityWithGraveyardTargets(player1, ghoulIndex(ghoul), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(ghoul), 0,
                 List.of(card1.getId(), card2.getId()));
         harness.passBothPriorities();
 
@@ -63,7 +63,7 @@ class FamishedGhoulTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(chosen, remaining));
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        harness.activateAbilityWithGraveyardTargets(player1, ghoulIndex(ghoul), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(ghoul), 0,
                 List.of(chosen.getId()));
         harness.passBothPriorities();
 
@@ -83,7 +83,7 @@ class FamishedGhoulTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(theirs));
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, ghoulIndex(ghoul), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(ghoul), 0,
                 List.of(mine.getId(), theirs.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("single graveyard");
@@ -97,7 +97,7 @@ class FamishedGhoulTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, ghoulIndex(ghoul), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(ghoul), 0,
                 List.of(target.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -112,14 +112,10 @@ class FamishedGhoulTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(card1, card2, card3));
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, ghoulIndex(ghoul), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(ghoul), 0,
                 List.of(card1.getId(), card2.getId(), card3.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("3 > 2");
-    }
-
-    private int ghoulIndex(Permanent ghoul) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(ghoul);
     }
 
     @Test
@@ -130,7 +126,7 @@ class FamishedGhoulTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of());
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        harness.activateAbilityWithGraveyardTargets(player1, ghoulIndex(ghoul), 0, List.of());
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(ghoul), 0, List.of());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(ghoul);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(ghoul.getCard());
@@ -146,7 +142,7 @@ class FamishedGhoulTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, ghoulIndex(ghoul), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(ghoul), 0,
                 List.of(target.getId(), target.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ghoul);
@@ -158,7 +154,7 @@ class FamishedGhoulTest extends BaseCardTest {
         Permanent ghoul = addCreatureReady(player1, new FamishedGhoul());
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, ghoulIndex(ghoul), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(ghoul), 0,
                 List.of(ghoul.getCard().getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ghoul);
@@ -173,9 +169,9 @@ class FamishedGhoulTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(removed, remaining));
         harness.addMana(player1, ManaColor.BLACK, 4);
 
-        harness.activateAbilityWithGraveyardTargets(player1, ghoulIndex(first), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(first), 0,
                 List.of(removed.getId(), remaining.getId()));
-        harness.activateAbilityWithGraveyardTargets(player1, ghoulIndex(second), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(second), 0,
                 List.of(removed.getId()));
         harness.passBothPriorities();
 

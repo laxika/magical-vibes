@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.p.PriestOfAncientLore;
 import com.github.laxika.magicalvibes.model.Dungeon;
 import com.github.laxika.magicalvibes.model.DungeonProgress;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -216,8 +215,7 @@ class BarrowinOfClanUndurrTest extends BaseCardTest {
     }
 
     private void addAttackingBarrowin() {
-        Permanent barrowin = harness.addToBattlefieldAndReturn(player1, new BarrowinOfClanUndurr());
-        barrowin.setSummoningSick(false);
+        addCreatureReady(player1, new BarrowinOfClanUndurr());
     }
 
     private void resolveAttackTrigger() {

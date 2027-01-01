@@ -168,8 +168,4 @@ class KurbisHarvestCelebrantTest extends BaseCardTest {
         assertThat(target.getMarkedDamage()).isEqualTo(2);
         harness.assertOnBattlefield(player1, "Grizzly Bears");
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

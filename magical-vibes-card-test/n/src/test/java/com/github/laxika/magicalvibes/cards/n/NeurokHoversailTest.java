@@ -168,8 +168,6 @@ class NeurokHoversailTest extends BaseCardTest {
         assertThat(hoversail.getAttachedTo()).isEqualTo(creature.getId());
     }
     private Permanent addHoversailReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new NeurokHoversail());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new NeurokHoversail());
     }
 }

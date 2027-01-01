@@ -231,9 +231,7 @@ class ManorGargoyleTest extends BaseCardTest {
     }
 
     private Permanent addGargoyleReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ManorGargoyle());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ManorGargoyle());
     }
 
     @Test

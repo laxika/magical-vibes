@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.q;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -24,7 +23,7 @@ class QuezaAugurOfAgoniesTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        draw(player1);
+        drawCard(player1);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
@@ -41,7 +40,7 @@ class QuezaAugurOfAgoniesTest extends BaseCardTest {
         harness.addToBattlefield(player1, new QuezaAugurOfAgonies());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        draw(player1);
+        drawCard(player1);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
@@ -58,15 +57,11 @@ class QuezaAugurOfAgoniesTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        draw(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 
     @Test
@@ -97,7 +92,7 @@ class QuezaAugurOfAgoniesTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        draw(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, queza));
@@ -116,7 +111,7 @@ class QuezaAugurOfAgoniesTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        draw(player2);
+        drawCard(player2);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
                 .containsExactly(player1.getId());

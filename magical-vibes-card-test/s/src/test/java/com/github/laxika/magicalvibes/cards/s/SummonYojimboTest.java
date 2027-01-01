@@ -52,7 +52,7 @@ class SummonYojimboTest extends BaseCardTest {
         advanceToNextChapter();
         harness.passBothPriorities();
 
-        addReadyCreature(player2, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
 
         assertThatThrownBy(() -> declareAttackers(player2, List.of(0), null))
                 .isInstanceOf(IllegalStateException.class)
@@ -70,7 +70,7 @@ class SummonYojimboTest extends BaseCardTest {
         advanceToNextChapter();
         harness.passBothPriorities();
 
-        addReadyCreature(player2, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
         declareAttackers(player2, List.of(0), Map.of(0, planeswalker.getId()));
 
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
@@ -82,7 +82,7 @@ class SummonYojimboTest extends BaseCardTest {
         advanceToNextChapter();
         harness.passBothPriorities();
 
-        addReadyCreature(player2, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
 
         assertThatThrownBy(() -> declareAttackers(player2, List.of(0), null))
                 .isInstanceOf(IllegalStateException.class)
@@ -123,8 +123,8 @@ class SummonYojimboTest extends BaseCardTest {
         harness.passBothPriorities();
         gd.playerBattlefields.get(player1.getId()).remove(saga);
         gd.playerGraveyards.get(player1.getId()).add(saga.getCard());
-        addReadyCreature(player2, new GrizzlyBears());
-        addReadyCreature(player2, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> declareAttackers(player2, List.of(0, 1), null))
@@ -182,20 +182,6 @@ class SummonYojimboTest extends BaseCardTest {
         harness.forceStep(TurnStep.DRAW);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
-    }
-
-    private void addReadyCreature(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-    }
-
-    private void declareAttackers(Player player, List<Integer> attackerIndices,
-                                  Map<Integer, java.util.UUID> targets) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player, attackerIndices, targets);
     }
 
     private Permanent addPlaneswalker(Player player, int loyalty) {

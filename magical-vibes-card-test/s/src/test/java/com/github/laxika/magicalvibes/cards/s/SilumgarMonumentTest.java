@@ -158,8 +158,6 @@ class SilumgarMonumentTest extends BaseCardTest {
         assertThat(monument.isTapped()).isFalse();
     }
     private Permanent addReadyMonument() {
-        Permanent monument = harness.addToBattlefieldAndReturn(player1, new SilumgarMonument());
-        monument.setSummoningSick(false);
-        return monument;
+        return addCreatureReady(player1, new SilumgarMonument());
     }
 }

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -56,10 +55,10 @@ class CephalidInkmageTest extends BaseCardTest {
         Permanent blocker = addReadyCreature(player2);
         inkmage.setAttacking(true);
 
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, inkmage))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, inkmage))));
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -72,10 +71,10 @@ class CephalidInkmageTest extends BaseCardTest {
         Permanent blocker = addReadyCreature(player2);
         inkmage.setAttacking(true);
 
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, inkmage)))))
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, inkmage)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be blocked");
     }
@@ -88,10 +87,10 @@ class CephalidInkmageTest extends BaseCardTest {
         Permanent blocker = addReadyCreature(player2);
         inkmage.setAttacking(true);
 
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, inkmage))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, inkmage))));
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -137,9 +136,9 @@ class CephalidInkmageTest extends BaseCardTest {
         inkmage.setSummoningSick(false);
         inkmage.setAttacking(true);
         Permanent blocker = addReadyCreature(player2);
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, inkmage)))))
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, inkmage)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be blocked");
     }
@@ -164,39 +163,24 @@ class CephalidInkmageTest extends BaseCardTest {
         Permanent inkmage = addReadyInkmage(player1);
         Permanent blocker = addReadyCreature(player2);
         inkmage.setAttacking(true);
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, inkmage)))))
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, inkmage)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be blocked");
 
         gd.playerGraveyards.get(player1.getId()).removeFirst();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, inkmage))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, inkmage))));
         assertThat(blocker.isBlocking()).isTrue();
     }
 
     private Permanent addReadyInkmage(Player player) {
-        Permanent inkmage = harness.addToBattlefieldAndReturn(player, new CephalidInkmage());
-        inkmage.setSummoningSick(false);
-        return inkmage;
+        return addCreatureReady(player, new CephalidInkmage());
     }
 
     private Permanent addReadyCreature(Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        creature.setSummoningSick(false);
-        return creature;
-    }
-
-    private void beginBlockerDeclaration() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
+        return addCreatureReady(player, new GrizzlyBears());
     }
 
     private List<Card> graveyardWithSevenCards() {

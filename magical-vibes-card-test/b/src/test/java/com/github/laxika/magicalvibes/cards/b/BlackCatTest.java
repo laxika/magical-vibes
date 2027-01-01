@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.TragicSlip;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +30,7 @@ class BlackCatTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BlackCat());
 
         // Kill Black Cat with Shock (player2 is active)
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock(), new GrizzlyBears(), new GiantGrowth()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -59,7 +58,7 @@ class BlackCatTest extends BaseCardTest {
     void targetFilterExcludesController() {
         harness.addToBattlefield(player1, new BlackCat());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock(), new GrizzlyBears()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -77,7 +76,7 @@ class BlackCatTest extends BaseCardTest {
     void discardsOneOfMultipleCards() {
         harness.addToBattlefield(player1, new BlackCat());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(
                 new Shock(),
                 new GrizzlyBears(),
@@ -105,7 +104,7 @@ class BlackCatTest extends BaseCardTest {
     void emptyHandDoesNothing() {
         harness.addToBattlefield(player1, new BlackCat());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -166,11 +165,5 @@ class BlackCatTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(arrivingCard);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

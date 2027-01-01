@@ -27,7 +27,7 @@ class CabalSurgeonTest extends BaseCardTest {
         addActivationMana();
 
         harness.activateAbilityWithGraveyardTargets(
-                player1, index(surgeon), 0, List.of(creature.getId()));
+                player1, battlefieldIndex(surgeon), 0, List.of(creature.getId()));
         harness.handleMultipleCardsChosen(player1, List.of(other.getId(), third.getId()));
         harness.passBothPriorities();
 
@@ -49,7 +49,7 @@ class CabalSurgeonTest extends BaseCardTest {
         addActivationMana();
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, index(surgeon), 0, List.of(target.getId())))
+                player1, battlefieldIndex(surgeon), 0, List.of(target.getId())))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
@@ -64,7 +64,7 @@ class CabalSurgeonTest extends BaseCardTest {
         addActivationMana();
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, index(surgeon), 0, List.of(creature.getId())))
+                player1, battlefieldIndex(surgeon), 0, List.of(creature.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -80,7 +80,7 @@ class CabalSurgeonTest extends BaseCardTest {
         addActivationMana();
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, index(surgeon), 0, List.of(target.getId())))
+                player1, battlefieldIndex(surgeon), 0, List.of(target.getId())))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(surgeon.isTapped()).isFalse();
@@ -100,7 +100,7 @@ class CabalSurgeonTest extends BaseCardTest {
         addActivationMana();
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, index(surgeon), 0, List.of(target.getId())))
+                player1, battlefieldIndex(surgeon), 0, List.of(target.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("already tapped");
 
@@ -118,7 +118,7 @@ class CabalSurgeonTest extends BaseCardTest {
         addActivationMana();
 
         harness.activateAbilityWithGraveyardTargets(
-                player1, index(surgeon), 0, List.of(target.getId()));
+                player1, battlefieldIndex(surgeon), 0, List.of(target.getId()));
         harness.handleMultipleCardsChosen(player1, List.of(target.getId(), costCard.getId()));
         harness.passBothPriorities();
 
@@ -139,7 +139,7 @@ class CabalSurgeonTest extends BaseCardTest {
         addActivationMana();
 
         harness.activateAbilityWithGraveyardTargets(
-                player1, index(surgeon), 0, List.of(target.getId()));
+                player1, battlefieldIndex(surgeon), 0, List.of(target.getId()));
         harness.passBothPriorities();
 
         harness.assertNotInHand(player1, "Cabal Torturer");
@@ -161,7 +161,7 @@ class CabalSurgeonTest extends BaseCardTest {
         addActivationMana();
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, index(surgeon), 0, List.of(target.getId())))
+                player1, battlefieldIndex(surgeon), 0, List.of(target.getId())))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(surgeon.isTapped()).isFalse();
@@ -177,9 +177,5 @@ class CabalSurgeonTest extends BaseCardTest {
     private void addActivationMana() {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-    }
-
-    private int index(Permanent surgeon) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(surgeon);
     }
 }

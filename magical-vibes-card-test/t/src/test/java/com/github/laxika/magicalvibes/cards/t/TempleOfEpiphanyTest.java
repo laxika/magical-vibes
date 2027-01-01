@@ -133,9 +133,7 @@ class TempleOfEpiphanyTest extends BaseCardTest {
     }
 
     private Permanent addTempleReady(Player player) {
-        Permanent temple = harness.addToBattlefieldAndReturn(player, new TempleOfEpiphany());
-        temple.setSummoningSick(false);
-        return temple;
+        return addCreatureReady(player, new TempleOfEpiphany());
     }
 
     private Permanent findTemple(Player player) {

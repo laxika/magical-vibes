@@ -1,11 +1,9 @@
 package com.github.laxika.magicalvibes.cards.o;
 
 import com.github.laxika.magicalvibes.cards.c.CanopyBaloth;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -48,11 +46,11 @@ class OranRiefOozeTest extends BaseCardTest {
     @Test
     @DisplayName("Attacking puts a +1/+1 counter on each attacking creature that already has one")
     void attackCountersOnlyAttackingCreaturesWithCounters() {
-        Permanent ooze = addReadyCreature(player1, new OranRiefOoze());
-        Permanent counteredAttacker = addReadyCreature(player1, new CanopyBaloth());
+        Permanent ooze = addCreatureReady(player1, new OranRiefOoze());
+        Permanent counteredAttacker = addCreatureReady(player1, new CanopyBaloth());
         counteredAttacker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        Permanent uncounteredAttacker = addReadyCreature(player1, new CanopyBaloth());
-        Permanent counteredNonAttacker = addReadyCreature(player1, new CanopyBaloth());
+        Permanent uncounteredAttacker = addCreatureReady(player1, new CanopyBaloth());
+        Permanent counteredNonAttacker = addCreatureReady(player1, new CanopyBaloth());
         counteredNonAttacker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
         declareAttackers(player1, List.of(0, 1, 2));
@@ -78,10 +76,10 @@ class OranRiefOozeTest extends BaseCardTest {
 
     @Test
     void attackChecksCountersAtResolutionAndIncludesItself() {
-        Permanent ooze = addReadyCreature(player1, new OranRiefOoze());
+        Permanent ooze = addCreatureReady(player1, new OranRiefOoze());
         ooze.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        Permanent gainingCounter = addReadyCreature(player1, new CanopyBaloth());
-        Permanent losingCounter = addReadyCreature(player1, new CanopyBaloth());
+        Permanent gainingCounter = addCreatureReady(player1, new CanopyBaloth());
+        Permanent losingCounter = addCreatureReady(player1, new CanopyBaloth());
         losingCounter.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
         declareAttackers(player1, List.of(0, 1, 2));
@@ -96,8 +94,8 @@ class OranRiefOozeTest extends BaseCardTest {
 
     @Test
     void attackTriggerResolvesAfterOozeLeavesTheBattlefield() {
-        Permanent ooze = addReadyCreature(player1, new OranRiefOoze());
-        Permanent attacker = addReadyCreature(player1, new CanopyBaloth());
+        Permanent ooze = addCreatureReady(player1, new OranRiefOoze());
+        Permanent attacker = addCreatureReady(player1, new CanopyBaloth());
         attacker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
         declareAttackers(player1, List.of(0, 1));
@@ -123,19 +121,13 @@ class OranRiefOozeTest extends BaseCardTest {
 
     @Test
     void doesNotTriggerWhenOnlyAnotherCreatureAttacks() {
-        addReadyCreature(player1, new OranRiefOoze());
-        Permanent attacker = addReadyCreature(player1, new CanopyBaloth());
+        addCreatureReady(player1, new OranRiefOoze());
+        Permanent attacker = addCreatureReady(player1, new CanopyBaloth());
         attacker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
         declareAttackers(player1, List.of(1));
         resolveAllTriggers();
 
         assertThat(attacker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-    }
-
-    private Permanent addReadyCreature(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

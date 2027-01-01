@@ -24,8 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class BehemothsHeraldTest extends BaseCardTest {
 
     private Permanent setUpHerald() {
-        Permanent herald = harness.addToBattlefieldAndReturn(player1, new BehemothsHerald());
-        herald.setSummoningSick(false);
+        Permanent herald = addCreatureReady(player1, new BehemothsHerald());
         harness.addMana(player1, ManaColor.GREEN, 3);
         return herald;
     }

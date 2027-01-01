@@ -27,7 +27,7 @@ class FacelessHavenTest extends BaseCardTest {
     void tappingProducesColorlessMana() {
         Permanent haven = addReadyHaven(player1);
 
-        harness.tapPermanent(player1, indexOf(haven));
+        harness.tapPermanent(player1, battlefieldIndex(haven));
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
     }
@@ -172,13 +172,7 @@ class FacelessHavenTest extends BaseCardTest {
     }
 
     private Permanent addReadyHaven(Player player) {
-        Permanent haven = harness.addToBattlefieldAndReturn(player, new FacelessHaven());
-        haven.setSummoningSick(false);
-        return haven;
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
+        return addCreatureReady(player, new FacelessHaven());
     }
 
     private void addSnowMana(Player player, int amount) {

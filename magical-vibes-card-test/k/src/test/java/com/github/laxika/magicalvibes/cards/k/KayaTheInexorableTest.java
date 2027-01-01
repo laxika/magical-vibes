@@ -366,8 +366,4 @@ class KayaTheInexorableTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return kaya;
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

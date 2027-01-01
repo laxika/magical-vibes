@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.d.DuskImp;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -25,7 +24,7 @@ class KirtarsDesireTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new DuskImp());
         attachAura(creature);
 
-        assertThatThrownBy(() -> declareAttackers(player1, List.of(indexOf(player1, creature))))
+        assertThatThrownBy(() -> declareAttackers(player1, List.of(battlefieldIndex(player1, creature))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -41,7 +40,7 @@ class KirtarsDesireTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, attacker))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker))));
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -60,7 +59,7 @@ class KirtarsDesireTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, attacker)))))
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid blocker index");
     }
@@ -79,7 +78,7 @@ class KirtarsDesireTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, attacker))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker))));
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -107,7 +106,7 @@ class KirtarsDesireTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Kirtar's Desire").getAttachedTo()).isEqualTo(creature.getId());
-        assertThatThrownBy(() -> declareAttackers(player1, List.of(indexOf(player1, creature))))
+        assertThatThrownBy(() -> declareAttackers(player1, List.of(battlefieldIndex(player1, creature))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -128,7 +127,7 @@ class KirtarsDesireTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, attacker)))))
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid blocker index");
     }
@@ -149,7 +148,7 @@ class KirtarsDesireTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, attacker))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker))));
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -157,9 +156,5 @@ class KirtarsDesireTest extends BaseCardTest {
     private void attachAura(Permanent host) {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new KirtarsDesire());
         aura.setAttachedTo(host.getId());
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

@@ -196,8 +196,6 @@ class MutavaultTest extends BaseCardTest {
     }
 
     private Permanent addMutavaultReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new Mutavault());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new Mutavault());
     }
 }

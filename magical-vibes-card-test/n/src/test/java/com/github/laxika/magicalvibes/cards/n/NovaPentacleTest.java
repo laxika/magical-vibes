@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.w.WhiteKnight;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -44,7 +43,7 @@ class NovaPentacleTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new WallOfEarth());
 
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(player1, pentacle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pentacle), null, null);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -89,12 +88,12 @@ class NovaPentacleTest extends BaseCardTest {
         int lifeBefore = gd.getLife(player1.getId());
 
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(player1, pentacle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pentacle), null, null);
         harness.handlePermanentChosen(player2, target.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
 
-        harness.activateAbility(player1, indexOf(player1, source), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), null, player1.getId());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore);
@@ -112,7 +111,7 @@ class NovaPentacleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castSorcery(player1, 0, player1.getId());
-        harness.activateAbility(player1, indexOf(player1, pentacle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pentacle), null, null);
         harness.handlePermanentChosen(player2, target.getId());
         harness.passBothPriorities();
 
@@ -138,19 +137,19 @@ class NovaPentacleTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.BLACK, 2);
-        harness.activateAbility(player1, indexOf(player1, pentacle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pentacle), null, null);
         harness.handlePermanentChosen(player2, target.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
 
-        harness.activateAbility(player1, indexOf(player1, source), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, source), null, null);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 19);
         assertThat(target.getMarkedDamage()).isEqualTo(2);
 
-        harness.activateAbility(player1, indexOf(player1, source), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, source), null, null);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 19);
@@ -166,7 +165,7 @@ class NovaPentacleTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new WallOfEarth());
 
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(player1, pentacle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pentacle), null, null);
         harness.handlePermanentChosen(player2, target.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
@@ -174,7 +173,7 @@ class NovaPentacleTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.UPKEEP);
         harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.activateAbility(player1, indexOf(player1, source), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, source), null, null);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 19);
@@ -191,12 +190,12 @@ class NovaPentacleTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.activateAbility(player1, indexOf(player1, pentacle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pentacle), null, null);
         harness.handlePermanentChosen(player2, target.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
 
-        harness.activateAbility(player1, indexOf(player1, source), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, source), null, null);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
@@ -217,7 +216,7 @@ class NovaPentacleTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(player1, pentacle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pentacle), null, null);
         harness.handlePermanentChosen(player2, target.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
@@ -226,7 +225,7 @@ class NovaPentacleTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, target.getId());
         harness.handleMayAbilityChosen(player1, false);
         harness.assertInGraveyard(player1, "Wall of Earth");
-        harness.activateAbility(player1, indexOf(player1, source), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), null, player1.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 18);
@@ -239,18 +238,14 @@ class NovaPentacleTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new PsionicEntity());
 
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(player1, pentacle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pentacle), null, null);
         harness.handlePermanentChosen(player2, target.getId());
-        harness.activateAbility(player1, indexOf(player1, target), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, target), null, target.getId());
         harness.passBothPriorities();
         harness.assertInGraveyard(player1, "Psionic Entity");
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

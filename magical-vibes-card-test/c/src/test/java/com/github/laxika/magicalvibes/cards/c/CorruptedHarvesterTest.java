@@ -262,8 +262,6 @@ class CorruptedHarvesterTest extends BaseCardTest {
     }
 
     private Permanent addHarvesterReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CorruptedHarvester());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new CorruptedHarvester());
     }
 }

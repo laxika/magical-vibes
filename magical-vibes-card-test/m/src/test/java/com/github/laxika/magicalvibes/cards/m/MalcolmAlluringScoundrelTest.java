@@ -177,8 +177,7 @@ class MalcolmAlluringScoundrelTest extends BaseCardTest {
     }
 
     private Permanent addAttacker() {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player1, new MalcolmAlluringScoundrel());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player1, new MalcolmAlluringScoundrel());
         attacker.setAttacking(true);
         return attacker;
     }

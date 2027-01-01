@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.l.LurkingLizards;
 import com.github.laxika.magicalvibes.cards.r.RhinoBarrelingBrute;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.LibraryHistoryFixtures;
@@ -149,11 +148,5 @@ class ElectrosBoltTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFromGraveyardTargeting(player1, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInGraveyard(player1, "Electro's Bolt");
-    }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

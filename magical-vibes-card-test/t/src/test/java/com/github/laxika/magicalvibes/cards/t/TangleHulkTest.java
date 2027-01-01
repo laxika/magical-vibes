@@ -292,8 +292,6 @@ class TangleHulkTest extends BaseCardTest {
     }
 
     private Permanent addTangleHulkReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new TangleHulk());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new TangleHulk());
     }
 }

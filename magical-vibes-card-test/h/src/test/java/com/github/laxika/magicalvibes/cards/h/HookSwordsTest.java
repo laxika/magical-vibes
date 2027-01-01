@@ -109,14 +109,10 @@ class HookSwordsTest extends BaseCardTest {
     }
 
     private Permanent addSwordsReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new HookSwords());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new HookSwords());
     }
 
     private Permanent addCreatureReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 }

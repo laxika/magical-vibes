@@ -19,17 +19,11 @@ class VeilOfBirdsTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player1, new VeilOfBirds());
     }
 
-    private void prepareOpponentCast() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Becomes a 1/1 Bird creature with flying when an opponent casts a spell")
     void becomesBirdCreatureWhenOpponentCastsSpell() {
         Permanent veil = addVeilOfBirds();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new DarkRitual(), "{B}");
         harness.passBothPriorities();
@@ -61,12 +55,12 @@ class VeilOfBirdsTest extends BaseCardTest {
     @DisplayName("Does not trigger again after becoming a creature")
     void doesNotTriggerAfterBecomingCreature() {
         Permanent veil = addVeilOfBirds();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new DarkRitual(), "{B}");
         resolveAllTriggers();
 
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new DarkRitual(), "{B}");
 
         assertThat(gd.stack).hasSize(1);
@@ -78,7 +72,7 @@ class VeilOfBirdsTest extends BaseCardTest {
     @DisplayName("Only one queued trigger transforms it")
     void onlyOneQueuedTriggerTransformsIt() {
         Permanent veil = addVeilOfBirds();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new DarkRitual(), "{B}");
         harness.castFromHand(player2, new DarkRitual(), "{B}");
@@ -96,7 +90,7 @@ class VeilOfBirdsTest extends BaseCardTest {
     @DisplayName("Remains a Bird creature with flying on the next turn")
     void transformationPersistsAcrossTurns() {
         Permanent veil = addVeilOfBirds();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new DarkRitual(), "{B}");
         resolveAllTriggers();
@@ -116,7 +110,7 @@ class VeilOfBirdsTest extends BaseCardTest {
     void eachCopyTransformsIndependently() {
         Permanent firstVeil = addVeilOfBirds();
         Permanent secondVeil = addVeilOfBirds();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new DarkRitual(), "{B}");
         resolveAllTriggers();

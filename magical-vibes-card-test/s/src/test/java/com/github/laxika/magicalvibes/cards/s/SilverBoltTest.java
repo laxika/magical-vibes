@@ -126,9 +126,7 @@ class SilverBoltTest extends BaseCardTest {
     }
 
     private Permanent addReadyBolt() {
-        Permanent bolt = harness.addToBattlefieldAndReturn(player1, new SilverBolt());
-        bolt.setSummoningSick(false);
-        return bolt;
+        return addCreatureReady(player1, new SilverBolt());
     }
 
     private void addMana() {

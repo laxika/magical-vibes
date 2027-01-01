@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -52,8 +51,8 @@ class MadameMasqueTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new MadameMasque());
         harness.setLibrary(player1, List.of(new MadameMasque(), new MadameMasque(), new MadameMasque()));
 
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
@@ -68,7 +67,7 @@ class MadameMasqueTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(1);
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -92,7 +91,7 @@ class MadameMasqueTest extends BaseCardTest {
     void conniveDrawCanBeSecondDrawAndCreateToken() {
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         harness.setHand(player1, List.of(new MadameMasque()));
-        draw(player1);
+        drawCard(player1);
         harness.addMana(player1, ManaColor.BLACK, 5);
 
         harness.castCreature(player1, 0);
@@ -110,8 +109,8 @@ class MadameMasqueTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MadameMasque());
         harness.setLibrary(player2, List.of(new Forest(), new Forest()));
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
@@ -141,10 +140,6 @@ class MadameMasqueTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(discardedCard);
         assertThat(masque.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 
 }

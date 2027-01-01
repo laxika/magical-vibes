@@ -27,7 +27,7 @@ class EclipsedKithkinTest extends BaseCardTest {
         KithkinHarbinger kithkin = new KithkinHarbinger();
         Forest forest = new Forest();
         Plains plains = new Plains();
-        setupTopCards(List.of(kithkin, new Swamp(), forest, plains));
+        harness.setLibrary(player1, List.of(kithkin, new Swamp(), forest, plains));
         castAndResolveEtb();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -42,7 +42,7 @@ class EclipsedKithkinTest extends BaseCardTest {
     @DisplayName("Choosing a matching card puts it into hand and bottoms the rest randomly")
     void choosingMatchingCardPutsItIntoHand() {
         Forest forest = new Forest();
-        setupTopCards(List.of(forest, new Swamp(), new GrizzlyBears(), new Swamp()));
+        harness.setLibrary(player1, List.of(forest, new Swamp(), new GrizzlyBears(), new Swamp()));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
@@ -56,7 +56,7 @@ class EclipsedKithkinTest extends BaseCardTest {
     @DisplayName("Declining the optional reveal bottoms all four cards")
     void decliningBottomsEverything() {
         Plains plains = new Plains();
-        setupTopCards(List.of(plains, new Swamp(), new GrizzlyBears(), new Swamp()));
+        harness.setLibrary(player1, List.of(plains, new Swamp(), new GrizzlyBears(), new Swamp()));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -69,7 +69,7 @@ class EclipsedKithkinTest extends BaseCardTest {
     @Test
     @DisplayName("With no Kithkin, Forest, or Plains among the top four, no choice is needed")
     void noMatchingCardNeedsNoChoice() {
-        setupTopCards(List.of(new GrizzlyBears(), new Swamp(), new GrizzlyBears(), new Swamp()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new Swamp(), new GrizzlyBears(), new Swamp()));
         castAndResolveEtb();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -85,7 +85,7 @@ class EclipsedKithkinTest extends BaseCardTest {
         Swamp third = new Swamp();
         Plains fifth = new Plains();
         Forest sixth = new Forest();
-        setupTopCards(List.of(kithkin, first, second, third, fifth, sixth));
+        harness.setLibrary(player1, List.of(kithkin, first, second, third, fifth, sixth));
         castAndResolveEtb();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -105,7 +105,7 @@ class EclipsedKithkinTest extends BaseCardTest {
     void shortLibraryAllowsSelection() {
         Plains plains = new Plains();
         Swamp swamp = new Swamp();
-        setupTopCards(List.of(plains, swamp));
+        harness.setLibrary(player1, List.of(plains, swamp));
         castAndResolveEtb();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -121,17 +121,13 @@ class EclipsedKithkinTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library resolves without a choice or a draw")
     void emptyLibraryResolves() {
-        setupTopCards(List.of());
+        harness.setLibrary(player1, List.of());
         castAndResolveEtb();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertOnBattlefield(player1, "Eclipsed Kithkin");
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private void castAndResolveEtb() {

@@ -26,8 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class JestersMaskTest extends BaseCardTest {
 
     private void addMaskReady() {
-        Permanent mask = harness.addToBattlefieldAndReturn(player1, new JestersMask());
-        mask.setSummoningSick(false);
+        addCreatureReady(player1, new JestersMask());
         harness.addMana(player1, ManaColor.WHITE, 1);
     }
 

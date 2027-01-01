@@ -92,8 +92,4 @@ class HexavusTest extends BaseCardTest {
         hexavus.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, counters);
         return hexavus;
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

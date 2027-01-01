@@ -165,8 +165,4 @@ class SpurredWolverineTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, beast1.getId());
         harness.handlePermanentChosen(player1, beast2.getId());
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

@@ -222,8 +222,4 @@ class TheEverChangingDaneTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(dane.getCard().getName()).isEqualTo("Grizzly Bears");
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

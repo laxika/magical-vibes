@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.o;
 
 import com.github.laxika.magicalvibes.cards.f.FledglingMawcor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -25,10 +24,10 @@ class OutriderEnKorTest extends BaseCardTest {
         Permanent mawcor = addCreatureReady(player1, new FledglingMawcor());
         Permanent destination = addCreatureReady(player1, new FledglingMawcor());
 
-        harness.activateAbility(player1, indexOf(player1, outrider), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, outrider), null, destination.getId());
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, mawcor), null, outrider.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, mawcor), null, outrider.getId());
         harness.passBothPriorities();
 
         assertThat(outrider.getMarkedDamage()).isEqualTo(0);
@@ -43,12 +42,12 @@ class OutriderEnKorTest extends BaseCardTest {
         Permanent secondMawcor = addCreatureReady(player1, new FledglingMawcor());
         Permanent destination = addCreatureReady(player1, new FledglingMawcor());
 
-        harness.activateAbility(player1, indexOf(player1, outrider), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, outrider), null, destination.getId());
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, firstMawcor), null, outrider.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, firstMawcor), null, outrider.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, secondMawcor), null, outrider.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, secondMawcor), null, outrider.getId());
         harness.passBothPriorities();
 
         assertThat(destination.getMarkedDamage()).isEqualTo(1);
@@ -62,7 +61,7 @@ class OutriderEnKorTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player1, new FledglingMawcor());
         Permanent mawcor = addCreatureReady(player1, new FledglingMawcor());
 
-        harness.activateAbility(player1, indexOf(player1, outrider), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, outrider), null, destination.getId());
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.END_STEP);
@@ -72,7 +71,7 @@ class OutriderEnKorTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        harness.activateAbility(player1, indexOf(player1, mawcor), null, outrider.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, mawcor), null, outrider.getId());
         harness.passBothPriorities();
 
         assertThat(outrider.getMarkedDamage()).isEqualTo(1);
@@ -86,7 +85,7 @@ class OutriderEnKorTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new FledglingMawcor());
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, indexOf(player1, outrider), null, opponentCreature.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, outrider), null, opponentCreature.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -96,7 +95,7 @@ class OutriderEnKorTest extends BaseCardTest {
         Permanent outrider = addCreatureReady(player1, new OutriderEnKor());
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, indexOf(player1, outrider), null, player2.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, outrider), null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -138,11 +137,11 @@ class OutriderEnKorTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player1, new FledglingMawcor());
         Permanent source = addCreatureReady(player1, new FledglingMawcor());
 
-        harness.activateAbility(player1, indexOf(player1, second), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, second), null, destination.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, first), null, second.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, first), null, second.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, source), null, first.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), null, first.getId());
         harness.passBothPriorities();
 
         assertThat(first.getMarkedDamage()).isZero();
@@ -156,9 +155,9 @@ class OutriderEnKorTest extends BaseCardTest {
         Permanent outrider = addCreatureReady(player1, new OutriderEnKor());
         Permanent source = addCreatureReady(player1, new FledglingMawcor());
 
-        harness.activateAbility(player1, indexOf(player1, outrider), null, outrider.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, outrider), null, outrider.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, source), null, outrider.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), null, outrider.getId());
         harness.passBothPriorities();
 
         assertThat(outrider.getMarkedDamage()).isEqualTo(1);
@@ -172,23 +171,19 @@ class OutriderEnKorTest extends BaseCardTest {
         Permanent firstSource = addCreatureReady(player1, new FledglingMawcor());
         Permanent secondSource = addCreatureReady(player1, new FledglingMawcor());
 
-        harness.activateAbility(player1, indexOf(player1, outrider), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, outrider), null, destination.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, outrider), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, outrider), null, destination.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, firstSource), null, outrider.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, firstSource), null, outrider.getId());
         harness.passBothPriorities();
         assertThat(destination.getMarkedDamage()).isEqualTo(1);
 
-        harness.activateAbility(player1, indexOf(player1, secondSource), null, outrider.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, secondSource), null, outrider.getId());
         harness.passBothPriorities();
 
         assertThat(outrider.getMarkedDamage()).isZero();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(outrider).doesNotContain(destination);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(destination.getCard());
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

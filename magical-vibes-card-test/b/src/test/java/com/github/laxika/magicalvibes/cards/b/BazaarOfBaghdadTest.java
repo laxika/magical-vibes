@@ -37,9 +37,7 @@ class BazaarOfBaghdadTest extends BaseCardTest {
     }
 
     private Permanent addReadyBazaar() {
-        Permanent bazaar = harness.addToBattlefieldAndReturn(player1, new BazaarOfBaghdad());
-        bazaar.setSummoningSick(false);
-        return bazaar;
+        return addCreatureReady(player1, new BazaarOfBaghdad());
     }
 
     @Test

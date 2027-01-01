@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.d.DuskLegionDreadnought;
 import com.github.laxika.magicalvibes.cards.h.HelmOfTheHost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,7 +27,7 @@ class TianaAngelicMechanicTest extends BaseCardTest {
         addCreatureReady(player1, new TianaAngelicMechanic());
         Permanent vehicle = addCreatureReady(player1, new DuskLegionDreadnought());
 
-        harness.activateAbility(player1, indexOf(player1, vehicle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vehicle), null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, vehicle)).isEqualTo(5);
@@ -49,7 +48,7 @@ class TianaAngelicMechanicTest extends BaseCardTest {
         addCreatureReady(player1, new ArvadTheCursed());
         Permanent vehicle = addCreatureReady(player1, new DuskLegionDreadnought());
 
-        harness.activateAbility(player1, indexOf(player1, vehicle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vehicle), null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, vehicle)).isEqualTo(5);
@@ -63,7 +62,7 @@ class TianaAngelicMechanicTest extends BaseCardTest {
         addCreatureReady(player1, new CabalEvangel());
         Permanent vehicle = addCreatureReady(player1, new DuskLegionDreadnought());
 
-        harness.activateAbility(player1, indexOf(player1, vehicle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vehicle), null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, vehicle)).isEqualTo(4);
@@ -85,7 +84,7 @@ class TianaAngelicMechanicTest extends BaseCardTest {
         tiana.tap();
         Permanent vehicle = addCreatureReady(player1, new DuskLegionDreadnought());
 
-        harness.activateAbility(player1, indexOf(player1, vehicle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vehicle), null, null);
         resolveAllTriggers();
 
         assertThat(token.isTapped()).isTrue();
@@ -101,7 +100,7 @@ class TianaAngelicMechanicTest extends BaseCardTest {
         addCreatureReady(player2, new ArvadTheCursed());
         Permanent vehicle = addCreatureReady(player2, new DuskLegionDreadnought());
 
-        harness.activateAbility(player2, indexOf(player2, vehicle), null, null);
+        harness.activateAbility(player2, battlefieldIndex(player2, vehicle), null, null);
         resolveAllTriggers();
 
         assertThat(gqs.isCreature(gd, vehicle)).isTrue();
@@ -113,7 +112,7 @@ class TianaAngelicMechanicTest extends BaseCardTest {
     void triggerStillBoostsVehicleAfterTianaLeaves() {
         Permanent tiana = addCreatureReady(player1, new TianaAngelicMechanic());
         Permanent vehicle = addCreatureReady(player1, new DuskLegionDreadnought());
-        harness.activateAbility(player1, indexOf(player1, vehicle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vehicle), null, null);
 
         harness.setHand(player2, List.of(new BlinkOfAnEye()));
         harness.addMana(player2, ManaColor.BLUE, 2);
@@ -130,7 +129,7 @@ class TianaAngelicMechanicTest extends BaseCardTest {
     void perpetualBoostSurvivesReturningToHandAndStacksWithAnotherCrew() {
         Permanent tiana = addCreatureReady(player1, new TianaAngelicMechanic());
         Permanent vehicle = addCreatureReady(player1, new DuskLegionDreadnought());
-        harness.activateAbility(player1, indexOf(player1, vehicle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vehicle), null, null);
         resolveAllTriggers();
         assertThat(gqs.getEffectivePower(gd, vehicle)).isEqualTo(5);
 
@@ -147,7 +146,7 @@ class TianaAngelicMechanicTest extends BaseCardTest {
         resolveAllTriggers();
         Permanent returned = findPermanent(player1, "Dusk Legion Dreadnought");
         tiana.untap();
-        harness.activateAbility(player1, indexOf(player1, returned), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, returned), null, null);
         resolveAllTriggers();
 
         assertThat(gqs.isCreature(gd, returned)).isTrue();
@@ -155,16 +154,12 @@ class TianaAngelicMechanicTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, returned)).isEqualTo(6);
     }
 
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("A Vehicle that left the battlefield before the ability resolves isn't boosted (CR 400.7)")
     void vehicleThatLeftIsNotBoosted() {
         addCreatureReady(player1, new TianaAngelicMechanic());
         Permanent vehicle = addCreatureReady(player1, new DuskLegionDreadnought());
-        harness.activateAbility(player1, indexOf(player1, vehicle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vehicle), null, null);
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, vehicle));
         resolveAllTriggers();

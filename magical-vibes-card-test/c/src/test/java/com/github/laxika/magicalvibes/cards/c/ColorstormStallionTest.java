@@ -22,14 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ColorstormStallionTest extends BaseCardTest {
 
     private Permanent addStallion(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ColorstormStallion());
-        perm.setSummoningSick(false);
-        return perm;
-    }
-
-    private void setUpMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        return addCreatureReady(player, new ColorstormStallion());
     }
 
     private long countStallionTokens(Player player) {
@@ -42,7 +35,7 @@ class ColorstormStallionTest extends BaseCardTest {
     @DisplayName("Casting a one-mana instant gives +1/+1 and no token")
     void castingCheapInstantBoostsWithoutToken() {
         Permanent stallion = addStallion(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
@@ -58,7 +51,7 @@ class ColorstormStallionTest extends BaseCardTest {
     @DisplayName("Casting a spell with four mana spent gives +1/+1 but no token")
     void castingFourManaSpellBoostsWithoutToken() {
         Permanent stallion = addStallion(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -74,7 +67,7 @@ class ColorstormStallionTest extends BaseCardTest {
     @DisplayName("Casting a spell with five or more mana spent gives +1/+1 and a token copy")
     void castingFiveManaSpellCreatesTokenCopy() {
         Permanent stallion = addStallion(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -108,7 +101,7 @@ class ColorstormStallionTest extends BaseCardTest {
     @DisplayName("Multiple instant casts stack the boost and create tokens when mana threshold is met")
     void multipleCastsStackBoostAndTokens() {
         Permanent stallion = addStallion(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
@@ -133,7 +126,7 @@ class ColorstormStallionTest extends BaseCardTest {
     @DisplayName("Casting a creature spell does not trigger Colorstorm Stallion")
     void castingCreatureDoesNotTrigger() {
         Permanent stallion = addStallion(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.setHand(player1, List.of(new GrizzlyBears()));
@@ -149,7 +142,7 @@ class ColorstormStallionTest extends BaseCardTest {
     @DisplayName("Token copies retain both colors of the source")
     void tokenCopyRetainsBothColors() {
         addStallion(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
         harness.castSorcery(player1, 0, 4);
@@ -166,7 +159,7 @@ class ColorstormStallionTest extends BaseCardTest {
     @DisplayName("An opponent's instant does not trigger the Stallion")
     void opponentsInstantDoesNotTrigger() {
         Permanent stallion = addStallion(player1);
-        setUpMainPhase(player2);
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.RED, 1);
         harness.setHand(player2, List.of(new Shock()));
         harness.castInstant(player2, 0, player1.getId());
@@ -181,7 +174,7 @@ class ColorstormStallionTest extends BaseCardTest {
     @DisplayName("The boost expires at the end of the turn")
     void boostExpiresAtEndOfTurn() {
         Permanent stallion = addStallion(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
         harness.castInstant(player1, 0, player2.getId());
@@ -198,7 +191,7 @@ class ColorstormStallionTest extends BaseCardTest {
     @DisplayName("Ward counters an opponent's spell when no mana remains to pay")
     void wardCountersSpellWhenPaymentIsUnavailable() {
         Permanent stallion = addStallion(player1);
-        setUpMainPhase(player2);
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.RED, 1);
         harness.setHand(player2, List.of(new Shock()));
         harness.castInstant(player2, 0, stallion.getId());
@@ -214,7 +207,7 @@ class ColorstormStallionTest extends BaseCardTest {
     @DisplayName("Token copies can create further copies on later expensive casts")
     void tokensCreateFurtherCopies() {
         Permanent stallion = addStallion(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
         harness.castSorcery(player1, 0, 4);

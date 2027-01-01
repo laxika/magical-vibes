@@ -202,7 +202,6 @@ class LeagueGuildmageTest extends BaseCardTest {
     }
 
     private void addReadyGuildmage(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new LeagueGuildmage());
-        permanent.setSummoningSick(false);
+        addCreatureReady(player, new LeagueGuildmage());
     }
 }

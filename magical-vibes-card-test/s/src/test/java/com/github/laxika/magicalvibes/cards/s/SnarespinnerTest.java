@@ -122,15 +122,11 @@ class SnarespinnerTest extends BaseCardTest {
     }
 
     private Permanent addReadySnarespinner(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new Snarespinner());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new Snarespinner());
     }
 
     private Permanent addReadyCreature(Player player, boolean flying) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player,
+        return addCreatureReady(player,
                 flying ? new ConcordiaPegasus() : new AlpineWatchdog());
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

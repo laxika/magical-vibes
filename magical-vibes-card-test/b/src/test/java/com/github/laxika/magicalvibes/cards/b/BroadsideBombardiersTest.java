@@ -149,8 +149,4 @@ class BroadsideBombardiersTest extends BaseCardTest {
                 .hasMessageContaining("attacked this turn");
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(original, token);
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

@@ -297,9 +297,7 @@ class AvalancheCallerTest extends BaseCardTest {
     }
 
     private Permanent addCallerReady(Player player) {
-        Permanent caller = harness.addToBattlefieldAndReturn(player, new AvalancheCaller());
-        caller.setSummoningSick(false);
-        return caller;
+        return addCreatureReady(player, new AvalancheCaller());
     }
 
     private Permanent addSnowLand(Player player) {

@@ -91,9 +91,7 @@ class BloodflowConnoisseurTest extends BaseCardTest {
     }
 
     private Permanent addConnoisseurReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new BloodflowConnoisseur());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new BloodflowConnoisseur());
     }
 
     @Test

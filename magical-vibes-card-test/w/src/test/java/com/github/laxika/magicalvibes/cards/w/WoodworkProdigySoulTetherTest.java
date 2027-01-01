@@ -72,8 +72,6 @@ class WoodworkProdigySoulTetherTest extends BaseCardTest {
     }
 
     private Permanent addProdigy() {
-        Permanent prodigy = harness.addToBattlefieldAndReturn(player1, new WoodworkProdigySoulTether());
-        prodigy.setSummoningSick(false);
-        return prodigy;
+        return addCreatureReady(player1, new WoodworkProdigySoulTether());
     }
 }

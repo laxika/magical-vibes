@@ -26,7 +26,7 @@ class WordsOfWasteTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new WretchedAnurid()));
         activateWordsOfWaste();
 
-        draw(player1);
+        drawCard(player1);
 
         PendingInteraction.DiscardChoice discard =
                 gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class);
@@ -73,7 +73,7 @@ class WordsOfWasteTest extends BaseCardTest {
         activateWordsOfWaste();
 
         drawAndDiscard(player1, player2);
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
@@ -89,13 +89,13 @@ class WordsOfWasteTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new WretchedAnurid()));
         activateWordsOfWaste();
 
-        draw(player2);
+        drawCard(player2);
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
@@ -116,7 +116,7 @@ class WordsOfWasteTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         activateWordsOfWaste();
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -137,7 +137,7 @@ class WordsOfWasteTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new WretchedAnurid()));
         activateWordsOfWaste();
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -158,7 +158,7 @@ class WordsOfWasteTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -220,7 +220,7 @@ class WordsOfWasteTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
 
-        draw(player1);
+        drawCard(player1);
 
         harness.assertLife(player1, 20);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -241,11 +241,7 @@ class WordsOfWasteTest extends BaseCardTest {
     }
 
     private void drawAndDiscard(Player drawer, Player discarder) {
-        draw(drawer);
+        drawCard(drawer);
         harness.handleCardChosen(discarder, 0);
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

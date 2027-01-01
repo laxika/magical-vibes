@@ -72,9 +72,7 @@ class MeltstridersGearTest extends BaseCardTest {
     }
 
     private Permanent addEquipmentReady(Player player) {
-        Permanent gear = harness.addToBattlefieldAndReturn(player, new MeltstridersGear());
-        gear.setSummoningSick(false);
-        return gear;
+        return addCreatureReady(player, new MeltstridersGear());
     }
 
     @Test

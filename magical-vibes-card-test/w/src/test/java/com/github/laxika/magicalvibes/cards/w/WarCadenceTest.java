@@ -38,8 +38,8 @@ class WarCadenceTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 4);
         prepareDeclareBlockers(player1);
         gs.declareBlockers(gd, player2, List.of(
-                new BlockerAssignment(blockerIndex(firstBlocker), attackerIndex(firstAttacker)),
-                new BlockerAssignment(blockerIndex(secondBlocker), attackerIndex(secondAttacker))));
+                new BlockerAssignment(blockerIndex(firstBlocker), battlefieldIndex(firstAttacker)),
+                new BlockerAssignment(blockerIndex(secondBlocker), battlefieldIndex(secondAttacker))));
 
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
     }
@@ -62,8 +62,8 @@ class WarCadenceTest extends BaseCardTest {
         prepareDeclareBlockers(player1);
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
-                new BlockerAssignment(blockerIndex(firstBlocker), attackerIndex(attacker)),
-                new BlockerAssignment(blockerIndex(secondBlocker), attackerIndex(attacker)))))
+                new BlockerAssignment(blockerIndex(firstBlocker), battlefieldIndex(attacker)),
+                new BlockerAssignment(blockerIndex(secondBlocker), battlefieldIndex(attacker)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana to pay block cost");
     }
@@ -84,7 +84,7 @@ class WarCadenceTest extends BaseCardTest {
 
         prepareDeclareBlockers(player1);
         gs.declareBlockers(gd, player2, List.of(
-                new BlockerAssignment(blockerIndex(blocker), attackerIndex(attacker))));
+                new BlockerAssignment(blockerIndex(blocker), battlefieldIndex(attacker))));
 
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
     }
@@ -103,7 +103,7 @@ class WarCadenceTest extends BaseCardTest {
 
         prepareDeclareBlockers(player1);
         gs.declareBlockers(gd, player2, List.of(
-                new BlockerAssignment(blockerIndex(blocker), attackerIndex(attacker))));
+                new BlockerAssignment(blockerIndex(blocker), battlefieldIndex(attacker))));
 
         assertThat(blocker.isBlocking()).isTrue();
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
@@ -127,8 +127,8 @@ class WarCadenceTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         prepareDeclareBlockers(player1);
         gs.declareBlockers(gd, player2, List.of(
-                new BlockerAssignment(blockerIndex(blocker), attackerIndex(firstAttacker)),
-                new BlockerAssignment(blockerIndex(blocker), attackerIndex(secondAttacker))));
+                new BlockerAssignment(blockerIndex(blocker), battlefieldIndex(firstAttacker)),
+                new BlockerAssignment(blockerIndex(blocker), battlefieldIndex(secondAttacker))));
 
         assertThat(blocker.isBlocking()).isTrue();
         assertThat(blocker.getBlockingTargetIds())
@@ -153,7 +153,7 @@ class WarCadenceTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 3);
         prepareDeclareBlockers(player1);
         gs.declareBlockers(gd, player2, List.of(
-                new BlockerAssignment(blockerIndex(blocker), attackerIndex(attacker))));
+                new BlockerAssignment(blockerIndex(blocker), battlefieldIndex(attacker))));
 
         assertThat(blocker.isBlocking()).isTrue();
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
@@ -183,9 +183,5 @@ class WarCadenceTest extends BaseCardTest {
 
     private int blockerIndex(Permanent blocker) {
         return gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
-    }
-
-    private int attackerIndex(Permanent attacker) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
     }
 }

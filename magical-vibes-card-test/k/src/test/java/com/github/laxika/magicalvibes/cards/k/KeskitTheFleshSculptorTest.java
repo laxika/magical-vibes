@@ -68,9 +68,7 @@ class KeskitTheFleshSculptorTest extends BaseCardTest {
     }
 
     private Permanent addReadyKeskit() {
-        Permanent keskit = harness.addToBattlefieldAndReturn(player1, new KeskitTheFleshSculptor());
-        keskit.setSummoningSick(false);
-        return keskit;
+        return addCreatureReady(player1, new KeskitTheFleshSculptor());
     }
 
     @ParameterizedTest

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -233,11 +232,5 @@ class HazezonShaperOfSandTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Hazezon, Shaper of Sand");
         harness.assertInGraveyard(player2, "Hazezon, Shaper of Sand");
         harness.assertLife(player2, 20);
-    }
-
-    private void prepareMainPhase(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

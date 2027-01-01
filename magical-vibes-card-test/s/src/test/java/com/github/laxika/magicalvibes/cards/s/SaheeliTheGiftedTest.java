@@ -182,8 +182,4 @@ class SaheeliTheGiftedTest extends BaseCardTest {
         harness.clearPriorityPassed();
         return saheeli;
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

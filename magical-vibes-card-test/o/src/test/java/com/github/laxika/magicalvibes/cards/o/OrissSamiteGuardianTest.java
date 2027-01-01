@@ -94,10 +94,10 @@ class OrissSamiteGuardianTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player2.getId()))
-                .doesNotContain(indexOf(player2, creature));
+                .doesNotContain(battlefieldIndex(player2, creature));
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId()))
-                .contains(indexOf(player1, source));
+                .contains(battlefieldIndex(player1, source));
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .anyMatch(card -> card.getName().equals("Oriss, Samite Guardian"));
         assertThat(source.isTapped()).isFalse();
@@ -141,7 +141,7 @@ class OrissSamiteGuardianTest extends BaseCardTest {
         harness.passBothPriorities();
 
         declareAttackersAndPrepareBlockers(player2, List.of(0));
-        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(indexOf(player1, blocker), 0)));
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(battlefieldIndex(player1, blocker), 0)));
         resolveCombat(player2);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(blocker);
@@ -224,7 +224,7 @@ class OrissSamiteGuardianTest extends BaseCardTest {
         harness.assertLife(player1, 17);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         assertThat(harness.getCombatAttackService().getAttackableCreatureIndices(gd, player2.getId()))
-                .contains(indexOf(player2, creature));
+                .contains(battlefieldIndex(player2, creature));
     }
 
     @Test
@@ -241,7 +241,7 @@ class OrissSamiteGuardianTest extends BaseCardTest {
 
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         assertThat(harness.getCombatAttackService().getAttackableCreatureIndices(gd, player2.getId()))
-                .doesNotContain(indexOf(player2, laterCreature));
+                .doesNotContain(battlefieldIndex(player2, laterCreature));
     }
 
     @Test
@@ -261,10 +261,6 @@ class OrissSamiteGuardianTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(creature);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         assertThat(harness.getCombatAttackService().getAttackableCreatureIndices(gd, player1.getId()))
-                .contains(indexOf(player1, creature));
-    }
-
-    private int indexOf(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
+                .contains(battlefieldIndex(player1, creature));
     }
 }

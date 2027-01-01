@@ -20,7 +20,7 @@ class StrategicPlanningTest extends BaseCardTest {
     @Test
     @DisplayName("Resolving enters library reveal choice state")
     void resolvingEntersRevealChoiceState() {
-        setupTopCards(List.of(new Island(), new Island(), new Island()));
+        harness.setLibrary(player1, List.of(new Island(), new Island(), new Island()));
         cast();
 
         GameData gd = harness.getGameData();
@@ -30,7 +30,7 @@ class StrategicPlanningTest extends BaseCardTest {
     @Test
     @DisplayName("Requires choosing one card when cards are available")
     void requiresChoosingOneCardWhenCardsAreAvailable() {
-        setupTopCards(List.of(new Island(), new Island(), new Island()));
+        harness.setLibrary(player1, List.of(new Island(), new Island(), new Island()));
         cast();
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
@@ -45,7 +45,7 @@ class StrategicPlanningTest extends BaseCardTest {
         Card card0 = new Island();
         Card card1 = new Island();
         Card card2 = new Island();
-        setupTopCards(List.of(card0, card1, card2));
+        harness.setLibrary(player1, List.of(card0, card1, card2));
         cast();
 
         GameData gd = harness.getGameData();
@@ -63,7 +63,7 @@ class StrategicPlanningTest extends BaseCardTest {
     void twoCardsOneInHandRestInGraveyard() {
         Card card0 = new Island();
         Card card1 = new Island();
-        setupTopCards(List.of(card0, card1));
+        harness.setLibrary(player1, List.of(card0, card1));
         cast();
 
         harness.handleMultipleCardsChosen(player1, List.of(card1.getId()));
@@ -80,7 +80,7 @@ class StrategicPlanningTest extends BaseCardTest {
         Card card0 = new Island();
         Card card1 = new Island();
         Card card2 = new Island();
-        setupTopCards(List.of(card0, card1, card2));
+        harness.setLibrary(player1, List.of(card0, card1, card2));
         cast();
 
         GameData gd = harness.getGameData();
@@ -96,7 +96,7 @@ class StrategicPlanningTest extends BaseCardTest {
         Card card1 = new Island();
         Card card2 = new Island();
         Card card3 = new Island();
-        setupTopCards(List.of(card0, card1, card2, card3));
+        harness.setLibrary(player1, List.of(card0, card1, card2, card3));
         cast();
 
         harness.handleMultipleCardsChosen(player1, List.of(card0.getId()));
@@ -136,7 +136,7 @@ class StrategicPlanningTest extends BaseCardTest {
         Card first = new Island();
         Card second = new Island();
         Card third = new Island();
-        setupTopCards(List.of(first, second, third));
+        harness.setLibrary(player1, List.of(first, second, third));
         cast();
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
@@ -159,7 +159,7 @@ class StrategicPlanningTest extends BaseCardTest {
         Card second = new Island();
         Card third = new Island();
         Card fourth = new Island();
-        setupTopCards(List.of(first, second, third, fourth));
+        harness.setLibrary(player1, List.of(first, second, third, fourth));
         cast();
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(fourth.getId())))
@@ -177,9 +177,5 @@ class StrategicPlanningTest extends BaseCardTest {
     private void cast() {
         harness.castFromHand(player1, new StrategicPlanning(), "{1}{U}");
         harness.passBothPriorities();
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 }

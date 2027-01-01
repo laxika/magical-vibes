@@ -132,9 +132,7 @@ class SpiderUmbraTest extends BaseCardTest {
     }
 
     private Permanent addReadyCreature(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        creature.setSummoningSick(false);
-        return creature;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 
     private Permanent attachUmbra(Permanent creature) {

@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -21,33 +20,20 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({SonorousHowlbonder.class, CavernWhisperer.class, DurableCoilbug.class, HeartlessAct.class})
 class SonorousHowlbonderTest extends BaseCardTest {
 
-    private Permanent addReadyCreature(Player player, Card card) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, card);
-        creature.setSummoningSick(false);
-        return creature;
-    }
-
     private Permanent addReadyAttacker(Player player, Card card) {
-        Permanent creature = addReadyCreature(player, card);
+        Permanent creature = addCreatureReady(player, card);
         creature.setAttacking(true);
         return creature;
-    }
-
-    private void advanceToBlockers(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
     }
 
     @Test
     void sonorousHowlbonderNeedsThreeBlockersItself() {
         addReadyAttacker(player1, new SonorousHowlbonder());
-        addReadyCreature(player2, new DurableCoilbug());
-        addReadyCreature(player2, new DurableCoilbug());
-        addReadyCreature(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
 
-        advanceToBlockers(player1);
+        prepareDeclareBlockers(player1);
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0),
@@ -58,13 +44,13 @@ class SonorousHowlbonderTest extends BaseCardTest {
 
     @Test
     void grantsThreeBlockerRequirementToYourOtherMenaceCreatures() {
-        addReadyCreature(player1, new SonorousHowlbonder());
+        addCreatureReady(player1, new SonorousHowlbonder());
         addReadyAttacker(player1, new CavernWhisperer());
-        addReadyCreature(player2, new DurableCoilbug());
-        addReadyCreature(player2, new DurableCoilbug());
-        addReadyCreature(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
 
-        advanceToBlockers(player1);
+        prepareDeclareBlockers(player1);
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 1),
@@ -75,23 +61,23 @@ class SonorousHowlbonderTest extends BaseCardTest {
 
     @Test
     void doesNotAffectYourCreaturesWithoutMenace() {
-        addReadyCreature(player1, new SonorousHowlbonder());
+        addCreatureReady(player1, new SonorousHowlbonder());
         addReadyAttacker(player1, new DurableCoilbug());
-        addReadyCreature(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
 
-        advanceToBlockers(player1);
+        prepareDeclareBlockers(player1);
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1)));
     }
 
     @Test
     void doesNotAffectOpponentMenaceCreatures() {
-        addReadyCreature(player1, new SonorousHowlbonder());
-        addReadyCreature(player1, new DurableCoilbug());
-        addReadyCreature(player1, new DurableCoilbug());
+        addCreatureReady(player1, new SonorousHowlbonder());
+        addCreatureReady(player1, new DurableCoilbug());
+        addCreatureReady(player1, new DurableCoilbug());
         addReadyAttacker(player2, new CavernWhisperer());
 
-        advanceToBlockers(player2);
+        prepareDeclareBlockers(player2);
 
         gs.declareBlockers(gd, player1, List.of(
                 new BlockerAssignment(0, 0),
@@ -101,11 +87,11 @@ class SonorousHowlbonderTest extends BaseCardTest {
     @Test
     void canBeBlockedByExactlyThreeCreatures() {
         addReadyAttacker(player1, new SonorousHowlbonder());
-        addReadyCreature(player2, new DurableCoilbug());
-        addReadyCreature(player2, new DurableCoilbug());
-        addReadyCreature(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
 
-        advanceToBlockers(player1);
+        prepareDeclareBlockers(player1);
 
         gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0),
@@ -116,12 +102,12 @@ class SonorousHowlbonderTest extends BaseCardTest {
     @Test
     void canBeBlockedByMoreThanThreeCreatures() {
         addReadyAttacker(player1, new SonorousHowlbonder());
-        addReadyCreature(player2, new DurableCoilbug());
-        addReadyCreature(player2, new DurableCoilbug());
-        addReadyCreature(player2, new DurableCoilbug());
-        addReadyCreature(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
 
-        advanceToBlockers(player1);
+        prepareDeclareBlockers(player1);
 
         gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0),
@@ -133,24 +119,24 @@ class SonorousHowlbonderTest extends BaseCardTest {
     @Test
     void mayRemainUnblockedEvenWhenThreeBlockersAreAvailable() {
         addReadyAttacker(player1, new SonorousHowlbonder());
-        addReadyCreature(player2, new DurableCoilbug());
-        addReadyCreature(player2, new DurableCoilbug());
-        addReadyCreature(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
 
-        advanceToBlockers(player1);
+        prepareDeclareBlockers(player1);
 
         gs.declareBlockers(gd, player2, List.of());
     }
 
     @Test
     void multipleHowlbondersDoNotIncreaseTheRequirementBeyondThree() {
-        addReadyCreature(player1, new SonorousHowlbonder());
+        addCreatureReady(player1, new SonorousHowlbonder());
         addReadyAttacker(player1, new SonorousHowlbonder());
-        addReadyCreature(player2, new DurableCoilbug());
-        addReadyCreature(player2, new DurableCoilbug());
-        addReadyCreature(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
 
-        advanceToBlockers(player1);
+        prepareDeclareBlockers(player1);
 
         gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 1),
@@ -160,14 +146,14 @@ class SonorousHowlbonderTest extends BaseCardTest {
 
     @Test
     void appliesToMenaceGrantedByACounter() {
-        addReadyCreature(player1, new SonorousHowlbonder());
+        addCreatureReady(player1, new SonorousHowlbonder());
         Permanent attacker = addReadyAttacker(player1, new DurableCoilbug());
         attacker.setCounterCount(CounterType.MENACE, 1);
-        addReadyCreature(player2, new DurableCoilbug());
-        addReadyCreature(player2, new DurableCoilbug());
-        addReadyCreature(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
 
-        advanceToBlockers(player1);
+        prepareDeclareBlockers(player1);
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 1),
@@ -178,13 +164,13 @@ class SonorousHowlbonderTest extends BaseCardTest {
 
     @Test
     void stopsApplyingWhenTheMenaceCounterIsRemoved() {
-        addReadyCreature(player1, new SonorousHowlbonder());
+        addCreatureReady(player1, new SonorousHowlbonder());
         Permanent attacker = addReadyAttacker(player1, new DurableCoilbug());
         attacker.setCounterCount(CounterType.MENACE, 1);
-        addReadyCreature(player2, new DurableCoilbug());
-        addReadyCreature(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
 
-        advanceToBlockers(player1);
+        prepareDeclareBlockers(player1);
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 1),
@@ -198,10 +184,10 @@ class SonorousHowlbonderTest extends BaseCardTest {
 
     @Test
     void otherMenaceCreaturesNeedOnlyTwoBlockersAfterHowlbonderDies() {
-        Permanent source = addReadyCreature(player1, new SonorousHowlbonder());
-        Permanent attacker = addReadyCreature(player1, new CavernWhisperer());
-        addReadyCreature(player2, new DurableCoilbug());
-        addReadyCreature(player2, new DurableCoilbug());
+        Permanent source = addCreatureReady(player1, new SonorousHowlbonder());
+        Permanent attacker = addCreatureReady(player1, new CavernWhisperer());
+        addCreatureReady(player2, new DurableCoilbug());
+        addCreatureReady(player2, new DurableCoilbug());
 
         harness.setHand(player2, List.of(new HeartlessAct()));
         harness.addMana(player2, ManaColor.BLACK, 2);
@@ -210,7 +196,7 @@ class SonorousHowlbonderTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Sonorous Howlbonder");
 
         attacker.setAttacking(true);
-        advanceToBlockers(player1);
+        prepareDeclareBlockers(player1);
 
         gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0),

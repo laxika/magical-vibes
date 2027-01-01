@@ -26,7 +26,7 @@ class SoltariGuerrillasTest extends BaseCardTest {
         Permanent destination = addReadyStats(player2, 2, 2);
         int lifeBefore = gd.getLife(player2.getId());
 
-        harness.activateAbility(player1, indexOf(player1, guerrillas), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guerrillas), null, destination.getId());
         harness.passBothPriorities();
 
         attackUnblocked(guerrillas);
@@ -42,7 +42,7 @@ class SoltariGuerrillasTest extends BaseCardTest {
         Permanent guerrillas = addCreatureReady(player1, new SoltariGuerrillas());
         Permanent destination = addReadyStats(player2, 4, 4);
 
-        harness.activateAbility(player1, indexOf(player1, guerrillas), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guerrillas), null, destination.getId());
         harness.passBothPriorities();
 
         attackUnblocked(guerrillas);
@@ -60,7 +60,7 @@ class SoltariGuerrillasTest extends BaseCardTest {
         Permanent guerrillas = addCreatureReady(player1, new SoltariGuerrillas());
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, guerrillas), null, player2.getId()))
+                player1, battlefieldIndex(player1, guerrillas), null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -70,7 +70,7 @@ class SoltariGuerrillasTest extends BaseCardTest {
         Permanent guerrillas = addCreatureReady(player1, new SoltariGuerrillas());
         Permanent destination = addReadyStats(player2, 4, 4);
 
-        harness.activateAbility(player1, indexOf(player1, guerrillas), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guerrillas), null, destination.getId());
         harness.passBothPriorities();
 
         assertThat(gd.shields(RedirectDamageEffect.class)).hasSize(1);
@@ -89,7 +89,7 @@ class SoltariGuerrillasTest extends BaseCardTest {
         Permanent destination = addReadyStats(player1, 2, 2);
         int lifeBefore = gd.getLife(player2.getId());
 
-        harness.activateAbility(player1, indexOf(player1, guerrillas), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guerrillas), null, destination.getId());
         harness.passBothPriorities();
 
         attackUnblocked(guerrillas);
@@ -107,13 +107,13 @@ class SoltariGuerrillasTest extends BaseCardTest {
         Permanent destination = addReadyStats(player2, 4, 4);
         int lifeBefore = gd.getLife(player2.getId());
 
-        harness.activateAbility(player1, indexOf(player1, guerrillas), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guerrillas), null, destination.getId());
         harness.passBothPriorities();
 
         guerrillas.setAttacking(true);
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, guerrillas))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, guerrillas))));
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore);
@@ -146,9 +146,9 @@ class SoltariGuerrillasTest extends BaseCardTest {
         Permanent firstDestination = addCreatureReady(player2, new HornedTurtle());
         Permanent secondDestination = addCreatureReady(player1, new HornedTurtle());
 
-        harness.activateAbility(player1, indexOf(player1, guerrillas), null, firstDestination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guerrillas), null, firstDestination.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, guerrillas), null, secondDestination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guerrillas), null, secondDestination.getId());
         harness.passBothPriorities();
 
         attackUnblocked(guerrillas);
@@ -164,7 +164,7 @@ class SoltariGuerrillasTest extends BaseCardTest {
         Permanent guerrillas = addCreatureReady(player1, new SoltariGuerrillas());
         int lifeBefore = gd.getLife(player2.getId());
 
-        harness.activateAbility(player1, indexOf(player1, guerrillas), null, guerrillas.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guerrillas), null, guerrillas.getId());
         harness.passBothPriorities();
         attackUnblocked(guerrillas);
 
@@ -180,7 +180,7 @@ class SoltariGuerrillasTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player2, new HornedTurtle());
         int lifeBefore = gd.getLife(player2.getId());
 
-        harness.activateAbility(player1, indexOf(player1, guerrillas), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guerrillas), null, destination.getId());
         harness.passBothPriorities();
         gd.playerBattlefields.get(player2.getId()).remove(destination);
         gd.playerGraveyards.get(player2.getId()).add(destination.getCard());
@@ -201,9 +201,5 @@ class SoltariGuerrillasTest extends BaseCardTest {
         card.setPower(power);
         card.setToughness(toughness);
         return addCreatureReady(player, card);
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

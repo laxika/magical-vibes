@@ -142,14 +142,10 @@ class PaladinsArmsTest extends BaseCardTest {
     }
 
     private Permanent addArmsReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new PaladinsArms());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new PaladinsArms());
     }
 
     private Permanent addCreatureReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 }

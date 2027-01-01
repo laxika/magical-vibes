@@ -36,12 +36,10 @@ class DrainpipeVerminTest extends BaseCardTest {
      * combat damage so it dies, leaving the death trigger awaiting its target choice.
      */
     private void killInCombat() {
-        Permanent vermin = harness.addToBattlefieldAndReturn(player1, new DrainpipeVermin());
-        vermin.setSummoningSick(false);
+        Permanent vermin = addCreatureReady(player1, new DrainpipeVermin());
         vermin.setBlocking(true);
 
-        Permanent attacker = harness.addToBattlefieldAndReturn(player2, new AxebaneStag());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player2, new AxebaneStag());
         attacker.setAttacking(true);
         blockAttackerAt(vermin, 0);
 

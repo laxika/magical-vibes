@@ -107,8 +107,7 @@ class ThelonsCurseTest extends BaseCardTest {
     }
 
     private Permanent addTapped(Player player, Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, card);
         perm.tap();
         return perm;
     }

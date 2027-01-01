@@ -129,8 +129,6 @@ class NishobaBrawlerTest extends BaseCardTest {
     }
 
     private Permanent addBrawlerReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new NishobaBrawler());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new NishobaBrawler());
     }
 }

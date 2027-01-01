@@ -201,10 +201,6 @@ class OldHobAlleycatBluesTest extends BaseCardTest {
         return token;
     }
 
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
     private void advanceToBeginningOfCombat(Player activePlayer) {
         harness.forceActivePlayer(activePlayer);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

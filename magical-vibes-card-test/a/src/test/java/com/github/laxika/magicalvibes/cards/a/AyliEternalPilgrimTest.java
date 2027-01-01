@@ -27,7 +27,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
         harness.setLife(player1, 10);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, ayli), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ayli), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(12);
@@ -40,7 +40,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
         Permanent ayli = addAyliReady(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, ayli), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, ayli), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -53,7 +53,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
         harness.setLife(player1, 30);
         addExileAbilityMana(player1);
 
-        harness.activateAbility(player1, indexOf(player1, ayli), 1, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, ayli), 1, null, target.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
@@ -69,7 +69,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
         harness.setLife(player1, 29);
         addExileAbilityMana(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, ayli), 1, null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, ayli), 1, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(victim);
@@ -85,7 +85,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
         harness.setLife(player1, 30);
         addExileAbilityMana(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, ayli), 1, null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, ayli), 1, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -100,7 +100,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
         harness.setLife(player2, 40);
         addExileAbilityMana(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, ayli), 1, null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, ayli), 1, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(victim);
@@ -118,7 +118,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
         harness.setLife(player2, 40);
         addExileAbilityMana(player1);
 
-        harness.activateAbility(player1, indexOf(player1, ayli), 1, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, ayli), 1, null, target.getId());
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(target.getCard());
@@ -133,7 +133,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
         harness.setLife(player1, 30);
         addExileAbilityMana(player1);
 
-        harness.activateAbility(player1, indexOf(player1, ayli), 1, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, ayli), 1, null, target.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(victim);
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.setLife(player1, 20);
@@ -152,7 +152,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
         harness.setLife(player1, 10);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, ayli), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ayli), 0, null, null);
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertLife(player1, 10);
         harness.passBothPriorities();
@@ -170,7 +170,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
         harness.setLife(player1, 10);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, ayli), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ayli), 0, null, null);
         harness.handlePermanentChosen(player1, victim.getId());
         harness.passBothPriorities();
 
@@ -187,7 +187,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
         harness.setLife(player1, 30);
         addExileAbilityMana(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, ayli), 1, null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, ayli), 1, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ayli);
@@ -203,7 +203,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
         harness.setLife(player1, 30);
         addExileAbilityMana(player1);
 
-        harness.activateAbility(player1, indexOf(player1, ayli), 1, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, ayli), 1, null, target.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ayli).doesNotContain(target);
@@ -220,7 +220,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
         harness.setLife(player1, 10);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, ayli), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ayli), 0, null, null);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 12);
@@ -235,7 +235,7 @@ class AyliEternalPilgrimTest extends BaseCardTest {
         harness.setLife(player1, 30);
         addExileAbilityMana(player1);
 
-        harness.activateAbility(player1, indexOf(player1, ayli), 1, null, victim.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, ayli), 1, null, victim.getId());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -253,13 +253,13 @@ class AyliEternalPilgrimTest extends BaseCardTest {
         harness.setLife(player1, 28);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, ayli), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ayli), 0, null, null);
         harness.handlePermanentChosen(player1, first.getId());
         harness.passBothPriorities();
         harness.assertLife(player1, 30);
 
         addExileAbilityMana(player1);
-        harness.activateAbility(player1, indexOf(player1, ayli), 1, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, ayli), 1, null, target.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ayli).doesNotContain(first, second);
@@ -274,9 +274,5 @@ class AyliEternalPilgrimTest extends BaseCardTest {
         harness.addMana(player, ManaColor.COLORLESS, 1);
         harness.addMana(player, ManaColor.WHITE, 1);
         harness.addMana(player, ManaColor.BLACK, 1);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

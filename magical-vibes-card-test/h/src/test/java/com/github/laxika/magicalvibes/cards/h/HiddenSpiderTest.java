@@ -24,17 +24,11 @@ class HiddenSpiderTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player1, new HiddenSpider());
     }
 
-    private void prepareOpponentCast() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("An opponent's flying creature spell makes Hidden Spider a 3/5 Spider creature with reach")
     void becomesSpiderCreatureWhenOpponentCastsFlyingCreature() {
         Permanent spider = addHiddenSpider();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new PendrellDrake(), "{3}{U}");
         harness.passBothPriorities();
@@ -51,7 +45,7 @@ class HiddenSpiderTest extends BaseCardTest {
     @DisplayName("A nonflying creature spell does not trigger Hidden Spider")
     void doesNotTriggerForNonflyingCreature() {
         Permanent spider = addHiddenSpider();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new ArgothianSwine(), "{3}{G}");
 
@@ -64,7 +58,7 @@ class HiddenSpiderTest extends BaseCardTest {
     @DisplayName("The trigger does not fire after Hidden Spider has become a creature")
     void doesNotTriggerWhenAlreadyCreature() {
         Permanent spider = addHiddenSpider();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new PendrellDrake(), "{3}{U}");
         resolveAllTriggers();
@@ -92,7 +86,7 @@ class HiddenSpiderTest extends BaseCardTest {
     @DisplayName("A queued trigger does nothing if Hidden Spider leaves before it resolves")
     void checksEnchantmentConditionAgainAtResolution() {
         Permanent spider = addHiddenSpider();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new PendrellDrake(), "{3}{U}");
         harness.setHand(player1, List.of(new Rescind()));
@@ -110,7 +104,7 @@ class HiddenSpiderTest extends BaseCardTest {
     void transformsEachCopyIndependently() {
         Permanent first = addHiddenSpider();
         Permanent second = addHiddenSpider();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new PendrellDrake(), "{3}{U}");
 
@@ -127,7 +121,7 @@ class HiddenSpiderTest extends BaseCardTest {
     @DisplayName("A transformed Hidden Spider returns as an enchantment when bounced and cast again")
     void transformationDoesNotPersistAcrossZoneChanges() {
         Permanent spider = addHiddenSpider();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new PendrellDrake(), "{3}{U}");
         resolveAllTriggers();
         assertThat(gqs.isCreature(gd, spider)).isTrue();
@@ -150,7 +144,7 @@ class HiddenSpiderTest extends BaseCardTest {
         assertThat(gqs.isEnchantment(gd, returned)).isTrue();
         assertThat(gqs.isCreature(gd, returned)).isFalse();
 
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new PendrellDrake(), "{3}{U}");
         resolveAllTriggers();
         assertThat(gqs.isCreature(gd, returned)).isTrue();

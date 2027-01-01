@@ -187,8 +187,6 @@ class SvogthosTheRestlessTombTest extends BaseCardTest {
     }
 
     private Permanent addSvogthosReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new SvogthosTheRestlessTomb());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new SvogthosTheRestlessTomb());
     }
 }

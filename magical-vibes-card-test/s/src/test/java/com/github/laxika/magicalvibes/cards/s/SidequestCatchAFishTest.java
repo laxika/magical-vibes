@@ -265,8 +265,4 @@ class SidequestCatchAFishTest extends BaseCardTest {
         campsite.setSummoningSick(false);
         return campsite;
     }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
 }

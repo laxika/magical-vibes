@@ -162,8 +162,6 @@ class WhiteLotusHideoutTest extends BaseCardTest {
     }
 
     private Permanent addReadyHideout() {
-        Permanent hideout = harness.addToBattlefieldAndReturn(player1, new WhiteLotusHideout());
-        hideout.setSummoningSick(false);
-        return hideout;
+        return addCreatureReady(player1, new WhiteLotusHideout());
     }
 }

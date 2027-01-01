@@ -56,15 +56,11 @@ class MagitekArmorTest extends BaseCardTest {
     }
 
     private Permanent addArmorReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new MagitekArmor());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new MagitekArmor());
     }
 
     private Permanent addCreatureReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new TownGreeter());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new TownGreeter());
     }
 
     @Test

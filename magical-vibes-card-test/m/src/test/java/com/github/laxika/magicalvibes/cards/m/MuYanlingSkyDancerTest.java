@@ -27,7 +27,7 @@ class MuYanlingSkyDancerTest extends BaseCardTest {
     @DisplayName("+2 reduces power and removes flying until Mu Yanling's next turn")
     void plusTwoDebuffsUntilNextTurn() {
         addReadyMuYanling(player1, 3);
-        Permanent elemental = addReadyCreature(player2, new AirElemental());
+        Permanent elemental = addCreatureReady(player2, new AirElemental());
 
         harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(elemental.getId()));
         harness.passBothPriorities();
@@ -99,7 +99,7 @@ class MuYanlingSkyDancerTest extends BaseCardTest {
     @DisplayName("+2 still resolves after Mu Yanling leaves the battlefield")
     void plusTwoResolvesAfterSourceDies() {
         Permanent muYanling = addReadyMuYanling(player1, 1);
-        Permanent elemental = addReadyCreature(player2, new AirElemental());
+        Permanent elemental = addCreatureReady(player2, new AirElemental());
         harness.setHand(player2, List.of(new Shock(), new Shock()));
         harness.addMana(player2, ManaColor.RED, 2);
 
@@ -143,12 +143,6 @@ class MuYanlingSkyDancerTest extends BaseCardTest {
         permanent.setSummoningSick(false);
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        return permanent;
-    }
-
-    private Permanent addReadyCreature(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
         return permanent;
     }
 

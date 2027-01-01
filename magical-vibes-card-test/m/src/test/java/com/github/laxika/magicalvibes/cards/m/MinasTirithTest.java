@@ -39,7 +39,7 @@ class MinasTirithTest extends BaseCardTest {
     void tapsForWhiteMana() {
         Permanent minasTirith = addReadyMinasTirith();
 
-        harness.activateAbility(player1, indexOf(minasTirith), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(minasTirith), 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
         assertThat(minasTirith.isTapped()).isTrue();
@@ -54,7 +54,7 @@ class MinasTirithTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(minasTirith), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(minasTirith), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(drawn);
@@ -67,7 +67,7 @@ class MinasTirithTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(minasTirith), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(minasTirith), 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("attacked with two or more creatures");
         assertThat(minasTirith.isTapped()).isFalse();
@@ -101,10 +101,10 @@ class MinasTirithTest extends BaseCardTest {
     void cannotDrawAfterOnlyOneCreatureAttacked() {
         Permanent minasTirith = addReadyMinasTirith();
         Permanent attacker = addCreatureReady(player1, new BattleScarredGoblin());
-        declareAttackers(List.of(indexOf(attacker)));
+        declareAttackers(List.of(battlefieldIndex(attacker)));
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(minasTirith), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(minasTirith), 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("attacked with two or more creatures");
         assertThat(minasTirith.isTapped()).isFalse();
@@ -117,7 +117,7 @@ class MinasTirithTest extends BaseCardTest {
         CombatHistoryFixtures.attackedWithCreatures(gd, player2.getId(), 2);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(minasTirith), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(minasTirith), 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("attacked with two or more creatures");
         assertThat(minasTirith.isTapped()).isFalse();
@@ -128,13 +128,13 @@ class MinasTirithTest extends BaseCardTest {
         Permanent minasTirith = addReadyMinasTirith();
         Permanent first = addCreatureReady(player1, new BattleScarredGoblin());
         Permanent second = addCreatureReady(player1, new BattleScarredGoblin());
-        declareAttackers(List.of(indexOf(first), indexOf(second)));
+        declareAttackers(List.of(battlefieldIndex(first), battlefieldIndex(second)));
         Card drawn = new BattleScarredGoblin();
         harness.setLibrary(player1, List.of(drawn));
         harness.setHand(player1, List.of());
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        harness.activateAbility(player1, indexOf(minasTirith), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(minasTirith), 1, null, null);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(minasTirith.isTapped()).isTrue();
@@ -147,13 +147,13 @@ class MinasTirithTest extends BaseCardTest {
     void sameCreatureAttackingInTwoCombatsDoesNotPermitDrawing() {
         Permanent minasTirith = addReadyMinasTirith();
         Permanent attacker = addCreatureReady(player1, new BattleScarredGoblin());
-        declareAttackers(List.of(indexOf(attacker)));
+        declareAttackers(List.of(battlefieldIndex(attacker)));
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
         attacker.untap();
-        declareAttackers(List.of(indexOf(attacker)));
+        declareAttackers(List.of(battlefieldIndex(attacker)));
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(minasTirith), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(minasTirith), 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("attacked with two or more creatures");
         assertThat(minasTirith.isTapped()).isFalse();
@@ -164,15 +164,15 @@ class MinasTirithTest extends BaseCardTest {
         Permanent minasTirith = addReadyMinasTirith();
         Permanent first = addCreatureReady(player1, new BattleScarredGoblin());
         Permanent second = addCreatureReady(player1, new BattleScarredGoblin());
-        declareAttackers(List.of(indexOf(first)));
+        declareAttackers(List.of(battlefieldIndex(first)));
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
-        declareAttackers(List.of(indexOf(second)));
+        declareAttackers(List.of(battlefieldIndex(second)));
         Card drawn = new BattleScarredGoblin();
         harness.setLibrary(player1, List.of(drawn));
         harness.setHand(player1, List.of());
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        harness.activateAbility(player1, indexOf(minasTirith), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(minasTirith), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawn);
@@ -184,7 +184,7 @@ class MinasTirithTest extends BaseCardTest {
         CombatHistoryFixtures.attackedWithCreatures(gd, player1.getId(), 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(minasTirith), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(minasTirith), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(minasTirith.isTapped()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(2);
@@ -197,7 +197,7 @@ class MinasTirithTest extends BaseCardTest {
         attackWithTwoCreatures();
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(minasTirith), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(minasTirith), 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("already tapped");
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(2);
@@ -213,14 +213,10 @@ class MinasTirithTest extends BaseCardTest {
     private void attackWithTwoCreatures() {
         Permanent first = addCreatureReady(player1, new BattleScarredGoblin());
         Permanent second = addCreatureReady(player1, new BattleScarredGoblin());
-        declareAttackers(List.of(indexOf(first), indexOf(second)));
+        declareAttackers(List.of(battlefieldIndex(first), battlefieldIndex(second)));
     }
 
     private Permanent addReadyMinasTirith() {
         return harness.addToBattlefieldAndReturn(player1, new MinasTirith());
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

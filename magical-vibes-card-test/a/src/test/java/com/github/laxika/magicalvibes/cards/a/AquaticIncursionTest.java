@@ -149,10 +149,6 @@ class AquaticIncursionTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
     private void addAquaticIncursionMana(Player player) {
         harness.addMana(player, ManaColor.BLUE, 2);
         harness.addMana(player, ManaColor.COLORLESS, 3);

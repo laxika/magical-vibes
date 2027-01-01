@@ -27,8 +27,8 @@ class RoxxonBrutesTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
 
-        drawCard();
-        drawCard();
+        drawCard(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -36,7 +36,7 @@ class RoxxonBrutesTest extends BaseCardTest {
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(brutes.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
-        drawCard();
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -68,10 +68,10 @@ class RoxxonBrutesTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         gd.activePlayerId = player2.getId();
 
-        drawCard();
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
-        drawCard();
+        drawCard(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -152,9 +152,5 @@ class RoxxonBrutesTest extends BaseCardTest {
 
         assertThat(first.isBlocking()).isTrue();
         assertThat(second.isBlocking()).isTrue();
-    }
-
-    private void drawCard() {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
     }
 }

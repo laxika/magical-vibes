@@ -188,8 +188,6 @@ class ScarecroneTest extends BaseCardTest {
     }
 
     private Permanent addReadyScarecrone(Player player) {
-        Permanent scarecrone = harness.addToBattlefieldAndReturn(player, new Scarecrone());
-        scarecrone.setSummoningSick(false);
-        return scarecrone;
+        return addCreatureReady(player, new Scarecrone());
     }
 }

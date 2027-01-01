@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -20,7 +19,7 @@ class DiamondValleyTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.setLife(player1, 10);
 
-        harness.activateAbility(player1, indexOf(player1, valley), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, valley), null, null);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 12);
@@ -31,7 +30,7 @@ class DiamondValleyTest extends BaseCardTest {
     void cannotActivateWithoutCreatureToSacrifice() {
         Permanent valley = harness.addToBattlefieldAndReturn(player1, new DiamondValley());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, valley), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, valley), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -44,7 +43,7 @@ class DiamondValleyTest extends BaseCardTest {
         chosen.tap();
         harness.setLife(player1, 10);
 
-        harness.activateAbility(player1, indexOf(player1, valley), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, valley), null, null);
         harness.handlePermanentChosen(player1, chosen.getId());
         harness.passBothPriorities();
 
@@ -61,7 +60,7 @@ class DiamondValleyTest extends BaseCardTest {
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
         harness.setLife(player1, 10);
 
-        harness.activateAbility(player1, indexOf(player1, valley), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, valley), null, null);
 
         harness.assertLife(player1, 10);
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -79,7 +78,7 @@ class DiamondValleyTest extends BaseCardTest {
         creature.setMarkedDamage(1);
         harness.setLife(player1, 10);
 
-        harness.activateAbility(player1, indexOf(player1, valley), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, valley), null, null);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 12);
@@ -91,7 +90,7 @@ class DiamondValleyTest extends BaseCardTest {
         Permanent valley = harness.addToBattlefieldAndReturn(player1, new DiamondValley());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, valley), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, valley), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -104,13 +103,9 @@ class DiamondValleyTest extends BaseCardTest {
         valley.tap();
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, valley), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, valley), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

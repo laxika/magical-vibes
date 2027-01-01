@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.r.Relearn;
 import com.github.laxika.magicalvibes.cards.t.Thunderbolt;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -111,7 +110,7 @@ class KithkinArmorTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Kithkin Armor");
 
-        harness.activateAbility(player2, indexOf(player2, ballista), null, enchanted.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, ballista), null, enchanted.getId());
         harness.passBothPriorities();
 
         assertThat(enchanted.getMarkedDamage()).isZero();
@@ -129,13 +128,13 @@ class KithkinArmorTest extends BaseCardTest {
 
         chooseDamageSource(armor, ballista.getId());
 
-        harness.activateAbility(player2, indexOf(player2, ballista), null, other.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, ballista), null, other.getId());
         harness.passBothPriorities();
 
         assertThat(other.getMarkedDamage()).isEqualTo(2);
 
         ballista.untap();
-        harness.activateAbility(player2, indexOf(player2, ballista), null, enchanted.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, ballista), null, enchanted.getId());
         harness.passBothPriorities();
 
         assertThat(enchanted.getMarkedDamage()).isZero();
@@ -152,12 +151,12 @@ class KithkinArmorTest extends BaseCardTest {
 
         chooseDamageSource(armor, ballista.getId());
 
-        harness.activateAbility(player2, indexOf(player2, ballista), null, enchanted.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, ballista), null, enchanted.getId());
         harness.passBothPriorities();
         assertThat(enchanted.getMarkedDamage()).isZero();
 
         ballista.untap();
-        harness.activateAbility(player2, indexOf(player2, ballista), null, enchanted.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, ballista), null, enchanted.getId());
         harness.passBothPriorities();
 
         assertThat(enchanted.getMarkedDamage()).isEqualTo(2);
@@ -174,13 +173,13 @@ class KithkinArmorTest extends BaseCardTest {
 
         chooseDamageSource(armor, chosen.getId());
 
-        harness.activateAbility(player2, indexOf(player2, other), null, enchanted.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, other), null, enchanted.getId());
         harness.passBothPriorities();
 
         assertThat(enchanted.getMarkedDamage()).isEqualTo(2);
 
         chosen.untap();
-        harness.activateAbility(player2, indexOf(player2, chosen), null, enchanted.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, chosen), null, enchanted.getId());
         harness.passBothPriorities();
 
         assertThat(enchanted.getMarkedDamage()).isEqualTo(2);
@@ -225,16 +224,12 @@ class KithkinArmorTest extends BaseCardTest {
 
         chooseDamageSource(armor, attacker.getId());
 
-        declareAttackersAndPrepareBlockers(player2, List.of(indexOf(player2, attacker)));
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, attacker)));
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, enchanted), indexOf(player2, attacker))));
+                battlefieldIndex(player1, enchanted), battlefieldIndex(player2, attacker))));
         harness.passBothPriorities();
 
         assertThat(enchanted.getMarkedDamage()).isZero();
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 
     private Permanent attachArmor(Permanent enchanted) {
@@ -244,14 +239,8 @@ class KithkinArmorTest extends BaseCardTest {
         return aura;
     }
 
-    private void declareBlock(Permanent blocker, Permanent attacker) {
-        int blockerIdx = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
-        int attackerIdx = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIdx, attackerIdx)));
-    }
-
     private void chooseDamageSource(Permanent armor, UUID sourceId) {
-        harness.activateAbility(player1, indexOf(player1, armor), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, armor), null, null);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, sourceId);
     }

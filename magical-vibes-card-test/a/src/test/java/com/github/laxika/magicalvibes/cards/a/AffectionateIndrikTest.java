@@ -157,9 +157,7 @@ class AffectionateIndrikTest extends BaseCardTest {
     }
 
     private Permanent addCreature(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new DwynensElite());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new DwynensElite());
     }
 
     private void destroyCreature(UUID targetId) {

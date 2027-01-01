@@ -129,7 +129,6 @@ class TempleOfMysteryTest extends BaseCardTest {
     }
 
     private void addReadyTempleOfMystery() {
-        Permanent temple = harness.addToBattlefieldAndReturn(player1, new TempleOfMystery());
-        temple.setSummoningSick(false);
+        addCreatureReady(player1, new TempleOfMystery());
     }
 }

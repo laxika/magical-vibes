@@ -147,8 +147,6 @@ class FrilledSandwallaTest extends BaseCardTest {
     }
 
     private Permanent addSandwallaReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new FrilledSandwalla());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new FrilledSandwalla());
     }
 }

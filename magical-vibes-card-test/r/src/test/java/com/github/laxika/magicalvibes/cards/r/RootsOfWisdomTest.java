@@ -23,7 +23,7 @@ class RootsOfWisdomTest extends BaseCardTest {
     void returnsLandFromGraveyard() {
         SnowCoveredForest forest = new SnowCoveredForest();
         setGraveyard(forest);
-        setLibrary(new MammothGrowth(), new RavenousLindwurm(), new MammothGrowth());
+        harness.setLibrary(player1, new MammothGrowth(), new RavenousLindwurm(), new MammothGrowth());
 
         castAndResolve();
 
@@ -38,7 +38,7 @@ class RootsOfWisdomTest extends BaseCardTest {
     void returnsElfFromGraveyard() {
         JasperaSentinel elves = new JasperaSentinel();
         setGraveyard(elves);
-        setLibrary(new MammothGrowth(), new RavenousLindwurm(), new MammothGrowth());
+        harness.setLibrary(player1, new MammothGrowth(), new RavenousLindwurm(), new MammothGrowth());
 
         castAndResolve();
 
@@ -53,7 +53,7 @@ class RootsOfWisdomTest extends BaseCardTest {
     void drawsWhenNoReturnableCardExists() {
         setGraveyard(new RavenousLindwurm());
         SnowCoveredForest forest = new SnowCoveredForest();
-        setLibrary(new MammothGrowth(), new RavenousLindwurm(), new MammothGrowth(), forest);
+        harness.setLibrary(player1, new MammothGrowth(), new RavenousLindwurm(), new MammothGrowth(), forest);
 
         castAndResolve();
 
@@ -70,7 +70,7 @@ class RootsOfWisdomTest extends BaseCardTest {
         SnowCoveredForest land = new SnowCoveredForest();
         MammothGrowth fourth = new MammothGrowth();
         setGraveyard();
-        setLibrary(new MammothGrowth(), land, new RavenousLindwurm(), fourth);
+        harness.setLibrary(player1, new MammothGrowth(), land, new RavenousLindwurm(), fourth);
 
         castAndResolve();
 
@@ -86,7 +86,7 @@ class RootsOfWisdomTest extends BaseCardTest {
     void returnsNewlyMilledElfFromShortLibrary() {
         JasperaSentinel elf = new JasperaSentinel();
         setGraveyard();
-        setLibrary(new MammothGrowth(), elf);
+        harness.setLibrary(player1, new MammothGrowth(), elf);
 
         castAndResolve();
 
@@ -104,7 +104,7 @@ class RootsOfWisdomTest extends BaseCardTest {
         JasperaSentinel elf = new JasperaSentinel();
         MammothGrowth fourth = new MammothGrowth();
         setGraveyard(new RavenousLindwurm(), land, elf);
-        setLibrary(new MammothGrowth(), new RavenousLindwurm(), new MammothGrowth(), fourth);
+        harness.setLibrary(player1, new MammothGrowth(), new RavenousLindwurm(), new MammothGrowth(), fourth);
 
         castAndResolve();
 
@@ -128,7 +128,7 @@ class RootsOfWisdomTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(land, elf));
         setGraveyard();
         MammothGrowth drawn = new MammothGrowth();
-        setLibrary(new MammothGrowth(), new RavenousLindwurm(), new MammothGrowth(), drawn);
+        harness.setLibrary(player1, new MammothGrowth(), new RavenousLindwurm(), new MammothGrowth(), drawn);
 
         castAndResolve();
 
@@ -142,7 +142,7 @@ class RootsOfWisdomTest extends BaseCardTest {
     void returnsExistingCardWithEmptyLibrary() {
         SnowCoveredForest land = new SnowCoveredForest();
         setGraveyard(land);
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         castAndResolve();
 
@@ -161,9 +161,5 @@ class RootsOfWisdomTest extends BaseCardTest {
 
     private void setGraveyard(Card... cards) {
         harness.setGraveyard(player1, List.of(cards));
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.l.LightningStrike;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -54,7 +53,7 @@ class ParagonOfFierceDefianceTest extends BaseCardTest {
         Permanent giant = addCreatureReady(player1, new ScrapyardMongrel());
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.activateAbility(player1, indexOf(player1, paragon), 0, giant.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, giant.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, giant, Keyword.HASTE)).isTrue();
@@ -68,7 +67,7 @@ class ParagonOfFierceDefianceTest extends BaseCardTest {
         Permanent giant = addCreatureReady(player1, new ScrapyardMongrel());
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.activateAbility(player1, indexOf(player1, paragon), 0, giant.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, giant.getId());
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, giant, Keyword.HASTE)).isTrue();
 
@@ -87,13 +86,13 @@ class ParagonOfFierceDefianceTest extends BaseCardTest {
         Permanent opponentGiant = addCreatureReady(player2, new ScrapyardMongrel());
         harness.addMana(player1, ManaColor.RED, 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, paragon), 0, paragon.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, paragon.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("another red creature");
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, paragon), 0, bears.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, bears.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("another red creature");
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, paragon), 0, opponentGiant.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, opponentGiant.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("another red creature");
     }
@@ -120,7 +119,7 @@ class ParagonOfFierceDefianceTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new ParagonOfFierceDefiance());
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.activateAbility(player1, indexOf(player1, source), 0, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), 0, target.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.HASTE)).isTrue();
@@ -134,7 +133,7 @@ class ParagonOfFierceDefianceTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new ScrapyardMongrel());
         harness.addMana(player1, ManaColor.RED, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, source), 0, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, source), 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.stack).isEmpty();
@@ -148,7 +147,7 @@ class ParagonOfFierceDefianceTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new ScrapyardMongrel());
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.activateAbility(player1, indexOf(player1, source), 0, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), 0, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(target);
         gd.playerBattlefields.get(player2.getId()).add(target);
         harness.passBothPriorities();
@@ -165,7 +164,7 @@ class ParagonOfFierceDefianceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new LightningStrike()));
         harness.addMana(player1, ManaColor.RED, 3);
 
-        harness.activateAbility(player1, indexOf(player1, source), 0, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), 0, target.getId());
         harness.castInstant(player1, 0, source.getId());
         resolveAllTriggers();
 
@@ -174,9 +173,5 @@ class ParagonOfFierceDefianceTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, target, Keyword.HASTE)).isTrue();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

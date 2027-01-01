@@ -213,8 +213,7 @@ class MemoryJarTest extends BaseCardTest {
     }
 
     private void addReadyJar() {
-        Permanent jar = harness.addToBattlefieldAndReturn(player1, new MemoryJar());
-        jar.setSummoningSick(false);
+        addCreatureReady(player1, new MemoryJar());
     }
 
     private void advanceToEndStep(Player activePlayer) {

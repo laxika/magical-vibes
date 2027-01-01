@@ -69,9 +69,7 @@ class SurveillanceRoomTest extends BaseCardTest {
     }
 
     private Permanent addReadyRoom() {
-        Permanent room = harness.addToBattlefieldAndReturn(player1, new SurveillanceRoom());
-        room.setSummoningSick(false);
-        return room;
+        return addCreatureReady(player1, new SurveillanceRoom());
     }
 
     @Test

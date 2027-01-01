@@ -3,12 +3,10 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.d.DeepFreeze;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -30,7 +28,7 @@ class BackstreetBruiserTest extends BaseCardTest {
         helper.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         addReadyCreature(player2);
 
-        beginAttackers();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -44,7 +42,7 @@ class BackstreetBruiserTest extends BaseCardTest {
         bruiser.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         addReadyCreature(player2);
 
-        beginAttackers();
+        prepareDeclareAttackers();
         gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         assertThat(bruiser.isAttacking()).isTrue();
@@ -59,7 +57,7 @@ class BackstreetBruiserTest extends BaseCardTest {
         helper.setCounterCount(CounterType.CHARGE, 1);
         addReadyCreature(player2);
 
-        beginAttackers();
+        prepareDeclareAttackers();
         gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         assertThat(bruiser.isAttacking()).isTrue();
@@ -72,7 +70,7 @@ class BackstreetBruiserTest extends BaseCardTest {
         Permanent opponentCreature = addReadyCreature(player2);
         opponentCreature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        beginAttackers();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -86,7 +84,7 @@ class BackstreetBruiserTest extends BaseCardTest {
         Permanent island = harness.addToBattlefieldAndReturn(player1, new Island());
         island.setCounterCount(CounterType.CHARGE, 2);
 
-        beginAttackers();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -102,7 +100,7 @@ class BackstreetBruiserTest extends BaseCardTest {
         assertThat(harness.getAttackLegalityService().canAttack(gd, bruiser, player1.getId())).isTrue();
         helper.setCounterCount(CounterType.CHARGE, 1);
 
-        beginAttackers();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -117,7 +115,7 @@ class BackstreetBruiserTest extends BaseCardTest {
         bruiser.setSummoningSick(true);
         bruiser.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        beginAttackers();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -135,7 +133,7 @@ class BackstreetBruiserTest extends BaseCardTest {
         deepFreeze.setAttachedTo(bruiser.getId());
         assertThat(gqs.hasKeyword(gd, bruiser, Keyword.DEFENDER)).isTrue();
 
-        beginAttackers();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -144,23 +142,10 @@ class BackstreetBruiserTest extends BaseCardTest {
     }
 
     private Permanent addReadyBruiser() {
-        return addReadyCreature(player1, new BackstreetBruiser());
+        return addCreatureReady(player1, new BackstreetBruiser());
     }
 
     private Permanent addReadyCreature(Player player) {
-        return addReadyCreature(player, new GrizzlyBears());
-    }
-
-    private Permanent addReadyCreature(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
-    private void beginAttackers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
+        return addCreatureReady(player, new GrizzlyBears());
     }
 }

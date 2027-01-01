@@ -36,8 +36,7 @@ class PyrewildShamanTest extends BaseCardTest {
     }
 
     private Permanent addReadyAttacker() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player1, new GrizzlyBears());
         perm.setAttacking(true);
         return perm;
     }

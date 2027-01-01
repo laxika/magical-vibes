@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -29,17 +28,12 @@ class ExhibitionTidecallerTest extends BaseCardTest {
         harness.setLibrary(player, IntStream.range(0, islands).mapToObj(i -> new Island()).toList());
     }
 
-    private void setUpMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-    }
-
     @Test
     @DisplayName("Casting a cheap instant mills the target player three cards")
     void cheapSpellMillsThree() {
         addTidecaller(player1);
         setDeck(player2, 12);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
@@ -59,7 +53,7 @@ class ExhibitionTidecallerTest extends BaseCardTest {
     void fiveManaSpellMillsTen() {
         addTidecaller(player1);
         setDeck(player2, 12);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -79,7 +73,7 @@ class ExhibitionTidecallerTest extends BaseCardTest {
     void fourManaSpellMillsThree() {
         addTidecaller(player1);
         setDeck(player2, 12);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -98,7 +92,7 @@ class ExhibitionTidecallerTest extends BaseCardTest {
     void creatureSpellDoesNotTrigger() {
         addTidecaller(player1);
         setDeck(player2, 12);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.setHand(player1, List.of(new GrizzlyBears()));
@@ -113,7 +107,7 @@ class ExhibitionTidecallerTest extends BaseCardTest {
     void controllerCanTargetTheirOwnLibrary() {
         addTidecaller(player1);
         setDeck(player1, 12);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
 
@@ -130,7 +124,7 @@ class ExhibitionTidecallerTest extends BaseCardTest {
     void opponentCastingInstantDoesNotTrigger() {
         addTidecaller(player1);
         setDeck(player1, 12);
-        setUpMainPhase(player2);
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.RED, 1);
         harness.setHand(player2, List.of(new Shock()));
 
@@ -146,7 +140,7 @@ class ExhibitionTidecallerTest extends BaseCardTest {
     void upgradedTriggerMillsOnlyTheCardsRemainingInLibrary() {
         addTidecaller(player1);
         setDeck(player2, 7);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 6);
         harness.setHand(player1, List.of(new Hurricane()));
 
@@ -163,7 +157,7 @@ class ExhibitionTidecallerTest extends BaseCardTest {
     void upgradedTriggerStillResolvesAfterTidecallerDies() {
         var tidecaller = harness.addToBattlefieldAndReturn(player1, new ExhibitionTidecaller());
         setDeck(player2, 12);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
         harness.addMana(player2, ManaColor.RED, 1);

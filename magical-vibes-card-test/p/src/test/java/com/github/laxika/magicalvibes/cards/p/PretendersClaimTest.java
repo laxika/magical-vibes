@@ -190,9 +190,7 @@ class PretendersClaimTest extends BaseCardTest {
     }
 
     private Permanent addClaim(Player player) {
-        Permanent claim = harness.addToBattlefieldAndReturn(player, new PretendersClaim());
-        claim.setSummoningSick(false);
-        return claim;
+        return addCreatureReady(player, new PretendersClaim());
     }
 
     private Permanent addClaimAttachedTo(Player player, Permanent creature) {
@@ -202,8 +200,6 @@ class PretendersClaimTest extends BaseCardTest {
     }
 
     private Permanent addLand(Player player) {
-        Permanent land = harness.addToBattlefieldAndReturn(player, new Forest());
-        land.setSummoningSick(false);
-        return land;
+        return addCreatureReady(player, new Forest());
     }
 }

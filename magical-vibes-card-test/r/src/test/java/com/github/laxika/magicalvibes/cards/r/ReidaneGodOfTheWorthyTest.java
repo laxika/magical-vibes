@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -31,7 +30,7 @@ class ReidaneGodOfTheWorthyTest extends BaseCardTest {
     void opponentsSnowLandsEnterTapped() {
         harness.addToBattlefield(player1, new ReidaneGodOfTheWorthy());
         harness.setHand(player2, List.of(new SnowCoveredPlains()));
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.playLand(player2, 0);
 
@@ -53,7 +52,7 @@ class ReidaneGodOfTheWorthyTest extends BaseCardTest {
         harness.setHand(player2, List.of(new DayOfJudgment()));
         harness.addMana(player2, ManaColor.WHITE, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
 
         assertThatThrownBy(() -> harness.castSorcery(player2, 0, 0))
                 .isInstanceOf(IllegalStateException.class)
@@ -113,19 +112,13 @@ class ReidaneGodOfTheWorthyTest extends BaseCardTest {
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(19);
     }
 
-    private void prepareOpponentMainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     void opponentSpellWithChosenXReachingFourCostsTwoMore() {
         harness.addToBattlefield(player1, new ReidaneGodOfTheWorthy());
         harness.setHand(player2, List.of(new Fireball()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
 
         // X=3 makes the spell's mana value 4 on the stack (CR 202.3e); Reidane's +2 makes the cost
         // 6, more than the 4 mana available.
@@ -179,7 +172,7 @@ class ReidaneGodOfTheWorthyTest extends BaseCardTest {
         harness.setHand(player2, List.of(new DayOfJudgment()));
         harness.addMana(player2, ManaColor.WHITE, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 4);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.castAndResolveSorcery(player2, 0, 0);
 

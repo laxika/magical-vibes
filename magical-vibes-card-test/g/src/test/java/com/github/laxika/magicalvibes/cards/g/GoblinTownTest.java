@@ -45,7 +45,7 @@ class GoblinTownTest extends BaseCardTest {
         Permanent town = addReadyTown();
         Permanent goblin = harness.addToBattlefieldAndReturn(player1, new GoblinTownFlunkies());
         addManaForSacrificeAbility();
-        readyMainPhase();
+        prepareMainPhase();
 
         harness.activateAbility(player1, battlefieldIndex(town), 1, null, goblin.getId());
         harness.passBothPriorities();
@@ -61,7 +61,7 @@ class GoblinTownTest extends BaseCardTest {
         Permanent town = addReadyTown();
         Permanent orc = harness.addToBattlefieldAndReturn(player1, new OrcishVeteran());
         addManaForSacrificeAbility();
-        readyMainPhase();
+        prepareMainPhase();
 
         harness.activateAbility(player1, battlefieldIndex(town), 1, null, orc.getId());
         harness.passBothPriorities();
@@ -75,7 +75,7 @@ class GoblinTownTest extends BaseCardTest {
         Permanent town = addReadyTown();
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new OrdinaryBear());
         addManaForSacrificeAbility();
-        readyMainPhase();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(
                 player1, battlefieldIndex(town), 1, null, bear.getId()))
@@ -115,7 +115,7 @@ class GoblinTownTest extends BaseCardTest {
         Permanent town = addReadyTown();
         Permanent goblin = harness.addToBattlefieldAndReturn(player2, new GoblinTownFlunkies());
         addManaForSacrificeAbility();
-        readyMainPhase();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(
                 player1, battlefieldIndex(town), 1, null, goblin.getId()))
@@ -130,7 +130,7 @@ class GoblinTownTest extends BaseCardTest {
         Permanent town = addReadyTown();
         Permanent goblin = harness.addToBattlefieldAndReturn(player1, new GoblinTownFlunkies());
         addManaForSacrificeAbility();
-        readyMainPhase();
+        prepareMainPhase();
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
 
         assertThatThrownBy(() -> harness.activateAbility(
@@ -146,7 +146,7 @@ class GoblinTownTest extends BaseCardTest {
         Permanent goblin = harness.addToBattlefieldAndReturn(player1, new GoblinTownFlunkies());
         addManaForSacrificeAbility();
         addManaForSacrificeAbility();
-        readyMainPhase();
+        prepareMainPhase();
         harness.activateAbility(player1, battlefieldIndex(town), 1, null, goblin.getId());
 
         assertThatThrownBy(() -> harness.activateAbility(
@@ -162,7 +162,7 @@ class GoblinTownTest extends BaseCardTest {
         Permanent town = harness.enterBattlefieldAndReturn(player1, new GoblinTown());
         Permanent goblin = harness.addToBattlefieldAndReturn(player1, new GoblinTownFlunkies());
         addManaForSacrificeAbility();
-        readyMainPhase();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(
                 player1, battlefieldIndex(town), 1, null, goblin.getId()))
@@ -175,7 +175,7 @@ class GoblinTownTest extends BaseCardTest {
         Permanent town = addReadyTown();
         Permanent goblin = harness.addToBattlefieldAndReturn(player1, new GoblinTownFlunkies());
         addManaForSacrificeAbility();
-        readyMainPhase();
+        prepareMainPhase();
 
         harness.activateAbility(player1, battlefieldIndex(town), 1, null, goblin.getId());
 
@@ -197,7 +197,7 @@ class GoblinTownTest extends BaseCardTest {
         Permanent town = addReadyTown();
         Permanent goblin = harness.addToBattlefieldAndReturn(player1, new GoblinTownFlunkies());
         addManaForSacrificeAbility();
-        readyMainPhase();
+        prepareMainPhase();
         harness.activateAbility(player1, battlefieldIndex(town), 1, null, goblin.getId());
 
         setOwnerAndController(goblin, player1, player2);
@@ -213,7 +213,7 @@ class GoblinTownTest extends BaseCardTest {
         Permanent town = addReadyTown();
         Permanent enchantment = harness.addToBattlefieldAndReturn(player1, new BoggartShenanigans());
         addManaForSacrificeAbility();
-        readyMainPhase();
+        prepareMainPhase();
 
         harness.activateAbility(player1, battlefieldIndex(town), 1, null, enchantment.getId());
         harness.passBothPriorities();
@@ -230,15 +230,5 @@ class GoblinTownTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-    }
-
-    private void readyMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

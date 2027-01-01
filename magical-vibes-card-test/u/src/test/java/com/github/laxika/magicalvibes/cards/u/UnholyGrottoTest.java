@@ -149,8 +149,6 @@ class UnholyGrottoTest extends BaseCardTest {
     }
 
     private Permanent addReadyGrotto() {
-        Permanent grotto = harness.addToBattlefieldAndReturn(player1, new UnholyGrotto());
-        grotto.setSummoningSick(false);
-        return grotto;
+        return addCreatureReady(player1, new UnholyGrotto());
     }
 }

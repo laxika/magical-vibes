@@ -27,8 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class LoneRevenantTest extends BaseCardTest {
 
     private void attackWithRevenant() {
-        Permanent revenant = harness.addToBattlefieldAndReturn(player1, new LoneRevenant());
-        revenant.setSummoningSick(false);
+        Permanent revenant = addCreatureReady(player1, new LoneRevenant());
         revenant.setAttacking(true);
     }
 

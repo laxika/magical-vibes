@@ -121,10 +121,4 @@ class SilvanRevelerTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Silvan Reveler");
         harness.assertNotInHand(player1, "Silvan Reveler");
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

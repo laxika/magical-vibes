@@ -121,10 +121,4 @@ class SandmansQuicksandTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, opposingCreature)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, opposingCreature)).isEqualTo(1);
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

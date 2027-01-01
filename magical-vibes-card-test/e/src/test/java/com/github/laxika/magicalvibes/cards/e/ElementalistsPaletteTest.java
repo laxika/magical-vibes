@@ -151,8 +151,6 @@ class ElementalistsPaletteTest extends BaseCardTest {
     }
 
     private Permanent addReadyPalette() {
-        Permanent palette = harness.addToBattlefieldAndReturn(player1, new ElementalistsPalette());
-        palette.setSummoningSick(false);
-        return palette;
+        return addCreatureReady(player1, new ElementalistsPalette());
     }
 }

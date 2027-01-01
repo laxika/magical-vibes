@@ -22,10 +22,10 @@ class RagostDeftGastronautTest extends BaseCardTest {
         Permanent ragost = addRagost();
         Permanent ownArtifact = harness.addToBattlefieldAndReturn(player1, new Spellbook());
         Permanent opposingArtifact = harness.addToBattlefieldAndReturn(player2, new Spellbook());
-        goToMainPhase();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, ownArtifact), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ownArtifact), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(23);
@@ -39,10 +39,10 @@ class RagostDeftGastronautTest extends BaseCardTest {
     void sacrificesFoodToDamageOpponents() {
         Permanent ragost = addRagost();
         Permanent food = harness.addToBattlefieldAndReturn(player1, new Spellbook());
-        goToMainPhase();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.activateAbility(player1, indexOf(player1, ragost), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ragost), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
@@ -56,13 +56,13 @@ class RagostDeftGastronautTest extends BaseCardTest {
     void untapsAtEndStepAfterLifeGain() {
         Permanent ragost = addRagost();
         Permanent fountain = harness.addToBattlefieldAndReturn(player1, new FountainOfYouth());
-        goToMainPhase();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(player1, fountain), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, fountain), 0, null, null);
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, ragost), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ragost), 0, null, null);
         harness.passBothPriorities();
         assertThat(gd.getLife(player1.getId())).isEqualTo(21);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(fountain);
@@ -78,10 +78,10 @@ class RagostDeftGastronautTest extends BaseCardTest {
     void doesNotUntapAtEndStepWithoutLifeGain() {
         Permanent ragost = addRagost();
         harness.addToBattlefieldAndReturn(player1, new Spellbook());
-        goToMainPhase();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.activateAbility(player1, indexOf(player1, ragost), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ragost), 0, null, null);
         harness.passBothPriorities();
         assertThat(ragost.isTapped()).isTrue();
 
@@ -101,7 +101,7 @@ class RagostDeftGastronautTest extends BaseCardTest {
         ragost.tap();
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, fountain), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, fountain), 0, null, null);
         harness.passBothPriorities();
         harness.assertLife(player1, 21);
 
@@ -117,11 +117,11 @@ class RagostDeftGastronautTest extends BaseCardTest {
     void doesNotUntapWhenOnlyOpponentGainedLife() {
         Permanent ragost = addRagost();
         Permanent fountain = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
-        goToMainPhase();
+        prepareMainPhase();
         ragost.tap();
 
         harness.addMana(player2, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player2, indexOf(player2, fountain), 0, null, null);
+        harness.activateAbility(player2, battlefieldIndex(player2, fountain), 0, null, null);
         harness.passBothPriorities();
         harness.assertLife(player2, 21);
 
@@ -135,13 +135,13 @@ class RagostDeftGastronautTest extends BaseCardTest {
     void lifeGainDuringEndStepDoesNotTriggerUntap() {
         Permanent ragost = addRagost();
         Permanent fountain = harness.addToBattlefieldAndReturn(player1, new FountainOfYouth());
-        goToMainPhase();
+        prepareMainPhase();
         ragost.tap();
         advanceToEndStep(player1);
         assertThat(ragost.isTapped()).isTrue();
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, fountain), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, fountain), 0, null, null);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 21);
@@ -155,14 +155,14 @@ class RagostDeftGastronautTest extends BaseCardTest {
         Permanent fountain = harness.addToBattlefieldAndReturn(player1, new FountainOfYouth());
         Permanent opposingRagost = addCreatureReady(player2, new RagostDeftGastronaut());
         harness.addToBattlefield(player2, new Spellbook());
-        goToMainPhase();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, fountain), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, fountain), 0, null, null);
         harness.passBothPriorities();
 
         harness.addMana(player2, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player2, indexOf(player2, opposingRagost), 0, null, null);
+        harness.activateAbility(player2, battlefieldIndex(player2, opposingRagost), 0, null, null);
         harness.passBothPriorities();
         harness.assertLife(player1, 18);
         ragost.tap();
@@ -177,11 +177,11 @@ class RagostDeftGastronautTest extends BaseCardTest {
     void doesNotGrantFoodAbilityToOpposingArtifacts() {
         addRagost();
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new Spellbook());
-        goToMainPhase();
+        prepareMainPhase();
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player2, indexOf(player2, artifact), 0, null, null))
+                harness.activateAbility(player2, battlefieldIndex(player2, artifact), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertLife(player2, 20);
@@ -193,11 +193,11 @@ class RagostDeftGastronautTest extends BaseCardTest {
     void cannotActivateWithoutOwnFood() {
         Permanent ragost = addRagost();
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new Spellbook());
-        goToMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, indexOf(player1, ragost), 0, null, null))
+                harness.activateAbility(player1, battlefieldIndex(player1, ragost), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertLife(player2, 20);
@@ -207,16 +207,6 @@ class RagostDeftGastronautTest extends BaseCardTest {
 
     private Permanent addRagost() {
         return addCreatureReady(player1, new RagostDeftGastronaut());
-    }
-
-    private void goToMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int indexOf(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     private void advanceToEndStep(com.github.laxika.magicalvibes.model.Player activePlayer) {

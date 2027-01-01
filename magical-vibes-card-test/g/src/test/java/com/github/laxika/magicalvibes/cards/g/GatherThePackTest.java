@@ -27,7 +27,7 @@ class GatherThePackTest extends BaseCardTest {
         Card forest = new Forest();
         Card shock = new Shock();
         Card shock2 = new Shock();
-        setupTopFive(bears, giant, forest, shock, shock2);
+        harness.setLibrary(player1, bears, giant, forest, shock, shock2);
 
         resolveGatherThePack();
 
@@ -49,7 +49,7 @@ class GatherThePackTest extends BaseCardTest {
         Card forest = new Forest();
         Card shock = new Shock();
         Card bears2 = new GrizzlyBears();
-        setupTopFive(bears, giant, forest, shock, bears2);
+        harness.setLibrary(player1, bears, giant, forest, shock, bears2);
 
         resolveGatherThePack();
 
@@ -67,7 +67,7 @@ class GatherThePackTest extends BaseCardTest {
     @DisplayName("Only creature cards are eligible — lands and instants are never offered")
     void onlyCreaturesAreEligible() {
         Card bears = new GrizzlyBears();
-        setupTopFive(bears, new Forest(), new Shock(), new Forest(), new Shock());
+        harness.setLibrary(player1, bears, new Forest(), new Shock(), new Forest(), new Shock());
 
         resolveGatherThePack();
 
@@ -83,7 +83,7 @@ class GatherThePackTest extends BaseCardTest {
     @Test
     @DisplayName("Declining the pick still bins all five into the graveyard")
     void decliningBinsEverything() {
-        setupTopFive(new GrizzlyBears(), new Shock(), new Forest(), new HillGiant(), new Shock());
+        harness.setLibrary(player1, new GrizzlyBears(), new Shock(), new Forest(), new HillGiant(), new Shock());
 
         resolveGatherThePack();
         chooseCard(-1);
@@ -97,7 +97,7 @@ class GatherThePackTest extends BaseCardTest {
     @Test
     @DisplayName("With no creature cards revealed, all five go to the graveyard")
     void noCreaturesBinsEverything() {
-        setupTopFive(new Shock(), new Shock(), new Forest(), new Forest(), new Shock());
+        harness.setLibrary(player1, new Shock(), new Shock(), new Forest(), new Forest(), new Shock());
 
         resolveGatherThePack();
 
@@ -110,7 +110,7 @@ class GatherThePackTest extends BaseCardTest {
     @DisplayName("A single instant in the graveyard is not enough for spell mastery")
     void oneInstantIsNotSpellMastery() {
         harness.setGraveyard(player1, List.of(new Shock(), new Forest()));
-        setupTopFive(new GrizzlyBears(), new HillGiant(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, new GrizzlyBears(), new HillGiant(), new Shock(), new Shock(), new Shock());
 
         resolveGatherThePack();
 
@@ -120,7 +120,7 @@ class GatherThePackTest extends BaseCardTest {
     @Test
     @DisplayName("Game log records the public reveal")
     void gameLogRecordsReveal() {
-        setupTopFive(new GrizzlyBears(), new Shock(), new Forest(), new Shock(), new Shock());
+        harness.setLibrary(player1, new GrizzlyBears(), new Shock(), new Forest(), new Shock(), new Shock());
 
         resolveGatherThePack();
 
@@ -134,7 +134,7 @@ class GatherThePackTest extends BaseCardTest {
         Card bears = new GrizzlyBears();
         Card giant = new HillGiant();
         Card forest = new Forest();
-        setupTopFive(bears, giant, forest);
+        harness.setLibrary(player1, bears, giant, forest);
 
         resolveGatherThePack();
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
@@ -150,7 +150,7 @@ class GatherThePackTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new GatherThePack(), new GatherThePack()));
         Card bears = new GrizzlyBears();
         Card giant = new HillGiant();
-        setupTopFive(bears, giant);
+        harness.setLibrary(player1, bears, giant);
 
         resolveGatherThePack();
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -167,7 +167,7 @@ class GatherThePackTest extends BaseCardTest {
         Card bears = new GrizzlyBears();
         Card giant = new HillGiant();
         Card shock = new Shock();
-        setupTopFive(bears, giant, shock);
+        harness.setLibrary(player1, bears, giant, shock);
 
         resolveGatherThePack();
         chooseCard(0);
@@ -182,7 +182,7 @@ class GatherThePackTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new Shock(), new GatherThePack()));
         Card bears = new GrizzlyBears();
         Card giant = new HillGiant();
-        setupTopFive(bears, giant);
+        harness.setLibrary(player1, bears, giant);
 
         resolveGatherThePack();
         chooseCard(0);
@@ -236,9 +236,5 @@ class GatherThePackTest extends BaseCardTest {
     private List<String> offeredCards() {
         return gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards()
                 .stream().map(Card::getName).toList();
-    }
-
-    private void setupTopFive(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

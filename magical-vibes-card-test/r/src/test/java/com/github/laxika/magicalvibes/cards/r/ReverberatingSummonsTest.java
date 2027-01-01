@@ -184,12 +184,6 @@ class ReverberatingSummonsTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player1, new ReverberatingSummons());
     }
 
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void advanceToCombat() {
         harness.clearPriorityPassed();
         harness.passBothPriorities();

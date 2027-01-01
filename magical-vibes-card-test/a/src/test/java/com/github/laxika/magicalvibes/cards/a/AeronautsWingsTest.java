@@ -230,8 +230,6 @@ class AeronautsWingsTest extends BaseCardTest {
     }
 
     private Permanent addWingsReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new AeronautsWings());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new AeronautsWings());
     }
 }

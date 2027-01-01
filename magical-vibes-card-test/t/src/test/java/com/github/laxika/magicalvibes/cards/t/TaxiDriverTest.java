@@ -127,8 +127,6 @@ class TaxiDriverTest extends BaseCardTest {
     }
 
     private Permanent addReadyTaxiDriver() {
-        Permanent driver = harness.addToBattlefieldAndReturn(player1, new TaxiDriver());
-        driver.setSummoningSick(false);
-        return driver;
+        return addCreatureReady(player1, new TaxiDriver());
     }
 }

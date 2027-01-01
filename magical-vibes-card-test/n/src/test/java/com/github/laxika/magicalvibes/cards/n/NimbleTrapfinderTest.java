@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.b.BoggartBrute;
 import com.github.laxika.magicalvibes.cards.s.SoulWarden;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -31,11 +30,11 @@ class NimbleTrapfinderTest extends BaseCardTest {
     @Test
     @DisplayName("Can be blocked before a party creature enters this turn")
     void canBeBlockedBeforePartyCreatureEnters() {
-        Permanent trapfinder = addReadyCreature(player1, new NimbleTrapfinder());
+        Permanent trapfinder = addCreatureReady(player1, new NimbleTrapfinder());
         trapfinder.setAttacking(true);
-        Permanent blocker = addReadyCreature(player2, new GrizzlyBears());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
-        prepareBlockerDeclaration();
+        prepareDeclareBlockers();
 
         assertThatCode(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
                 gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
@@ -46,12 +45,12 @@ class NimbleTrapfinderTest extends BaseCardTest {
     @Test
     @DisplayName("Can't be blocked after a party creature enters under its controller's control")
     void cantBeBlockedAfterPartyCreatureEnters() {
-        Permanent trapfinder = addReadyCreature(player1, new NimbleTrapfinder());
+        Permanent trapfinder = addCreatureReady(player1, new NimbleTrapfinder());
         trapfinder.setAttacking(true);
-        Permanent blocker = addReadyCreature(player2, new GrizzlyBears());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         harness.enterBattlefieldAndReturn(player1, new FugitiveWizard());
 
-        prepareBlockerDeclaration();
+        prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
                 gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
@@ -63,12 +62,12 @@ class NimbleTrapfinderTest extends BaseCardTest {
     @Test
     @DisplayName("Does not become unblockable when a nonparty creature enters")
     void doesNotBecomeUnblockableForNonpartyCreature() {
-        Permanent trapfinder = addReadyCreature(player1, new NimbleTrapfinder());
+        Permanent trapfinder = addCreatureReady(player1, new NimbleTrapfinder());
         trapfinder.setAttacking(true);
-        Permanent blocker = addReadyCreature(player2, new GrizzlyBears());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        prepareBlockerDeclaration();
+        prepareDeclareBlockers();
 
         assertThatCode(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
                 gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
@@ -81,8 +80,8 @@ class NimbleTrapfinderTest extends BaseCardTest {
     void fullPartyDrawsOnCombatDamage() {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
-        Permanent trapfinder = addReadyCreature(player1, new NimbleTrapfinder());
-        Permanent otherCreature = addReadyCreature(player1, new GrizzlyBears());
+        Permanent trapfinder = addCreatureReady(player1, new NimbleTrapfinder());
+        Permanent otherCreature = addCreatureReady(player1, new GrizzlyBears());
         addFullParty();
         trapfinder.setAttacking(true);
         otherCreature.setAttacking(true);
@@ -99,7 +98,7 @@ class NimbleTrapfinderTest extends BaseCardTest {
     void doesNotDrawWithoutFullParty() {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest()));
-        Permanent trapfinder = addReadyCreature(player1, new NimbleTrapfinder());
+        Permanent trapfinder = addCreatureReady(player1, new NimbleTrapfinder());
         harness.addToBattlefield(player1, new SoulWarden());
         harness.addToBattlefield(player1, new FaerieMiscreant());
         trapfinder.setAttacking(true);
@@ -123,7 +122,7 @@ class NimbleTrapfinderTest extends BaseCardTest {
     @Test
     @DisplayName("An opponent's qualifying entry does not prevent blocking")
     void opponentEntryDoesNotPreventBlocking() {
-        Permanent trapfinder = addReadyCreature(player1, new NimbleTrapfinder());
+        Permanent trapfinder = addCreatureReady(player1, new NimbleTrapfinder());
         harness.enterBattlefieldAndReturn(player2, new NimbleTrapfinder());
         assertCanBeBlocked(trapfinder);
     }
@@ -131,13 +130,13 @@ class NimbleTrapfinderTest extends BaseCardTest {
     @Test
     @DisplayName("A qualifying entry still counts after that creature leaves")
     void qualifyingEntryStillCountsAfterCreatureLeaves() {
-        Permanent trapfinder = addReadyCreature(player1, new NimbleTrapfinder());
+        Permanent trapfinder = addCreatureReady(player1, new NimbleTrapfinder());
         Permanent otherRogue = harness.enterBattlefieldAndReturn(player1, new NimbleTrapfinder());
         gd.playerBattlefields.get(player1.getId()).remove(otherRogue);
         harness.setGraveyard(player1, List.of(otherRogue.getCard()));
         trapfinder.setAttacking(true);
-        Permanent blocker = addReadyCreature(player2, new GrizzlyBears());
-        prepareBlockerDeclaration();
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+        prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
                 gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
@@ -151,8 +150,8 @@ class NimbleTrapfinderTest extends BaseCardTest {
     void drawAbilityRemainsAfterPartyIsLost() {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
-        Permanent trapfinder = addReadyCreature(player1, new NimbleTrapfinder());
-        Permanent otherCreature = addReadyCreature(player1, new GrizzlyBears());
+        Permanent trapfinder = addCreatureReady(player1, new NimbleTrapfinder());
+        Permanent otherCreature = addCreatureReady(player1, new GrizzlyBears());
         addFullParty();
         advanceToCombat(player1);
         gd.playerBattlefields.get(player1.getId()).removeIf(
@@ -170,7 +169,7 @@ class NimbleTrapfinderTest extends BaseCardTest {
     void lateCreatureDoesNotGainDrawAbility() {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
-        Permanent trapfinder = addReadyCreature(player1, new NimbleTrapfinder());
+        Permanent trapfinder = addCreatureReady(player1, new NimbleTrapfinder());
         addFullParty();
         advanceToCombat(player1);
         Permanent lateCreature = harness.enterBattlefieldAndReturn(player1, new NimbleTrapfinder());
@@ -189,8 +188,8 @@ class NimbleTrapfinderTest extends BaseCardTest {
     void laterAbilityRemovalPreventsDraw() {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest()));
-        addReadyCreature(player1, new NimbleTrapfinder());
-        Permanent attacker = addReadyCreature(player1, new GrizzlyBears());
+        addCreatureReady(player1, new NimbleTrapfinder());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         addFullParty();
         advanceToCombat(player1);
 
@@ -210,7 +209,7 @@ class NimbleTrapfinderTest extends BaseCardTest {
     void partyLostBeforeResolutionDoesNotGrantDraw() {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest()));
-        Permanent trapfinder = addReadyCreature(player1, new NimbleTrapfinder());
+        Permanent trapfinder = addCreatureReady(player1, new NimbleTrapfinder());
         addFullParty();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -229,8 +228,8 @@ class NimbleTrapfinderTest extends BaseCardTest {
 
     private void assertCanBeBlocked(Permanent trapfinder) {
         trapfinder.setAttacking(true);
-        Permanent blocker = addReadyCreature(player2, new GrizzlyBears());
-        prepareBlockerDeclaration();
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+        prepareDeclareBlockers();
 
         assertThatCode(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
                 gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
@@ -245,13 +244,6 @@ class NimbleTrapfinderTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FugitiveWizard());
     }
 
-    private void prepareBlockerDeclaration() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
-    }
-
     private void advanceToCombat(Player activePlayer) {
         harness.forceActivePlayer(activePlayer);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -260,15 +252,9 @@ class NimbleTrapfinderTest extends BaseCardTest {
     }
 
     private void resolveUnblockedCombat() {
-        prepareBlockerDeclaration();
+        prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of());
         harness.passBothPriorities();
         harness.passBothPriorities();
-    }
-
-    private Permanent addReadyCreature(Player player, Card card) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, card);
-        creature.setSummoningSick(false);
-        return creature;
     }
 }

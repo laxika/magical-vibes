@@ -192,12 +192,6 @@ class MilesMoralesTest extends BaseCardTest {
         return permanent;
     }
 
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void endTurn() {
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();

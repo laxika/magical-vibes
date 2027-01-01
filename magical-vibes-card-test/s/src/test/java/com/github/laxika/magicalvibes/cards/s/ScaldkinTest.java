@@ -111,9 +111,7 @@ class ScaldkinTest extends BaseCardTest {
     }
 
     private Permanent addReadyScaldkin(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new Scaldkin());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new Scaldkin());
     }
 
     private void addActivationMana(Player player) {

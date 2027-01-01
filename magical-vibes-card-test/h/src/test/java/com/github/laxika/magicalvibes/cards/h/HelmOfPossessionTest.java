@@ -184,9 +184,7 @@ class HelmOfPossessionTest extends BaseCardTest {
     }
 
     private Permanent addHelm(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new HelmOfPossession());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new HelmOfPossession());
     }
 
     private void activateHelm(Permanent helm, Permanent target) {

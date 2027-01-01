@@ -28,7 +28,7 @@ class CyclopeanGiantTest extends BaseCardTest {
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new CyclopeanGiant());
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new SuddenShock()));
         harness.addMana(player2, ManaColor.RED, 2);
 
@@ -54,7 +54,7 @@ class CyclopeanGiantTest extends BaseCardTest {
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new CyclopeanGiant());
         Permanent glimmerpost = harness.addToBattlefieldAndReturn(player2, new Glimmerpost());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new SuddenShock()));
         harness.addMana(player2, ManaColor.RED, 2);
         harness.castAndResolveInstant(player2, 0, giant.getId());
@@ -73,7 +73,7 @@ class CyclopeanGiantTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
         harness.addToBattlefield(player2, new AshcoatBear());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new SuddenShock()));
         harness.addMana(player2, ManaColor.RED, 2);
 
@@ -88,7 +88,7 @@ class CyclopeanGiantTest extends BaseCardTest {
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new CyclopeanGiant());
         Permanent expanse = harness.addToBattlefieldAndReturn(player2, new TerramorphicExpanse());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new SuddenShock()));
         harness.addMana(player2, ManaColor.RED, 2);
 
@@ -111,7 +111,7 @@ class CyclopeanGiantTest extends BaseCardTest {
         Permanent expanse = harness.addToBattlefieldAndReturn(player2, new TerramorphicExpanse());
         harness.setLibrary(player2, List.of(new Forest()));
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new SuddenShock()));
         harness.addMana(player2, ManaColor.RED, 2);
         harness.castAndResolveInstant(player2, 0, giant.getId());
@@ -133,7 +133,7 @@ class CyclopeanGiantTest extends BaseCardTest {
     void giantRemainsInGraveyardWhenThereIsNoLandToTarget() {
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new CyclopeanGiant());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new SuddenShock()));
         harness.addMana(player2, ManaColor.RED, 2);
         harness.castAndResolveInstant(player2, 0, giant.getId());
@@ -151,7 +151,7 @@ class CyclopeanGiantTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         harness.setLibrary(player1, List.of(new Forest()));
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new SuddenShock()));
         harness.addMana(player2, ManaColor.RED, 2);
         harness.castAndResolveInstant(player2, 0, giant.getId());
@@ -167,11 +167,5 @@ class CyclopeanGiantTest extends BaseCardTest {
         harness.assertNotInGraveyard(player1, "Cyclopean Giant");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getId().equals(giant.getCard().getId()));
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

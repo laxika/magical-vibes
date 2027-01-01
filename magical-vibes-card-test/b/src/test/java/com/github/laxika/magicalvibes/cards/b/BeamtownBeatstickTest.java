@@ -177,9 +177,7 @@ class BeamtownBeatstickTest extends BaseCardTest {
     }
 
     private Permanent addEquipmentReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new BeamtownBeatstick());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new BeamtownBeatstick());
     }
 
     private List<Permanent> treasuresFor(Player player) {

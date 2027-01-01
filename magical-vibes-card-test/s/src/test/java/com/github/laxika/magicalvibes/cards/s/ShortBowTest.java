@@ -73,9 +73,7 @@ class ShortBowTest extends BaseCardTest {
     }
 
     private Permanent addBowReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new ShortBow());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new ShortBow());
     }
 
     @Test

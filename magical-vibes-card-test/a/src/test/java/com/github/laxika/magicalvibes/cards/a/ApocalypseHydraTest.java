@@ -267,8 +267,7 @@ class ApocalypseHydraTest extends BaseCardTest {
     }
 
     private Permanent addReadyHydra(Player player, int counters) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ApocalypseHydra());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new ApocalypseHydra());
         perm.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, counters);
         return perm;
     }

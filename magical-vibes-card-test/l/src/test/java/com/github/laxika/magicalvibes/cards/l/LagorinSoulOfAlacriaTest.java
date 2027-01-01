@@ -42,7 +42,7 @@ class LagorinSoulOfAlacriaTest extends BaseCardTest {
         Permanent vehicle = addCreatureReady(player1, new ClamorousIronclad());
         PermanentHistoryFixtures.saddled(gd, lagorin);
 
-        declareAttackers(List.of(indexOf(lagorin)));
+        declareAttackers(List.of(battlefieldIndex(lagorin)));
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
         harness.handleMultiplePermanentsChosen(player1, List.of(mount.getId(), vehicle.getId()));
@@ -59,7 +59,7 @@ class LagorinSoulOfAlacriaTest extends BaseCardTest {
         Permanent mount = addCreatureReady(player1, new BrightfieldGlider());
         PermanentHistoryFixtures.saddled(gd, lagorin);
 
-        declareAttackers(List.of(indexOf(lagorin)));
+        declareAttackers(List.of(battlefieldIndex(lagorin)));
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -73,7 +73,7 @@ class LagorinSoulOfAlacriaTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new EngineRat());
         PermanentHistoryFixtures.saddled(gd, lagorin);
 
-        declareAttackers(List.of(indexOf(lagorin)));
+        declareAttackers(List.of(battlefieldIndex(lagorin)));
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(creature.getId())))
                 .isInstanceOf(IllegalStateException.class);
@@ -85,7 +85,7 @@ class LagorinSoulOfAlacriaTest extends BaseCardTest {
         Permanent lagorin = addCreatureReady(player1, new LagorinSoulOfAlacria());
         Permanent mount = addCreatureReady(player1, new BrightfieldGlider());
 
-        declareAttackers(List.of(indexOf(lagorin)));
+        declareAttackers(List.of(battlefieldIndex(lagorin)));
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -99,7 +99,7 @@ class LagorinSoulOfAlacriaTest extends BaseCardTest {
         Permanent lagorin = addCreatureReady(player1, new LagorinSoulOfAlacria());
         PermanentHistoryFixtures.saddled(gd, lagorin);
 
-        declareAttackers(List.of(indexOf(lagorin)));
+        declareAttackers(List.of(battlefieldIndex(lagorin)));
         harness.handleMultiplePermanentsChosen(player1, List.of(lagorin.getId()));
         harness.passBothPriorities();
 
@@ -114,7 +114,7 @@ class LagorinSoulOfAlacriaTest extends BaseCardTest {
         Permanent vehicle = harness.addToBattlefieldAndReturn(player2, new ClamorousIronclad());
         PermanentHistoryFixtures.saddled(gd, lagorin);
 
-        declareAttackers(List.of(indexOf(lagorin)));
+        declareAttackers(List.of(battlefieldIndex(lagorin)));
         harness.handleMultiplePermanentsChosen(player1, List.of(mount.getId(), vehicle.getId()));
         harness.passBothPriorities();
 
@@ -145,9 +145,5 @@ class LagorinSoulOfAlacriaTest extends BaseCardTest {
 
         assertThat(helper.isTapped()).isTrue();
         assertThat(CrewHistory.isSaddled(gd.turnHistory(), lagorin.getId())).isTrue();
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

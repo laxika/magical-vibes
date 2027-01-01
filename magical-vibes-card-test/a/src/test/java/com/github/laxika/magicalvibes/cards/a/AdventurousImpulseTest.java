@@ -44,7 +44,7 @@ class AdventurousImpulseTest extends BaseCardTest {
     @Test
     @DisplayName("Resolves by offering creature and land cards among top three")
     void resolvesOfferingCreaturesAndLands() {
-        setupTopCards(List.of(
+        harness.setLibrary(player1, List.of(
                 new LlanowarElves(),
                 new Divination(),
                 new Plains()
@@ -69,7 +69,7 @@ class AdventurousImpulseTest extends BaseCardTest {
         LlanowarElves elves = new LlanowarElves();
         Divination divination = new Divination();
         Plains plains = new Plains();
-        setupTopCards(List.of(elves, divination, plains));
+        harness.setLibrary(player1, List.of(elves, divination, plains));
         harness.setHand(player1, List.of(new AdventurousImpulse()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -90,7 +90,7 @@ class AdventurousImpulseTest extends BaseCardTest {
         LlanowarElves elves = new LlanowarElves();
         Divination divination = new Divination();
         Plains plains = new Plains();
-        setupTopCards(List.of(elves, divination, plains));
+        harness.setLibrary(player1, List.of(elves, divination, plains));
         harness.setHand(player1, List.of(new AdventurousImpulse()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -108,7 +108,7 @@ class AdventurousImpulseTest extends BaseCardTest {
     @Test
     @DisplayName("You may choose no card and still reorder all looked cards to bottom")
     void mayChooseNoCard() {
-        setupTopCards(List.of(
+        harness.setLibrary(player1, List.of(
                 new LlanowarElves(),
                 new Divination(),
                 new Plains()
@@ -130,7 +130,7 @@ class AdventurousImpulseTest extends BaseCardTest {
     @Test
     @DisplayName("If top three has no creature or land cards, directly reorder them to bottom")
     void noMatchingCardsDirectlyReordersBottom() {
-        setupTopCards(List.of(
+        harness.setLibrary(player1, List.of(
                 new Divination(),
                 new Divination(),
                 new Divination()
@@ -164,7 +164,7 @@ class AdventurousImpulseTest extends BaseCardTest {
     @Test
     @DisplayName("Adventurous Impulse goes to graveyard after resolving")
     void goesToGraveyardAfterResolving() {
-        setupTopCards(List.of(
+        harness.setLibrary(player1, List.of(
                 new LlanowarElves(),
                 new Divination(),
                 new Plains()
@@ -186,7 +186,7 @@ class AdventurousImpulseTest extends BaseCardTest {
     @Test
     @DisplayName("With fewer than three cards in library, looks at all available")
     void fewerThanThreeCardsInLibrary() {
-        setupTopCards(List.of(
+        harness.setLibrary(player1, List.of(
                 new LlanowarElves(),
                 new Plains()
         ));
@@ -289,10 +289,6 @@ class AdventurousImpulseTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(plains);
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Adventurous Impulse");
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 }
 

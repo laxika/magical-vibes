@@ -28,7 +28,7 @@ class SereneMasterTest extends BaseCardTest {
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, master), indexOf(player1, attacker))));
+                battlefieldIndex(player2, master), battlefieldIndex(player1, attacker))));
         harness.handlePermanentChosen(player2, attacker.getId());
         harness.passBothPriorities();
 
@@ -49,7 +49,7 @@ class SereneMasterTest extends BaseCardTest {
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, master), indexOf(player1, attacker))));
+                battlefieldIndex(player2, master), battlefieldIndex(player1, attacker))));
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player2, unrelated.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -65,7 +65,7 @@ class SereneMasterTest extends BaseCardTest {
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, master), indexOf(player1, attacker))));
+                battlefieldIndex(player2, master), battlefieldIndex(player1, attacker))));
         harness.handlePermanentChosen(player2, attacker.getId());
         harness.passBothPriorities();
 
@@ -92,8 +92,8 @@ class SereneMasterTest extends BaseCardTest {
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(
-                new BlockerAssignment(indexOf(player2, master), indexOf(player1, first)),
-                new BlockerAssignment(indexOf(player2, master), indexOf(player1, second))));
+                new BlockerAssignment(battlefieldIndex(player2, master), battlefieldIndex(player1, first)),
+                new BlockerAssignment(battlefieldIndex(player2, master), battlefieldIndex(player1, second))));
         harness.handlePermanentChosen(player2, first.getId());
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -116,7 +116,7 @@ class SereneMasterTest extends BaseCardTest {
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, master), indexOf(player1, attacker))));
+                battlefieldIndex(player2, master), battlefieldIndex(player1, attacker))));
         harness.handlePermanentChosen(player2, attacker.getId());
         harness.passBothPriorities();
 
@@ -135,16 +135,12 @@ class SereneMasterTest extends BaseCardTest {
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, master), indexOf(player1, attacker))));
+                battlefieldIndex(player2, master), battlefieldIndex(player1, attacker))));
         harness.handlePermanentChosen(player2, attacker.getId());
         gd.playerBattlefields.get(player2.getId()).remove(master);
         gd.playerGraveyards.get(player2.getId()).add(master.getCard());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, attacker)).isEqualTo(2);
-    }
-
-    private int indexOf(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

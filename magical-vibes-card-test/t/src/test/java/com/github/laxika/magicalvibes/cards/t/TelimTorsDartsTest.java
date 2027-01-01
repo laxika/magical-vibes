@@ -111,8 +111,6 @@ class TelimTorsDartsTest extends BaseCardTest {
     }
 
     private Permanent addReadyDarts(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new TelimTorsDarts());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new TelimTorsDarts());
     }
 }

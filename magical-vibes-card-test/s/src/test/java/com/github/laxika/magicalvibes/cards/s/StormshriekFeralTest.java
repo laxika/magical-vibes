@@ -104,8 +104,6 @@ class StormshriekFeralTest extends BaseCardTest {
     }
 
     private Permanent addReadyFeral(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new StormshriekFeral());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new StormshriekFeral());
     }
 }

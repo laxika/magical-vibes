@@ -32,7 +32,7 @@ class SanctumGuardianTest extends BaseCardTest {
     void activatingSacrificesAndPutsOnStack() {
         Permanent guardian = addCreatureReady(player1, new SanctumGuardian());
 
-        harness.activateAbility(player1, indexOf(player1, guardian), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guardian), null, player1.getId());
 
         harness.assertNotOnBattlefield(player1, "Sanctum Guardian");
         harness.assertInGraveyard(player1, "Sanctum Guardian");
@@ -46,7 +46,7 @@ class SanctumGuardianTest extends BaseCardTest {
         Permanent guardian = addCreatureReady(player1, new SanctumGuardian());
         addReadyStats(player2, 2, 2);
 
-        harness.activateAbility(player1, indexOf(player1, guardian), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guardian), null, player1.getId());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
@@ -67,7 +67,7 @@ class SanctumGuardianTest extends BaseCardTest {
         harness.castInstant(player2, 0, player1.getId());
         harness.passPriority(player2);
 
-        harness.activateAbility(player1, indexOf(player1, guardian), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guardian), null, player1.getId());
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice choice =
@@ -87,7 +87,7 @@ class SanctumGuardianTest extends BaseCardTest {
         Permanent guardian = addCreatureReady(player1, new SanctumGuardian());
         Permanent source = addReadyStats(player2, 2, 2);
 
-        harness.activateAbility(player1, indexOf(player1, guardian), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guardian), null, player1.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
 
@@ -105,12 +105,12 @@ class SanctumGuardianTest extends BaseCardTest {
         Permanent shaman = addCreatureReady(player1, new AnabaShaman());
         Permanent creature = addReadyStats(player2, 3, 3);
 
-        harness.activateAbility(player1, indexOf(player1, guardian), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guardian), null, creature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, shaman.getId());
 
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.activateAbility(player1, indexOf(player1, shaman), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shaman), null, creature.getId());
         harness.passBothPriorities();
 
         assertThat(creature.getMarkedDamage()).isEqualTo(0);
@@ -124,12 +124,12 @@ class SanctumGuardianTest extends BaseCardTest {
         Permanent guardian = addCreatureReady(player1, new SanctumGuardian());
         Permanent shaman = addCreatureReady(player1, new AnabaShaman());
 
-        harness.activateAbility(player1, indexOf(player1, guardian), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guardian), null, player2.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, shaman.getId());
 
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.activateAbility(player1, indexOf(player1, shaman), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shaman), null, player2.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20);
@@ -144,12 +144,12 @@ class SanctumGuardianTest extends BaseCardTest {
         Permanent decoy = addReadyStats(player1, 2, 2);
         Permanent creature = addReadyStats(player2, 3, 3);
 
-        harness.activateAbility(player1, indexOf(player1, guardian), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guardian), null, creature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, decoy.getId());
 
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.activateAbility(player1, indexOf(player1, shaman), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shaman), null, creature.getId());
         harness.passBothPriorities();
 
         assertThat(creature.getMarkedDamage()).isEqualTo(1);
@@ -167,7 +167,7 @@ class SanctumGuardianTest extends BaseCardTest {
         Permanent guardian = addCreatureReady(player1, new SanctumGuardian());
         Permanent attacker = addReadyStats(player2, 2, 2);
 
-        harness.activateAbility(player1, indexOf(player1, guardian), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guardian), null, player1.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, attacker.getId());
 
@@ -185,13 +185,13 @@ class SanctumGuardianTest extends BaseCardTest {
         Permanent blocker = addReadyStats(player1, 3, 3);
         Permanent attacker = addReadyStats(player2, 2, 2);
 
-        harness.activateAbility(player1, indexOf(player1, guardian), null, blocker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guardian), null, blocker.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, attacker.getId());
 
         attacker.setAttacking(true);
         prepareDeclareBlockers(player2);
-        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(indexOf(player1, blocker), 0)));
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(battlefieldIndex(player1, blocker), 0)));
         harness.passBothPriorities();
 
         assertThat(blocker.getMarkedDamage()).isEqualTo(0);
@@ -206,7 +206,7 @@ class SanctumGuardianTest extends BaseCardTest {
         Permanent guardian = addCreatureReady(player1, new SanctumGuardian());
         Permanent source = addReadyStats(player2, 2, 2);
 
-        harness.activateAbility(player1, indexOf(player1, guardian), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guardian), null, player1.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
 
@@ -226,7 +226,7 @@ class SanctumGuardianTest extends BaseCardTest {
         Permanent guardian = addCreatureReady(player1, new SanctumGuardian());
         addCreatureReady(player2, new GrizzlyBears());
 
-        harness.activateAbility(player1, indexOf(player1, guardian), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guardian), null, player1.getId());
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice choice =
@@ -244,14 +244,14 @@ class SanctumGuardianTest extends BaseCardTest {
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player1, new ChandraNalaar());
         planeswalker.setCounterCount(CounterType.LOYALTY, 6);
 
-        harness.activateAbility(player1, indexOf(player1, guardian), null, planeswalker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guardian), null, planeswalker.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
 
         harness.addMana(player2, ManaColor.RED, 1);
         harness.forceActivePlayer(player2);
         harness.clearPriorityPassed();
-        harness.activateAbility(player2, indexOf(player2, source), null, planeswalker.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, source), null, planeswalker.getId());
         harness.passBothPriorities();
 
         assertThat(planeswalker.getCounterCount(CounterType.LOYALTY)).isEqualTo(6);
@@ -264,7 +264,7 @@ class SanctumGuardianTest extends BaseCardTest {
         Permanent guardian = addCreatureReady(player1, new SanctumGuardian());
         Permanent source = addReadyStats(player2, 2, 2);
 
-        harness.activateAbility(player1, indexOf(player1, guardian), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guardian), null, player1.getId());
         harness.passBothPriorities();
         assertThat(gd.pendingEffectResolutionEntry).isNotNull();
 
@@ -284,11 +284,11 @@ class SanctumGuardianTest extends BaseCardTest {
         Permanent firstCreature = addCreatureReady(player2, new GrizzlyBears());
         Permanent secondCreature = addCreatureReady(player2, new GrizzlyBears());
 
-        harness.activateAbility(player1, indexOf(player1, guardian), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guardian), null, player2.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, chandra.getId());
 
-        harness.activateAbility(player1, indexOf(player1, chandra), 2, null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, chandra), 2, null, player2.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20);
@@ -304,17 +304,17 @@ class SanctumGuardianTest extends BaseCardTest {
         Permanent guardian = addCreatureReady(player1, new SanctumGuardian());
         Permanent shaman = addCreatureReady(player1, new AnabaShaman());
 
-        harness.activateAbility(player1, indexOf(player1, guardian), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guardian), null, player2.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, shaman.getId());
 
         harness.addMana(player1, ManaColor.RED, 2);
-        harness.activateAbility(player1, indexOf(player1, shaman), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shaman), null, player2.getId());
         harness.passBothPriorities();
         harness.assertLife(player2, 20);
 
         shaman.untap();
-        harness.activateAbility(player1, indexOf(player1, shaman), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shaman), null, player2.getId());
         harness.passBothPriorities();
         harness.assertLife(player2, 19);
     }
@@ -328,7 +328,7 @@ class SanctumGuardianTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, guardian.getId());
 
-        harness.activateAbility(player1, indexOf(player1, guardian), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guardian), null, player1.getId());
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice choice =
@@ -346,7 +346,7 @@ class SanctumGuardianTest extends BaseCardTest {
         Permanent guardian = addCreatureReady(player1, new SanctumGuardian());
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, guardian), null, null))
+                player1, battlefieldIndex(player1, guardian), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertOnBattlefield(player1, "Sanctum Guardian");
@@ -361,17 +361,17 @@ class SanctumGuardianTest extends BaseCardTest {
         Permanent guardian = addCreatureReady(player1, new SanctumGuardian());
         Permanent shaman = addCreatureReady(player1, new AnabaShaman());
 
-        harness.activateAbility(player1, indexOf(player1, guardian), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guardian), null, player1.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, shaman.getId());
 
         harness.addMana(player1, ManaColor.RED, 2);
-        harness.activateAbility(player1, indexOf(player1, shaman), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shaman), null, player2.getId());
         harness.passBothPriorities();
         harness.assertLife(player2, 19);
 
         shaman.untap();
-        harness.activateAbility(player1, indexOf(player1, shaman), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shaman), null, player1.getId());
         harness.passBothPriorities();
         harness.assertLife(player1, 20);
     }
@@ -382,7 +382,7 @@ class SanctumGuardianTest extends BaseCardTest {
         Permanent guardian = addCreatureReady(player1, new SanctumGuardian());
         addCreatureReady(player2, new GrizzlyBears());
 
-        harness.activateAbility(player1, indexOf(player1, guardian), null, guardian.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guardian), null, guardian.getId());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
@@ -395,9 +395,5 @@ class SanctumGuardianTest extends BaseCardTest {
         card.setPower(power);
         card.setToughness(toughness);
         return addCreatureReady(player, card);
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

@@ -135,8 +135,7 @@ class BelligerentHatchlingTest extends BaseCardTest {
     }
 
     private Permanent addReadyHatchling(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new BelligerentHatchling());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new BelligerentHatchling());
         perm.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 4);
         return perm;
     }

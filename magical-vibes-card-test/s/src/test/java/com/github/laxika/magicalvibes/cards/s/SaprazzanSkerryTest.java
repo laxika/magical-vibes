@@ -128,8 +128,7 @@ class SaprazzanSkerryTest extends BaseCardTest {
     }
 
     private Permanent addReadySkerry(int counters) {
-        Permanent skerry = harness.addToBattlefieldAndReturn(player1, new SaprazzanSkerry());
-        skerry.setSummoningSick(false);
+        Permanent skerry = addCreatureReady(player1, new SaprazzanSkerry());
         skerry.setCounterCount(CounterType.DEPLETION, counters);
         return skerry;
     }

@@ -25,9 +25,9 @@ class ChocoSeekerOfParadiseTest extends BaseCardTest {
     @Test
     @DisplayName("Counts only attacking Birds and puts the chosen land onto the battlefield tapped")
     void countsOnlyAttackingBirds() {
-        Permanent choco = addReady(new ChocoSeekerOfParadise());
-        addReady(new BirdsOfParadise());
-        addReady(new GrizzlyBears());
+        Permanent choco = addCreatureReady(player1, new ChocoSeekerOfParadise());
+        addCreatureReady(player1, new BirdsOfParadise());
+        addCreatureReady(player1, new GrizzlyBears());
 
         Card handCard = new GrizzlyBears();
         Card forest = new Forest();
@@ -55,9 +55,9 @@ class ChocoSeekerOfParadiseTest extends BaseCardTest {
     @Test
     @DisplayName("Puts any number of remaining lands onto the battlefield and the rest into the graveyard")
     void putsAnyNumberOfRemainingLandsOntoBattlefield() {
-        addReady(new ChocoSeekerOfParadise());
-        addReady(new BirdsOfParadise());
-        addReady(new BirdsOfParadise());
+        addCreatureReady(player1, new ChocoSeekerOfParadise());
+        addCreatureReady(player1, new BirdsOfParadise());
+        addCreatureReady(player1, new BirdsOfParadise());
 
         Card handCard = new GrizzlyBears();
         Card forest = new Forest();
@@ -82,8 +82,8 @@ class ChocoSeekerOfParadiseTest extends BaseCardTest {
     @Test
     @DisplayName("Does not trigger when only a non-Bird attacks")
     void doesNotTriggerForNonBirdAttackers() {
-        addReady(new ChocoSeekerOfParadise());
-        addReady(new GrizzlyBears());
+        addCreatureReady(player1, new ChocoSeekerOfParadise());
+        addCreatureReady(player1, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new Forest()));
 
         declareAttackers(List.of(1));
@@ -95,8 +95,8 @@ class ChocoSeekerOfParadiseTest extends BaseCardTest {
     @Test
     @DisplayName("Uses the number of Birds that attacked even if a Bird leaves before resolution")
     void preservesAttackEventCountAfterBirdReturnsToHand() {
-        addReady(new ChocoSeekerOfParadise());
-        Permanent bird = addReady(new BirdsOfParadise());
+        addCreatureReady(player1, new ChocoSeekerOfParadise());
+        Permanent bird = addCreatureReady(player1, new BirdsOfParadise());
         Card first = new GrizzlyBears();
         Card second = new Forest();
         Card untouched = new Island();
@@ -121,8 +121,8 @@ class ChocoSeekerOfParadiseTest extends BaseCardTest {
     @Test
     @DisplayName("Can decline the hand card and put all looked-at lands onto the battlefield tapped")
     void declinesHandAndPutsAllLandsOntoBattlefield() {
-        Permanent choco = addReady(new ChocoSeekerOfParadise());
-        addReady(new BirdsOfParadise());
+        Permanent choco = addCreatureReady(player1, new ChocoSeekerOfParadise());
+        addCreatureReady(player1, new BirdsOfParadise());
         Card forest = new Forest();
         Card island = new Island();
         harness.setLibrary(player1, List.of(forest, island));
@@ -143,8 +143,8 @@ class ChocoSeekerOfParadiseTest extends BaseCardTest {
     @Test
     @DisplayName("Can decline both choices and put all looked-at cards into the graveyard")
     void declinesBothChoices() {
-        addReady(new ChocoSeekerOfParadise());
-        addReady(new BirdsOfParadise());
+        addCreatureReady(player1, new ChocoSeekerOfParadise());
+        addCreatureReady(player1, new BirdsOfParadise());
         Card forest = new Forest();
         Card bear = new GrizzlyBears();
         harness.setLibrary(player1, List.of(forest, bear));
@@ -162,8 +162,8 @@ class ChocoSeekerOfParadiseTest extends BaseCardTest {
     @Test
     @DisplayName("Looks at the available cards when fewer remain than the number of attacking Birds")
     void handlesShortLibraryAndLandChosenForHand() {
-        addReady(new ChocoSeekerOfParadise());
-        addReady(new BirdsOfParadise());
+        addCreatureReady(player1, new ChocoSeekerOfParadise());
+        addCreatureReady(player1, new BirdsOfParadise());
         Card forest = new Forest();
         harness.setLibrary(player1, List.of(forest));
 
@@ -180,7 +180,7 @@ class ChocoSeekerOfParadiseTest extends BaseCardTest {
     @Test
     @DisplayName("Resolves without a choice when the library is empty")
     void handlesEmptyLibrary() {
-        addReady(new ChocoSeekerOfParadise());
+        addCreatureReady(player1, new ChocoSeekerOfParadise());
         harness.setLibrary(player1, List.of());
 
         declareAttackers(List.of(0));
@@ -193,8 +193,8 @@ class ChocoSeekerOfParadiseTest extends BaseCardTest {
     @Test
     @DisplayName("Triggers while Choco is not attacking and ignores opponents' land entries")
     void triggersForAnotherBirdAndOnlyOwnLands() {
-        Permanent choco = addReady(new ChocoSeekerOfParadise());
-        addReady(new BirdsOfParadise());
+        Permanent choco = addCreatureReady(player1, new ChocoSeekerOfParadise());
+        addCreatureReady(player1, new BirdsOfParadise());
         Card forest = new Forest();
         harness.setLibrary(player1, List.of(forest));
 
@@ -209,9 +209,5 @@ class ChocoSeekerOfParadiseTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, choco)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, choco)).isEqualTo(5);
         assertThat(choco.isAttacking()).isFalse();
-    }
-
-    private Permanent addReady(Card card) {
-        return addCreatureReady(player1, card);
     }
 }

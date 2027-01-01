@@ -248,13 +248,7 @@ class DigsiteConservatorTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     private Permanent addReadyConservator(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new DigsiteConservator());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new DigsiteConservator());
     }
 }

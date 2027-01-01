@@ -138,8 +138,6 @@ class BronzeSwordTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, bear)).isEqualTo(2);
     }
     private Permanent addReadySword(Player player) {
-        Permanent sword = harness.addToBattlefieldAndReturn(player, new BronzeSword());
-        sword.setSummoningSick(false);
-        return sword;
+        return addCreatureReady(player, new BronzeSword());
     }
 }

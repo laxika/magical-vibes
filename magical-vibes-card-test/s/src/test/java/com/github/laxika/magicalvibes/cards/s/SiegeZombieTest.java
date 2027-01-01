@@ -24,7 +24,7 @@ class SiegeZombieTest extends BaseCardTest {
         Permanent bearsB = addCreatureReady(player1, new GrizzlyBears());
         harness.setLife(player2, 20);
 
-        int idx = indexOf(player1, zombie);
+        int idx = battlefieldIndex(player1, zombie);
         harness.activateAbility(player1, idx, null, null);
         harness.passBothPriorities();
 
@@ -44,7 +44,7 @@ class SiegeZombieTest extends BaseCardTest {
         Permanent spare = addCreatureReady(player1, new GrizzlyBears());
         harness.setLife(player2, 20);
 
-        int idx = indexOf(player1, zombie);
+        int idx = battlefieldIndex(player1, zombie);
         harness.activateAbility(player1, idx, null, null);
         tapCreatures(player1, 3);
         harness.passBothPriorities();
@@ -59,7 +59,7 @@ class SiegeZombieTest extends BaseCardTest {
         Permanent zombie = addCreatureReady(player1, new SiegeZombie());
         addCreatureReady(player1, new GrizzlyBears());
 
-        int idx = indexOf(player1, zombie);
+        int idx = battlefieldIndex(player1, zombie);
         assertThatThrownBy(() -> harness.activateAbility(player1, idx, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -74,7 +74,7 @@ class SiegeZombieTest extends BaseCardTest {
         otherA.setSummoningSick(true);
         otherB.setSummoningSick(true);
 
-        harness.activateAbility(player1, indexOf(player1, zombie), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, zombie), null, null);
 
         assertThat(zombie.isTapped()).isTrue();
         assertThat(otherA.isTapped()).isTrue();
@@ -96,7 +96,7 @@ class SiegeZombieTest extends BaseCardTest {
         Permanent otherB = addCreatureReady(player1, new SiegeZombie());
         Permanent otherC = addCreatureReady(player1, new SiegeZombie());
 
-        harness.activateAbility(player1, indexOf(player1, zombie), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, zombie), null, null);
         harness.passBothPriorities();
 
         assertThat(otherA.isTapped()).isTrue();
@@ -113,7 +113,7 @@ class SiegeZombieTest extends BaseCardTest {
         Permanent tapped = addCreatureReady(player1, new SiegeZombie());
         tapped.tap();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, zombie), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, zombie), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(zombie.isTapped()).isFalse();
@@ -127,16 +127,12 @@ class SiegeZombieTest extends BaseCardTest {
         addCreatureReady(player1, new SiegeZombie());
         Permanent opponentCreature = addCreatureReady(player2, new SiegeZombie());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, zombie), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, zombie), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(zombie.isTapped()).isFalse();
         assertThat(opponentCreature.isTapped()).isFalse();
         harness.assertLife(player2, 20);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     private void tapCreatures(Player player, int count) {

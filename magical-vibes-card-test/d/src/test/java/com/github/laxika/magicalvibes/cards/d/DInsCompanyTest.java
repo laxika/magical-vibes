@@ -37,7 +37,7 @@ class DInsCompanyTest extends BaseCardTest {
         Card equipment = artifact("Top Equipment", CardSubtype.EQUIPMENT);
         Card bear = creature("Top Bear", CardSubtype.BEAR);
         Card other = creature("Top Other", CardSubtype.HUMAN);
-        setLibrary(dwarf, equipment, bear, other);
+        harness.setLibrary(player1, dwarf, equipment, bear, other);
 
         castDinsCompany();
 
@@ -60,7 +60,7 @@ class DInsCompanyTest extends BaseCardTest {
         Card equipment = artifact("Top Equipment", CardSubtype.EQUIPMENT);
         Card bear = creature("Top Bear", CardSubtype.BEAR);
         Card other = creature("Top Other", CardSubtype.HUMAN);
-        setLibrary(dwarf, equipment, bear, other);
+        harness.setLibrary(player1, dwarf, equipment, bear, other);
 
         castDinsCompany();
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -152,10 +152,6 @@ class DInsCompanyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     private static Card creature(String name, CardSubtype subtype) {

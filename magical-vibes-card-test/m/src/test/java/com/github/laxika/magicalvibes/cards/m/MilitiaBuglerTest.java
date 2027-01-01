@@ -23,7 +23,7 @@ class MilitiaBuglerTest extends BaseCardTest {
     @DisplayName("ETB offers only creature cards with power 2 or less among the top four")
     void etbOffersOnlySmallCreatures() {
         Card bears = new GreenwoodSentinel();
-        setupTopCards(List.of(new HavocDevils(), bears, new Plains(), new Shock()));
+        harness.setLibrary(player1, List.of(new HavocDevils(), bears, new Plains(), new Shock()));
         castAndResolveEtb();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -37,7 +37,7 @@ class MilitiaBuglerTest extends BaseCardTest {
     @DisplayName("Revealing a creature puts it into hand and bottoms the rest without a reorder prompt")
     void revealingPutsCreatureIntoHand() {
         Card bears = new GreenwoodSentinel();
-        setupTopCards(List.of(bears, new HavocDevils(), new Plains(), new Shock()));
+        harness.setLibrary(player1, List.of(bears, new HavocDevils(), new Plains(), new Shock()));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
@@ -51,7 +51,7 @@ class MilitiaBuglerTest extends BaseCardTest {
     @DisplayName("Declining puts nothing into hand and bottoms all four")
     void decliningBottomsEverything() {
         Card bears = new GreenwoodSentinel();
-        setupTopCards(List.of(bears, new HavocDevils(), new Plains(), new Shock()));
+        harness.setLibrary(player1, List.of(bears, new HavocDevils(), new Plains(), new Shock()));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -64,7 +64,7 @@ class MilitiaBuglerTest extends BaseCardTest {
     @Test
     @DisplayName("With no small creature among the top four they go straight to the bottom")
     void noEligibleCardNeedsNoChoice() {
-        setupTopCards(List.of(new HavocDevils(), new Plains(), new Shock(), new Plains()));
+        harness.setLibrary(player1, List.of(new HavocDevils(), new Plains(), new Shock(), new Plains()));
         castAndResolveEtb();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -80,7 +80,7 @@ class MilitiaBuglerTest extends BaseCardTest {
         Card anotherLand = new Plains();
         Card fifth = new GreenwoodSentinel();
         Card sixth = new Plains();
-        setupTopCards(List.of(large, land, spell, anotherLand, fifth, sixth));
+        harness.setLibrary(player1, List.of(large, land, spell, anotherLand, fifth, sixth));
         castAndResolveEtb();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -98,7 +98,7 @@ class MilitiaBuglerTest extends BaseCardTest {
         Card land = new Plains();
         Card spell = new Shock();
         Card untouched = new HavocDevils();
-        setupTopCards(List.of(first, second, land, spell, untouched));
+        harness.setLibrary(player1, List.of(first, second, land, spell, untouched));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
@@ -114,7 +114,7 @@ class MilitiaBuglerTest extends BaseCardTest {
     @DisplayName("A single eligible card in a short library can still be declined")
     void canDeclineOnlyCardInLibrary() {
         Card creature = new GreenwoodSentinel();
-        setupTopCards(List.of(creature));
+        harness.setLibrary(player1, List.of(creature));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -127,17 +127,13 @@ class MilitiaBuglerTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library finishes the ability without a choice or a draw")
     void emptyLibraryFinishesWithoutChoice() {
-        setupTopCards(List.of());
+        harness.setLibrary(player1, List.of());
         castAndResolveEtb();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private void castAndResolveEtb() {

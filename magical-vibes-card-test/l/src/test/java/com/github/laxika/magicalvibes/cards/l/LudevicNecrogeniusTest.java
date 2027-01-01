@@ -44,7 +44,7 @@ class LudevicNecrogeniusTest extends BaseCardTest {
     @Test
     void cannotTransformWithZeroExiledCards() {
         Permanent ludevic = addCreatureReady(player1, new LudevicNecrogenius());
-        forceMainPhase();
+        prepareMainPhase();
         addTransformMana(1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null))
@@ -58,7 +58,7 @@ class LudevicNecrogeniusTest extends BaseCardTest {
         Permanent ludevic = addCreatureReady(player1, new LudevicNecrogenius());
         GrizzlyBears exiledCreature = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(exiledCreature));
-        forceMainPhase();
+        prepareMainPhase();
         addTransformMana(1);
 
         harness.activateAbility(player1, 0, 1, null);
@@ -81,7 +81,7 @@ class LudevicNecrogeniusTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         HillGiant giant = new HillGiant();
         harness.setGraveyard(player1, List.of(bears, giant));
-        forceMainPhase();
+        prepareMainPhase();
         addTransformMana(2);
 
         harness.activateAbility(player1, 0, 2, null);
@@ -138,7 +138,7 @@ class LudevicNecrogeniusTest extends BaseCardTest {
         addCreatureReady(player1, new LudevicNecrogenius());
         Consider instant = new Consider();
         harness.setGraveyard(player1, List.of(instant));
-        forceMainPhase();
+        prepareMainPhase();
         addTransformMana(1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null))
@@ -153,7 +153,7 @@ class LudevicNecrogeniusTest extends BaseCardTest {
         Permanent ludevic = addCreatureReady(player1, new LudevicNecrogenius());
         DelverOfSecrets creature = new DelverOfSecrets();
         harness.setGraveyard(player1, List.of(creature));
-        forceMainPhase();
+        prepareMainPhase();
         addTransformMana(1);
         harness.activateAbility(player1, 0, 1, null);
 
@@ -182,7 +182,7 @@ class LudevicNecrogeniusTest extends BaseCardTest {
         Permanent ludevic = addCreatureReady(player1, new LudevicNecrogenius());
         BirdAdmirer creature = new BirdAdmirer();
         harness.setGraveyard(player1, List.of(creature));
-        forceMainPhase();
+        prepareMainPhase();
         addTransformMana(1);
         harness.activateAbility(player1, 0, 1, null);
         harness.passBothPriorities();
@@ -203,11 +203,5 @@ class LudevicNecrogeniusTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, x);
-    }
-
-    private void forceMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

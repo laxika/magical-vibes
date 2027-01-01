@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -22,12 +21,12 @@ class LakeshoreApothecaryTest extends BaseCardTest {
         Permanent apothecary = harness.addToBattlefieldAndReturn(player1, new LakeshoreApothecary());
         harness.setLibrary(player1, List.of(new LakeshoreApothecary(), new LakeshoreApothecary(), new LakeshoreApothecary()));
 
-        drawCard();
+        drawCard(player1);
         assertThat(apothecary.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
-        drawCard();
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
-        drawCard();
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
 
         harness.passBothPriorities();
@@ -42,8 +41,8 @@ class LakeshoreApothecaryTest extends BaseCardTest {
         Permanent apothecary = harness.addToBattlefieldAndReturn(player1, new LakeshoreApothecary());
         harness.setLibrary(player1, List.of(new LakeshoreApothecary(), new LakeshoreApothecary()));
 
-        drawCard();
-        drawCard();
+        drawCard(player1);
+        drawCard(player1);
         assertThat(apothecary.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
@@ -72,10 +71,10 @@ class LakeshoreApothecaryTest extends BaseCardTest {
     @DisplayName("A draw before Apothecary entered still counts toward the second draw")
     void earlierDrawBeforeEnteringCounts() {
         harness.setLibrary(player1, List.of(new LakeshoreApothecary(), new LakeshoreApothecary()));
-        drawCard();
+        drawCard(player1);
         Permanent apothecary = harness.addToBattlefieldAndReturn(player1, new LakeshoreApothecary());
 
-        drawCard();
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
 
@@ -86,11 +85,11 @@ class LakeshoreApothecaryTest extends BaseCardTest {
     @DisplayName("Entering after the second draw does not trigger on a third draw")
     void enteringAfterSecondDrawDoesNotTrigger() {
         harness.setLibrary(player1, List.of(new LakeshoreApothecary(), new LakeshoreApothecary(), new LakeshoreApothecary()));
-        drawCard();
-        drawCard();
+        drawCard(player1);
+        drawCard(player1);
         Permanent apothecary = harness.addToBattlefieldAndReturn(player1, new LakeshoreApothecary());
 
-        drawCard();
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(apothecary.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -101,8 +100,8 @@ class LakeshoreApothecaryTest extends BaseCardTest {
     void departedSourceDoesNotPutCounterOnReplacement() {
         Permanent original = harness.addToBattlefieldAndReturn(player1, new LakeshoreApothecary());
         harness.setLibrary(player1, List.of(new LakeshoreApothecary(), new LakeshoreApothecary()));
-        drawCard();
-        drawCard();
+        drawCard(player1);
+        drawCard(player1);
         gd.playerBattlefields.get(player1.getId()).remove(original);
         harness.setGraveyard(player1, List.of(original.getCard()));
         Permanent replacement = harness.addToBattlefieldAndReturn(player1, new LakeshoreApothecary());
@@ -122,17 +121,17 @@ class LakeshoreApothecaryTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new LakeshoreApothecary(), new LakeshoreApothecary(),
                 new LakeshoreApothecary(), new LakeshoreApothecary()));
-        drawCard();
-        drawCard();
+        drawCard(player1);
+        drawCard(player1);
         resolveAllTriggers();
         assertThat(apothecary.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passUntil(player2, TurnStep.UPKEEP);
-        drawCard();
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
-        drawCard();
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
 
@@ -149,13 +148,5 @@ class LakeshoreApothecaryTest extends BaseCardTest {
 
         assertThat(apothecary.isAttacking()).isTrue();
         assertThat(apothecary.isTapped()).isFalse();
-    }
-
-    private void drawCard() {
-        drawCard(player1);
-    }
-
-    private void drawCard(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

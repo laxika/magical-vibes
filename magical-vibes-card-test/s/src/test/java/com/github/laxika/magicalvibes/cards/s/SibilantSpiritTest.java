@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.WaitingEffects;
@@ -18,7 +17,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -68,7 +66,7 @@ class SibilantSpiritTest extends BaseCardTest {
         Permanent planeswalker = addPlaneswalker(player2);
         harness.setLibrary(player2, List.of(new Forest()));
 
-        declareAttackersAtTarget(player1, List.of(0), Map.of(0, planeswalker.getId()));
+        declareAttackers(player1, List.of(0), Map.of(0, planeswalker.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
@@ -138,7 +136,7 @@ class SibilantSpiritTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest()));
         int handBefore = gd.playerHands.get(player2.getId()).size();
 
-        declareAttackersAtTarget(player1, List.of(0), Map.of(0, planeswalker.getId()));
+        declareAttackers(player1, List.of(0), Map.of(0, planeswalker.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(planeswalker);
         harness.passBothPriorities();
 
@@ -156,7 +154,7 @@ class SibilantSpiritTest extends BaseCardTest {
         Permanent battle = addBattleProtectedBy(player2);
 
         harness.setLibrary(player2, List.of(new Forest()));
-        declareAttackersAtTarget(player1, List.of(0), Map.of(0, battle.getId()));
+        declareAttackers(player1, List.of(0), Map.of(0, battle.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
@@ -176,7 +174,7 @@ class SibilantSpiritTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest()));
         int handBefore = gd.playerHands.get(player2.getId()).size();
 
-        declareAttackersAtTarget(player1, List.of(0), Map.of(0, battle.getId()));
+        declareAttackers(player1, List.of(0), Map.of(0, battle.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(battle);
         harness.passBothPriorities();
 
@@ -217,15 +215,6 @@ class SibilantSpiritTest extends BaseCardTest {
                 .isEqualTo(player1.getId());
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.playerHands.get(player1.getId()).size()).isEqualTo(handBefore + 1);
-    }
-
-    private void declareAttackersAtTarget(Player player, List<Integer> attackerIndices,
-                                          Map<Integer, UUID> attackTargets) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player, attackerIndices, attackTargets);
     }
 
     private Permanent addPlaneswalker(Player player) {

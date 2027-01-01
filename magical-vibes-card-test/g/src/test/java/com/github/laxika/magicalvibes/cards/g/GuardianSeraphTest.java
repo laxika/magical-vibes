@@ -178,8 +178,7 @@ class GuardianSeraphTest extends BaseCardTest {
     }
 
     private Permanent addReadyAttacker(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, card);
         perm.setAttacking(true);
         return perm;
     }

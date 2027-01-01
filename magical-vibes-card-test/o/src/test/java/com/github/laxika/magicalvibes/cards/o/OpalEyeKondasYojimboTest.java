@@ -85,7 +85,7 @@ class OpalEyeKondasYojimboTest extends BaseCardTest {
         Permanent opalEye = addCreatureReady(player1, new OpalEyeKondasYojimbo());
         addReadyStats(player2, 2, 2);
 
-        harness.activateAbility(player1, indexOf(player1, opalEye), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, opalEye), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
@@ -98,11 +98,11 @@ class OpalEyeKondasYojimboTest extends BaseCardTest {
         Permanent opalEye = addCreatureReady(player1, new OpalEyeKondasYojimbo());
         Permanent pyromancer = addCreatureReady(player1, new ProdigalPyromancer());
 
-        harness.activateAbility(player1, indexOf(player1, opalEye), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, opalEye), 0, null, null);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, pyromancer.getId());
 
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, player2.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20);
@@ -117,11 +117,11 @@ class OpalEyeKondasYojimboTest extends BaseCardTest {
         Permanent pyromancer = addCreatureReady(player1, new ProdigalPyromancer());
         Permanent victim = addReadyStats(player2, 3, 3);
 
-        harness.activateAbility(player1, indexOf(player1, opalEye), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, opalEye), 0, null, null);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, pyromancer.getId());
 
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, victim.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, victim.getId());
         harness.passBothPriorities();
 
         assertThat(victim.getMarkedDamage()).isEqualTo(0);
@@ -135,7 +135,7 @@ class OpalEyeKondasYojimboTest extends BaseCardTest {
         Permanent opalEye = addCreatureReady(player1, new OpalEyeKondasYojimbo());
         Permanent attacker = addReadyStats(player2, 3, 3);
 
-        harness.activateAbility(player1, indexOf(player1, opalEye), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, opalEye), 0, null, null);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, attacker.getId());
 
@@ -154,11 +154,11 @@ class OpalEyeKondasYojimboTest extends BaseCardTest {
         Permanent pyromancer = addCreatureReady(player1, new ProdigalPyromancer());
         Permanent decoy = addReadyStats(player1, 2, 2);
 
-        harness.activateAbility(player1, indexOf(player1, opalEye), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, opalEye), 0, null, null);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, decoy.getId());
 
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, player2.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 19);
@@ -173,16 +173,16 @@ class OpalEyeKondasYojimboTest extends BaseCardTest {
         Permanent opalEye = addCreatureReady(player1, new OpalEyeKondasYojimbo());
         Permanent pyromancer = addCreatureReady(player1, new ProdigalPyromancer());
 
-        harness.activateAbility(player1, indexOf(player1, opalEye), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, opalEye), 0, null, null);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, pyromancer.getId());
 
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, player2.getId());
         harness.passBothPriorities();
         harness.assertLife(player2, 20);
 
         pyromancer.untap();
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, player2.getId());
         harness.passBothPriorities();
         harness.assertLife(player2, 19);
         assertThat(opalEye.getMarkedDamage()).isEqualTo(1);
@@ -194,7 +194,7 @@ class OpalEyeKondasYojimboTest extends BaseCardTest {
         Permanent opalEye = addCreatureReady(player1, new OpalEyeKondasYojimbo());
         addReadyStats(player2, 2, 2);
 
-        harness.activateAbility(player1, indexOf(player1, opalEye), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, opalEye), 0, null, null);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, gd.playerBattlefields.get(player2.getId()).getFirst().getId());
 
@@ -215,10 +215,10 @@ class OpalEyeKondasYojimboTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, opalEye), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, opalEye), 1, null, null);
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, opalEye.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, opalEye.getId());
         harness.passBothPriorities();
 
         assertThat(opalEye.getMarkedDamage()).isEqualTo(0);
@@ -232,15 +232,15 @@ class OpalEyeKondasYojimboTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, opalEye), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, opalEye), 1, null, null);
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, opalEye.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, opalEye.getId());
         harness.passBothPriorities();
         assertThat(opalEye.getMarkedDamage()).isZero();
 
         pyromancer.untap();
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, opalEye.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, opalEye.getId());
         harness.passBothPriorities();
 
         assertThat(opalEye.getMarkedDamage()).isEqualTo(1);
@@ -257,7 +257,7 @@ class OpalEyeKondasYojimboTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
 
         harness.castInstant(player1, 0, victim.getId());
-        harness.activateAbility(player1, indexOf(player1, opalEye), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, opalEye), 0, null, null);
         harness.passBothPriorities();
 
         assertThatCode(() -> harness.handlePermanentChosen(player1, firstVolley.getId()))
@@ -276,8 +276,8 @@ class OpalEyeKondasYojimboTest extends BaseCardTest {
         Permanent victim = addCreatureReady(player2, new GrizzlyBears());
         Permanent frostling = addCreatureReady(player1, new Frostling());
 
-        harness.activateAbility(player1, indexOf(player1, frostling), null, victim.getId());
-        harness.activateAbility(player1, indexOf(player1, opalEye), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, frostling), null, victim.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, opalEye), 0, null, null);
         harness.passBothPriorities();
 
         assertThatCode(() -> harness.handlePermanentChosen(player1, frostling.getId()))
@@ -296,11 +296,11 @@ class OpalEyeKondasYojimboTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        harness.activateAbility(player1, indexOf(player1, opalEye), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, opalEye), 1, null, null);
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, opalEye), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, opalEye), 1, null, null);
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, opalEye), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, opalEye), 0, null, null);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, attacker.getId());
 
@@ -317,7 +317,7 @@ class OpalEyeKondasYojimboTest extends BaseCardTest {
         Permanent opalEye = addCreatureReady(player1, new OpalEyeKondasYojimbo());
         GrizzlyBears bears = new GrizzlyBears();
         harness.castFromHand(player1, bears, "{1}{G}");
-        harness.activateAbility(player1, indexOf(player1, opalEye), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, opalEye), 0, null, null);
         harness.passBothPriorities();
 
         assertThatCode(() -> harness.handlePermanentChosen(player1, bears.getId()))
@@ -343,9 +343,9 @@ class OpalEyeKondasYojimboTest extends BaseCardTest {
         Permanent pyromancer = addCreatureReady(player1, new ProdigalPyromancer());
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        harness.activateAbility(player1, indexOf(player1, opalEye), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, opalEye), 1, null, null);
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, opalEye.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, opalEye.getId());
         harness.passBothPriorities();
 
         assertThat(opalEye.getMarkedDamage()).isZero();
@@ -358,13 +358,13 @@ class OpalEyeKondasYojimboTest extends BaseCardTest {
         Permanent opalEye = addCreatureReady(player1, new OpalEyeKondasYojimbo());
         Permanent pyromancer = addCreatureReady(player1, new ProdigalPyromancer());
 
-        harness.activateAbility(player1, indexOf(player1, opalEye), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, opalEye), 0, null, null);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, pyromancer.getId());
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, opalEye.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, opalEye.getId());
         harness.passBothPriorities();
         pyromancer.untap();
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, player2.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 19);
@@ -379,7 +379,7 @@ class OpalEyeKondasYojimboTest extends BaseCardTest {
         Permanent firstBlocker = addReadyStats(player2, 2, 2);
         Permanent secondBlocker = addReadyStats(player2, 2, 2);
 
-        harness.activateAbility(player1, indexOf(player1, opalEye), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, opalEye), 0, null, null);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, attacker.getId());
 
@@ -400,9 +400,5 @@ class OpalEyeKondasYojimboTest extends BaseCardTest {
         card.setPower(power);
         card.setToughness(toughness);
         return addCreatureReady(player, card);
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

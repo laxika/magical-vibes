@@ -45,7 +45,7 @@ class HeartWolfTest extends BaseCardTest {
         int baseToughness = gqs.getEffectiveToughness(gd, dwarf);
 
         enterCombat();
-        harness.activateAbility(player1, indexOf(wolf), 0, null, dwarf.getId());
+        harness.activateAbility(player1, battlefieldIndex(wolf), 0, null, dwarf.getId());
         harness.passBothPriorities();
 
         Permanent after = gqs.findPermanentById(gd, dwarf.getId());
@@ -65,7 +65,7 @@ class HeartWolfTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(wolf), 0, null, dwarf.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(wolf), 0, null, dwarf.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -76,7 +76,7 @@ class HeartWolfTest extends BaseCardTest {
         Permanent thopter = harness.addToBattlefieldAndReturn(player1, new Roterothopter());
 
         enterCombat();
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(wolf), 0, null, thopter.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(wolf), 0, null, thopter.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -87,7 +87,7 @@ class HeartWolfTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new AnHavvaTownship());
 
         enterCombat();
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(wolf), 0, null, land.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(wolf), 0, null, land.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -101,7 +101,7 @@ class HeartWolfTest extends BaseCardTest {
         int baseToughness = gqs.getEffectiveToughness(gd, dwarf);
 
         enterCombat();
-        harness.activateAbility(player1, indexOf(wolf), 0, null, dwarf.getId());
+        harness.activateAbility(player1, battlefieldIndex(wolf), 0, null, dwarf.getId());
         harness.passBothPriorities();
 
         Permanent after = gqs.findPermanentById(gd, dwarf.getId());
@@ -117,7 +117,7 @@ class HeartWolfTest extends BaseCardTest {
         Permanent dwarf = addDwarf();
 
         enterCombat();
-        harness.activateAbility(player1, indexOf(wolf), 0, null, dwarf.getId());
+        harness.activateAbility(player1, battlefieldIndex(wolf), 0, null, dwarf.getId());
         harness.passBothPriorities();
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, dwarf));
@@ -134,7 +134,7 @@ class HeartWolfTest extends BaseCardTest {
         Permanent dwarf = addDwarf();
 
         enterCombat();
-        harness.activateAbility(player1, indexOf(wolf), 0, null, dwarf.getId());
+        harness.activateAbility(player1, battlefieldIndex(wolf), 0, null, dwarf.getId());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Heart Wolf");
@@ -151,7 +151,7 @@ class HeartWolfTest extends BaseCardTest {
         int baseToughness = gqs.getEffectiveToughness(gd, dwarf);
 
         enterCombat();
-        harness.activateAbility(player1, indexOf(wolf), 0, null, dwarf.getId());
+        harness.activateAbility(player1, battlefieldIndex(wolf), 0, null, dwarf.getId());
         harness.passBothPriorities();
 
         harness.inMutationScope(() -> GameTestEngineContext.get().getBean(TurnCleanupService.class)
@@ -170,7 +170,7 @@ class HeartWolfTest extends BaseCardTest {
         Permanent dwarf = addDwarf();
 
         enterCombat();
-        harness.activateAbility(player1, indexOf(wolf), 0, null, dwarf.getId());
+        harness.activateAbility(player1, battlefieldIndex(wolf), 0, null, dwarf.getId());
         harness.passBothPriorities();
 
         advanceToNextTurn();
@@ -200,7 +200,7 @@ class HeartWolfTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.clearPriorityPassed();
-        harness.activateAbility(player1, indexOf(wolf), 0, null, dwarf.getId());
+        harness.activateAbility(player1, battlefieldIndex(wolf), 0, null, dwarf.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, dwarf)).isEqualTo(basePower + 2);
@@ -214,7 +214,7 @@ class HeartWolfTest extends BaseCardTest {
         Permanent dwarf = addDwarf();
 
         enterCombat();
-        harness.activateAbility(player1, indexOf(wolf), 0, null, dwarf.getId());
+        harness.activateAbility(player1, battlefieldIndex(wolf), 0, null, dwarf.getId());
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, dwarf));
         harness.passBothPriorities();
 
@@ -230,7 +230,7 @@ class HeartWolfTest extends BaseCardTest {
         Permanent dwarf = addDwarf();
 
         enterCombat();
-        harness.activateAbility(player1, indexOf(wolf), 0, null, dwarf.getId());
+        harness.activateAbility(player1, battlefieldIndex(wolf), 0, null, dwarf.getId());
         harness.passBothPriorities();
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, wolf));
         harness.setHand(player1, List.of());
@@ -240,9 +240,5 @@ class HeartWolfTest extends BaseCardTest {
 
         assertThat(gqs.findPermanentById(gd, returnedWolf.getId())).isNotNull();
         harness.assertNotInGraveyard(player1, "Heart Wolf");
-    }
-
-    private int indexOf(Permanent perm) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(perm);
     }
 }

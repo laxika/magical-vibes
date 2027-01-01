@@ -39,15 +39,6 @@ class LeoninRelicWarderTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
     }
 
-    /**
-     * Resets game state to allow casting more spells after castAndExileTarget.
-     */
-    private void resetForFollowUpSpell() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Resolving triggers may ability prompt when artifact exists")
     void resolvingTriggersMayPrompt() {
@@ -136,7 +127,7 @@ class LeoninRelicWarderTest extends BaseCardTest {
                 .anyMatch(c -> c.getName().equals("Leonin Scimitar"));
 
         // Reset for follow-up spell
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Kill Leonin Relic-Warder with Shock
         harness.setHand(player2, List.of(new Shock()));
@@ -162,7 +153,7 @@ class LeoninRelicWarderTest extends BaseCardTest {
         castAndExileTarget(artifactId);
 
         // Reset for follow-up spell
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Bounce Leonin Relic-Warder with Unsummon
         harness.setHand(player2, List.of(new Unsummon()));
@@ -190,7 +181,7 @@ class LeoninRelicWarderTest extends BaseCardTest {
         castAndExileTarget(artifactId);
 
         // Reset for follow-up spell
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Kill Leonin Relic-Warder
         harness.setHand(player2, List.of(new Shock()));
@@ -222,7 +213,7 @@ class LeoninRelicWarderTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         // Reset for follow-up spell
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Kill Leonin Relic-Warder
         harness.setHand(player2, List.of(new Shock()));
@@ -271,7 +262,7 @@ class LeoninRelicWarderTest extends BaseCardTest {
         castAndExileTarget(artifactId);
 
         // Reset for follow-up spell
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Kill Leonin Relic-Warder
         harness.setHand(player2, List.of(new Shock()));
@@ -296,7 +287,7 @@ class LeoninRelicWarderTest extends BaseCardTest {
         assertThat(gd.exileReturnOnPermanentLeave).isNotEmpty();
 
         // Reset for follow-up spell
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Kill Leonin Relic-Warder
         harness.setHand(player2, List.of(new Shock()));
@@ -342,7 +333,7 @@ class LeoninRelicWarderTest extends BaseCardTest {
     void returnUsesTheStack() {
         UUID targetId = harness.addToBattlefieldAndReturn(player2, new LeoninScimitar()).getId();
         castAndExileTarget(targetId);
-        resetForFollowUpSpell();
+        prepareMainPhase();
         UUID warderId = harness.getPermanentId(player1, "Leonin Relic-Warder");
         harness.setHand(player2, List.of(new Unsummon()));
         harness.addMana(player2, ManaColor.BLUE, 1);
@@ -365,7 +356,7 @@ class LeoninRelicWarderTest extends BaseCardTest {
     void noReturnIfWarderLostAbilities() {
         UUID targetId = harness.addToBattlefieldAndReturn(player2, new LeoninScimitar()).getId();
         castAndExileTarget(targetId);
-        resetForFollowUpSpell();
+        prepareMainPhase();
         Permanent warder = findPermanent(player1, "Leonin Relic-Warder");
         PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, warder);
         harness.setHand(player2, List.of(new Unsummon()));

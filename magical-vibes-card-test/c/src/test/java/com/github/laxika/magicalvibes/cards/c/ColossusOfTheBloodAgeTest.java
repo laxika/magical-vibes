@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -89,7 +88,7 @@ class ColossusOfTheBloodAgeTest extends BaseCardTest {
 
         harness.setHand(player2, List.of(new WrathOfGod()));
         harness.addMana(player2, ManaColor.WHITE, 4);
-        setupPlayer2Active();
+        prepareMainPhase(player2);
 
         harness.castAndResolveSorcery(player2, 0, 0);
         harness.passBothPriorities(); // Death trigger resolves and draws 1
@@ -102,7 +101,7 @@ class ColossusOfTheBloodAgeTest extends BaseCardTest {
     @Test
     @DisplayName("ETB uses the opponent's controller for damage and life gain")
     void opponentControlledEtbDamagesOnlyTheirOpponent() {
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
@@ -169,11 +168,5 @@ class ColossusOfTheBloodAgeTest extends BaseCardTest {
         harness.addMana(controller, ManaColor.WHITE, 4);
         harness.castAndResolveSorcery(controller, 0, 0);
         harness.passBothPriorities(); // Death trigger begins resolving
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

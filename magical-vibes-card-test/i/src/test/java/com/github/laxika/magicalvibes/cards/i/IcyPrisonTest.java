@@ -35,12 +35,6 @@ class IcyPrisonTest extends BaseCardTest {
         resolveAllTriggers();
     }
 
-    private void resetForFollowUpSpell() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     // ===== ETB exile =====
 
     @Test
@@ -79,7 +73,7 @@ class IcyPrisonTest extends BaseCardTest {
         UUID bearsId = harness.getPermanentId(player2, "Balduvian Bears");
         castAndResolveIcyPrison(bearsId);
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         harness.setHand(player2, List.of(new Disenchant()));
         harness.addMana(player2, ManaColor.COLORLESS, 1);

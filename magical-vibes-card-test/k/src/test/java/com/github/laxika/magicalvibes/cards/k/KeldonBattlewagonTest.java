@@ -24,7 +24,7 @@ class KeldonBattlewagonTest extends BaseCardTest {
         Permanent battlewagon = addCreatureReady(player1, new KeldonBattlewagon());
         Permanent pygmyRazorback = addCreatureReady(player1, new PygmyRazorback());
 
-        harness.activateAbility(player1, index(battlewagon), null, null);
+        harness.activateAbility(player1, battlefieldIndex(battlewagon), null, null);
         harness.handlePermanentChosen(player1, pygmyRazorback.getId());
         harness.passBothPriorities();
 
@@ -40,7 +40,7 @@ class KeldonBattlewagonTest extends BaseCardTest {
         Permanent battlewagon = addCreatureReady(player1, new KeldonBattlewagon());
         Permanent pygmyRazorback = addCreatureReady(player1, new PygmyRazorback());
 
-        harness.activateAbility(player1, index(battlewagon), null, null);
+        harness.activateAbility(player1, battlefieldIndex(battlewagon), null, null);
         harness.handlePermanentChosen(player1, pygmyRazorback.getId());
         pygmyRazorback.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         harness.passBothPriorities();
@@ -54,7 +54,7 @@ class KeldonBattlewagonTest extends BaseCardTest {
         Permanent battlewagon = addCreatureReady(player1, new KeldonBattlewagon());
         Permanent pygmyRazorback = addCreatureReady(player1, new PygmyRazorback());
 
-        harness.activateAbility(player1, index(battlewagon), null, null);
+        harness.activateAbility(player1, battlefieldIndex(battlewagon), null, null);
         harness.handlePermanentChosen(player1, pygmyRazorback.getId());
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, battlewagon)).isEqualTo(2);
@@ -71,7 +71,7 @@ class KeldonBattlewagonTest extends BaseCardTest {
     void canTapItself() {
         Permanent battlewagon = addCreatureReady(player1, new KeldonBattlewagon());
 
-        harness.activateAbility(player1, index(battlewagon), null, null);
+        harness.activateAbility(player1, battlefieldIndex(battlewagon), null, null);
         harness.passBothPriorities();
 
         assertThat(battlewagon.isTapped()).isTrue();
@@ -84,7 +84,7 @@ class KeldonBattlewagonTest extends BaseCardTest {
         Permanent battlewagon = addCreatureReady(player1, new KeldonBattlewagon());
         battlewagon.tap();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, index(battlewagon), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(battlewagon), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -95,7 +95,7 @@ class KeldonBattlewagonTest extends BaseCardTest {
         battlewagon.tap();
         addCreatureReady(player2, new PygmyRazorback());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, index(battlewagon), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(battlewagon), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -119,7 +119,7 @@ class KeldonBattlewagonTest extends BaseCardTest {
     void sacrificedAtEndOfCombatAfterAttacking() {
         Permanent battlewagon = addCreatureReady(player1, new KeldonBattlewagon());
 
-        declareAttackers(List.of(index(battlewagon)));
+        declareAttackers(List.of(battlefieldIndex(battlewagon)));
         harness.passUntil(TurnStep.END_OF_COMBAT);
         resolveAllTriggers();
 
@@ -134,7 +134,7 @@ class KeldonBattlewagonTest extends BaseCardTest {
         Permanent razorback = harness.addToBattlefieldAndReturn(player1, new PygmyRazorback());
         razorback.setSummoningSick(true);
 
-        harness.activateAbility(player1, index(battlewagon), null, null);
+        harness.activateAbility(player1, battlefieldIndex(battlewagon), null, null);
         harness.handlePermanentChosen(player1, razorback.getId());
         harness.passBothPriorities();
 
@@ -148,10 +148,10 @@ class KeldonBattlewagonTest extends BaseCardTest {
         Permanent battlewagon = addCreatureReady(player1, new KeldonBattlewagon());
         Permanent razorback = addCreatureReady(player1, new PygmyRazorback());
 
-        harness.activateAbility(player1, index(battlewagon), null, null);
+        harness.activateAbility(player1, battlefieldIndex(battlewagon), null, null);
         harness.handlePermanentChosen(player1, razorback.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, index(battlewagon), null, null);
+        harness.activateAbility(player1, battlefieldIndex(battlewagon), null, null);
         harness.passBothPriorities();
 
         assertThat(battlewagon.isTapped()).isTrue();
@@ -164,7 +164,7 @@ class KeldonBattlewagonTest extends BaseCardTest {
         addCreatureReady(player1, new KeldonBattlewagon());
         Permanent attacker = addCreatureReady(player1, new PygmyRazorback());
 
-        declareAttackers(List.of(index(attacker)));
+        declareAttackers(List.of(battlefieldIndex(attacker)));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Keldon Battlewagon");
@@ -176,17 +176,13 @@ class KeldonBattlewagonTest extends BaseCardTest {
         Permanent battlewagon = addCreatureReady(player1, new KeldonBattlewagon());
 
         harness.withAutoStop(TurnStep.END_OF_COMBAT, () -> {
-            declareAttackers(List.of(index(battlewagon)));
+            declareAttackers(List.of(battlefieldIndex(battlewagon)));
             harness.passUntil(player1, TurnStep.END_OF_COMBAT);
             harness.assertOnBattlefield(player1, "Keldon Battlewagon");
             resolveAllTriggers();
             harness.assertNotOnBattlefield(player1, "Keldon Battlewagon");
             harness.assertInGraveyard(player1, "Keldon Battlewagon");
         });
-    }
-
-    private int index(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 
 }

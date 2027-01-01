@@ -81,9 +81,7 @@ class DisruptorWanderglyphTest extends BaseCardTest {
     }
 
     private Permanent addReadyAttacker() {
-        Permanent wanderglyph = harness.addToBattlefieldAndReturn(player1, new DisruptorWanderglyph());
-        wanderglyph.setSummoningSick(false);
-        return wanderglyph;
+        return addCreatureReady(player1, new DisruptorWanderglyph());
     }
 
     @Test

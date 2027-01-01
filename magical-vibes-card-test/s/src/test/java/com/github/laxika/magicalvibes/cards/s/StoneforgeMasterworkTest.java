@@ -118,8 +118,4 @@ class StoneforgeMasterworkTest extends BaseCardTest {
     private Permanent addMasterworkReady(Player player) {
         return addCreatureReady(player, new StoneforgeMasterwork());
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

@@ -198,8 +198,4 @@ class KamahlFistOfKrosaTest extends BaseCardTest {
     private Permanent addPermanent(Player player, Card card) {
         return harness.addToBattlefieldAndReturn(player, card);
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

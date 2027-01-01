@@ -75,7 +75,7 @@ class RobberOfTheRichTest extends BaseCardTest {
         harness.setHand(player3, List.of(new Island(), new Island()));
         Card topCard = new Divination();
         harness.setLibrary(player3, List.of(topCard));
-        prepareAttackDeclaration(player1);
+        prepareDeclareAttackers(player1);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             gs.declareAttackers(gd, player1, List.of(0), Map.of(0, player3.getId()));
@@ -98,7 +98,7 @@ class RobberOfTheRichTest extends BaseCardTest {
         Card topCard = new Divination();
         harness.setLibrary(player2, List.of(topCard));
         harness.setLibrary(player3, List.of(new Divination()));
-        prepareAttackDeclaration(player1);
+        prepareDeclareAttackers(player1);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             gs.declareAttackers(gd, player1, List.of(0), Map.of(0, player3.getId()));
@@ -218,12 +218,5 @@ class RobberOfTheRichTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
         assertThat(gd.findExiledCard(stolenCard.getId())).isNotNull();
         return stolenCard;
-    }
-
-    private void prepareAttackDeclaration(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 }

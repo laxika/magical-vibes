@@ -22,7 +22,7 @@ class WhirlermakerTest extends BaseCardTest {
         Permanent whirler = addWhirlermakerReady();
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.activateAbility(player1, indexOf(whirler), null, null);
+        harness.activateAbility(player1, battlefieldIndex(whirler), null, null);
         harness.passBothPriorities();
 
         Permanent token = findPermanent(player1, "Thopter");
@@ -45,7 +45,7 @@ class WhirlermakerTest extends BaseCardTest {
         Permanent whirler = addWhirlermakerReady();
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.activateAbility(player1, indexOf(whirler), null, null);
+        harness.activateAbility(player1, battlefieldIndex(whirler), null, null);
 
         assertThat(whirler.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
@@ -57,7 +57,7 @@ class WhirlermakerTest extends BaseCardTest {
         Permanent whirler = addWhirlermakerReady();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(whirler), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(whirler), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana");
     }
@@ -69,7 +69,7 @@ class WhirlermakerTest extends BaseCardTest {
         whirler.tap();
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(whirler), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(whirler), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("already tapped");
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(4);
@@ -82,7 +82,7 @@ class WhirlermakerTest extends BaseCardTest {
         Permanent whirler = harness.enterBattlefieldAndReturn(player1, new Whirlermaker());
         harness.addMana(player1, ManaColor.BLUE, 4);
 
-        harness.activateAbility(player1, indexOf(whirler), null, null);
+        harness.activateAbility(player1, battlefieldIndex(whirler), null, null);
         assertThat(countPermanents(player1, "Thopter")).isZero();
         harness.passBothPriorities();
 
@@ -95,7 +95,7 @@ class WhirlermakerTest extends BaseCardTest {
     void resolvesWithoutSource() {
         Permanent whirler = addWhirlermakerReady();
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        harness.activateAbility(player1, indexOf(whirler), null, null);
+        harness.activateAbility(player1, battlefieldIndex(whirler), null, null);
 
         gd.playerBattlefields.get(player1.getId()).remove(whirler);
         gd.playerGraveyards.get(player1.getId()).add(whirler.getCard());
@@ -119,9 +119,5 @@ class WhirlermakerTest extends BaseCardTest {
 
     private Permanent addWhirlermakerReady() {
         return addCreatureReady(player1, new Whirlermaker());
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

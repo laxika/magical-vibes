@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed(MetamorphicWurm.class)
 class MetamorphicWurmTest extends BaseCardTest {
@@ -21,7 +20,7 @@ class MetamorphicWurmTest extends BaseCardTest {
         harness.setGraveyard(player1, createGraveyard(6));
         Permanent wurm = harness.addToBattlefieldAndReturn(player1, new MetamorphicWurm());
 
-        assertStats(wurm, 3, 3);
+        assertPowerToughness(wurm, 3, 3);
     }
 
     @Test
@@ -30,7 +29,7 @@ class MetamorphicWurmTest extends BaseCardTest {
         harness.setGraveyard(player1, createGraveyard(7));
         Permanent wurm = harness.addToBattlefieldAndReturn(player1, new MetamorphicWurm());
 
-        assertStats(wurm, 7, 7);
+        assertPowerToughness(wurm, 7, 7);
     }
 
     @Test
@@ -39,7 +38,7 @@ class MetamorphicWurmTest extends BaseCardTest {
         harness.setGraveyard(player1, createGraveyard(8));
         Permanent wurm = harness.addToBattlefieldAndReturn(player1, new MetamorphicWurm());
 
-        assertStats(wurm, 7, 7);
+        assertPowerToughness(wurm, 7, 7);
     }
 
     @Test
@@ -48,7 +47,7 @@ class MetamorphicWurmTest extends BaseCardTest {
         harness.setGraveyard(player2, createGraveyard(7));
         Permanent wurm = harness.addToBattlefieldAndReturn(player1, new MetamorphicWurm());
 
-        assertStats(wurm, 3, 3);
+        assertPowerToughness(wurm, 3, 3);
     }
 
     @Test
@@ -56,13 +55,13 @@ class MetamorphicWurmTest extends BaseCardTest {
     void boostUpdatesWhenGraveyardChanges() {
         harness.setGraveyard(player1, createGraveyard(6));
         Permanent wurm = harness.addToBattlefieldAndReturn(player1, new MetamorphicWurm());
-        assertStats(wurm, 3, 3);
+        assertPowerToughness(wurm, 3, 3);
 
         harness.setGraveyard(player1, createGraveyard(7));
-        assertStats(wurm, 7, 7);
+        assertPowerToughness(wurm, 7, 7);
 
         harness.setGraveyard(player1, createGraveyard(6));
-        assertStats(wurm, 3, 3);
+        assertPowerToughness(wurm, 3, 3);
     }
 
     @Test
@@ -73,9 +72,9 @@ class MetamorphicWurmTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player1, new MetamorphicWurm());
         Permanent opposing = harness.addToBattlefieldAndReturn(player2, new MetamorphicWurm());
 
-        assertStats(first, 7, 7);
-        assertStats(second, 7, 7);
-        assertStats(opposing, 3, 3);
+        assertPowerToughness(first, 7, 7);
+        assertPowerToughness(second, 7, 7);
+        assertPowerToughness(opposing, 3, 3);
     }
 
     @Test
@@ -84,19 +83,14 @@ class MetamorphicWurmTest extends BaseCardTest {
         harness.setGraveyard(player1, createGraveyard(7));
         harness.setGraveyard(player2, createGraveyard(6));
         Permanent wurm = harness.addToBattlefieldAndReturn(player1, new MetamorphicWurm());
-        assertStats(wurm, 7, 7);
+        assertPowerToughness(wurm, 7, 7);
 
         gd.playerBattlefields.get(player1.getId()).remove(wurm);
         gd.playerBattlefields.get(player2.getId()).add(wurm);
-        assertStats(wurm, 3, 3);
+        assertPowerToughness(wurm, 3, 3);
 
         harness.setGraveyard(player2, createGraveyard(7));
-        assertStats(wurm, 7, 7);
-    }
-
-    private void assertStats(Permanent wurm, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, wurm)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, wurm)).isEqualTo(toughness);
+        assertPowerToughness(wurm, 7, 7);
     }
 
     private List<Card> createGraveyard(int count) {

@@ -140,8 +140,6 @@ class WanderingFumaroleTest extends BaseCardTest {
     }
 
     private Permanent addReadyFumarole(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new WanderingFumarole());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new WanderingFumarole());
     }
 }

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -18,7 +17,7 @@ class MuragandaRacewayTest extends BaseCardTest {
     @Test
     void startsEnginesAndIncreasesSpeedOnlyOncePerTurn() {
         addRaceway(player1);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
         harness.runStateBasedActions();
 
         assertThat(gd.playerSpeeds.get(player1.getId())).isEqualTo(1);
@@ -37,7 +36,7 @@ class MuragandaRacewayTest extends BaseCardTest {
     @Test
     void tapsForColorlessMana() {
         addRaceway(player1);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, null);
 
@@ -48,7 +47,7 @@ class MuragandaRacewayTest extends BaseCardTest {
     void maxSpeedTapsForTwoColorlessMana() {
         addRaceway(player1);
         gd.playerSpeeds.put(player1.getId(), 4);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 1, null, null);
 
@@ -59,7 +58,7 @@ class MuragandaRacewayTest extends BaseCardTest {
     void maxSpeedAbilityRequiresMaxSpeed() {
         addRaceway(player1);
         gd.playerSpeeds.put(player1.getId(), 3);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -81,7 +80,7 @@ class MuragandaRacewayTest extends BaseCardTest {
     void lifeLossOnOpponentsTurnDoesNotIncreaseSpeed() {
         addRaceway(player1);
         harness.runStateBasedActions();
-        forceSorcerySpeed(player2);
+        prepareMainPhase(player2);
 
         harness.inMutationScope(() ->
                 GameTestEngineContext.get().getBean(LifeSupport.class).lifeLost(gd, player2.getId(), 1));
@@ -94,7 +93,7 @@ class MuragandaRacewayTest extends BaseCardTest {
     void controllersLifeLossDoesNotIncreaseSpeed() {
         addRaceway(player1);
         harness.runStateBasedActions();
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.inMutationScope(() ->
                 GameTestEngineContext.get().getBean(LifeSupport.class).lifeLost(gd, player1.getId(), 1));
@@ -108,7 +107,7 @@ class MuragandaRacewayTest extends BaseCardTest {
         addRaceway(player1);
         gd.playerSpeeds.put(player1.getId(), 3);
         gd.playerSpeeds.put(player2.getId(), 4);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -121,7 +120,7 @@ class MuragandaRacewayTest extends BaseCardTest {
     void normalManaAbilityRemainsAvailableAtMaxSpeed() {
         addRaceway(player1);
         gd.playerSpeeds.put(player1.getId(), 4);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, null);
 
@@ -134,7 +133,7 @@ class MuragandaRacewayTest extends BaseCardTest {
     void maxSpeedManaAbilityResolvesImmediatelyOnOpponentsTurnAndCannotBeUsedTwice() {
         addRaceway(player1);
         gd.playerSpeeds.put(player1.getId(), 4);
-        forceSorcerySpeed(player2);
+        prepareMainPhase(player2);
 
         harness.activateAbility(player1, 0, 1, null, null);
 
@@ -148,11 +147,5 @@ class MuragandaRacewayTest extends BaseCardTest {
 
     private void addRaceway(Player player) {
         harness.addToBattlefield(player, new MuragandaRaceway());
-    }
-
-    private void forceSorcerySpeed(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

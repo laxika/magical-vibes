@@ -175,15 +175,11 @@ class MerchantsDockhandTest extends BaseCardTest {
     }
 
     private Permanent addReadyDockhand() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new MerchantsDockhand());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new MerchantsDockhand());
     }
 
     private Permanent addReadyArtifact() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new Ornithopter());
     }
 
     private void addActivationMana() {

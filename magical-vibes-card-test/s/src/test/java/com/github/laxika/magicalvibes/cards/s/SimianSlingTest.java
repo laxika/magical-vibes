@@ -62,7 +62,8 @@ class SimianSlingTest extends BaseCardTest {
         creature.setAttackTarget(player2.getId());
         setLifeTotals(20, 20);
 
-        declareBlock(creature, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, creature);
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
@@ -77,7 +78,8 @@ class SimianSlingTest extends BaseCardTest {
         sling.setAttackTarget(player2.getId());
         setLifeTotals(20, 20);
 
-        declareBlock(sling, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, sling);
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
@@ -130,7 +132,8 @@ class SimianSlingTest extends BaseCardTest {
         sling.setAttackTarget(planeswalker.getId());
         harness.setLife(player2, 20);
 
-        declareBlock(sling, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, sling);
         resolveAllTriggers();
 
         harness.assertLife(player2, 19);
@@ -147,7 +150,8 @@ class SimianSlingTest extends BaseCardTest {
         creature.setAttackTarget(player2.getId());
         harness.setLife(player2, 20);
 
-        declareBlock(creature, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, creature);
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, creature));
         resolveAllTriggers();
 
@@ -167,7 +171,8 @@ class SimianSlingTest extends BaseCardTest {
         creature.setAttackTarget(planeswalker.getId());
         harness.setLife(player2, 20);
 
-        declareBlock(creature, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, creature);
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, planeswalker));
         resolveAllTriggers();
 
@@ -203,13 +208,6 @@ class SimianSlingTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(sling.getAttachedTo()).isNull();
-    }
-
-    private void declareBlock(Permanent attacker, Permanent blocker) {
-        prepareDeclareBlockers();
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
-                gd.playerBattlefields.get(player1.getId()).indexOf(attacker))));
     }
 
     private void setLifeTotals(int player1Life, int player2Life) {

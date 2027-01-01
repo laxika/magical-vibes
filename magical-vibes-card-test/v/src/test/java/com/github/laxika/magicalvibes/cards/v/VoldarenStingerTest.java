@@ -131,8 +131,4 @@ class VoldarenStingerTest extends BaseCardTest {
     private Permanent addStinger() {
         return addCreatureReady(player1, new VoldarenStinger());
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

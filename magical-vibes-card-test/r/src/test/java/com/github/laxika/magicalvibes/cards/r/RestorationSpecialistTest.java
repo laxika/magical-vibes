@@ -31,7 +31,7 @@ class RestorationSpecialistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbilityWithGraveyardTargets(
-                player1, specialistIndex(specialist), 0, List.of(artifact.getId(), enchantment.getId()));
+                player1, battlefieldIndex(specialist), 0, List.of(artifact.getId(), enchantment.getId()));
         harness.assertNotOnBattlefield(player1, "Restoration Specialist");
         harness.assertInGraveyard(player1, "Restoration Specialist");
         harness.assertNotInHand(player1, "Ornithopter");
@@ -49,7 +49,7 @@ class RestorationSpecialistTest extends BaseCardTest {
         Permanent specialist = addSpecialist();
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.activateAbilityWithGraveyardTargets(player1, specialistIndex(specialist), 0, List.of());
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(specialist), 0, List.of());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Restoration Specialist");
@@ -65,7 +65,7 @@ class RestorationSpecialistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, specialistIndex(specialist), 0,
+                player1, battlefieldIndex(specialist), 0,
                 List.of(firstArtifact.getId(), secondArtifact.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("more than one artifact");
@@ -80,7 +80,7 @@ class RestorationSpecialistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, specialistIndex(specialist), 0, List.of(creature.getId())))
+                player1, battlefieldIndex(specialist), 0, List.of(creature.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -93,7 +93,7 @@ class RestorationSpecialistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbilityWithGraveyardTargets(
-                player1, specialistIndex(specialist), 0, List.of(artifact.getId()));
+                player1, battlefieldIndex(specialist), 0, List.of(artifact.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Ornithopter");
@@ -110,7 +110,7 @@ class RestorationSpecialistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbilityWithGraveyardTargets(
-                player1, specialistIndex(specialist), 0, List.of(enchantment.getId()));
+                player1, battlefieldIndex(specialist), 0, List.of(enchantment.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Conviction");
@@ -127,7 +127,7 @@ class RestorationSpecialistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, specialistIndex(specialist), 0, List.of(first.getId(), second.getId())))
+                player1, battlefieldIndex(specialist), 0, List.of(first.getId(), second.getId())))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player1, "Restoration Specialist");
     }
@@ -140,7 +140,7 @@ class RestorationSpecialistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, specialistIndex(specialist), 0, List.of(artifact.getId())))
+                player1, battlefieldIndex(specialist), 0, List.of(artifact.getId())))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player1, "Restoration Specialist");
     }
@@ -151,7 +151,7 @@ class RestorationSpecialistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, specialistIndex(specialist), 0, List.of()))
+                player1, battlefieldIndex(specialist), 0, List.of()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player1, "Restoration Specialist");
         harness.assertNotInGraveyard(player1, "Restoration Specialist");
@@ -166,7 +166,7 @@ class RestorationSpecialistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbilityWithGraveyardTargets(
-                player1, specialistIndex(specialist), 0, List.of(artifact.getId(), enchantment.getId()));
+                player1, battlefieldIndex(specialist), 0, List.of(artifact.getId(), enchantment.getId()));
         gd.playerGraveyards.get(player1.getId()).remove(artifact);
         harness.setExile(player1, List.of(artifact));
         harness.passBothPriorities();
@@ -186,7 +186,7 @@ class RestorationSpecialistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbilityWithGraveyardTargets(
-                player1, specialistIndex(specialist), 0, List.of(artifact.getId(), enchantment.getId()));
+                player1, battlefieldIndex(specialist), 0, List.of(artifact.getId(), enchantment.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Ornithopter");
@@ -203,7 +203,7 @@ class RestorationSpecialistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbilityWithGraveyardTargets(
-                player1, specialistIndex(specialist), 0, List.of(artifact.getId(), enchantment.getId()));
+                player1, battlefieldIndex(specialist), 0, List.of(artifact.getId(), enchantment.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Spear of Heliod");
@@ -220,7 +220,7 @@ class RestorationSpecialistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbilityWithGraveyardTargets(
-                player1, specialistIndex(specialist), 0, List.of(spear.getId(), spear.getId()));
+                player1, battlefieldIndex(specialist), 0, List.of(spear.getId(), spear.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(spear);
@@ -229,10 +229,6 @@ class RestorationSpecialistTest extends BaseCardTest {
 
     private Permanent addSpecialist() {
         return harness.addToBattlefieldAndReturn(player1, new RestorationSpecialist());
-    }
-
-    private int specialistIndex(Permanent specialist) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(specialist);
     }
 
     @Test
@@ -247,7 +243,7 @@ class RestorationSpecialistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbilityWithGraveyardTargets(
-                player1, specialistIndex(specialist), 0, List.of(first.getId(), second.getId()));
+                player1, battlefieldIndex(specialist), 0, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Conviction");

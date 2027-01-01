@@ -134,8 +134,6 @@ class WillowrushVergeTest extends BaseCardTest {
     }
 
     private Permanent addReadyVerge(Player player) {
-        Permanent verge = harness.addToBattlefieldAndReturn(player, new WillowrushVerge());
-        verge.setSummoningSick(false);
-        return verge;
+        return addCreatureReady(player, new WillowrushVerge());
     }
 }

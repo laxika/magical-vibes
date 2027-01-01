@@ -103,8 +103,6 @@ class TrackhandTrainerTest extends BaseCardTest {
     }
 
     private Permanent addReadyTrainer() {
-        Permanent trainer = harness.addToBattlefieldAndReturn(player1, new TrackhandTrainer());
-        trainer.setSummoningSick(false);
-        return trainer;
+        return addCreatureReady(player1, new TrackhandTrainer());
     }
 }

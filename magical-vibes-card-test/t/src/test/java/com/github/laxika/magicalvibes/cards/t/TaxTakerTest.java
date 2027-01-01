@@ -106,7 +106,7 @@ class TaxTakerTest extends BaseCardTest {
     void createsTreasuresWhenAnOpponentPaysEsperSentinelTax() {
         harness.addToBattlefield(player1, new TaxTaker());
         harness.addToBattlefield(player1, new EsperSentinel());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.setHand(player2, List.of(new MindStone()));
         harness.addMana(player2, ManaColor.COLORLESS, 3);
@@ -140,7 +140,7 @@ class TaxTakerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TaxTaker());
         harness.addToBattlefield(player1, new EsperSentinel());
         harness.setLibrary(player1, List.of(new DarkRitual()));
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new MindStone()));
         harness.addMana(player2, ManaColor.COLORLESS, 3);
 
@@ -247,7 +247,7 @@ class TaxTakerTest extends BaseCardTest {
     void createsTreasuresWhenOpponentPaysIcefallRegentsTargetingTax() {
         harness.addToBattlefield(player1, new TaxTaker());
         var regent = harness.addToBattlefieldAndReturn(player1, new IcefallRegent());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new UltimatePrice()));
         harness.addMana(player2, ManaColor.BLACK, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
@@ -268,7 +268,7 @@ class TaxTakerTest extends BaseCardTest {
         void wardPayment() {
             harness.addToBattlefield(player1, new TaxTaker());
             Permanent sculptor = harness.addToBattlefieldAndReturn(player1, new AegisSculptor());
-            prepareOpponentTurn();
+            prepareMainPhase(player2);
             harness.setHand(player2, List.of(new GiantGrowth()));
             harness.addMana(player2, ManaColor.GREEN, 1);
             harness.addMana(player2, ManaColor.COLORLESS, 2);
@@ -304,7 +304,7 @@ class TaxTakerTest extends BaseCardTest {
         void soulBarrierPayment() {
             harness.addToBattlefield(player1, new TaxTaker());
             harness.addToBattlefield(player1, new SoulBarrier());
-            prepareOpponentTurn();
+            prepareMainPhase(player2);
             harness.addMana(player2, ManaColor.COLORLESS, 2);
             harness.castFromHand(player2, new GrizzlyBears(), "{1}{G}");
 
@@ -320,7 +320,7 @@ class TaxTakerTest extends BaseCardTest {
         void isolationCellPayment() {
             harness.addToBattlefield(player1, new TaxTaker());
             harness.addToBattlefield(player1, new IsolationCell());
-            prepareOpponentTurn();
+            prepareMainPhase(player2);
             harness.addMana(player2, ManaColor.COLORLESS, 2);
             harness.castFromHand(player2, new GrizzlyBears(), "{1}{G}");
 
@@ -421,7 +421,7 @@ class TaxTakerTest extends BaseCardTest {
         void titaniaWardPayment() {
             harness.addToBattlefield(player1, new TaxTaker());
             Permanent titania = harness.addToBattlefieldAndReturn(player1, new TitaniaRuggedRumbler());
-            prepareOpponentTurn();
+            prepareMainPhase(player2);
             harness.setHand(player2, List.of(new Shock(), new Oasis()));
             harness.addMana(player2, ManaColor.RED, 1);
             harness.addMana(player2, ManaColor.COLORLESS, 2);
@@ -671,12 +671,6 @@ class TaxTakerTest extends BaseCardTest {
         }
     }
 
-    private void prepareOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Paying {2} to keep a spell's target against Divert makes two Treasures")
     void divertPayment() {
@@ -704,7 +698,7 @@ class TaxTakerTest extends BaseCardTest {
         harness.setHand(player2, List.of(new LightningBolt()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 4);
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.castInstant(player2, 0, player1.getId());
 
         harness.castFromHand(player1, new WhirlwindDenial(), "{2}{U}");
@@ -722,7 +716,7 @@ class TaxTakerTest extends BaseCardTest {
         Permanent unagi = harness.addToBattlefieldAndReturn(player1, new TheUnagiOfKyoshiIsland());
         Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
@@ -748,7 +742,7 @@ class TaxTakerTest extends BaseCardTest {
         Shock shock = new Shock();
         harness.setHand(player2, List.of(new FinaleOfPromise()));
         harness.setGraveyard(player2, List.of(shock));
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.RED, 5);
 
         harness.castSorcery(player2, 0, 1, List.of(shock.getId()));
@@ -773,7 +767,7 @@ class TaxTakerTest extends BaseCardTest {
         BoneSplinters splinters = new BoneSplinters();
         harness.setHand(player2, List.of(new FinaleOfPromise()));
         harness.setGraveyard(player2, List.of(splinters));
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.RED, 4);
 
         harness.castSorcery(player2, 0, 1, List.of(splinters.getId()));
@@ -800,7 +794,7 @@ class TaxTakerTest extends BaseCardTest {
         Shock shock = new Shock();
         harness.setLibrary(player2, List.of(shock));
         harness.setHand(player2, List.of(new HazoretsUndyingFury()));
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.RED, 8);
 
         harness.castSorcery(player2, 0, 0);
@@ -822,7 +816,7 @@ class TaxTakerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ThaliaGuardianOfThraben());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player2, List.of(new KariZevsExpertise(), new Shock()));
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.RED, 5);
 
         harness.castSorcery(player2, 0, bears.getId());
@@ -847,7 +841,7 @@ class TaxTakerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ThaliaGuardianOfThraben());
         Shock shock = new Shock();
         harness.setLibrary(player2, List.of(shock));
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new MindsDesire(), "{5}{U}{U}");
         resolveAllTriggers();
         harness.addMana(player2, ManaColor.RED, 1);
@@ -869,7 +863,7 @@ class TaxTakerTest extends BaseCardTest {
         Permanent valgavoth = harness.addToBattlefieldAndReturn(player2, new ValgavothTerrorEater());
         Shock shock = new Shock();
         gd.addToExile(player1.getId(), shock, valgavoth.getId());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
 
         harness.castFromExile(player2, shock.getId(), regent.getId());
@@ -890,7 +884,7 @@ class TaxTakerTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new Mountain());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new Mountain());
         harness.setHand(player2, List.of(new Fireblast()));
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
 
         harness.castInstantWithAlternateCost(player2, 0, regent.getId(), List.of(first.getId(), second.getId()));
@@ -908,7 +902,7 @@ class TaxTakerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TaxTaker());
         harness.addToBattlefield(player1, new GrandArbiterAugustinIV());
         harness.setHand(player2, List.of(new MarduScout()));
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
@@ -927,7 +921,7 @@ class TaxTakerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TaxTaker());
         harness.addToBattlefield(player1, new GrandArbiterAugustinIV());
         harness.setHand(player2, List.of(new Mulldrifter()));
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
 
@@ -945,7 +939,7 @@ class TaxTakerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TaxTaker());
         harness.addToBattlefield(player1, new GrandArbiterAugustinIV());
         harness.setHand(player2, List.of(new TenaciousUnderdog()));
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
 
@@ -965,7 +959,7 @@ class TaxTakerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ThaliaGuardianOfThraben());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player2, List.of(new BoonSatyr()));
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.GREEN, 6);
 
         harness.castWithAlternateCost(player2, 0, bears.getId());
@@ -982,7 +976,7 @@ class TaxTakerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TaxTaker());
         harness.addToBattlefield(player1, new GrandArbiterAugustinIV());
         harness.setHand(player2, List.of(new DaruLancer()));
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.COLORLESS, 4);
 
         harness.castCreatureWithMorph(player2, 0);
@@ -999,7 +993,7 @@ class TaxTakerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TaxTaker());
         harness.addToBattlefield(player1, new ThaliaGuardianOfThraben());
         harness.setHand(player2, List.of(new DaruLancer()));
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
 
         harness.castCreatureWithMorph(player2, 0);
@@ -1017,7 +1011,7 @@ class TaxTakerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrandArbiterAugustinIV());
         harness.addToBattlefield(player2, new IllusionaryMask());
         harness.setHand(player2, List.of(new GrizzlyBears()));
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.GREEN, 2);
         harness.activateAbility(player2, 0, 2, null);
         harness.passBothPriorities();
@@ -1064,7 +1058,7 @@ class TaxTakerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TaxTaker());
         harness.addToBattlefield(player1, new ThaliaGuardianOfThraben());
         harness.setGraveyard(player2, List.of(new ThinkTwice()));
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
 

@@ -205,8 +205,7 @@ class HollowTreesTest extends BaseCardTest {
     }
 
     private Permanent addTreesWithCounters(int counters) {
-        Permanent trees = harness.addToBattlefieldAndReturn(player1, new HollowTrees());
-        trees.setSummoningSick(false);
+        Permanent trees = addCreatureReady(player1, new HollowTrees());
         if (counters > 0) {
             trees.setCounterCount(CounterType.STORAGE, counters);
         }

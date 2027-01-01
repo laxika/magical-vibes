@@ -281,10 +281,6 @@ class InfiniteGuidelineStationTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, station)).isTrue();
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("Attacking below twelve charge counters draws nothing")
     void attackBelowTwelveCountersDoesNotDraw() {

@@ -98,9 +98,7 @@ class SwordOfWealthAndPowerTest extends BaseCardTest {
     }
 
     private Permanent addSwordReady(Player player) {
-        Permanent sword = harness.addToBattlefieldAndReturn(player, new SwordOfWealthAndPower());
-        sword.setSummoningSick(false);
-        return sword;
+        return addCreatureReady(player, new SwordOfWealthAndPower());
     }
 
     @Test

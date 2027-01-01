@@ -104,9 +104,7 @@ class DauntlessDourbarkTest extends BaseCardTest {
     }
 
     private Permanent addDourbarkReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new DauntlessDourbark());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new DauntlessDourbark());
     }
 
     @Test

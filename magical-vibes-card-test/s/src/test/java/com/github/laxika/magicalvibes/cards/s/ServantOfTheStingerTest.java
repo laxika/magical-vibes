@@ -172,9 +172,7 @@ class ServantOfTheStingerTest extends BaseCardTest {
     }
 
     private Permanent addReadyServant(Player player) {
-        Permanent servant = harness.addToBattlefieldAndReturn(player, new ServantOfTheStinger());
-        servant.setSummoningSick(false);
-        return servant;
+        return addCreatureReady(player, new ServantOfTheStinger());
     }
 
     private void commitCrime() {

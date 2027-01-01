@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.g.GiantSpider;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -28,9 +27,9 @@ class FrostwalkBastionTest extends BaseCardTest {
     @Test
     @DisplayName("Tapping Frostwalk Bastion produces colorless mana")
     void tappingProducesColorlessMana() {
-        Permanent bastion = addReady(player1, new FrostwalkBastion());
+        Permanent bastion = addCreatureReady(player1, new FrostwalkBastion());
 
-        harness.tapPermanent(player1, indexOf(player1, bastion));
+        harness.tapPermanent(player1, battlefieldIndex(player1, bastion));
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
     }
@@ -38,10 +37,10 @@ class FrostwalkBastionTest extends BaseCardTest {
     @Test
     @DisplayName("The animation ability requires snow mana")
     void animationRequiresSnowMana() {
-        Permanent bastion = addReady(player1, new FrostwalkBastion());
+        Permanent bastion = addCreatureReady(player1, new FrostwalkBastion());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, bastion), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, bastion), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("mana");
     }
@@ -49,10 +48,10 @@ class FrostwalkBastionTest extends BaseCardTest {
     @Test
     @DisplayName("Snow mana animates Frostwalk Bastion as a 2/3 Construct artifact creature that stays a land")
     void animatesAsConstructArtifactCreature() {
-        Permanent bastion = addReady(player1, new FrostwalkBastion());
+        Permanent bastion = addCreatureReady(player1, new FrostwalkBastion());
         addAnimationMana(player1);
 
-        harness.activateAbility(player1, indexOf(player1, bastion), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, bastion), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, bastion)).isTrue();
@@ -66,10 +65,10 @@ class FrostwalkBastionTest extends BaseCardTest {
     @Test
     @DisplayName("The animation wears off at end of turn")
     void animationWearsOffAtEndOfTurn() {
-        Permanent bastion = addReady(player1, new FrostwalkBastion());
+        Permanent bastion = addCreatureReady(player1, new FrostwalkBastion());
         addAnimationMana(player1);
 
-        harness.activateAbility(player1, indexOf(player1, bastion), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, bastion), 0, null, null);
         harness.passBothPriorities();
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
@@ -82,16 +81,16 @@ class FrostwalkBastionTest extends BaseCardTest {
     @Test
     @DisplayName("Combat damage to a creature taps it and locks its next untap step")
     void combatDamageTapsAndLocksDamagedCreature() {
-        Permanent bastion = addReady(player1, new FrostwalkBastion());
+        Permanent bastion = addCreatureReady(player1, new FrostwalkBastion());
         addAnimationMana(player1);
-        harness.activateAbility(player1, indexOf(player1, bastion), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, bastion), 0, null, null);
         harness.passBothPriorities();
         bastion.setAttacking(true);
 
-        Permanent blocker = addReady(player2, new GiantSpider());
-        beginBlockers();
+        Permanent blocker = addCreatureReady(player2, new GiantSpider());
+        prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, bastion))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, bastion))));
         harness.passBothPriorities();
         resolveStack();
 
@@ -102,12 +101,12 @@ class FrostwalkBastionTest extends BaseCardTest {
     @Test
     @DisplayName("Combat damage creates one ability that taps and locks the creature together")
     void combatDamageCreatesOneAbility() {
-        Permanent bastion = addReady(player1, new FrostwalkBastion());
+        Permanent bastion = addCreatureReady(player1, new FrostwalkBastion());
         addAnimationMana(player1);
-        harness.activateAbility(player1, indexOf(player1, bastion), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, bastion), 0, null, null);
         harness.passBothPriorities();
         bastion.setAttacking(true);
-        Permanent blocker = addReady(player2, new GiantSpider());
+        Permanent blocker = addCreatureReady(player2, new GiantSpider());
         blocker.setBlocking(true);
         blocker.addBlockingTargetId(bastion.getId());
         harness.forceActivePlayer(player1);
@@ -128,11 +127,11 @@ class FrostwalkBastionTest extends BaseCardTest {
     @Test
     @DisplayName("An animated Bastion also locks creatures it damages while blocking")
     void blockingLocksAttackerForOnlyItsNextUntap() {
-        Permanent bastion = addReady(player2, new FrostwalkBastion());
+        Permanent bastion = addCreatureReady(player2, new FrostwalkBastion());
         addAnimationMana(player2);
-        harness.activateAbility(player2, indexOf(player2, bastion), 0, null, null);
+        harness.activateAbility(player2, battlefieldIndex(player2, bastion), 0, null, null);
         harness.passBothPriorities();
-        Permanent attacker = addReady(player1, new GiantSpider());
+        Permanent attacker = addCreatureReady(player1, new GiantSpider());
         attacker.setAttacking(true);
         attacker.tap();
         bastion.setBlocking(true);
@@ -155,23 +154,6 @@ class FrostwalkBastionTest extends BaseCardTest {
         ManaPool pool = gd.playerManaPools.get(player.getId());
         pool.add(ManaColor.COLORLESS, 1);
         pool.add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
-    }
-
-    private Permanent addReady(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
-    private void beginBlockers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
     }
 
     private void resolveStack() {

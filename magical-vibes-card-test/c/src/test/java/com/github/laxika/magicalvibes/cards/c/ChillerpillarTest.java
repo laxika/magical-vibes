@@ -108,9 +108,7 @@ class ChillerpillarTest extends BaseCardTest {
     }
 
     private Permanent addReadyChillerpillar(Player player) {
-        Permanent chillerpillar = harness.addToBattlefieldAndReturn(player, new Chillerpillar());
-        chillerpillar.setSummoningSick(false);
-        return chillerpillar;
+        return addCreatureReady(player, new Chillerpillar());
     }
 
     private void addMonstrosityMana(Player player) {

@@ -97,8 +97,7 @@ class GretchenTitchwillowTest extends BaseCardTest {
     }
 
     private Permanent addReadyGretchen(Player player) {
-        Permanent gretchen = harness.addToBattlefieldAndReturn(player, new GretchenTitchwillow());
-        gretchen.setSummoningSick(false);
+        Permanent gretchen = addCreatureReady(player, new GretchenTitchwillow());
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return gretchen;

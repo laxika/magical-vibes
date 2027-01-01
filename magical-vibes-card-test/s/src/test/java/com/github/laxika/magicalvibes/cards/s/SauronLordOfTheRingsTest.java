@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -54,7 +53,7 @@ class SauronLordOfTheRingsTest extends BaseCardTest {
         Permanent commander = harness.addToBattlefieldAndReturn(player2, commanderCard);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
-        preparePlayerOneMainPhase();
+        prepareMainPhase();
 
         harness.castInstant(player1, 0, commander.getId());
         harness.passBothPriorities();
@@ -74,7 +73,7 @@ class SauronLordOfTheRingsTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
-        preparePlayerOneMainPhase();
+        prepareMainPhase();
 
         harness.castInstant(player1, 0, creature.getId());
         harness.passBothPriorities();
@@ -153,7 +152,7 @@ class SauronLordOfTheRingsTest extends BaseCardTest {
         Permanent commander = harness.addToBattlefieldAndReturn(player2, commanderCard);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
-        preparePlayerOneMainPhase();
+        prepareMainPhase();
 
         harness.castInstant(player1, 0, commander.getId());
         harness.passBothPriorities();
@@ -174,7 +173,7 @@ class SauronLordOfTheRingsTest extends BaseCardTest {
         Permanent commander = harness.addToBattlefieldAndReturn(player1, commanderCard);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
-        preparePlayerOneMainPhase();
+        prepareMainPhase();
 
         harness.castInstant(player1, 0, commander.getId());
         harness.passBothPriorities();
@@ -229,11 +228,5 @@ class SauronLordOfTheRingsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
-    }
-
-    private void preparePlayerOneMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

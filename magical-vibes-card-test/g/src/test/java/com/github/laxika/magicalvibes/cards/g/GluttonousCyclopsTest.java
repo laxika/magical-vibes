@@ -78,9 +78,7 @@ class GluttonousCyclopsTest extends BaseCardTest {
         assertThat(cyclops.isTapped()).isTrue();
     }
     private Permanent addReadyCyclops() {
-        Permanent cyclops = harness.addToBattlefieldAndReturn(player1, new GluttonousCyclops());
-        cyclops.setSummoningSick(false);
-        return cyclops;
+        return addCreatureReady(player1, new GluttonousCyclops());
     }
 
     private void addMonstrosityMana() {

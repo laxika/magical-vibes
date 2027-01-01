@@ -116,8 +116,7 @@ class VaultSkywardTest extends BaseCardTest {
     }
 
     private Permanent addTappedCreature(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CopperMyr());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new CopperMyr());
         perm.tap();
         return perm;
     }

@@ -162,7 +162,6 @@ class CrackdownConstructTest extends BaseCardTest {
             card.setToughness(1);
         }
         card.addActivatedAbility(new ActivatedAbility(true, null, List.of(effect), "{T}: ability."));
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
+        addCreatureReady(player, card);
     }
 }

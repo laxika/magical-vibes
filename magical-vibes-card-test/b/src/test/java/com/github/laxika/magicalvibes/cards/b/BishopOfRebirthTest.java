@@ -213,8 +213,6 @@ class BishopOfRebirthTest extends BaseCardTest {
     }
 
     private Permanent addReadyBishop(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new BishopOfRebirth());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new BishopOfRebirth());
     }
 }

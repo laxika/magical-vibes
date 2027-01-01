@@ -133,8 +133,6 @@ class HaughtyDjinnTest extends BaseCardTest {
     }
 
     private Permanent addDjinnReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new HaughtyDjinn());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new HaughtyDjinn());
     }
 }

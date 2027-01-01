@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,12 +27,6 @@ import static org.assertj.core.api.Assertions.assertThat;
         RosheenMeanderer.class, WrathOfGod.class, MyrReservoir.class})
 class VigilForTheLostTest extends BaseCardTest {
 
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     // ===== Triggering =====
 
     @Test
@@ -42,7 +35,7 @@ class VigilForTheLostTest extends BaseCardTest {
         harness.addToBattlefield(player1, new VigilForTheLost());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CruelEdict()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castSorcery(player2, 0, player1.getId());
@@ -68,7 +61,7 @@ class VigilForTheLostTest extends BaseCardTest {
         harness.addToBattlefield(player1, new VigilForTheLost());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CruelEdict()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castSorcery(player2, 0, player1.getId());
@@ -97,7 +90,7 @@ class VigilForTheLostTest extends BaseCardTest {
         harness.addToBattlefield(player1, new VigilForTheLost());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CruelEdict()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castSorcery(player2, 0, player1.getId());
@@ -127,7 +120,7 @@ class VigilForTheLostTest extends BaseCardTest {
         harness.addToBattlefield(player1, new VigilForTheLost());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CruelEdict()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castSorcery(player2, 0, player1.getId());
@@ -151,7 +144,7 @@ class VigilForTheLostTest extends BaseCardTest {
         harness.addToBattlefield(player1, new VigilForTheLost());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CruelEdict()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castSorcery(player2, 0, player1.getId());
@@ -179,7 +172,7 @@ class VigilForTheLostTest extends BaseCardTest {
         harness.addToBattlefield(player1, new VigilForTheLost());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CruelEdict()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castSorcery(player2, 0, player1.getId());
@@ -214,7 +207,7 @@ class VigilForTheLostTest extends BaseCardTest {
         rosheen.setSummoningSick(false);
         harness.activateAbility(player1, 0, 0, null, null);
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CruelEdict()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castSorcery(player2, 0, player1.getId());
@@ -241,7 +234,7 @@ class VigilForTheLostTest extends BaseCardTest {
         harness.addToBattlefield(player1, new VigilForTheLost());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CruelEdict()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castSorcery(player2, 0, player1.getId());
@@ -268,7 +261,7 @@ class VigilForTheLostTest extends BaseCardTest {
         harness.addToBattlefield(player1, new VigilForTheLost());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CruelEdict()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castSorcery(player2, 0, player1.getId());
@@ -306,7 +299,7 @@ class VigilForTheLostTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Plains());
         harness.addToBattlefield(player1, new Plains());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CruelEdict()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castSorcery(player2, 0, player1.getId());
@@ -409,7 +402,7 @@ class VigilForTheLostTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CruelEdict()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castAndResolveSorcery(player2, 0, player1.getId());
@@ -432,7 +425,7 @@ class VigilForTheLostTest extends BaseCardTest {
         findPermanent(player1, "Rosheen Meanderer").setSummoningSick(false);
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CruelEdict()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castAndResolveSorcery(player2, 0, player1.getId());

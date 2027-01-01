@@ -29,16 +29,16 @@ class TigerSealTest extends BaseCardTest {
         seal.tap();
         harness.setLibrary(player1, java.util.List.of(new TigerSeal(), new TigerSeal(), new TigerSeal()));
 
-        draw(player1.getId());
+        drawCard(player1);
         assertThat(seal.isTapped()).isTrue();
 
-        draw(player1.getId());
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         resolveTopOfStack();
 
         assertThat(seal.isTapped()).isFalse();
 
-        draw(player1.getId());
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -61,8 +61,8 @@ class TigerSealTest extends BaseCardTest {
         seal.tap();
         harness.setLibrary(player2, java.util.List.of(new TigerSeal(), new TigerSeal()));
 
-        draw(player2.getId());
-        draw(player2.getId());
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(seal.isTapped()).isTrue();
@@ -76,8 +76,8 @@ class TigerSealTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.setLibrary(player1, java.util.List.of(new TigerSeal(), new TigerSeal()));
 
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
 
         assertThat(seal.isTapped()).isTrue();
         assertThat(gd.stack).hasSize(1);
@@ -89,18 +89,15 @@ class TigerSealTest extends BaseCardTest {
     @DisplayName("Counts the first draw even when it occurred before this creature entered")
     void countsDrawBeforeEntering() {
         harness.setLibrary(player1, java.util.List.of(new TigerSeal(), new TigerSeal()));
-        draw(player1.getId());
+        drawCard(player1);
         Permanent seal = harness.addToBattlefieldAndReturn(player1, new TigerSeal());
         seal.tap();
 
-        draw(player1.getId());
+        drawCard(player1);
 
         assertThat(gd.stack).hasSize(1);
         resolveTopOfStack();
         assertThat(seal.isTapped()).isFalse();
-    }
-    private void draw(java.util.UUID playerId) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, playerId));
     }
 
     private void resolveTopOfStack() {

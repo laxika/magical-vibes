@@ -25,9 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class LiberatorUrzasBattlethopterTest extends BaseCardTest {
 
     private Permanent addLiberator(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new LiberatorUrzasBattlethopter());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new LiberatorUrzasBattlethopter());
     }
 
     @Test

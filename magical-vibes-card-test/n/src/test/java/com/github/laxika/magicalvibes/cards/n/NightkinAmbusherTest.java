@@ -73,7 +73,7 @@ class NightkinAmbusherTest extends BaseCardTest {
         Permanent ambusher = addReadyAttacker();
         addReadyBlocker();
 
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
                 .isInstanceOf(IllegalStateException.class)
@@ -88,7 +88,7 @@ class NightkinAmbusherTest extends BaseCardTest {
         addReadyAttacker();
         addReadyBlocker();
 
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
@@ -164,7 +164,7 @@ class NightkinAmbusherTest extends BaseCardTest {
         gd.playerRadCounters.put(player1.getId(), 4);
         addReadyAttacker();
         addReadyBlocker();
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
@@ -177,7 +177,7 @@ class NightkinAmbusherTest extends BaseCardTest {
         addReadyAttacker();
         addReadyBlocker();
         gd.playerRadCounters.put(player2.getId(), 0);
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
@@ -202,12 +202,5 @@ class NightkinAmbusherTest extends BaseCardTest {
 
     private void addReadyBlocker() {
         addCreatureReady(player2, new GrizzlyBears());
-    }
-
-    private void beginBlockerDeclaration() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
     }
 }

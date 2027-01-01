@@ -20,9 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MajesticMyriarchTest extends BaseCardTest {
 
     private Permanent addMyriarch(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new MajesticMyriarch());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new MajesticMyriarch());
     }
 
     private void advanceToCombat(Player activePlayer) {

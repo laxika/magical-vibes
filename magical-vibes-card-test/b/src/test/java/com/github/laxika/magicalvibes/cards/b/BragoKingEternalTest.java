@@ -185,8 +185,7 @@ class BragoKingEternalTest extends BaseCardTest {
     }
 
     private Permanent addAttackingBrago() {
-        Permanent brago = harness.addToBattlefieldAndReturn(player1, new BragoKingEternal());
-        brago.setSummoningSick(false);
+        Permanent brago = addCreatureReady(player1, new BragoKingEternal());
         brago.setAttacking(true);
         return brago;
     }

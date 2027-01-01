@@ -22,15 +22,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ScarredVinebreederTest extends BaseCardTest {
 
     private Permanent setup(List<Card> graveyard, int manaAvailable) {
-        Permanent vinebreeder = harness.addToBattlefieldAndReturn(player1, new ScarredVinebreeder());
-        vinebreeder.setSummoningSick(false);
+        Permanent vinebreeder = addCreatureReady(player1, new ScarredVinebreeder());
         harness.setGraveyard(player1, graveyard);
         harness.addMana(player1, ManaColor.BLACK, manaAvailable);
         return vinebreeder;
-    }
-
-    private int idxOf(Permanent p) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(p);
     }
 
     @Test
@@ -38,7 +33,7 @@ class ScarredVinebreederTest extends BaseCardTest {
     void promptsForElfExile() {
         Permanent vinebreeder = setup(List.of(new ScarredVinebreeder()), 3);
 
-        harness.activateAbility(player1, idxOf(vinebreeder), null, null);
+        harness.activateAbility(player1, battlefieldIndex(vinebreeder), null, null);
 
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.GraveyardExileCostChoice.class);
@@ -50,7 +45,7 @@ class ScarredVinebreederTest extends BaseCardTest {
         // Graveyard: index 0 non-Elf (Goldmeadow Harrier), index 1 Elf (Scarred Vinebreeder)
         Permanent vinebreeder = setup(List.of(new GoldmeadowHarrier(), new ScarredVinebreeder()), 3);
 
-        harness.activateAbility(player1, idxOf(vinebreeder), null, null);
+        harness.activateAbility(player1, battlefieldIndex(vinebreeder), null, null);
 
         PendingInteraction.GraveyardExileCostChoice choice =
                 (PendingInteraction.GraveyardExileCostChoice) gd.interaction.activeInteraction();
@@ -62,7 +57,7 @@ class ScarredVinebreederTest extends BaseCardTest {
     void exilesElfAndPumps() {
         Permanent vinebreeder = setup(List.of(new ScarredVinebreeder()), 4);
 
-        harness.activateAbility(player1, idxOf(vinebreeder), null, null);
+        harness.activateAbility(player1, battlefieldIndex(vinebreeder), null, null);
         harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
 
@@ -80,7 +75,7 @@ class ScarredVinebreederTest extends BaseCardTest {
     void boostWearsOffAtEndOfTurn() {
         Permanent vinebreeder = setup(List.of(new ScarredVinebreeder()), 3);
 
-        harness.activateAbility(player1, idxOf(vinebreeder), null, null);
+        harness.activateAbility(player1, battlefieldIndex(vinebreeder), null, null);
         harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
         assertThat(PermanentGrants.powerBoostOf(gd, vinebreeder)).isEqualTo(3);
@@ -100,7 +95,7 @@ class ScarredVinebreederTest extends BaseCardTest {
     void cannotActivateWithoutElfInGraveyard() {
         Permanent vinebreeder = setup(List.of(new GoldmeadowHarrier()), 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(vinebreeder), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(vinebreeder), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Elf");
     }
@@ -110,7 +105,7 @@ class ScarredVinebreederTest extends BaseCardTest {
     void cannotActivateWithoutEnoughMana() {
         Permanent vinebreeder = setup(List.of(new ScarredVinebreeder()), 2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(vinebreeder), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(vinebreeder), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("mana");
     }
@@ -121,7 +116,7 @@ class ScarredVinebreederTest extends BaseCardTest {
         Card elf = new ScarredVinebreeder();
         Permanent vinebreeder = setup(List.of(elf), 3);
 
-        harness.activateAbility(player1, idxOf(vinebreeder), null, null);
+        harness.activateAbility(player1, battlefieldIndex(vinebreeder), null, null);
         harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -142,10 +137,10 @@ class ScarredVinebreederTest extends BaseCardTest {
     void repeatedActivationsAccumulate() {
         Permanent vinebreeder = setup(List.of(new ScarredVinebreeder(), new ScarredVinebreeder()), 6);
 
-        harness.activateAbility(player1, idxOf(vinebreeder), null, null);
+        harness.activateAbility(player1, battlefieldIndex(vinebreeder), null, null);
         harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
-        harness.activateAbility(player1, idxOf(vinebreeder), null, null);
+        harness.activateAbility(player1, battlefieldIndex(vinebreeder), null, null);
         harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
 
@@ -163,7 +158,7 @@ class ScarredVinebreederTest extends BaseCardTest {
         vinebreeder.setSummoningSick(true);
         vinebreeder.tap();
 
-        harness.activateAbility(player1, idxOf(vinebreeder), null, null);
+        harness.activateAbility(player1, battlefieldIndex(vinebreeder), null, null);
         harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
 
@@ -179,7 +174,7 @@ class ScarredVinebreederTest extends BaseCardTest {
         Card opponentElf = new ScarredVinebreeder();
         harness.setGraveyard(player2, List.of(opponentElf));
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(vinebreeder), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(vinebreeder), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Elf");
 
@@ -194,7 +189,7 @@ class ScarredVinebreederTest extends BaseCardTest {
         Permanent vinebreeder = setup(List.of(new ScarredVinebreeder()), 0);
         harness.addMana(player1, ManaColor.GREEN, 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(vinebreeder), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(vinebreeder), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("mana");
 
@@ -209,7 +204,7 @@ class ScarredVinebreederTest extends BaseCardTest {
         Card elf = new ElvishPromenade();
         Permanent vinebreeder = setup(List.of(elf), 3);
 
-        harness.activateAbility(player1, idxOf(vinebreeder), null, null);
+        harness.activateAbility(player1, battlefieldIndex(vinebreeder), null, null);
         harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
 
@@ -225,7 +220,7 @@ class ScarredVinebreederTest extends BaseCardTest {
         Card elf = new SkeletalChangeling();
         Permanent vinebreeder = setup(List.of(elf), 3);
 
-        harness.activateAbility(player1, idxOf(vinebreeder), null, null);
+        harness.activateAbility(player1, battlefieldIndex(vinebreeder), null, null);
         harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
 

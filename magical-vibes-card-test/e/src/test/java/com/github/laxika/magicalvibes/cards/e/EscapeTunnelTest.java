@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -62,9 +61,9 @@ class EscapeTunnelTest extends BaseCardTest {
     @Test
     @DisplayName("Target creature with power 2 or less can't be blocked this turn")
     void makesPowerTwoCreatureUnblockable() {
-        addReadyPermanent(player1, new EscapeTunnel());
-        Permanent attacker = addReadyPermanent(player1, new GrizzlyBears());
-        addReadyPermanent(player2, new HillGiant());
+        addCreatureReady(player1, new EscapeTunnel());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player2, new HillGiant());
 
         harness.activateAbility(player1, 0, 1, null, attacker.getId());
         harness.passBothPriorities();
@@ -80,8 +79,8 @@ class EscapeTunnelTest extends BaseCardTest {
     @Test
     @DisplayName("The unblockable effect wears off at end of turn")
     void unblockableWearsOffAtEndOfTurn() {
-        addReadyPermanent(player1, new EscapeTunnel());
-        Permanent target = addReadyPermanent(player1, new GrizzlyBears());
+        addCreatureReady(player1, new EscapeTunnel());
+        Permanent target = addCreatureReady(player1, new GrizzlyBears());
 
         harness.activateAbility(player1, 0, 1, null, target.getId());
         harness.passBothPriorities();
@@ -97,8 +96,8 @@ class EscapeTunnelTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot target a creature with power greater than 2")
     void cannotTargetLargeCreature() {
-        addReadyPermanent(player1, new EscapeTunnel());
-        Permanent target = addReadyPermanent(player2, new HillGiant());
+        addCreatureReady(player1, new EscapeTunnel());
+        Permanent target = addCreatureReady(player2, new HillGiant());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -137,7 +136,7 @@ class EscapeTunnelTest extends BaseCardTest {
     @DisplayName("A tapped Escape Tunnel cannot activate either ability")
     void tappedTunnelCannotActivate() {
         Permanent tunnel = harness.addToBattlefieldAndReturn(player1, new EscapeTunnel());
-        Permanent target = addReadyPermanent(player1, new GrizzlyBears());
+        Permanent target = addCreatureReady(player1, new GrizzlyBears());
         tunnel.tap();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
@@ -152,7 +151,7 @@ class EscapeTunnelTest extends BaseCardTest {
     @DisplayName("An opponent's creature can be targeted and the land is sacrificed immediately")
     void canTargetOpponentCreature() {
         harness.addToBattlefield(player1, new EscapeTunnel());
-        Permanent target = addReadyPermanent(player2, new GrizzlyBears());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
         harness.activateAbility(player1, 0, 1, null, target.getId());
 
         harness.assertNotOnBattlefield(player1, "Escape Tunnel");
@@ -166,7 +165,7 @@ class EscapeTunnelTest extends BaseCardTest {
     @DisplayName("Power above two at resolution makes the target illegal")
     void increasedPowerBeforeResolutionMakesTargetIllegal() {
         harness.addToBattlefield(player1, new EscapeTunnel());
-        Permanent target = addReadyPermanent(player1, new GrizzlyBears());
+        Permanent target = addCreatureReady(player1, new GrizzlyBears());
         harness.activateAbility(player1, 0, 1, null, target.getId());
         PermanentGrants.setPowerBoost(gd, target, 1);
         harness.passBothPriorities();
@@ -180,8 +179,8 @@ class EscapeTunnelTest extends BaseCardTest {
     @DisplayName("Increasing power after resolution does not remove unblockability")
     void increasedPowerAfterResolutionStillCannotBeBlocked() {
         harness.addToBattlefield(player1, new EscapeTunnel());
-        Permanent attacker = addReadyPermanent(player1, new GrizzlyBears());
-        addReadyPermanent(player2, new HillGiant());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player2, new HillGiant());
         harness.activateAbility(player1, 0, 1, null, attacker.getId());
         harness.passBothPriorities();
         PermanentGrants.setPowerBoost(gd, attacker, 1);
@@ -197,8 +196,8 @@ class EscapeTunnelTest extends BaseCardTest {
     @DisplayName("Granting unblockability does not undo an existing block")
     void alreadyBlockedCreatureRemainsBlocked() {
         harness.addToBattlefield(player1, new EscapeTunnel());
-        Permanent attacker = addReadyPermanent(player1, new GrizzlyBears());
-        Permanent blocker = addReadyPermanent(player2, new HillGiant());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent blocker = addCreatureReady(player2, new HillGiant());
         attacker.setAttacking(true);
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1)));
@@ -231,11 +230,5 @@ class EscapeTunnelTest extends BaseCardTest {
 
     private void setupLibrary() {
         harness.setLibrary(player1, List.of(new Forest(), new Island(), new GrizzlyBears()));
-    }
-
-    private Permanent addReadyPermanent(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

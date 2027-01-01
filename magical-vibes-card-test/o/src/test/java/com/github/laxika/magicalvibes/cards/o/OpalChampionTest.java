@@ -24,12 +24,6 @@ class OpalChampionTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player1, new OpalChampion());
     }
 
-    private void prepareOpponentCast() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void castOpponentCreature() {
         harness.castFromHand(player2, new AngelicCurator(), "{1}{W}");
     }
@@ -38,7 +32,7 @@ class OpalChampionTest extends BaseCardTest {
     @DisplayName("An opponent's creature spell makes Opal Champion a 3/3 Knight creature with first strike")
     void becomesKnightCreatureWhenOpponentCastsCreature() {
         Permanent opal = addOpalChampion();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentCreature();
         harness.passBothPriorities();
@@ -55,7 +49,7 @@ class OpalChampionTest extends BaseCardTest {
     @DisplayName("The trigger does not fire after Opal Champion has become a creature")
     void doesNotTriggerWhenAlreadyCreature() {
         Permanent opal = addOpalChampion();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentCreature();
         resolveAllTriggers();
@@ -70,7 +64,7 @@ class OpalChampionTest extends BaseCardTest {
     @DisplayName("A noncreature spell does not trigger Opal Champion")
     void doesNotTriggerForNoncreatureSpell() {
         Permanent opal = addOpalChampion();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new ThranLens(), "{2}");
         assertThat(gd.stack).hasSize(1);
@@ -96,7 +90,7 @@ class OpalChampionTest extends BaseCardTest {
     @Test
     void transformsWhenOpponentCreatureSpellIsCountered() {
         Permanent opal = addOpalChampion();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         AngelicCurator creature = new AngelicCurator();
         harness.castFromHand(player2, creature, "{1}{W}");
@@ -115,7 +109,7 @@ class OpalChampionTest extends BaseCardTest {
     @Test
     void doesNotTriggerWhenOpponentCreatureEntersWithoutBeingCast() {
         Permanent opal = addOpalChampion();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         harness.enterBattlefieldAndReturn(player2, new AngelicCurator());
         resolveAllTriggers();
@@ -128,7 +122,7 @@ class OpalChampionTest extends BaseCardTest {
     @Test
     void remainsCreatureOnTheNextTurn() {
         Permanent opal = addOpalChampion();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         castOpponentCreature();
         resolveAllTriggers();
 

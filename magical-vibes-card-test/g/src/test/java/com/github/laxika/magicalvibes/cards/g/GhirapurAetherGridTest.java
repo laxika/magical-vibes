@@ -34,7 +34,7 @@ class GhirapurAetherGridTest extends BaseCardTest {
         prepareMainPhase();
         harness.setLife(player2, 20);
 
-        harness.activateAbility(player1, indexOf(player1, grid), PING_ABILITY, null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, grid), PING_ABILITY, null, player2.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
@@ -54,7 +54,7 @@ class GhirapurAetherGridTest extends BaseCardTest {
         harness.addToBattlefield(player2, new SavannahLions());
         UUID victim = harness.getPermanentId(player2, "Savannah Lions");
 
-        harness.activateAbility(player1, indexOf(player1, grid), PING_ABILITY, null, victim);
+        harness.activateAbility(player1, battlefieldIndex(player1, grid), PING_ABILITY, null, victim);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Savannah Lions");
@@ -70,7 +70,7 @@ class GhirapurAetherGridTest extends BaseCardTest {
         prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, grid), PING_ABILITY, null, player2.getId()))
+                player1, battlefieldIndex(player1, grid), PING_ABILITY, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -83,13 +83,13 @@ class GhirapurAetherGridTest extends BaseCardTest {
         prepareMainPhase();
         harness.setLife(player2, 20);
 
-        harness.activateAbility(player1, indexOf(player1, grid), PING_ABILITY, null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, grid), PING_ABILITY, null, player2.getId());
 
         assertThat(first.isTapped()).isTrue();
         assertThat(second.isTapped()).isTrue();
         harness.assertLife(player2, 20);
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, grid), PING_ABILITY, null, player2.getId()))
+                player1, battlefieldIndex(player1, grid), PING_ABILITY, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.passBothPriorities();
@@ -107,7 +107,7 @@ class GhirapurAetherGridTest extends BaseCardTest {
         prepareMainPhase();
         harness.setLife(player2, 20);
 
-        harness.activateAbility(player1, indexOf(player1, grid), PING_ABILITY, null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, grid), PING_ABILITY, null, player2.getId());
         harness.passBothPriorities();
 
         assertThat(first.isTapped()).isTrue();
@@ -124,7 +124,7 @@ class GhirapurAetherGridTest extends BaseCardTest {
         prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, grid), PING_ABILITY, null, player2.getId()))
+                player1, battlefieldIndex(player1, grid), PING_ABILITY, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(own.isTapped()).isFalse();
@@ -141,7 +141,7 @@ class GhirapurAetherGridTest extends BaseCardTest {
         prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, grid), PING_ABILITY, null, player2.getId()))
+                player1, battlefieldIndex(player1, grid), PING_ABILITY, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(artifact.isTapped()).isFalse();
@@ -160,7 +160,7 @@ class GhirapurAetherGridTest extends BaseCardTest {
         prepareMainPhase();
         harness.setLife(player2, 20);
 
-        harness.activateAbility(player1, indexOf(player1, grid), PING_ABILITY, null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, grid), PING_ABILITY, null, player2.getId());
         harness.handlePermanentChosen(player1, third.getId());
         harness.handlePermanentChosen(player1, first.getId());
 
@@ -169,7 +169,7 @@ class GhirapurAetherGridTest extends BaseCardTest {
         assertThat(second.isTapped()).isFalse();
         assertThat(fourth.isTapped()).isFalse();
 
-        harness.activateAbility(player1, indexOf(player1, grid), PING_ABILITY, null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, grid), PING_ABILITY, null, player2.getId());
         assertThat(second.isTapped()).isTrue();
         assertThat(fourth.isTapped()).isTrue();
         harness.passBothPriorities();
@@ -190,7 +190,7 @@ class GhirapurAetherGridTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.setLife(player1, 20);
 
-        harness.activateAbility(player1, indexOf(player1, grid), PING_ABILITY, null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, grid), PING_ABILITY, null, player1.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 19);
@@ -210,7 +210,7 @@ class GhirapurAetherGridTest extends BaseCardTest {
         prepareMainPhase();
         harness.setLife(player2, 20);
 
-        harness.activateAbility(player1, indexOf(player1, grid), PING_ABILITY, null, jace.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, grid), PING_ABILITY, null, jace.getId());
         harness.passBothPriorities();
 
         assertThat(jace.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
@@ -228,7 +228,7 @@ class GhirapurAetherGridTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Disperse()));
         harness.addMana(player2, ManaColor.BLUE, 2);
 
-        harness.activateAbility(player1, indexOf(player1, grid), PING_ABILITY, null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, grid), PING_ABILITY, null, player2.getId());
         harness.castAndResolveInstant(player2, 0, grid.getId());
         harness.assertNotOnBattlefield(player1, "Ghirapur Aether Grid");
         harness.assertInHand(player1, "Ghirapur Aether Grid");
@@ -250,7 +250,7 @@ class GhirapurAetherGridTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Disperse()));
         harness.addMana(player2, ManaColor.BLUE, 2);
 
-        harness.activateAbility(player1, indexOf(player1, grid), PING_ABILITY, null, victim.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, grid), PING_ABILITY, null, victim.getId());
         harness.castAndResolveInstant(player2, 0, victim.getId());
         harness.passBothPriorities();
 
@@ -270,18 +270,12 @@ class GhirapurAetherGridTest extends BaseCardTest {
         prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, grid), PING_ABILITY, null, grid.getId()))
+                player1, battlefieldIndex(player1, grid), PING_ABILITY, null, grid.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(first.isTapped()).isFalse();
         assertThat(second.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private Permanent addGrid(Player player) {
@@ -290,9 +284,5 @@ class GhirapurAetherGridTest extends BaseCardTest {
 
     private Permanent addArtifact(Player player) {
         return addCreatureReady(player, new Ornithopter());
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

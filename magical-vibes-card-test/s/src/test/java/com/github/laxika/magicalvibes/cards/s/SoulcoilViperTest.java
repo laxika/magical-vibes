@@ -30,7 +30,7 @@ class SoulcoilViperTest extends BaseCardTest {
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
@@ -47,7 +47,7 @@ class SoulcoilViperTest extends BaseCardTest {
         Card target = new Forest();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
@@ -62,7 +62,7 @@ class SoulcoilViperTest extends BaseCardTest {
         Card target = new SoulcoilViper();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD);
 
@@ -79,7 +79,7 @@ class SoulcoilViperTest extends BaseCardTest {
         Card target = new SoulcoilViper();
         harness.setGraveyard(player2, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
@@ -92,7 +92,7 @@ class SoulcoilViperTest extends BaseCardTest {
     void cannotTargetItselfWhilePayingSacrificeCost() {
         Permanent viper = addViperReady(player1);
         harness.addMana(player1, ManaColor.BLACK, 1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, viper.getCard().getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
@@ -105,7 +105,7 @@ class SoulcoilViperTest extends BaseCardTest {
         Card target = new SoulcoilViper();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD))
@@ -119,7 +119,7 @@ class SoulcoilViperTest extends BaseCardTest {
         Card target = new SoulcoilViper();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 1);
-        enterMainWithPriority(player2);
+        prepareMainPhase(player2);
         harness.ensurePriority(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD))
@@ -133,7 +133,7 @@ class SoulcoilViperTest extends BaseCardTest {
         Card target = new SoulcoilViper();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
@@ -147,7 +147,7 @@ class SoulcoilViperTest extends BaseCardTest {
         Card target = new SoulcoilViper();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
@@ -159,7 +159,7 @@ class SoulcoilViperTest extends BaseCardTest {
         Permanent viper = addViperReady(player1);
         Card target = new SoulcoilViper();
         harness.setGraveyard(player1, List.of(target));
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
@@ -173,7 +173,7 @@ class SoulcoilViperTest extends BaseCardTest {
         Card target = new SoulcoilViper();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
         harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD);
         harness.setGraveyard(player1, List.of(viper.getCard()));
         harness.setExile(player1, List.of(target));
@@ -191,7 +191,7 @@ class SoulcoilViperTest extends BaseCardTest {
         Card target = new SoulcoilViper();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
         harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
         Permanent returned = findPermanent(player1, "Soulcoil Viper");
@@ -211,7 +211,7 @@ class SoulcoilViperTest extends BaseCardTest {
         Card target = new SoulcoilViper();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
@@ -226,7 +226,7 @@ class SoulcoilViperTest extends BaseCardTest {
         Card target = new SoulcoilViper();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 2);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
         harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD))
@@ -234,12 +234,6 @@ class SoulcoilViperTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(secondViper);
         assertThat(secondViper.isTapped()).isFalse();
         harness.passBothPriorities();
-    }
-
-    private void enterMainWithPriority(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private Permanent addViperReady(Player player) {

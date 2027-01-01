@@ -171,8 +171,7 @@ class LotusEyeMysticsTest extends BaseCardTest {
     }
 
     private Permanent addMystics() {
-        Permanent mystics = harness.addToBattlefieldAndReturn(player1, new LotusEyeMystics());
-        mystics.setSummoningSick(false);
+        Permanent mystics = addCreatureReady(player1, new LotusEyeMystics());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

@@ -82,8 +82,7 @@ class CandlesOfLengTest extends BaseCardTest {
     }
 
     private void addReadyCandles() {
-        var candles = harness.addToBattlefieldAndReturn(player1, new CandlesOfLeng());
-        candles.setSummoningSick(false);
+        addCreatureReady(player1, new CandlesOfLeng());
     }
 
     private void activateAndResolve() {

@@ -227,9 +227,7 @@ class EbonyHorseTest extends BaseCardTest {
     }
 
     private Permanent addEbonyHorse(Player owner) {
-        Permanent perm = harness.addToBattlefieldAndReturn(owner, new EbonyHorse());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(owner, new EbonyHorse());
     }
 
     private void activateEbonyHorse(Permanent ebonyHorse, Permanent target) {
@@ -250,8 +248,7 @@ class EbonyHorseTest extends BaseCardTest {
         Card bears = new GrizzlyBears();
         bears.setPower(power);
         bears.setToughness(toughness);
-        Permanent perm = harness.addToBattlefieldAndReturn(owner, bears);
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(owner, bears);
         perm.setAttacking(true);
         perm.setAttackTarget(defender.getId());
         return perm;
@@ -261,8 +258,7 @@ class EbonyHorseTest extends BaseCardTest {
         Card bears = new GrizzlyBears();
         bears.setPower(power);
         bears.setToughness(toughness);
-        Permanent perm = harness.addToBattlefieldAndReturn(owner, bears);
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(owner, bears);
         perm.setBlocking(true);
         blockAttackerAt(perm, blockedAttackerIndex);
         return perm;

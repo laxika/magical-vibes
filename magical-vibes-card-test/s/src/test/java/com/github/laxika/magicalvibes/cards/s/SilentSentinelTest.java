@@ -74,9 +74,7 @@ class SilentSentinelTest extends BaseCardTest {
     }
 
     private Permanent addReadySilentSentinel() {
-        Permanent sentinel = harness.addToBattlefieldAndReturn(player1, new SilentSentinel());
-        sentinel.setSummoningSick(false);
-        return sentinel;
+        return addCreatureReady(player1, new SilentSentinel());
     }
 
     private void acceptReturnIfOffered() {

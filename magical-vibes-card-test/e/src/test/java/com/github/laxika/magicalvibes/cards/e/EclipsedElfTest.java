@@ -27,7 +27,7 @@ class EclipsedElfTest extends BaseCardTest {
         LlanowarElves elf = new LlanowarElves();
         Swamp swamp = new Swamp();
         Forest forest = new Forest();
-        setupTopCards(List.of(elf, new Plains(), swamp, forest));
+        harness.setLibrary(player1, List.of(elf, new Plains(), swamp, forest));
         castAndResolveEtb();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -41,7 +41,7 @@ class EclipsedElfTest extends BaseCardTest {
     @DisplayName("Choosing a matching card puts it into hand and bottoms the rest randomly")
     void choosingMatchingCardPutsItIntoHand() {
         LlanowarElves elf = new LlanowarElves();
-        setupTopCards(List.of(elf, new Plains(), new GrizzlyBears(), new Plains()));
+        harness.setLibrary(player1, List.of(elf, new Plains(), new GrizzlyBears(), new Plains()));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of(elf.getId()));
@@ -55,7 +55,7 @@ class EclipsedElfTest extends BaseCardTest {
     @DisplayName("Declining the optional reveal bottoms all four cards")
     void decliningBottomsEverything() {
         LlanowarElves elf = new LlanowarElves();
-        setupTopCards(List.of(elf, new Plains(), new GrizzlyBears(), new Plains()));
+        harness.setLibrary(player1, List.of(elf, new Plains(), new GrizzlyBears(), new Plains()));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -68,7 +68,7 @@ class EclipsedElfTest extends BaseCardTest {
     @Test
     @DisplayName("With no Elf, Swamp, or Forest among the top four, no choice is needed")
     void noMatchingCardNeedsNoChoice() {
-        setupTopCards(List.of(new GrizzlyBears(), new Plains(), new GrizzlyBears(), new Plains()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new Plains(), new GrizzlyBears(), new Plains()));
         castAndResolveEtb();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -79,7 +79,7 @@ class EclipsedElfTest extends BaseCardTest {
     @DisplayName("Either eligible basic land can be put into hand")
     void canChooseSwampOrForest() {
         for (Card land : List.of(new Swamp(), new Forest())) {
-            setupTopCards(List.of(land));
+            harness.setLibrary(player1, List.of(land));
             castAndResolveEtb();
 
             harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
@@ -99,7 +99,7 @@ class EclipsedElfTest extends BaseCardTest {
         GrizzlyBears bear = new GrizzlyBears();
         Swamp fifth = new Swamp();
         LlanowarElves sixth = new LlanowarElves();
-        setupTopCards(List.of(forest, first, second, bear, fifth, sixth));
+        harness.setLibrary(player1, List.of(forest, first, second, bear, fifth, sixth));
         castAndResolveEtb();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -118,7 +118,7 @@ class EclipsedElfTest extends BaseCardTest {
     @DisplayName("A sole matching card can still be declined")
     void canDeclineWithOneCardInLibrary() {
         Forest forest = new Forest();
-        setupTopCards(List.of(forest));
+        harness.setLibrary(player1, List.of(forest));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -131,7 +131,7 @@ class EclipsedElfTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library resolves without a choice or a draw")
     void emptyLibraryResolvesWithoutChoice() {
-        setupTopCards(List.of());
+        harness.setLibrary(player1, List.of());
         castAndResolveEtb();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -146,7 +146,7 @@ class EclipsedElfTest extends BaseCardTest {
         Forest forest = new Forest();
         Swamp swamp = new Swamp();
         Plains plains = new Plains();
-        setupTopCards(List.of(forest, swamp, plains));
+        harness.setLibrary(player1, List.of(forest, swamp, plains));
         castAndResolveEtb();
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(plains.getId())))
@@ -158,10 +158,6 @@ class EclipsedElfTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(swamp);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(forest, plains);
         assertThat(gd.interaction.activeInteraction()).isNull();
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private void castAndResolveEtb() {

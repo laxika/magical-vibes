@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.UUID;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -21,11 +20,11 @@ class FaerieVandalTest extends BaseCardTest {
         Permanent vandal = harness.addToBattlefieldAndReturn(player1, new FaerieVandal());
         harness.setLibrary(player1, List.of(new FaerieVandal(), new FaerieVandal(), new FaerieVandal()));
 
-        draw(player1.getId());
+        drawCard(player1);
         assertThat(vandal.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         resolveAllTriggers();
 
         assertThat(vandal.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -39,14 +38,14 @@ class FaerieVandalTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new FaerieVandal(), new FaerieVandal()));
         harness.setLibrary(player2, List.of(new FaerieVandal(), new FaerieVandal()));
 
-        draw(player2.getId());
-        draw(player2.getId());
+        drawCard(player2);
+        drawCard(player2);
         assertThat(gd.stack).isEmpty();
         assertThat(vandal.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
-        draw(player1.getId());
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
-        draw(player1.getId());
+        drawCard(player1);
         assertThat(vandal.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         resolveAllTriggers();
 
@@ -57,10 +56,10 @@ class FaerieVandalTest extends BaseCardTest {
     @DisplayName("A draw before Faerie Vandal enters still counts toward the second draw")
     void countsFirstDrawBeforeEnteringBattlefield() {
         harness.setLibrary(player1, List.of(new FaerieVandal(), new FaerieVandal()));
-        draw(player1.getId());
+        drawCard(player1);
         Permanent vandal = harness.addToBattlefieldAndReturn(player1, new FaerieVandal());
 
-        draw(player1.getId());
+        drawCard(player1);
         resolveAllTriggers();
 
         assertThat(vandal.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -70,11 +69,11 @@ class FaerieVandalTest extends BaseCardTest {
     @DisplayName("Entering after the second draw does not trigger on the third draw")
     void doesNotTriggerIfSecondDrawAlreadyHappened() {
         harness.setLibrary(player1, List.of(new FaerieVandal(), new FaerieVandal(), new FaerieVandal()));
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         Permanent vandal = harness.addToBattlefieldAndReturn(player1, new FaerieVandal());
 
-        draw(player1.getId());
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(vandal.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -87,15 +86,11 @@ class FaerieVandalTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player1, new FaerieVandal());
         harness.setLibrary(player1, List.of(new FaerieVandal(), new FaerieVandal()));
 
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         resolveAllTriggers();
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-    }
-
-    private void draw(UUID playerId) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, playerId));
     }
 }

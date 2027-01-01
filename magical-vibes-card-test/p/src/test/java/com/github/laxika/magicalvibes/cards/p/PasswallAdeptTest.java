@@ -73,9 +73,7 @@ class PasswallAdeptTest extends BaseCardTest {
     }
 
     private Permanent addCreature(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new WishcoinCrab());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new WishcoinCrab());
     }
 
     @Test

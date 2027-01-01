@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.Prevention;
@@ -40,7 +39,7 @@ class DazzlingReflectionTest extends BaseCardTest {
         castDazzlingReflection(pyromancer.getId());
 
         harness.forceActivePlayer(player2);
-        harness.activateAbility(player2, indexOf(player2, pyromancer), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, pyromancer), null, player1.getId());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(21);
@@ -129,12 +128,12 @@ class DazzlingReflectionTest extends BaseCardTest {
         harness.setLife(player1, 20);
         castDazzlingReflection(pyromancer.getId());
         harness.forceActivePlayer(player2);
-        harness.activateAbility(player2, indexOf(player2, pyromancer), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, pyromancer), null, player1.getId());
         harness.passBothPriorities();
         harness.assertLife(player1, 21);
 
         pyromancer.untap();
-        harness.activateAbility(player2, indexOf(player2, pyromancer), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, pyromancer), null, player1.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
@@ -151,9 +150,5 @@ class DazzlingReflectionTest extends BaseCardTest {
         GrizzlyBears card = new GrizzlyBears();
         card.setPower(power);
         return card;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

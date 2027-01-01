@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -61,7 +59,10 @@ class ElegantEdgecraftersTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new ThrivingRhino());
         Permanent attacker = addAttackingElegantEdgecrafters();
 
-        assertThatThrownBy(() -> declareBlock(blocker, attacker))
+        assertThatThrownBy(() -> {
+            prepareDeclareBlockers();
+            declareBlock(blocker, attacker);
+        })
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -71,6 +72,7 @@ class ElegantEdgecraftersTest extends BaseCardTest {
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new BrazenScourge());
         Permanent attacker = addAttackingElegantEdgecrafters();
 
+        prepareDeclareBlockers();
         declareBlock(blocker, attacker);
 
         assertThat(blocker.isBlocking()).isTrue();
@@ -112,26 +114,15 @@ class ElegantEdgecraftersTest extends BaseCardTest {
         blocker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         Permanent attacker = addAttackingElegantEdgecrafters();
 
+        prepareDeclareBlockers();
         declareBlock(blocker, attacker);
 
         assertThat(blocker.isBlocking()).isTrue();
     }
 
     private Permanent addAttackingElegantEdgecrafters() {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player1, new ElegantEdgecrafters());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player1, new ElegantEdgecrafters());
         attacker.setAttacking(true);
         return attacker;
-    }
-
-    private void declareBlock(Permanent blocker, Permanent attacker) {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
-
-        int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
-        int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIndex, attackerIndex)));
     }
 }

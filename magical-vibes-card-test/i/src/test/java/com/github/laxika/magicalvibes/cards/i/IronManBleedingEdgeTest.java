@@ -152,12 +152,6 @@ class IronManBleedingEdgeTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Sol Ring")).hasSize(4);
     }
 
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private Card legendaryArtifact(String name) {
         Card card = new Card();
         card.setName(name);

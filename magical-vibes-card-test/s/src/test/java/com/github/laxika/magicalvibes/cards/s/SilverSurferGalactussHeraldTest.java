@@ -173,7 +173,7 @@ class SilverSurferGalactussHeraldTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
-        beginAttackers(player1);
+        prepareDeclareAttackers(player1);
         int targetIndex = gd.playerBattlefields.get(player1.getId()).indexOf(target);
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(targetIndex),
                 Map.of(targetIndex, planeswalker.getId())))
@@ -188,13 +188,6 @@ class SilverSurferGalactussHeraldTest extends BaseCardTest {
         card.setName("Test Planeswalker");
         card.setType(CardType.PLANESWALKER);
         return harness.addToBattlefieldAndReturn(player, card);
-    }
-
-    private void beginAttackers(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 
 }

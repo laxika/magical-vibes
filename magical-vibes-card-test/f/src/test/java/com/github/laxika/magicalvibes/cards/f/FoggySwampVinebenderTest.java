@@ -27,7 +27,7 @@ class FoggySwampVinebenderTest extends BaseCardTest {
         Permanent vinebender = attackingVinebender();
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new OtterPenguin());
 
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(bears);
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(vinebender);
@@ -43,7 +43,7 @@ class FoggySwampVinebenderTest extends BaseCardTest {
         Permanent vinebender = attackingVinebender();
         Permanent giant = harness.addToBattlefieldAndReturn(player2, new YuyanArchers());
 
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(giant);
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(vinebender);
@@ -166,7 +166,7 @@ class FoggySwampVinebenderTest extends BaseCardTest {
         Permanent vinebender = attackingVinebender();
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new OtterPenguin());
         blocker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
                 gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
@@ -176,16 +176,8 @@ class FoggySwampVinebenderTest extends BaseCardTest {
     }
 
     private Permanent attackingVinebender() {
-        Permanent vinebender = harness.addToBattlefieldAndReturn(player1, new FoggySwampVinebender());
-        vinebender.setSummoningSick(false);
+        Permanent vinebender = addCreatureReady(player1, new FoggySwampVinebender());
         vinebender.setAttacking(true);
         return vinebender;
-    }
-
-    private void beginBlockerDeclaration() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
     }
 }

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,7 +27,7 @@ class AkulTheUnrepentantTest extends BaseCardTest {
     void sacrificesThreeOtherCreaturesAndPutsCreatureFromHandOntoBattlefield() {
         Permanent source = addSourceWithOtherCreatures(3);
         harness.setHand(player1, List.of(new GrizzlyBears()));
-        prepareSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         activateAndPayThreeOtherCreatures(source);
 
@@ -50,7 +49,7 @@ class AkulTheUnrepentantTest extends BaseCardTest {
         Permanent source = addSourceWithOtherCreatures(3);
         GrizzlyBears creature = new GrizzlyBears();
         harness.setHand(player1, List.of(creature));
-        prepareSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         activateAndPayThreeOtherCreatures(source);
         harness.passBothPriorities();
@@ -64,9 +63,9 @@ class AkulTheUnrepentantTest extends BaseCardTest {
     @DisplayName("Requires three creatures other than Akul")
     void requiresThreeOtherCreatures() {
         Permanent source = addSourceWithOtherCreatures(2);
-        prepareSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, permanentIndex(source), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(source), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough permanents");
 
@@ -78,14 +77,14 @@ class AkulTheUnrepentantTest extends BaseCardTest {
     void onlyOnceEachTurn() {
         Permanent source = addSourceWithOtherCreatures(3);
         harness.setHand(player1, List.of(new GrizzlyBears()));
-        prepareSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         activateAndPayThreeOtherCreatures(source);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
         addOtherCreatures(3);
-        assertThatThrownBy(() -> harness.activateAbility(player1, permanentIndex(source), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(source), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("only once");
     }
@@ -98,7 +97,7 @@ class AkulTheUnrepentantTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, permanentIndex(source), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(source), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("sorcery speed");
     }
@@ -108,7 +107,7 @@ class AkulTheUnrepentantTest extends BaseCardTest {
     void canActivateWithEmptyHand() {
         Permanent source = addSourceWithOtherCreatures(3);
         harness.setHand(player1, List.of());
-        prepareSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         activateAndPayThreeOtherCreatures(source);
         harness.passBothPriorities();
@@ -126,9 +125,9 @@ class AkulTheUnrepentantTest extends BaseCardTest {
     void cannotSacrificeOpponentsCreatures() {
         Permanent source = addSourceWithOtherCreatures(2);
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        prepareSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, permanentIndex(source), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(source), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough permanents");
 
@@ -143,7 +142,7 @@ class AkulTheUnrepentantTest extends BaseCardTest {
         Permanent source = addSourceWithOtherCreatures(3);
         Plains land = new Plains();
         harness.setHand(player1, List.of(land));
-        prepareSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         activateAndPayThreeOtherCreatures(source);
         harness.passBothPriorities();
@@ -160,10 +159,10 @@ class AkulTheUnrepentantTest extends BaseCardTest {
     @DisplayName("Cannot activate during combat even on the controller's turn")
     void cannotActivateDuringCombat() {
         Permanent source = addSourceWithOtherCreatures(3);
-        prepareSorcerySpeed(player1);
+        prepareMainPhase(player1);
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, permanentIndex(source), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(source), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("sorcery speed");
 
@@ -177,9 +176,9 @@ class AkulTheUnrepentantTest extends BaseCardTest {
         Permanent artist = harness.addToBattlefieldAndReturn(player1, new BloodArtist());
         addOtherCreatures(2);
         harness.setHand(player1, List.of());
-        prepareSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
-        harness.activateAbility(player1, permanentIndex(source), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(source), 0, null, null);
         harness.handlePermanentChosen(player1, artist.getId());
         while (gd.playerBattlefields.get(player1.getId()).size() > 1) {
             PendingInteraction.PermanentChoice choice =
@@ -205,7 +204,7 @@ class AkulTheUnrepentantTest extends BaseCardTest {
         Permanent source = addSourceWithOtherCreatures(3);
         Plains land = new Plains();
         harness.setHand(player1, List.of(land, new BloodArtist()));
-        prepareSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         activateAndPayThreeOtherCreatures(source);
         harness.passBothPriorities();
@@ -225,9 +224,9 @@ class AkulTheUnrepentantTest extends BaseCardTest {
     void sourceAndNoncreaturesAreNotOfferedForSacrifice() {
         Permanent source = addSourceWithOtherCreatures(4);
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Plains());
-        prepareSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
-        harness.activateAbility(player1, permanentIndex(source), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(source), 0, null, null);
 
         PendingInteraction.PermanentChoice choice =
                 (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
@@ -242,11 +241,11 @@ class AkulTheUnrepentantTest extends BaseCardTest {
         Permanent source = addSourceWithOtherCreatures(3);
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new Murder()));
-        prepareSorcerySpeed(player1);
+        prepareMainPhase(player1);
         addMurderMana();
         harness.castInstant(player1, 0, opponentCreature.getId());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, permanentIndex(source), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(source), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("sorcery speed");
 
@@ -258,7 +257,7 @@ class AkulTheUnrepentantTest extends BaseCardTest {
     void abilityResolvesAfterSourceIsDestroyed() {
         Permanent source = addSourceWithOtherCreatures(3);
         harness.setHand(player1, List.of(new GrizzlyBears(), new Murder()));
-        prepareSorcerySpeed(player1);
+        prepareMainPhase(player1);
         addMurderMana();
 
         activateAndPayThreeOtherCreatures(source);
@@ -291,19 +290,13 @@ class AkulTheUnrepentantTest extends BaseCardTest {
         }
     }
 
-    private void prepareSorcerySpeed(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void activateAndPayThreeOtherCreatures(Permanent source) {
         List<UUID> creatureIds = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent != source)
                 .map(Permanent::getId)
                 .toList();
 
-        harness.activateAbility(player1, permanentIndex(source), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(source), 0, null, null);
         while (gd.interaction.activeInteraction() instanceof PendingInteraction.PermanentChoice choice) {
             UUID chosenId = choice.validPermanentIds().stream()
                     .filter(creatureIds::contains)
@@ -311,9 +304,5 @@ class AkulTheUnrepentantTest extends BaseCardTest {
                     .orElseThrow();
             harness.handlePermanentChosen(player1, chosenId);
         }
-    }
-
-    private int permanentIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

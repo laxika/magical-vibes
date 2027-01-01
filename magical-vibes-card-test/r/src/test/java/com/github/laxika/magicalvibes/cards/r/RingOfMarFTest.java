@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.s.SharedFate;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -32,7 +31,7 @@ class RingOfMarFTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(libraryCard));
 
         activateRing();
-        draw(player1);
+        drawCard(player1);
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -57,7 +56,7 @@ class RingOfMarFTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(libraryCard));
 
         activateRing();
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -78,7 +77,7 @@ class RingOfMarFTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(libraryCard);
@@ -139,11 +138,11 @@ class RingOfMarFTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(libraryCard));
 
         activateRing();
-        draw(player2);
+        drawCard(player2);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(opponentLibraryCard);
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(outsideCard);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
@@ -164,7 +163,7 @@ class RingOfMarFTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(opponentLibraryCard));
 
         activateRing();
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentLibraryCard);
@@ -179,10 +178,6 @@ class RingOfMarFTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 
     private void setSideboard(Card... cards) {

@@ -23,7 +23,7 @@ class SharedSummonsTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         GrizzlyBears duplicateBears = new GrizzlyBears();
         LlanowarElves elves = new LlanowarElves();
-        setLibrary(bears, duplicateBears, elves, new Shock());
+        harness.setLibrary(player1, bears, duplicateBears, elves, new Shock());
         castSharedSummons();
 
         harness.passBothPriorities();
@@ -42,7 +42,7 @@ class SharedSummonsTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         GrizzlyBears duplicateBears = new GrizzlyBears();
         LlanowarElves elves = new LlanowarElves();
-        setLibrary(bears, duplicateBears, elves);
+        harness.setLibrary(player1, bears, duplicateBears, elves);
         castSharedSummons();
 
         harness.passBothPriorities();
@@ -61,7 +61,7 @@ class SharedSummonsTest extends BaseCardTest {
     void mayChooseOnlyOneCreature() {
         GrizzlyBears bears = new GrizzlyBears();
         LlanowarElves elves = new LlanowarElves();
-        setLibrary(bears, elves);
+        harness.setLibrary(player1, bears, elves);
         castSharedSummons();
 
         harness.passBothPriorities();
@@ -79,7 +79,7 @@ class SharedSummonsTest extends BaseCardTest {
     void mayChooseNoCreatures() {
         GrizzlyBears bears = new GrizzlyBears();
         LlanowarElves elves = new LlanowarElves();
-        setLibrary(bears, elves);
+        harness.setLibrary(player1, bears, elves);
         castSharedSummons();
         harness.passBothPriorities();
 
@@ -97,7 +97,7 @@ class SharedSummonsTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         GrizzlyBears duplicateBears = new GrizzlyBears();
         Shock shock = new Shock();
-        setLibrary(bears, duplicateBears, shock);
+        harness.setLibrary(player1, bears, duplicateBears, shock);
         castSharedSummons();
         harness.passBothPriorities();
 
@@ -113,7 +113,7 @@ class SharedSummonsTest extends BaseCardTest {
     @DisplayName("Resolves without finding anything when the library has no creatures")
     void resolvesWithNoCreatures() {
         Shock shock = new Shock();
-        setLibrary(shock);
+        harness.setLibrary(player1, shock);
         castSharedSummons();
         harness.passBothPriorities();
 
@@ -126,7 +126,7 @@ class SharedSummonsTest extends BaseCardTest {
     @Test
     @DisplayName("Resolves with an empty library")
     void resolvesWithEmptyLibrary() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         castSharedSummons();
         harness.passBothPriorities();
 
@@ -140,10 +140,6 @@ class SharedSummonsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SharedSummons()));
         harness.addMana(player1, com.github.laxika.magicalvibes.model.ManaColor.GREEN, 5);
         harness.castInstant(player1, 0);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     private PendingInteraction.LibrarySearch activeSearch() {

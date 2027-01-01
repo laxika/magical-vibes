@@ -441,7 +441,7 @@ class BairdStewardOfArgiveTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BairdStewardOfArgive());
         addCreatureReady(player2, new BalothGorger());
         Permanent battle = addBattleProtectedByPlayer1();
-        beginPlayer2AttackerDeclaration();
+        prepareDeclareAttackers(player2);
 
         gs.declareAttackers(gd, player2, List.of(0), Map.of(0, battle.getId()));
 
@@ -455,7 +455,7 @@ class BairdStewardOfArgiveTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BairdStewardOfArgive());
         Permanent cyclops = addCreatureReady(player2, new BloodrockCyclops());
         Permanent battle = addBattleProtectedByPlayer1();
-        beginPlayer2AttackerDeclaration();
+        prepareDeclareAttackers(player2);
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -475,7 +475,7 @@ class BairdStewardOfArgiveTest extends BaseCardTest {
         addCreatureReady(player2, new EkunduCyclops());
         addBattleProtectedByPlayer1();
         harness.addMana(player2, ManaColor.COLORLESS, 1);
-        beginPlayer2AttackerDeclaration();
+        prepareDeclareAttackers(player2);
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(0), Map.of(0, player1.getId())))
                 .isInstanceOf(IllegalStateException.class)
@@ -487,13 +487,6 @@ class BairdStewardOfArgiveTest extends BaseCardTest {
         battle.setProtectorPlayerId(player1.getId());
         battle.setCounterCount(CounterType.DEFENSE, 3);
         return battle;
-    }
-
-    private void beginPlayer2AttackerDeclaration() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 
 }

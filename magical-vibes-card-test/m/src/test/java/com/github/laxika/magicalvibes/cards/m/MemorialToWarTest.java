@@ -237,8 +237,6 @@ class MemorialToWarTest extends BaseCardTest {
     }
 
     private Permanent addMemorialReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new MemorialToWar());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new MemorialToWar());
     }
 }

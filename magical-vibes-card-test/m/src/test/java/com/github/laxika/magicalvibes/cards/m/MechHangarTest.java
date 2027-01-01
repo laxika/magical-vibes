@@ -167,8 +167,6 @@ class MechHangarTest extends BaseCardTest {
     }
 
     private Permanent addHangar(Player player) {
-        Permanent hangar = harness.addToBattlefieldAndReturn(player, new MechHangar());
-        hangar.setSummoningSick(false);
-        return hangar;
+        return addCreatureReady(player, new MechHangar());
     }
 }

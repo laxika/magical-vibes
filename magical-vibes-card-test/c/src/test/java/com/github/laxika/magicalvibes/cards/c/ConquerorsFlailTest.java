@@ -171,8 +171,6 @@ class ConquerorsFlailTest extends BaseCardTest {
     }
 
     private Permanent addFlailReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new ConquerorsFlail());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new ConquerorsFlail());
     }
 }

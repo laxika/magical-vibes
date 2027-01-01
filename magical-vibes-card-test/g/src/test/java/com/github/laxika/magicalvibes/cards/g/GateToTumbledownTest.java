@@ -129,9 +129,7 @@ class GateToTumbledownTest extends BaseCardTest {
     }
 
     private Permanent addReadyGate() {
-        Permanent gate = harness.addToBattlefieldAndReturn(player1, new GateToTumbledown());
-        gate.setSummoningSick(false);
-        return gate;
+        return addCreatureReady(player1, new GateToTumbledown());
     }
 
     private void addSeekMana() {

@@ -506,9 +506,7 @@ class LoxodonWarhammerTest extends BaseCardTest {
     // ===== Helpers =====
 
     private Permanent addWarhammerReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new LoxodonWarhammer());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new LoxodonWarhammer());
     }
 }
 

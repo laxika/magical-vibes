@@ -169,12 +169,6 @@ class UrzaLordProtectorTest extends BaseCardTest {
         return urza;
     }
 
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     void meldAbilityWorksWhileUrzaIsTappedAndSummoningSick() {
         Permanent urza = harness.addToBattlefieldAndReturn(player1, new UrzaLordProtector());

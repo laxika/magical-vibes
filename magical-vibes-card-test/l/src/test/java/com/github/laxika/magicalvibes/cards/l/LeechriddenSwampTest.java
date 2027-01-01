@@ -129,8 +129,7 @@ class LeechriddenSwampTest extends BaseCardTest {
     }
 
     private Permanent addSwamp(Player player) {
-        Permanent swamp = harness.addToBattlefieldAndReturn(player, new LeechriddenSwamp());
-        swamp.setSummoningSick(false);
+        Permanent swamp = addCreatureReady(player, new LeechriddenSwamp());
         swamp.untap();
         return swamp;
     }

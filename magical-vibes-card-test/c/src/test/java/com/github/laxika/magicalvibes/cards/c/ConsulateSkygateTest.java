@@ -70,14 +70,11 @@ class ConsulateSkygateTest extends BaseCardTest {
     }
 
     private Permanent addReadySkygate(Player player) {
-        Permanent skygate = harness.addToBattlefieldAndReturn(player, new ConsulateSkygate());
-        skygate.setSummoningSick(false);
-        return skygate;
+        return addCreatureReady(player, new ConsulateSkygate());
     }
 
     private Permanent addAttackingCreature(Player player, Card card) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, card);
-        creature.setSummoningSick(false);
+        Permanent creature = addCreatureReady(player, card);
         creature.setAttacking(true);
         return creature;
     }

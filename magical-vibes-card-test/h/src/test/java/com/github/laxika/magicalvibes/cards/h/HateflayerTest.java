@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +25,7 @@ class HateflayerTest extends BaseCardTest {
         Permanent hateflayer = addTapped(player1, new Hateflayer()); // 5/5
         harness.setLife(player2, 20);
         harness.addMana(player1, ManaColor.RED, 3);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
@@ -42,7 +41,7 @@ class HateflayerTest extends BaseCardTest {
         addTapped(player1, new Hateflayer()); // 5/5, wither
         Permanent target = addCreatureReady(player2, new BallynockTrapper()); // 2/2
         harness.addMana(player1, ManaColor.RED, 3);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         UUID targetId = target.getId();
         harness.activateAbility(player1, 0, null, targetId);
@@ -58,7 +57,7 @@ class HateflayerTest extends BaseCardTest {
     void cannotActivateWhileUntapped() {
         addCreatureReady(player1, new Hateflayer());
         harness.addMana(player1, ManaColor.RED, 3);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -69,7 +68,7 @@ class HateflayerTest extends BaseCardTest {
     void untapsAsActivationCost() {
         Permanent source = addTapped(player1, new Hateflayer());
         harness.addMana(player1, ManaColor.RED, 3);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, player2.getId());
 
@@ -86,7 +85,7 @@ class HateflayerTest extends BaseCardTest {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new Hateflayer());
         source.tap();
         harness.addMana(player1, ManaColor.RED, 3);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -101,7 +100,7 @@ class HateflayerTest extends BaseCardTest {
     void usesCurrentPowerAtResolution() {
         Permanent source = addTapped(player1, new Hateflayer());
         harness.addMana(player1, ManaColor.RED, 3);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
         harness.activateAbility(player1, 0, null, player2.getId());
 
         source.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 2);
@@ -115,7 +114,7 @@ class HateflayerTest extends BaseCardTest {
     void insufficientManaPreventsActivation() {
         Permanent source = addTapped(player1, new Hateflayer());
         harness.addMana(player1, ManaColor.RED, 2);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -128,11 +127,5 @@ class HateflayerTest extends BaseCardTest {
         Permanent perm = addCreatureReady(player, card);
         perm.tap();
         return perm;
-    }
-
-    private void enterMainWithPriority(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

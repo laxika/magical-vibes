@@ -28,7 +28,7 @@ class HyperionsAtomicVisionTest extends BaseCardTest {
         Permanent target = tappedCreature();
         Card topCard = new HyperionSupremeHero();
         Card secondCard = new HyperionSupremeHero();
-        setLibrary(topCard, secondCard);
+        harness.setLibrary(player1, topCard, secondCard);
         harness.setHand(player1, List.of(new HyperionsAtomicVision()));
         addMana();
 
@@ -51,7 +51,7 @@ class HyperionsAtomicVisionTest extends BaseCardTest {
         Permanent target = tappedCreature();
         Card topCard = new HyperionSupremeHero();
         Card secondCard = new HyperionSupremeHero();
-        setLibrary(topCard, secondCard);
+        harness.setLibrary(player1, topCard, secondCard);
         harness.setHand(player1, List.of(new HyperionsAtomicVision(), new HyperionSupremeHero()));
         addMana();
 
@@ -95,7 +95,7 @@ class HyperionsAtomicVisionTest extends BaseCardTest {
         Permanent hero = harness.addToBattlefieldAndReturn(player1, new HyperionSupremeHero());
         Permanent target = tappedCreature();
         Card topCard = new HyperionsAtomicVision();
-        setLibrary(topCard, new HyperionSupremeHero());
+        harness.setLibrary(player1, topCard, new HyperionSupremeHero());
         harness.setHand(player1, List.of(new HyperionsAtomicVision()));
         addMana();
 
@@ -115,7 +115,7 @@ class HyperionsAtomicVisionTest extends BaseCardTest {
         Permanent target = tappedCreature();
         Card topCard = new HyperionsAtomicVision();
         Card secondCard = new HyperionSupremeHero();
-        setLibrary(topCard, secondCard);
+        harness.setLibrary(player1, topCard, secondCard);
         harness.setHand(player1, List.of(new HyperionsAtomicVision()));
         addMana();
 
@@ -198,10 +198,6 @@ class HyperionsAtomicVisionTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HyperionSupremeHero());
         target.tap();
         return target;
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     private void addMana() {

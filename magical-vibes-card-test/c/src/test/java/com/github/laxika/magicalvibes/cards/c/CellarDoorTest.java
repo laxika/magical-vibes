@@ -268,8 +268,6 @@ class CellarDoorTest extends BaseCardTest {
     }
 
     private Permanent addReadyCellarDoor(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CellarDoor());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new CellarDoor());
     }
 }

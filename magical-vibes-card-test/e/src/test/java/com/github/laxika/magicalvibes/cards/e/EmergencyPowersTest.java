@@ -24,7 +24,7 @@ class EmergencyPowersTest extends BaseCardTest {
     @Test
     @DisplayName("Each player shuffles hand and graveyard into their library and draws seven cards")
     void shufflesHandsAndGraveyardsAndDrawsSeven() {
-        forceMainPhase();
+        prepareMainPhase();
         EmergencyPowers emergencyPowers = new EmergencyPowers();
         harness.setHand(player1, List.of(emergencyPowers));
         harness.setGraveyard(player1, List.of(new EmergencyPowers()));
@@ -47,7 +47,7 @@ class EmergencyPowersTest extends BaseCardTest {
     @Test
     @DisplayName("During your main phase, addendum may put one eligible permanent from hand onto the battlefield")
     void addendumPutsEligiblePermanentOntoBattlefield() {
-        forceMainPhase();
+        prepareMainPhase();
         EmergencyPowers emergencyPowers = new EmergencyPowers();
         AxebaneBeast beast = new AxebaneBeast();
         EmergencyPowers otherSpell = new EmergencyPowers();
@@ -91,7 +91,7 @@ class EmergencyPowersTest extends BaseCardTest {
 
     @Test
     void exilesBeforeOfferingAddendum() {
-        forceMainPhase();
+        prepareMainPhase();
         EmergencyPowers spell = new EmergencyPowers();
         harness.setLibrary(player1, forests(7));
         harness.setLibrary(player2, forests(7));
@@ -106,7 +106,7 @@ class EmergencyPowersTest extends BaseCardTest {
 
     @Test
     void copiedSpellDoesNotGetAddendumDuringControllersMainPhase() {
-        forceMainPhase();
+        prepareMainPhase();
         EmergencyPowers spell = new EmergencyPowers();
         harness.setHand(player1, List.of(spell, new NarsetsReversal()));
         harness.setLibrary(player1, forests(5));
@@ -126,7 +126,7 @@ class EmergencyPowersTest extends BaseCardTest {
 
     @Test
     void addendumIncludesManaValueSevenAndLandsButExcludesManaValueEight() {
-        forceMainPhase();
+        prepareMainPhase();
         WreckingBeast seven = new WreckingBeast();
         EndRazeForerunners eight = new EndRazeForerunners();
         Forest land = new Forest();
@@ -178,7 +178,7 @@ class EmergencyPowersTest extends BaseCardTest {
 
     @Test
     void addendumAppliesDuringPostcombatMainPhaseAndCanBeDeclined() {
-        forceMainPhase();
+        prepareMainPhase();
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.setLibrary(player1, forests(7));
         harness.setLibrary(player2, forests(7));
@@ -192,12 +192,6 @@ class EmergencyPowersTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(1);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
-    }
-
-    private void forceMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void addEmergencyPowersMana() {

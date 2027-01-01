@@ -55,7 +55,7 @@ class TomeOfGadwickTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(2);
 
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castInstant(player2, 0, creature.getId());
@@ -138,7 +138,7 @@ class TomeOfGadwickTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         Permanent tome = harness.addToBattlefieldAndReturn(player1, new TomeOfGadwick());
         tome.setAttachedTo(creature.getId());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 2);
 
@@ -164,12 +164,6 @@ class TomeOfGadwickTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Shock");
-    }
-
-    private void prepareOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     @Test

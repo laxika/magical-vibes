@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.t.ThrivingIbex;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -27,7 +26,7 @@ class GearshiftAceTest extends BaseCardTest {
         Permanent ace = addCreatureReady(player1, new GearshiftAce());
         Permanent freighter = addCreatureReady(player1, new RenegadeFreighter());
 
-        harness.activateAbility(player1, indexOf(player1, freighter), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, freighter), null, null);
 
         assertThat(gqs.hasKeyword(gd, freighter, Keyword.FIRST_STRIKE)).isFalse();
 
@@ -49,7 +48,7 @@ class GearshiftAceTest extends BaseCardTest {
         Permanent freighter = addCreatureReady(player1, new RenegadeFreighter());
         Permanent ibex = addCreatureReady(player1, new ThrivingIbex());
 
-        harness.activateAbility(player1, indexOf(player1, freighter), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, freighter), null, null);
         harness.handlePermanentChosen(player1, ibex.getId());
         resolveAllTriggers();
 
@@ -62,7 +61,7 @@ class GearshiftAceTest extends BaseCardTest {
         addCreatureReady(player1, new GearshiftAce());
         Permanent freighter = addCreatureReady(player1, new RenegadeFreighter());
 
-        harness.activateAbility(player1, indexOf(player1, freighter), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, freighter), null, null);
         resolveAllTriggers();
 
         assertThat(gqs.hasKeyword(gd, freighter, Keyword.FIRST_STRIKE)).isTrue();
@@ -79,7 +78,7 @@ class GearshiftAceTest extends BaseCardTest {
         Permanent ace = harness.addToBattlefieldAndReturn(player1, new GearshiftAce());
         Permanent freighter = harness.addToBattlefieldAndReturn(player1, new RenegadeFreighter());
 
-        harness.activateAbility(player1, indexOf(player1, freighter), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, freighter), null, null);
         resolveAllTriggers();
 
         assertThat(ace.isTapped()).isTrue();
@@ -94,7 +93,7 @@ class GearshiftAceTest extends BaseCardTest {
         Permanent otherVehicle = addCreatureReady(player1, new RenegadeFreighter());
         Permanent opposingVehicle = addCreatureReady(player2, new RenegadeFreighter());
 
-        harness.activateAbility(player1, indexOf(player1, freighter), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, freighter), null, null);
         resolveAllTriggers();
 
         assertThat(gqs.hasKeyword(gd, freighter, Keyword.FIRST_STRIKE)).isTrue();
@@ -109,7 +108,7 @@ class GearshiftAceTest extends BaseCardTest {
         harness.setHand(player2, List.of(new ChandrasPyrohelix()));
         harness.addMana(player2, ManaColor.RED, 2);
 
-        harness.activateAbility(player1, indexOf(player1, freighter), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, freighter), null, null);
         harness.castInstant(player2, 0, Map.of(ace.getId(), 2));
         harness.passBothPriorities();
 
@@ -120,9 +119,5 @@ class GearshiftAceTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, freighter, Keyword.FIRST_STRIKE)).isTrue();
         assertThat(gqs.isCreature(gd, freighter)).isTrue();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

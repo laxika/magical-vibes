@@ -128,7 +128,4 @@ class LumenClassFrigateTest extends BaseCardTest {
         assertThat(bears.isTapped()).isFalse();
         assertThat(frigate.getCounterCount(CounterType.CHARGE)).isZero();
     }
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

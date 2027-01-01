@@ -139,8 +139,6 @@ class DimirKeyruneTest extends BaseCardTest {
     }
 
     private Permanent addReadyKeyrune(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new DimirKeyrune());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new DimirKeyrune());
     }
 }

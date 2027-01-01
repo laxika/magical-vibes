@@ -42,10 +42,6 @@ class FylgjaTest extends BaseCardTest {
                 .findFirst().orElseThrow();
     }
 
-    private int indexOf(Permanent perm) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(perm);
-    }
-
     @Test
     @DisplayName("Enters with four healing counters")
     void entersWithFourHealingCounters() {
@@ -59,7 +55,7 @@ class FylgjaTest extends BaseCardTest {
         Permanent aura = enchantBears();
         Permanent bears = enchantedCreature(aura);
 
-        harness.activateAbility(player1, indexOf(aura), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(aura), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(aura.getCounterCount(CounterType.HEALING)).isEqualTo(3);
@@ -73,10 +69,10 @@ class FylgjaTest extends BaseCardTest {
         Permanent bears = enchantedCreature(aura);
         Permanent spellcaster = addCreatureReady(player1, new ZuranSpellcaster());
 
-        harness.activateAbility(player1, indexOf(aura), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(aura), 0, null, null);
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(spellcaster), null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(spellcaster), null, bears.getId());
         harness.passBothPriorities();
 
         assertThat(bears.getMarkedDamage()).isEqualTo(0);
@@ -90,11 +86,11 @@ class FylgjaTest extends BaseCardTest {
         Permanent bears = enchantedCreature(aura);
         addCreatureReady(player2, new BalduvianBears());
 
-        harness.activateAbility(player1, indexOf(aura), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(aura), 0, null, null);
         harness.passBothPriorities();
 
         declareAttackersAndPrepareBlockers(player2, List.of(0));
-        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(indexOf(bears), 0)));
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(battlefieldIndex(bears), 0)));
         harness.passBothPriorities();
 
         assertThat(bears.getMarkedDamage()).isEqualTo(1);
@@ -107,7 +103,7 @@ class FylgjaTest extends BaseCardTest {
         Permanent opponentSpellcaster = addCreatureReady(player2, new ZuranSpellcaster());
         Permanent aura = enchantWithFylgja(opponentBears);
 
-        harness.activateAbility(player1, indexOf(aura), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(aura), 0, null, null);
         harness.passBothPriorities();
 
         int opponentSpellcasterIndex = gd.playerBattlefields.get(player2.getId()).indexOf(opponentSpellcaster);
@@ -124,7 +120,7 @@ class FylgjaTest extends BaseCardTest {
         Permanent aura = enchantBears();
         aura.setCounterCount(CounterType.HEALING, 0);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(aura), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(aura), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -136,7 +132,7 @@ class FylgjaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.activateAbility(player1, indexOf(aura), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(aura), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(aura.getCounterCount(CounterType.HEALING)).isEqualTo(5);
@@ -148,7 +144,7 @@ class FylgjaTest extends BaseCardTest {
         Permanent aura = enchantBears();
         Permanent bears = enchantedCreature(aura);
 
-        harness.activateAbility(player1, indexOf(aura), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(aura), 0, null, null);
         harness.passBothPriorities();
         assertThat(Prevention.next(gd, bears.getId())).isEqualTo(1);
 
@@ -167,14 +163,14 @@ class FylgjaTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Disenchant()));
         harness.addMana(player2, ManaColor.WHITE, 2);
 
-        harness.activateAbility(player1, indexOf(aura), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(aura), 0, null, null);
         assertThat(aura.getCounterCount(CounterType.HEALING)).isEqualTo(3);
         harness.castInstant(player2, 0, aura.getId());
         harness.passBothPriorities();
         harness.assertInGraveyard(player1, "Fylgja");
         resolveAllTriggers();
 
-        harness.activateAbility(player1, indexOf(spellcaster), null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(spellcaster), null, bears.getId());
         harness.passBothPriorities();
 
         assertThat(bears.getMarkedDamage()).isZero();
@@ -188,17 +184,17 @@ class FylgjaTest extends BaseCardTest {
         Permanent second = addCreatureReady(player1, new ZuranSpellcaster());
         Permanent third = addCreatureReady(player1, new ZuranSpellcaster());
 
-        harness.activateAbility(player1, indexOf(aura), 0, null, null);
-        harness.activateAbility(player1, indexOf(aura), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(aura), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(aura), 0, null, null);
         assertThat(aura.getCounterCount(CounterType.HEALING)).isEqualTo(2);
         resolveAllTriggers();
 
         for (Permanent spellcaster : List.of(first, second)) {
-            harness.activateAbility(player1, indexOf(spellcaster), null, bears.getId());
+            harness.activateAbility(player1, battlefieldIndex(spellcaster), null, bears.getId());
             harness.passBothPriorities();
             assertThat(bears.getMarkedDamage()).isZero();
         }
-        harness.activateAbility(player1, indexOf(third), null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(third), null, bears.getId());
         harness.passBothPriorities();
 
         assertThat(bears.getMarkedDamage()).isEqualTo(1);

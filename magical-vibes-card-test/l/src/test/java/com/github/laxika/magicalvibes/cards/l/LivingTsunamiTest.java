@@ -148,9 +148,7 @@ class LivingTsunamiTest extends BaseCardTest {
     }
 
     private Permanent addTsunami() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new LivingTsunami());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new LivingTsunami());
     }
 
     private Permanent addIslandControlledByPlayer1OwnedByPlayer2() {

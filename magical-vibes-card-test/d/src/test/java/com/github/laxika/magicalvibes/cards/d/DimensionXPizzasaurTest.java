@@ -164,8 +164,6 @@ class DimensionXPizzasaurTest extends BaseCardTest {
     }
 
     private Permanent addReadyPizzasaur() {
-        Permanent pizzasaur = harness.addToBattlefieldAndReturn(player1, new DimensionXPizzasaur());
-        pizzasaur.setSummoningSick(false);
-        return pizzasaur;
+        return addCreatureReady(player1, new DimensionXPizzasaur());
     }
 }

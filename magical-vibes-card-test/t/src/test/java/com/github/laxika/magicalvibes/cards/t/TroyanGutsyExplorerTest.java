@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -147,7 +146,6 @@ class TroyanGutsyExplorerTest extends BaseCardTest {
     }
 
     private void addReadyTroyan(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new TroyanGutsyExplorer());
-        permanent.setSummoningSick(false);
+        addCreatureReady(player, new TroyanGutsyExplorer());
     }
 }

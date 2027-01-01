@@ -99,7 +99,7 @@ class OrderOfLeitburTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, blocker), indexOf(player1, order)))))
+                List.of(new BlockerAssignment(battlefieldIndex(player2, blocker), battlefieldIndex(player1, order)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
     }
@@ -113,7 +113,7 @@ class OrderOfLeitburTest extends BaseCardTest {
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, blocker), indexOf(player1, order))));
+                List.of(new BlockerAssignment(battlefieldIndex(player2, blocker), battlefieldIndex(player1, order))));
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -127,7 +127,7 @@ class OrderOfLeitburTest extends BaseCardTest {
 
         prepareDeclareBlockers(player2);
         gs.declareBlockers(gd, player1,
-                List.of(new BlockerAssignment(indexOf(player1, order), indexOf(player2, attacker))));
+                List.of(new BlockerAssignment(battlefieldIndex(player1, order), battlefieldIndex(player2, attacker))));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Order of Leitbur");
@@ -232,9 +232,5 @@ class OrderOfLeitburTest extends BaseCardTest {
 
     private Permanent addReadyOrder(Player player) {
         return addCreatureReady(player, new OrderOfLeitbur());
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

@@ -169,9 +169,7 @@ class ArborColossusTest extends BaseCardTest {
     }
 
     private Permanent addReadyColossus() {
-        Permanent colossus = harness.addToBattlefieldAndReturn(player1, new ArborColossus());
-        colossus.setSummoningSick(false);
-        return colossus;
+        return addCreatureReady(player1, new ArborColossus());
     }
 
     private void addMonstrosityMana() {

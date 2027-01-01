@@ -195,8 +195,6 @@ class NemesisOfMortalsTest extends BaseCardTest {
     }
 
     private Permanent addReadyNemesis() {
-        Permanent nemesis = harness.addToBattlefieldAndReturn(player1, new NemesisOfMortals());
-        nemesis.setSummoningSick(false);
-        return nemesis;
+        return addCreatureReady(player1, new NemesisOfMortals());
     }
 }

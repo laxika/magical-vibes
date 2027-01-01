@@ -290,8 +290,6 @@ class AshlingThePilgrimTest extends BaseCardTest {
     }
 
     private Permanent addAshling(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new AshlingThePilgrim());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new AshlingThePilgrim());
     }
 }

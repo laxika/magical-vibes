@@ -25,7 +25,7 @@ class StarWhaleTest extends BaseCardTest {
     void grantsWardToOtherCreaturesYouControl() {
         harness.addToBattlefield(player1, new StarWhale());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -41,7 +41,7 @@ class StarWhaleTest extends BaseCardTest {
     void payingWardLetsSpellResolve() {
         harness.addToBattlefield(player1, new StarWhale());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 3);
 
@@ -58,7 +58,7 @@ class StarWhaleTest extends BaseCardTest {
     @DisplayName("Star Whale does not grant ward to itself")
     void doesNotGrantWardToItself() {
         Permanent whale = harness.addToBattlefieldAndReturn(player1, new StarWhale());
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -91,7 +91,7 @@ class StarWhaleTest extends BaseCardTest {
         harness.addToBattlefield(player1, new StarWhale());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         addCreatureReady(player2, new RodOfRuin());
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
 
         harness.activateAbility(player2, 0, null, bears.getId());
@@ -210,11 +210,5 @@ class StarWhaleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateHandAbility(player1, 0, null);
         return whale;
-    }
-
-    private void prepareOpponentMainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

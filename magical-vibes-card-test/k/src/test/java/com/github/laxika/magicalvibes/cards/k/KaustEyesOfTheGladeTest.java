@@ -23,8 +23,8 @@ class KaustEyesOfTheGladeTest extends BaseCardTest {
         Permanent attacker = castFaceDownSurvivalist();
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            declareAttackers(List.of(indexOf(attacker)));
-            harness.activateAbility(player1, indexOf(kaust), null, attacker.getId());
+            declareAttackers(List.of(battlefieldIndex(attacker)));
+            harness.activateAbility(player1, battlefieldIndex(kaust), null, attacker.getId());
             harness.passBothPriorities();
         });
 
@@ -39,8 +39,8 @@ class KaustEyesOfTheGladeTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new AinokSurvivalist()));
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            declareAttackers(List.of(indexOf(turnedUpAttacker), indexOf(faceDownAttacker)));
-            harness.activateAbility(player1, indexOf(kaust), null, turnedUpAttacker.getId());
+            declareAttackers(List.of(battlefieldIndex(turnedUpAttacker), battlefieldIndex(faceDownAttacker)));
+            harness.activateAbility(player1, battlefieldIndex(kaust), null, turnedUpAttacker.getId());
             harness.passBothPriorities();
         });
 
@@ -58,7 +58,7 @@ class KaustEyesOfTheGladeTest extends BaseCardTest {
         Permanent target = castFaceDownSurvivalist();
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, indexOf(kaust), null, target.getId()))
+                harness.activateAbility(player1, battlefieldIndex(kaust), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -68,9 +68,9 @@ class KaustEyesOfTheGladeTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new AinokSurvivalist());
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            declareAttackers(List.of(indexOf(target)));
+            declareAttackers(List.of(battlefieldIndex(target)));
             assertThatThrownBy(() ->
-                    harness.activateAbility(player1, indexOf(kaust), null, target.getId()))
+                    harness.activateAbility(player1, battlefieldIndex(kaust), null, target.getId()))
                     .isInstanceOf(IllegalStateException.class);
         });
     }
@@ -83,10 +83,10 @@ class KaustEyesOfTheGladeTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new AinokSurvivalist(), new AinokSurvivalist()));
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            declareAttackers(List.of(indexOf(first), indexOf(second)));
+            declareAttackers(List.of(battlefieldIndex(first), battlefieldIndex(second)));
             harness.addMana(player1, ManaColor.GREEN, 4);
-            harness.turnFaceUp(player1, indexOf(first));
-            harness.turnFaceUp(player1, indexOf(second));
+            harness.turnFaceUp(player1, battlefieldIndex(first));
+            harness.turnFaceUp(player1, battlefieldIndex(second));
         });
 
         resolveCombat();
@@ -102,7 +102,7 @@ class KaustEyesOfTheGladeTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new AinokSurvivalist()));
 
-        declareAttackers(List.of(indexOf(attacker)));
+        declareAttackers(List.of(battlefieldIndex(attacker)));
         resolveCombat();
         resolveAllTriggers();
 
@@ -117,7 +117,7 @@ class KaustEyesOfTheGladeTest extends BaseCardTest {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(player2, List.of(gd.playerBattlefields.get(player2.getId()).indexOf(attacker)));
             assertThatThrownBy(() ->
-                    harness.activateAbility(player1, indexOf(kaust), null, attacker.getId()))
+                    harness.activateAbility(player1, battlefieldIndex(kaust), null, attacker.getId()))
                     .isInstanceOf(IllegalStateException.class);
         });
     }
@@ -140,9 +140,5 @@ class KaustEyesOfTheGladeTest extends BaseCardTest {
                 .orElseThrow();
         permanent.setSummoningSick(false);
         return permanent;
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

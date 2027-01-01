@@ -202,8 +202,4 @@ class ConjurersBaubleTest extends BaseCardTest {
     private Permanent addBauble() {
         return harness.addToBattlefieldAndReturn(player1, new ConjurersBauble());
     }
-
-    private int battlefieldIndex(Permanent bauble) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(bauble);
-    }
 }

@@ -152,9 +152,7 @@ class VorracBattlehornsTest extends BaseCardTest {
     }
 
     private Permanent addBattlehornsReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new VorracBattlehorns());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new VorracBattlehorns());
     }
 
     @Test

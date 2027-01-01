@@ -28,7 +28,7 @@ class BrightglassGearhulkTest extends BaseCardTest {
         Memnite memnite = new Memnite();
         LlanowarElves elves = new LlanowarElves();
         WildGrowth wildGrowth = new WildGrowth();
-        setLibrary(memnite, elves, wildGrowth, new GrizzlyBears());
+        harness.setLibrary(player1, memnite, elves, wildGrowth, new GrizzlyBears());
 
         resolveMayAbility(true);
 
@@ -43,7 +43,7 @@ class BrightglassGearhulkTest extends BaseCardTest {
         Memnite memnite = new Memnite();
         LlanowarElves elves = new LlanowarElves();
         WildGrowth wildGrowth = new WildGrowth();
-        setLibrary(memnite, elves, wildGrowth);
+        harness.setLibrary(player1, memnite, elves, wildGrowth);
 
         resolveMayAbility(true);
 
@@ -61,7 +61,7 @@ class BrightglassGearhulkTest extends BaseCardTest {
     void decliningSearchDoesNothing() {
         setupAndCast();
         List<Card> library = List.of(new Memnite(), new GrizzlyBears());
-        setLibrary(library.toArray(Card[]::new));
+        harness.setLibrary(player1, library.toArray(Card[]::new));
 
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
         resolveMayAbility(false);
@@ -76,7 +76,7 @@ class BrightglassGearhulkTest extends BaseCardTest {
         setupAndCast();
         LlanowarElves elves = new LlanowarElves();
         WildGrowth growth = new WildGrowth();
-        setLibrary(elves, growth);
+        harness.setLibrary(player1, elves, growth);
         resolveMayAbility(true);
 
         harness.handleCardChosen(player1, -1);
@@ -91,7 +91,7 @@ class BrightglassGearhulkTest extends BaseCardTest {
         setupAndCast();
         LlanowarElves elves = new LlanowarElves();
         WildGrowth growth = new WildGrowth();
-        setLibrary(elves, growth);
+        harness.setLibrary(player1, elves, growth);
         resolveMayAbility(true);
 
         harness.handleCardChosen(player1, 0);
@@ -107,7 +107,7 @@ class BrightglassGearhulkTest extends BaseCardTest {
         setupAndCast();
         LlanowarElves first = new LlanowarElves();
         LlanowarElves second = new LlanowarElves();
-        setLibrary(first, second);
+        harness.setLibrary(player1, first, second);
         resolveMayAbility(true);
 
         harness.handleCardChosen(player1, 0);
@@ -124,7 +124,7 @@ class BrightglassGearhulkTest extends BaseCardTest {
         LlanowarElves elves = new LlanowarElves();
         WildGrowth growth = new WildGrowth();
         GiantGrowth instant = new GiantGrowth();
-        setLibrary(elves, instant, growth);
+        harness.setLibrary(player1, elves, instant, growth);
         resolveMayAbility(true);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
@@ -143,7 +143,7 @@ class BrightglassGearhulkTest extends BaseCardTest {
         setupAndCast();
         LlanowarElves elves = new LlanowarElves();
         GrizzlyBears bears = new GrizzlyBears();
-        setLibrary(elves, bears);
+        harness.setLibrary(player1, elves, bears);
         resolveMayAbility(true);
 
         harness.handleCardChosen(player1, 0);
@@ -158,7 +158,7 @@ class BrightglassGearhulkTest extends BaseCardTest {
     void searchWithNoQualifyingCardsFinishesWithoutAddingCardsToHand() {
         setupAndCast();
         GrizzlyBears bears = new GrizzlyBears();
-        setLibrary(bears);
+        harness.setLibrary(player1, bears);
         resolveMayAbility(true);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -177,9 +177,5 @@ class BrightglassGearhulkTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, choice);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

@@ -135,9 +135,4 @@ class WolverineBestThereIsTest extends BaseCardTest {
 
         assertThat(wolverine.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
-    private void declareBlock(Permanent blocker, Permanent attacker) {
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
-                gd.playerBattlefields.get(player1.getId()).indexOf(attacker))));
-    }
 }

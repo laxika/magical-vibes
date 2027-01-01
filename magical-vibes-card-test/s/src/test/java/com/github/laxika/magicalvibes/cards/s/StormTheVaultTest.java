@@ -75,7 +75,7 @@ class StormTheVaultTest extends BaseCardTest {
     void vaultAddsChosenColor() {
         Permanent vault = addTransformedVault(player1);
 
-        harness.activateAbility(player1, indexOf(player1, vault), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vault), 0, null, null);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
 
         harness.handleListChoice(player1, "RED");
@@ -91,7 +91,7 @@ class StormTheVaultTest extends BaseCardTest {
         addArtifact(player1);
         addArtifact(player1);
 
-        harness.activateAbility(player1, indexOf(player1, vault), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vault), 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(3);
     }
@@ -162,7 +162,7 @@ class StormTheVaultTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        harness.activateAbility(player1, indexOf(player1, treasure), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, treasure), 0, null, null);
         harness.handleListChoice(player1, "GREEN");
 
         assertThat(treasureCount(player1)).isZero();
@@ -234,7 +234,7 @@ class StormTheVaultTest extends BaseCardTest {
         resolveEndStep(player1);
         assertThat(storm.isTransformed()).isTrue();
 
-        harness.activateAbility(player1, indexOf(player1, storm), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, storm), 1, null, null);
 
         assertThat(storm.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(5);
@@ -248,7 +248,7 @@ class StormTheVaultTest extends BaseCardTest {
     void vaultCanProduceEachOtherColor(ManaColor color) {
         Permanent vault = addTransformedVault(player1);
 
-        harness.activateAbility(player1, indexOf(player1, vault), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vault), 0, null, null);
         harness.handleListChoice(player1, color.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(color)).isEqualTo(1);
@@ -261,7 +261,7 @@ class StormTheVaultTest extends BaseCardTest {
         Permanent vault = addTransformedVault(player1);
         addArtifact(player2);
 
-        harness.activateAbility(player1, indexOf(player1, vault), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vault), 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
         assertThat(vault.isTapped()).isTrue();
@@ -269,23 +269,19 @@ class StormTheVaultTest extends BaseCardTest {
     }
 
     private Permanent addReadyStorm(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new StormTheVault());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new StormTheVault());
     }
 
     private Permanent addTransformedVault(Player player) {
         StormTheVault card = new StormTheVault();
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, card);
         perm.setCard(card.getBackFaceCard());
         perm.setTransformed(true);
         return perm;
     }
 
     private void addReadyAttacker(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SunSentinel());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new SunSentinel());
         perm.setAttacking(true);
     }
 
@@ -318,9 +314,5 @@ class StormTheVaultTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

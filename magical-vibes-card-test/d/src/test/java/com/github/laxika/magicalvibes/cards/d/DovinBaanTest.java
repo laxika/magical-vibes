@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -25,7 +24,7 @@ class DovinBaanTest extends BaseCardTest {
     @DisplayName("+1 gives a creature -3/-0 and locks its activated abilities")
     void plusOneShrinksAndLocksCreature() {
         Permanent dovin = addReadyDovin(player1, 5);
-        Permanent elves = addReadyPermanent(player2, new LlanowarElves());
+        Permanent elves = addCreatureReady(player2, new LlanowarElves());
 
         harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(elves.getId()));
         harness.passBothPriorities();
@@ -92,7 +91,7 @@ class DovinBaanTest extends BaseCardTest {
     @DisplayName("+1 persists through the opponent's turn and expires as your next turn begins")
     void plusOneExpiresAtControllersNextTurn() {
         addReadyDovin(player1, 5);
-        Permanent elves = addReadyPermanent(player2, new LlanowarElves());
+        Permanent elves = addCreatureReady(player2, new LlanowarElves());
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
 
@@ -120,7 +119,7 @@ class DovinBaanTest extends BaseCardTest {
     @DisplayName("+1 can target your own creature without activated abilities")
     void plusOneTargetsOwnCreatureWithoutActivatedAbilities() {
         addReadyDovin(player1, 5);
-        Permanent bears = addReadyPermanent(player1, new GrizzlyBears());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
         harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(bears.getId()));
         harness.passBothPriorities();
@@ -198,16 +197,10 @@ class DovinBaanTest extends BaseCardTest {
         return perm;
     }
 
-    private Permanent addReadyPermanent(Player player, Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
-        return perm;
-    }
-
     private List<Permanent> addTappedPermanents(Player player, int count) {
         List<Permanent> permanents = new ArrayList<>();
         for (int i = 0; i < count; i++) {
-            Permanent permanent = addReadyPermanent(player, new GrizzlyBears());
+            Permanent permanent = addCreatureReady(player, new GrizzlyBears());
             permanent.tap();
             permanents.add(permanent);
         }

@@ -22,8 +22,7 @@ class GravityWellTest extends BaseCardTest {
     private Permanent setUpAttack(Card attackerCard) {
         harness.addToBattlefield(player1, new GravityWell());
 
-        Permanent attacker = harness.addToBattlefieldAndReturn(player2, attackerCard);
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player2, attackerCard);
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);

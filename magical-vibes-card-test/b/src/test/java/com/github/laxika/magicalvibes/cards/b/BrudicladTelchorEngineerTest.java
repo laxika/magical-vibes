@@ -202,8 +202,6 @@ class BrudicladTelchorEngineerTest extends BaseCardTest {
             card.setToughness(toughness);
         }
 
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, card);
     }
 }

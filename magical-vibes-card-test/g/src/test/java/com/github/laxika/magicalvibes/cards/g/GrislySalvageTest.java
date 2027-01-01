@@ -23,7 +23,7 @@ class GrislySalvageTest extends BaseCardTest {
     @Test
     @DisplayName("Offers creature and land cards among the revealed five")
     void offersCreatureOrLand() {
-        setupTopFive(new GrizzlyBears(), new Shock(), new Forest(), new HillGiant(), new Shock());
+        harness.setLibrary(player1, new GrizzlyBears(), new Shock(), new Forest(), new HillGiant(), new Shock());
 
         resolveSalvage();
 
@@ -42,7 +42,7 @@ class GrislySalvageTest extends BaseCardTest {
         Card forest = new Forest();
         Card giant = new HillGiant();
         Card shock2 = new Shock();
-        setupTopFive(bears, shock, forest, giant, shock2);
+        harness.setLibrary(player1, bears, shock, forest, giant, shock2);
 
         resolveSalvage();
         chooseCard(0);
@@ -59,7 +59,7 @@ class GrislySalvageTest extends BaseCardTest {
         Card bears = new GrizzlyBears();
         Card shock = new Shock();
         Card forest = new Forest();
-        setupTopFive(bears, shock, forest, new Shock(), new Shock());
+        harness.setLibrary(player1, bears, shock, forest, new Shock(), new Shock());
 
         resolveSalvage();
 
@@ -74,7 +74,7 @@ class GrislySalvageTest extends BaseCardTest {
     @Test
     @DisplayName("Declining still bins all five into the graveyard")
     void decliningBinsEverything() {
-        setupTopFive(new GrizzlyBears(), new Shock(), new Forest(), new HillGiant(), new Shock());
+        harness.setLibrary(player1, new GrizzlyBears(), new Shock(), new Forest(), new HillGiant(), new Shock());
 
         resolveSalvage();
         chooseCard(-1);
@@ -88,7 +88,7 @@ class GrislySalvageTest extends BaseCardTest {
     @Test
     @DisplayName("With a single eligible card, the may-pick is still offered")
     void singleEligibleStillOffersMayPick() {
-        setupTopFive(new GrizzlyBears(), new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, new GrizzlyBears(), new Shock(), new Shock(), new Shock(), new Shock());
 
         resolveSalvage();
 
@@ -99,7 +99,7 @@ class GrislySalvageTest extends BaseCardTest {
     @Test
     @DisplayName("With no creatures or lands, all five go to the graveyard")
     void noEligibleBinsDirectly() {
-        setupTopFive(new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
 
         resolveSalvage();
 
@@ -111,7 +111,7 @@ class GrislySalvageTest extends BaseCardTest {
     @Test
     @DisplayName("Game log records the public reveal")
     void gameLogRecordsReveal() {
-        setupTopFive(new GrizzlyBears(), new Shock(), new Forest(), new Shock(), new Shock());
+        harness.setLibrary(player1, new GrizzlyBears(), new Shock(), new Forest(), new Shock(), new Shock());
 
         resolveSalvage();
 
@@ -201,9 +201,5 @@ class GrislySalvageTest extends BaseCardTest {
     private List<String> searchCards(GameData data) {
         return data.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards()
                 .stream().map(Card::getName).toList();
-    }
-
-    private void setupTopFive(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

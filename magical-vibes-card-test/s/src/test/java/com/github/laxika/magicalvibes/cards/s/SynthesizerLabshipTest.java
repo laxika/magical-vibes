@@ -192,8 +192,4 @@ class SynthesizerLabshipTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

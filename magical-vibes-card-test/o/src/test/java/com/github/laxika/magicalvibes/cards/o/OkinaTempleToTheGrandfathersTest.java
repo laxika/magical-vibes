@@ -165,8 +165,6 @@ class OkinaTempleToTheGrandfathersTest extends BaseCardTest {
     }
 
     private Permanent addReadyOkina(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new OkinaTempleToTheGrandfathers());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new OkinaTempleToTheGrandfathers());
     }
 }

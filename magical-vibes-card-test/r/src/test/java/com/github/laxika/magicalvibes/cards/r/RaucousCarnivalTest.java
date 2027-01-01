@@ -89,9 +89,7 @@ class RaucousCarnivalTest extends BaseCardTest {
     }
 
     private Permanent addReadyCarnival() {
-        Permanent carnival = harness.addToBattlefieldAndReturn(player1, new RaucousCarnival());
-        carnival.setSummoningSick(false);
-        return carnival;
+        return addCreatureReady(player1, new RaucousCarnival());
     }
 
     private Permanent carnival() {

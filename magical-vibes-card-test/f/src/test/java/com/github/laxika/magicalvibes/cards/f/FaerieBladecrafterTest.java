@@ -60,8 +60,7 @@ class FaerieBladecrafterTest extends BaseCardTest {
     }
 
     private void addAttacker(Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, card);
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(player1, card);
         permanent.setAttacking(true);
     }
 

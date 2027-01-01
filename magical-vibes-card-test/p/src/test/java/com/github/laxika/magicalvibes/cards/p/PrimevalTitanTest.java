@@ -296,9 +296,7 @@ class PrimevalTitanTest extends BaseCardTest {
     }
 
     private Permanent addReadyPrimevalTitan(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new PrimevalTitan());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new PrimevalTitan());
     }
 
     private void setupLibrary() {

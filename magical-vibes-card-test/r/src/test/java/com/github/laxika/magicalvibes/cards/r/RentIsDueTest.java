@@ -200,10 +200,7 @@ class RentIsDueTest extends BaseCardTest {
         treasureCard.setSubtypes(List.of(CardSubtype.TREASURE));
         treasureCard.setToken(true);
 
-        Permanent treasure = new Permanent(treasureCard);
-        treasure.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(treasure);
-        return treasure;
+        return addCreatureReady(player, treasureCard);
     }
 
 }

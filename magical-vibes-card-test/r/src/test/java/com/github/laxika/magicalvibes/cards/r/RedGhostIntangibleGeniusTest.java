@@ -158,8 +158,4 @@ class RedGhostIntangibleGeniusTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
     }
-
-    private void drawCard(com.github.laxika.magicalvibes.model.Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
-    }
 }

@@ -183,8 +183,6 @@ class ScreamingShieldTest extends BaseCardTest {
     }
 
     private Permanent addShieldReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new ScreamingShield());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new ScreamingShield());
     }
 }

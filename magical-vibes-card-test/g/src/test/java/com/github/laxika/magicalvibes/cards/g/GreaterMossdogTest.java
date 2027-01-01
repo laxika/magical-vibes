@@ -24,7 +24,7 @@ class GreaterMossdogTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(mossdog));
         harness.setLibrary(player1, milled);
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
         harness.handleGraveyardCardChosen(player1, 0);
@@ -43,7 +43,7 @@ class GreaterMossdogTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(mossdog));
         harness.setLibrary(player1, List.of(topCard, new Forest(), new Forest()));
 
-        resolveDraw();
+        drawCard(player1);
         harness.handleGraveyardCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
@@ -59,7 +59,7 @@ class GreaterMossdogTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(mossdog));
         harness.setLibrary(player1, List.of(topCard, new Forest()));
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
@@ -76,7 +76,7 @@ class GreaterMossdogTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(mossdog));
         harness.setLibrary(player1, List.of(milled.get(0), milled.get(1), milled.get(2), remaining));
 
-        resolveDraw();
+        drawCard(player1);
         harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(mossdog);
@@ -95,7 +95,7 @@ class GreaterMossdogTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(first, second));
         harness.setLibrary(player1, milled);
 
-        resolveDraw();
+        drawCard(player1);
         harness.handleGraveyardCardChosen(player1, 1);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(second);
@@ -122,9 +122,5 @@ class GreaterMossdogTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(mossdog);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
         assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player2.getId())).isEqualTo(1);
-    }
-
-    private void resolveDraw() {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
     }
 }

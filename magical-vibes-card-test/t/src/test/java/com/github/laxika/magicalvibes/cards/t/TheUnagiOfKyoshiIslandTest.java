@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -30,14 +29,14 @@ class TheUnagiOfKyoshiIslandTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
         assertThat(gd.stack).hasSize(1);
 
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 2);
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -49,7 +48,7 @@ class TheUnagiOfKyoshiIslandTest extends BaseCardTest {
             harness.addToBattlefield(player2, new GrizzlyBears());
         }
 
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castInstant(player2, 0, unagi.getId());
@@ -74,7 +73,7 @@ class TheUnagiOfKyoshiIslandTest extends BaseCardTest {
             harness.addToBattlefield(player2, new GrizzlyBears());
         }
 
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castInstant(player2, 0, unagi.getId());
@@ -94,7 +93,7 @@ class TheUnagiOfKyoshiIslandTest extends BaseCardTest {
             harness.addToBattlefield(player2, new Forest());
         }
 
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castInstant(player2, 0, unagi.getId());
@@ -116,20 +115,10 @@ class TheUnagiOfKyoshiIslandTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
 
-        draw(player1);
-        draw(player2);
+        drawCard(player1);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void beginOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 
     @Test
@@ -153,10 +142,10 @@ class TheUnagiOfKyoshiIslandTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
-        draw(player2);
+        drawCard(player2);
         harness.addToBattlefield(player1, new TheUnagiOfKyoshiIsland());
 
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
 
@@ -167,11 +156,11 @@ class TheUnagiOfKyoshiIslandTest extends BaseCardTest {
     @DisplayName("Does not trigger retroactively when entering after the second draw")
     void doesNotTriggerAfterSecondDrawAlreadyHappened() {
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
         harness.addToBattlefield(player1, new TheUnagiOfKyoshiIsland());
 
-        draw(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -180,7 +169,7 @@ class TheUnagiOfKyoshiIslandTest extends BaseCardTest {
     @DisplayName("Ward counters a spell when its controller declines an affordable payment")
     void wardPaymentCanBeDeclined() {
         Permanent unagi = harness.addToBattlefieldAndReturn(player1, new TheUnagiOfKyoshiIsland());
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 5);
         harness.castInstant(player2, 0, unagi.getId());
@@ -202,7 +191,7 @@ class TheUnagiOfKyoshiIslandTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         first.setSummoningSick(true);
         second.setSummoningSick(true);
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 3);
         harness.castInstant(player2, 0, unagi.getId());
@@ -224,7 +213,7 @@ class TheUnagiOfKyoshiIslandTest extends BaseCardTest {
         for (int i = 0; i < 5; i++) {
             harness.addToBattlefield(player2, new GrizzlyBears());
         }
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castInstant(player2, 0, unagi.getId());
@@ -246,7 +235,7 @@ class TheUnagiOfKyoshiIslandTest extends BaseCardTest {
         for (int i = 0; i < 5; i++) {
             bears.add(harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()));
         }
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castInstant(player2, 0, unagi.getId());
@@ -266,7 +255,7 @@ class TheUnagiOfKyoshiIslandTest extends BaseCardTest {
     void wardCountersOpponentsActivatedAbility() {
         Permanent unagi = harness.addToBattlefieldAndReturn(player1, new TheUnagiOfKyoshiIsland());
         addCreatureReady(player2, new ProdigalPyromancer());
-        beginOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.activateAbility(player2, 0, null, unagi.getId());
         resolveAllTriggers();
@@ -296,7 +285,7 @@ class TheUnagiOfKyoshiIslandTest extends BaseCardTest {
     void wardAsksWhenTheSpellCantBeCountered() {
         Permanent unagi = harness.addToBattlefieldAndReturn(player1, new TheUnagiOfKyoshiIsland());
         harness.addToBattlefield(player2, new SphinxOfTheFinalWord());
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 4);

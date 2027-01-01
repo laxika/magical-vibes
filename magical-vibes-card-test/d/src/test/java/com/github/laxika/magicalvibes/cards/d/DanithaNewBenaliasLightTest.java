@@ -226,10 +226,4 @@ class DanithaNewBenaliasLightTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, danitha)).isEqualTo(4);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
     }
-
-    private void prepareMainPhase(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

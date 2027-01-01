@@ -215,9 +215,7 @@ class NissaOfShadowedBoughsTest extends BaseCardTest {
     }
 
     private Permanent addLand(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player,
+        return addCreatureReady(player,
                 player == player1 ? new Forest() : new Swamp());
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

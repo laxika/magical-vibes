@@ -41,7 +41,7 @@ class RedemptionChoirTest extends BaseCardTest {
 
     @Test
     void doesNotReturnPermanentWhenCovenIsNotMet() {
-        addReadyCreature(player1, new RedemptionChoir());
+        addCreatureReady(player1, new RedemptionChoir());
         Card returned = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(returned));
 
@@ -53,10 +53,10 @@ class RedemptionChoirTest extends BaseCardTest {
 
     @Test
     void attacksAndReturnsPermanentWhenCovenIsMet() {
-        addReadyCreature(player1, new RedemptionChoir());
-        addReadyCreature(player1, new LlanowarElves());
-        addReadyCreature(player1, new GrizzlyBears());
-        addReadyCreature(player1, new HillGiant());
+        addCreatureReady(player1, new RedemptionChoir());
+        addCreatureReady(player1, new LlanowarElves());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new HillGiant());
         Card returned = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(returned));
 
@@ -69,8 +69,8 @@ class RedemptionChoirTest extends BaseCardTest {
 
     @Test
     void enteringChoirCountsTowardCoven() {
-        addReadyCreature(player1, new LlanowarElves());
-        addReadyCreature(player1, new GrizzlyBears());
+        addCreatureReady(player1, new LlanowarElves());
+        addCreatureReady(player1, new GrizzlyBears());
         Card returned = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(returned));
         harness.setHand(player1, List.of(new RedemptionChoir()));
@@ -85,9 +85,9 @@ class RedemptionChoirTest extends BaseCardTest {
 
     @Test
     void threeCreaturesWithOnlyTwoDifferentPowersDoNotMeetCoven() {
-        addReadyCreature(player1, new RedemptionChoir());
-        addReadyCreature(player1, new GrizzlyBears());
-        addReadyCreature(player1, new GrizzlyBears());
+        addCreatureReady(player1, new RedemptionChoir());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(new LlanowarElves()));
 
         declareAttack();
@@ -99,9 +99,9 @@ class RedemptionChoirTest extends BaseCardTest {
 
     @Test
     void opponentsCreaturesDoNotCountTowardCoven() {
-        addReadyCreature(player1, new RedemptionChoir());
-        addReadyCreature(player2, new LlanowarElves());
-        addReadyCreature(player2, new GrizzlyBears());
+        addCreatureReady(player1, new RedemptionChoir());
+        addCreatureReady(player2, new LlanowarElves());
+        addCreatureReady(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
 
         declareAttack();
@@ -113,9 +113,9 @@ class RedemptionChoirTest extends BaseCardTest {
 
     @Test
     void targetChoiceExcludesExpensivePermanentsNonpermanentsAndOpponentsCards() {
-        addReadyCreature(player1, new RedemptionChoir());
-        addReadyCreature(player1, new LlanowarElves());
-        addReadyCreature(player1, new GrizzlyBears());
+        addCreatureReady(player1, new RedemptionChoir());
+        addCreatureReady(player1, new LlanowarElves());
+        addCreatureReady(player1, new GrizzlyBears());
         Card returned = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(returned, new HillGiant(), new Shock()));
         harness.setGraveyard(player2, List.of(new LlanowarElves()));
@@ -130,9 +130,9 @@ class RedemptionChoirTest extends BaseCardTest {
 
     @Test
     void doesNotReturnTargetIfCovenIsLostBeforeResolution() {
-        addReadyCreature(player1, new RedemptionChoir());
-        Permanent elf = addReadyCreature(player1, new LlanowarElves());
-        addReadyCreature(player1, new GrizzlyBears());
+        addCreatureReady(player1, new RedemptionChoir());
+        Permanent elf = addCreatureReady(player1, new LlanowarElves());
+        addCreatureReady(player1, new GrizzlyBears());
         Card returned = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(returned));
 
@@ -153,10 +153,10 @@ class RedemptionChoirTest extends BaseCardTest {
 
     @Test
     void returnedAuraEntersAttachedToChosenCreature() {
-        addReadyCreature(player1, new RedemptionChoir());
-        addReadyCreature(player1, new LlanowarElves());
-        addReadyCreature(player1, new GrizzlyBears());
-        Permanent host = addReadyCreature(player2, new HillGiant());
+        addCreatureReady(player1, new RedemptionChoir());
+        addCreatureReady(player1, new LlanowarElves());
+        addCreatureReady(player1, new GrizzlyBears());
+        Permanent host = addCreatureReady(player2, new HillGiant());
         Card returned = new Pacifism();
         harness.setGraveyard(player1, List.of(returned));
 
@@ -176,9 +176,9 @@ class RedemptionChoirTest extends BaseCardTest {
     }
     @Test
     void returnsLandWithManaValueZero() {
-        addReadyCreature(player1, new RedemptionChoir());
-        addReadyCreature(player1, new LlanowarElves());
-        addReadyCreature(player1, new GrizzlyBears());
+        addCreatureReady(player1, new RedemptionChoir());
+        addCreatureReady(player1, new LlanowarElves());
+        addCreatureReady(player1, new GrizzlyBears());
         Card returned = new Forest();
         harness.setGraveyard(player1, List.of(returned));
 
@@ -203,20 +203,14 @@ class RedemptionChoirTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Grizzly Bears");
     }
     private void addCovenCreatures() {
-        addReadyCreature(player1, new LlanowarElves());
-        addReadyCreature(player1, new GrizzlyBears());
-        addReadyCreature(player1, new HillGiant());
+        addCreatureReady(player1, new LlanowarElves());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new HillGiant());
     }
 
     private void addChoirMana() {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-    }
-
-    private Permanent addReadyCreature(com.github.laxika.magicalvibes.model.Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 
     private void declareAttack() {

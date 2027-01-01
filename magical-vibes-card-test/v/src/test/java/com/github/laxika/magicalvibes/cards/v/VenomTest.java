@@ -306,9 +306,7 @@ class VenomTest extends BaseCardTest {
     }
 
     private Permanent addVenom(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new Venom());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new Venom());
     }
 
     private Permanent addVenomAttachedTo(Player player, Permanent creature) {

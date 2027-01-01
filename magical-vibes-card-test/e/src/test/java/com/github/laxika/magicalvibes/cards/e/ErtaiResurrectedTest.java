@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -180,11 +179,6 @@ class ErtaiResurrectedTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Evolved Sleeper");
         harness.assertInHand(player1, "Forest");
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void prepareMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
     }
 
     private void castErtai(Player player) {

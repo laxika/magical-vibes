@@ -116,8 +116,4 @@ class PlatypusBearTest extends BaseCardTest {
     private Permanent addReadyPlatypusBear() {
         return addCreatureReady(player1, new PlatypusBear());
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

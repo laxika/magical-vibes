@@ -187,8 +187,4 @@ class RescueSkiffTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, skiff)).isFalse();
         assertThat(gqs.hasKeyword(gd, skiff, Keyword.FLYING)).isFalse();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

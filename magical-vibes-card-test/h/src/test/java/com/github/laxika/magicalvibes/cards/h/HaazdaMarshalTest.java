@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.PriceOfFame;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -24,9 +23,9 @@ class HaazdaMarshalTest extends BaseCardTest {
     @Test
     @DisplayName("Creates a lifelink Soldier token when it attacks with two other creatures")
     void createsLifelinkSoldierTokenWithTwoOtherAttackers() {
-        addReady(new HaazdaMarshal());
-        addReady(new GrizzlyBears());
-        addReady(new GrizzlyBears());
+        addCreatureReady(player1, new HaazdaMarshal());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(List.of(0, 1, 2));
         harness.passBothPriorities();
@@ -43,8 +42,8 @@ class HaazdaMarshalTest extends BaseCardTest {
     @Test
     @DisplayName("Does not create a token when fewer than three creatures attack")
     void doesNotCreateTokenWithFewerThanTwoOtherAttackers() {
-        addReady(new HaazdaMarshal());
-        addReady(new GrizzlyBears());
+        addCreatureReady(player1, new HaazdaMarshal());
+        addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(List.of(0, 1));
         harness.passBothPriorities();
@@ -56,10 +55,10 @@ class HaazdaMarshalTest extends BaseCardTest {
     @Test
     @DisplayName("Does not create a token when Haazda Marshal does not attack")
     void doesNotCreateTokenWhenMarshalStaysBack() {
-        addReady(new HaazdaMarshal());
-        addReady(new GrizzlyBears());
-        addReady(new GrizzlyBears());
-        addReady(new GrizzlyBears());
+        addCreatureReady(player1, new HaazdaMarshal());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(List.of(1, 2, 3));
         harness.passBothPriorities();
@@ -68,15 +67,11 @@ class HaazdaMarshalTest extends BaseCardTest {
                 .noneMatch(permanent -> permanent.getCard().isToken());
     }
 
-    private Permanent addReady(Card card) {
-        return addCreatureReady(player1, card);
-    }
-
     @Test
     @DisplayName("Each attacking Marshal creates one token even with more than three attackers")
     void eachMarshalTriggersOnceWithFourAttackers() {
         for (int i = 0; i < 4; i++) {
-            addReady(new HaazdaMarshal());
+            addCreatureReady(player1, new HaazdaMarshal());
         }
 
         declareAttackers(List.of(0, 1, 2, 3));
@@ -102,9 +97,9 @@ class HaazdaMarshalTest extends BaseCardTest {
     @CardUsed({PriceOfFame.class})
     @DisplayName("Attack triggers still create tokens after an attacking Marshal is destroyed")
     void triggersResolveAfterAttackerAndSourceLeaveBattlefield() {
-        Permanent marshal = addReady(new HaazdaMarshal());
-        addReady(new HaazdaMarshal());
-        addReady(new HaazdaMarshal());
+        Permanent marshal = addCreatureReady(player1, new HaazdaMarshal());
+        addCreatureReady(player1, new HaazdaMarshal());
+        addCreatureReady(player1, new HaazdaMarshal());
         harness.setHand(player2, List.of(new PriceOfFame()));
         harness.setLibrary(player2, List.of());
         harness.addMana(player2, ManaColor.BLACK, 1);

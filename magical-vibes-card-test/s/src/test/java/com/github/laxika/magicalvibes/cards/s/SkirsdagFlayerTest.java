@@ -210,9 +210,7 @@ class SkirsdagFlayerTest extends BaseCardTest {
     }
 
     private Permanent addReadyFlayer(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SkirsdagFlayer());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SkirsdagFlayer());
     }
 
     private void addAbilityMana(Player player) {

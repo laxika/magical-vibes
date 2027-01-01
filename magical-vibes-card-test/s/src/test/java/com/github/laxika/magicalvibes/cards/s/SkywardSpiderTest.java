@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -42,7 +41,7 @@ class SkywardSpiderTest extends BaseCardTest {
     @DisplayName("Ward counters an opponent's spell when they do not pay {2}")
     void wardCountersUnpaidSpell() {
         Permanent spider = addSpider();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -56,7 +55,7 @@ class SkywardSpiderTest extends BaseCardTest {
     @DisplayName("Paying {2} lets an opponent's spell targeting it resolve")
     void payingWardManaLetsSpellResolve() {
         Permanent spider = addSpider();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GiantGrowth()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
@@ -133,7 +132,7 @@ class SkywardSpiderTest extends BaseCardTest {
     @DisplayName("An opponent can decline ward even with enough mana")
     void decliningWardCountersSpell() {
         Permanent spider = addSpider();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GiantGrowth()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
@@ -150,7 +149,7 @@ class SkywardSpiderTest extends BaseCardTest {
     @DisplayName("Ward counters an opponent's triggered ability without removing its source")
     void wardCountersOpposingTriggeredAbility() {
         addSpider();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new WebUp()));
         harness.addMana(player2, ManaColor.WHITE, 3);
 
@@ -166,12 +165,6 @@ class SkywardSpiderTest extends BaseCardTest {
 
     private Permanent addSpider() {
         return harness.addToBattlefieldAndReturn(player1, new SkywardSpider());
-    }
-
-    private void prepareOpponentCast() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     @Test

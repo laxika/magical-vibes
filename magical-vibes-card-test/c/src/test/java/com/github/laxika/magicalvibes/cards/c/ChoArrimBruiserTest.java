@@ -24,7 +24,7 @@ class ChoArrimBruiserTest extends BaseCardTest {
         Permanent first = addCreatureReady(player2, new FreshVolunteers());
         Permanent second = addCreatureReady(player2, new FreshVolunteers());
 
-        declareAttackers(List.of(indexOf(player1, bruiser)));
+        declareAttackers(List.of(battlefieldIndex(player1, bruiser)));
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
@@ -43,7 +43,7 @@ class ChoArrimBruiserTest extends BaseCardTest {
         Permanent bruiser = addReadyBruiser();
         Permanent target = addCreatureReady(player2, new FreshVolunteers());
 
-        declareAttackers(List.of(indexOf(player1, bruiser)));
+        declareAttackers(List.of(battlefieldIndex(player1, bruiser)));
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -57,7 +57,7 @@ class ChoArrimBruiserTest extends BaseCardTest {
         Permanent bruiser = addReadyBruiser();
         Permanent target = addCreatureReady(player2, new FreshVolunteers());
 
-        declareAttackers(List.of(indexOf(player1, bruiser)));
+        declareAttackers(List.of(battlefieldIndex(player1, bruiser)));
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -74,7 +74,7 @@ class ChoArrimBruiserTest extends BaseCardTest {
         Permanent bruiser = addReadyBruiser();
         Permanent target = addCreatureReady(player1, new FreshVolunteers());
 
-        declareAttackers(List.of(indexOf(player1, bruiser)));
+        declareAttackers(List.of(battlefieldIndex(player1, bruiser)));
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -88,7 +88,7 @@ class ChoArrimBruiserTest extends BaseCardTest {
         Permanent bruiser = addReadyBruiser();
         Permanent target = addCreatureReady(player2, new FreshVolunteers());
 
-        declareAttackers(List.of(indexOf(player1, bruiser)));
+        declareAttackers(List.of(battlefieldIndex(player1, bruiser)));
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -102,7 +102,7 @@ class ChoArrimBruiserTest extends BaseCardTest {
         Permanent bruiser = addReadyBruiser();
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        declareAttackers(List.of(indexOf(player1, bruiser)));
+        declareAttackers(List.of(battlefieldIndex(player1, bruiser)));
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId())))
@@ -117,7 +117,7 @@ class ChoArrimBruiserTest extends BaseCardTest {
         Permanent second = addCreatureReady(player2, new FreshVolunteers());
         Permanent third = addCreatureReady(player2, new FreshVolunteers());
 
-        declareAttackers(List.of(indexOf(player1, bruiser)));
+        declareAttackers(List.of(battlefieldIndex(player1, bruiser)));
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1,
                 List.of(first.getId(), second.getId(), third.getId())))
@@ -131,7 +131,7 @@ class ChoArrimBruiserTest extends BaseCardTest {
         Permanent first = addCreatureReady(player2, new FreshVolunteers());
         Permanent second = addCreatureReady(player2, new FreshVolunteers());
 
-        declareAttackers(List.of(indexOf(player1, bruiser)));
+        declareAttackers(List.of(battlefieldIndex(player1, bruiser)));
         harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(first);
         gd.playerGraveyards.get(player2.getId()).add(first.getCard());
@@ -148,7 +148,7 @@ class ChoArrimBruiserTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new FreshVolunteers());
         Permanent unchosen = addCreatureReady(player2, new FreshVolunteers());
 
-        declareAttackers(List.of(indexOf(player1, bruiser)));
+        declareAttackers(List.of(battlefieldIndex(player1, bruiser)));
         harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(target);
         gd.playerGraveyards.get(player2.getId()).add(target.getCard());
@@ -161,9 +161,5 @@ class ChoArrimBruiserTest extends BaseCardTest {
     }
     private Permanent addReadyBruiser() {
         return addCreatureReady(player1, new ChoArrimBruiser());
-    }
-
-    private int indexOf(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

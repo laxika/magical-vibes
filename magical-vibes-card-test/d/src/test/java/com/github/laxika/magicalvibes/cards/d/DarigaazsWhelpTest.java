@@ -15,7 +15,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -30,7 +29,7 @@ class DarigaazsWhelpTest extends BaseCardTest {
         FurnaceWhelp dragon = new FurnaceWhelp();
         harness.setLibrary(player1, List.of(dragon));
 
-        draw(player1.getId());
+        drawCard(player1);
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
 
         harness.setHand(player1, List.of(dragon));
@@ -80,7 +79,7 @@ class DarigaazsWhelpTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         harness.setLibrary(player1, List.of(bears));
 
-        draw(player1.getId());
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -130,7 +129,7 @@ class DarigaazsWhelpTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DarigaazsWhelp());
         harness.setLibrary(player2, List.of(new FurnaceWhelp()));
 
-        draw(player2.getId());
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -143,7 +142,7 @@ class DarigaazsWhelpTest extends BaseCardTest {
         FurnaceWhelp dragon = new FurnaceWhelp();
         harness.setLibrary(player1, List.of(dragon));
 
-        draw(player1.getId());
+        drawCard(player1);
         assertThat(gd.stack).hasSize(2);
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
@@ -199,10 +198,6 @@ class DarigaazsWhelpTest extends BaseCardTest {
                 .filteredOn(Permanent::isFaceDown).hasSize(1);
     }
 
-    private void draw(UUID playerId) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, playerId));
-    }
-
     private Permanent findPermanent(Player player, Card card) {
         return gd.playerBattlefields.get(player.getId()).stream()
                 .filter(permanent -> permanent.getCard().getId().equals(card.getId()))
@@ -217,7 +212,7 @@ class DarigaazsWhelpTest extends BaseCardTest {
         FurnaceWhelp dragon = new FurnaceWhelp();
         harness.setLibrary(player1, List.of(dragon));
 
-        draw(player1.getId());
+        drawCard(player1);
         harness.setHand(player1, List.of());
         harness.setGraveyard(player1, List.of(dragon));
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));

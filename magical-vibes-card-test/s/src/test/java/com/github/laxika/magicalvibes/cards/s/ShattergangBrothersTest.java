@@ -162,9 +162,7 @@ class ShattergangBrothersTest extends BaseCardTest {
     }
 
     private Permanent addReadySource() {
-        Permanent source = harness.addToBattlefieldAndReturn(player1, new ShattergangBrothers());
-        source.setSummoningSick(false);
-        return source;
+        return addCreatureReady(player1, new ShattergangBrothers());
     }
 
     private void prepareAbility(ManaColor coloredMana) {

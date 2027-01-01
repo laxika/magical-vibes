@@ -25,12 +25,6 @@ import static org.assertj.core.api.Assertions.assertThat;
         ConeOfFlame.class, SeedsOfStrength.class, Unsummon.class, HolyStrength.class, Deflection.class})
 class LokiGodOfLiesTest extends BaseCardTest {
 
-    private void prepareMainPhase(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Gains control of a single-targeted creature, untaps it and grants haste on its turn")
     void gainsControlUntapsAndGrantsHasteOnItsTurn() {

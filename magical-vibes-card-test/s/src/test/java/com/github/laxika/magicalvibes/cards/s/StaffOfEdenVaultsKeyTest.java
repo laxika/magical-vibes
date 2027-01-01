@@ -231,9 +231,7 @@ class StaffOfEdenVaultsKeyTest extends BaseCardTest {
     }
 
     private Permanent addStaffReady() {
-        Permanent staff = harness.addToBattlefieldAndReturn(player1, new StaffOfEdenVaultsKey());
-        staff.setSummoningSick(false);
-        return staff;
+        return addCreatureReady(player1, new StaffOfEdenVaultsKey());
     }
 
 }

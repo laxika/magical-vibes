@@ -179,9 +179,7 @@ class TenzaGodosMaulTest extends BaseCardTest {
     }
 
     private Permanent addMaulReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new TenzaGodosMaul());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new TenzaGodosMaul());
     }
 
     private Permanent attachMaul(Player player, Permanent host) {

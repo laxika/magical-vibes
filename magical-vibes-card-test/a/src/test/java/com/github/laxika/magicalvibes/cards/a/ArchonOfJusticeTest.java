@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.u.Unmake;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +26,7 @@ class ArchonOfJusticeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ArchonOfJustice());
         harness.addToBattlefield(player2, new CascadeBluffs());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new PunctureBlast(), new PunctureBlast()));
         harness.addMana(player2, ManaColor.RED, 6);
 
@@ -52,7 +51,7 @@ class ArchonOfJusticeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ArchonOfJustice());
         harness.addToBattlefield(player1, new CascadeBluffs());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new PunctureBlast(), new PunctureBlast()));
         harness.addMana(player2, ManaColor.RED, 6);
 
@@ -77,7 +76,7 @@ class ArchonOfJusticeTest extends BaseCardTest {
         harness.addToBattlefield(player2, new CascadeBluffs());
         harness.addToBattlefield(player2, new ArchonOfJustice());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new PunctureBlast(), new PunctureBlast()));
         harness.addMana(player2, ManaColor.RED, 6);
 
@@ -99,7 +98,7 @@ class ArchonOfJusticeTest extends BaseCardTest {
         harness.addToBattlefield(player2, new ArchonOfJustice());
         harness.addToBattlefield(player2, new CascadeBluffs());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new PunctureBlast(), new PunctureBlast()));
         harness.addMana(player2, ManaColor.RED, 6);
 
@@ -128,7 +127,7 @@ class ArchonOfJusticeTest extends BaseCardTest {
     void noPermanentToTarget() {
         Permanent archon = harness.addToBattlefieldAndReturn(player1, new ArchonOfJustice());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new PunctureBlast(), new PunctureBlast()));
         harness.addMana(player2, ManaColor.RED, 6);
 
@@ -148,7 +147,7 @@ class ArchonOfJusticeTest extends BaseCardTest {
         Permanent opposingBogle = harness.addToBattlefieldAndReturn(player2, new SlipperyBogle());
         Permanent opposingLand = harness.addToBattlefieldAndReturn(player2, new CascadeBluffs());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new PunctureBlast(), new PunctureBlast()));
         harness.addMana(player2, ManaColor.RED, 6);
 
@@ -166,7 +165,7 @@ class ArchonOfJusticeTest extends BaseCardTest {
         Permanent archon = harness.addToBattlefieldAndReturn(player1, new ArchonOfJustice());
         harness.addToBattlefield(player2, new CascadeBluffs());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Unmake()));
         harness.addMana(player2, ManaColor.BLACK, 3);
 
@@ -187,7 +186,7 @@ class ArchonOfJusticeTest extends BaseCardTest {
         Permanent opposingArchon = harness.addToBattlefieldAndReturn(player2, new ArchonOfJustice());
         harness.addToBattlefield(player2, new CascadeBluffs());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new PunctureBlast(), new PunctureBlast(), new Unmake()));
         harness.addMana(player2, ManaColor.RED, 6);
 
@@ -209,13 +208,7 @@ class ArchonOfJusticeTest extends BaseCardTest {
 
     private void killArchonWithPunctureBlasts(UUID archonId) {
         harness.castAndResolveInstant(player2, 0, archonId);
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.castAndResolveInstant(player2, 0, archonId);
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

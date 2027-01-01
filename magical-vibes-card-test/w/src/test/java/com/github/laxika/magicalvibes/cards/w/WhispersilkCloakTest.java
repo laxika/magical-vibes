@@ -272,8 +272,6 @@ class WhispersilkCloakTest extends BaseCardTest {
     }
 
     private Permanent addCloakReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new WhispersilkCloak());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new WhispersilkCloak());
     }
 }

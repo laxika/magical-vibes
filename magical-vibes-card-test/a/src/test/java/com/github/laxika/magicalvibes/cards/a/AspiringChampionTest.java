@@ -30,7 +30,7 @@ class AspiringChampionTest extends BaseCardTest {
     @Test
     @DisplayName("Sacrifices itself, puts the first revealed creature card onto the battlefield and shuffles the rest back")
     void sacrificesItselfAndRevealsUntilCreature() {
-        Permanent champion = addReadyCreature(new AspiringChampion());
+        Permanent champion = addCreatureReady(player1, new AspiringChampion());
         Card nonCreature = new Shock();
         Card creature = new GrizzlyBears();
         harness.setLibrary(player1, List.of(nonCreature, creature));
@@ -46,7 +46,7 @@ class AspiringChampionTest extends BaseCardTest {
     @Test
     @DisplayName("A Demon put onto the battlefield this way deals damage equal to its power to each opponent")
     void revealedDemonDealsItsPowerToEachOpponent() {
-        Permanent champion = addReadyCreature(new AspiringChampion());
+        Permanent champion = addCreatureReady(player1, new AspiringChampion());
         Card demon = new DemonOfDeathsGate();
         harness.setLibrary(player1, List.of(demon));
 
@@ -62,7 +62,7 @@ class AspiringChampionTest extends BaseCardTest {
     @Test
     @DisplayName("A non-Demon creature put onto the battlefield deals no damage")
     void revealedNonDemonDoesNotDealAdditionalDamage() {
-        Permanent champion = addReadyCreature(new AspiringChampion());
+        Permanent champion = addCreatureReady(player1, new AspiringChampion());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
         dealUnblockedCombat(champion);
@@ -74,7 +74,7 @@ class AspiringChampionTest extends BaseCardTest {
     @CardUsed({AspiringChampion.class, PsychogenicProbe.class, SolRing.class})
     @DisplayName("The library is shuffled even when the top card is the creature")
     void firstCardCreatureStillCausesLibraryShuffle() {
-        Permanent champion = addReadyCreature(new AspiringChampion());
+        Permanent champion = addCreatureReady(player1, new AspiringChampion());
         Card creature = new AspiringChampion();
         Card remaining = new SolRing();
         harness.setLibrary(player1, List.of(creature, remaining));
@@ -93,7 +93,7 @@ class AspiringChampionTest extends BaseCardTest {
     @CardUsed({AspiringChampion.class, PsychogenicProbe.class})
     @DisplayName("The library is shuffled even when the creature was its last card")
     void lastLibraryCardCreatureStillCausesShuffle() {
-        Permanent champion = addReadyCreature(new AspiringChampion());
+        Permanent champion = addCreatureReady(player1, new AspiringChampion());
         harness.setLibrary(player1, List.of(new AspiringChampion()));
         harness.addToBattlefield(player2, new PsychogenicProbe());
 
@@ -107,7 +107,7 @@ class AspiringChampionTest extends BaseCardTest {
     @CardUsed({AspiringChampion.class, SolRing.class})
     @DisplayName("With no creature card, every revealed card stays in the library")
     void libraryWithoutCreaturesIsReturnedAfterSacrifice() {
-        Permanent champion = addReadyCreature(new AspiringChampion());
+        Permanent champion = addCreatureReady(player1, new AspiringChampion());
         Card first = new SolRing();
         Card second = new SolRing();
         harness.setLibrary(player1, List.of(first, second));
@@ -124,7 +124,7 @@ class AspiringChampionTest extends BaseCardTest {
     @CardUsed({AspiringChampion.class})
     @DisplayName("With an empty library it is still sacrificed and nothing else happens")
     void emptyLibraryStillSacrificesChampion() {
-        Permanent champion = addReadyCreature(new AspiringChampion());
+        Permanent champion = addCreatureReady(player1, new AspiringChampion());
         harness.setLibrary(player1, List.of());
 
         dealUnblockedCombat(champion);
@@ -138,7 +138,7 @@ class AspiringChampionTest extends BaseCardTest {
     @CardUsed({AspiringChampion.class, PsychogenicProbe.class})
     @DisplayName("With an empty library the library is still shuffled")
     void emptyLibraryStillCausesShuffleAfterSacrifice() {
-        Permanent champion = addReadyCreature(new AspiringChampion());
+        Permanent champion = addCreatureReady(player1, new AspiringChampion());
         harness.setLibrary(player1, List.of());
         harness.addToBattlefield(player2, new PsychogenicProbe());
 
@@ -152,7 +152,7 @@ class AspiringChampionTest extends BaseCardTest {
     @CardUsed({AspiringChampion.class})
     @DisplayName("If it already left the battlefield it can't be sacrificed and nothing is revealed")
     void sourceLeavingBeforeResolutionDoesNotRevealCreature() {
-        Permanent champion = addReadyCreature(new AspiringChampion());
+        Permanent champion = addCreatureReady(player1, new AspiringChampion());
         Card creature = new AspiringChampion();
         harness.setLibrary(player1, List.of(creature));
         champion.setAttacking(true);
@@ -175,7 +175,7 @@ class AspiringChampionTest extends BaseCardTest {
     @CardUsed({AspiringChampion.class, RayOfCommand.class})
     @DisplayName("If an opponent gained control of it in response, it isn't sacrificed and nothing is revealed")
     void losingControlBeforeResolutionPreventsSacrifice() {
-        Permanent champion = addReadyCreature(new AspiringChampion());
+        Permanent champion = addCreatureReady(player1, new AspiringChampion());
         Card creature = new AspiringChampion();
         harness.setLibrary(player1, List.of(creature));
         harness.setHand(player2, List.of(new RayOfCommand()));
@@ -200,7 +200,7 @@ class AspiringChampionTest extends BaseCardTest {
     @CardUsed({AspiringChampion.class, DemonOfDeathsGate.class, GrafdiggersCage.class})
     @DisplayName("A Demon that can't enter from the library stays there and deals no damage")
     void demonThatCannotEnterDealsNoDamage() {
-        Permanent champion = addReadyCreature(new AspiringChampion());
+        Permanent champion = addCreatureReady(player1, new AspiringChampion());
         Card demon = new DemonOfDeathsGate();
         harness.setLibrary(player1, List.of(demon));
         harness.addToBattlefield(player2, new GrafdiggersCage());
@@ -217,7 +217,7 @@ class AspiringChampionTest extends BaseCardTest {
     @CardUsed({AspiringChampion.class, GrizzlyBears.class, MaskwoodNexus.class})
     @DisplayName("A creature that is a Demon only on the battlefield deals damage equal to its power")
     void creatureThatIsADemonOnTheBattlefieldDealsDamage() {
-        Permanent champion = addReadyCreature(new AspiringChampion());
+        Permanent champion = addCreatureReady(player1, new AspiringChampion());
         harness.addToBattlefield(player1, new MaskwoodNexus());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
@@ -231,7 +231,7 @@ class AspiringChampionTest extends BaseCardTest {
     @CardUsed({AspiringChampion.class, GrizzlyBears.class, RestInPeace.class})
     @DisplayName("It still counts as sacrificed when it is exiled instead of going to the graveyard")
     void sacrificeReplacedWithExileStillRevealsCreature() {
-        Permanent champion = addReadyCreature(new AspiringChampion());
+        Permanent champion = addCreatureReady(player1, new AspiringChampion());
         harness.addToBattlefield(player2, new RestInPeace());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
@@ -240,12 +240,6 @@ class AspiringChampionTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(champion);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         harness.assertOnBattlefield(player1, "Grizzly Bears");
-    }
-
-    private Permanent addReadyCreature(Card card) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player1, card);
-        creature.setSummoningSick(false);
-        return creature;
     }
 
     private void dealUnblockedCombat(Permanent attacker) {

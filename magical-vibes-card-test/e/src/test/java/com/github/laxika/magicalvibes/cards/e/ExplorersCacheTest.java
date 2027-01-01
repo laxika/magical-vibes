@@ -178,8 +178,7 @@ class ExplorersCacheTest extends BaseCardTest {
     }
 
     private Permanent addReadyCache() {
-        Permanent cache = harness.addToBattlefieldAndReturn(player1, new ExplorersCache());
-        cache.setSummoningSick(false);
+        Permanent cache = addCreatureReady(player1, new ExplorersCache());
         cache.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         return cache;
     }

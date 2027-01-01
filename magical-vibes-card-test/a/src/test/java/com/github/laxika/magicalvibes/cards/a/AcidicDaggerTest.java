@@ -31,13 +31,9 @@ class AcidicDaggerTest extends BaseCardTest {
         harness.clearPriorityPassed();
     }
 
-    private int indexOf(Permanent perm) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(perm);
-    }
-
     private void activateDagger(Permanent dagger, Permanent target) {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        harness.activateAbility(player1, indexOf(dagger), 0, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(dagger), 0, null, target.getId());
         harness.passBothPriorities();
     }
 
@@ -161,7 +157,7 @@ class AcidicDaggerTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.activateAbility(player1, indexOf(embermage), 0, null, mantis.getId());
+        harness.activateAbility(player1, battlefieldIndex(embermage), 0, null, mantis.getId());
         harness.passBothPriorities();
         resolveAllTriggers();
 
@@ -176,7 +172,7 @@ class AcidicDaggerTest extends BaseCardTest {
 
         enterDeclareAttackers();
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        harness.activateAbility(player1, indexOf(dagger), 0, null, panther.getId());
+        harness.activateAbility(player1, battlefieldIndex(dagger), 0, null, panther.getId());
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, panther));
         harness.passBothPriorities();
@@ -291,7 +287,7 @@ class AcidicDaggerTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(dagger), 0, null, panther.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(dagger), 0, null, panther.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -307,7 +303,7 @@ class AcidicDaggerTest extends BaseCardTest {
         PhaseFixtures.setCombatPhasesBegun(gd, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(dagger), 0, null, panther.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(dagger), 0, null, panther.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -320,7 +316,7 @@ class AcidicDaggerTest extends BaseCardTest {
         enterDeclareAttackers();
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(dagger), 0, null, mountain.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(dagger), 0, null, mountain.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

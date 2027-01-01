@@ -230,9 +230,7 @@ class HidetsuguConsumesAllTest extends BaseCardTest {
     }
 
     private Permanent addVessel() {
-        Permanent vessel = harness.addToBattlefieldAndReturn(player1, new VesselOfTheAllConsuming());
-        vessel.setSummoningSick(false);
-        return vessel;
+        return addCreatureReady(player1, new VesselOfTheAllConsuming());
     }
 
     private void advanceToNextChapter() {

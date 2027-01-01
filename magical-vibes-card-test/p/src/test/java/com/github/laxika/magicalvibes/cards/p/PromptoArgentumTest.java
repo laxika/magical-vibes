@@ -24,7 +24,7 @@ class PromptoArgentumTest extends BaseCardTest {
     void cheapNoncreatureSpellDoesNotCreateTreasure() {
         addCreatureReady(player1, new PromptoArgentum());
 
-        setUpMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
         harness.castAndResolveInstant(player1, 0, player2.getId());
@@ -37,7 +37,7 @@ class PromptoArgentumTest extends BaseCardTest {
     void expensiveNoncreatureSpellCreatesTreasure() {
         addCreatureReady(player1, new PromptoArgentum());
 
-        setUpMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.setHand(player1, List.of(new Hurricane()));
         harness.castAndResolveSorcery(player1, 0, 3);
@@ -50,7 +50,7 @@ class PromptoArgentumTest extends BaseCardTest {
     void creatureSpellDoesNotCreateTreasure() {
         addCreatureReady(player1, new PromptoArgentum());
 
-        setUpMainPhase();
+        prepareMainPhase();
         harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
         harness.passBothPriorities();
 
@@ -61,7 +61,7 @@ class PromptoArgentumTest extends BaseCardTest {
     @DisplayName("Spending six mana on a creature does not create a Treasure")
     void expensiveCreatureDoesNotCreateTreasure() {
         addCreatureReady(player1, new PromptoArgentum());
-        setUpMainPhase();
+        prepareMainPhase();
         harness.castFromHand(player1, new HillGigas(), "{4}{R}{R}");
         harness.passBothPriorities();
 
@@ -72,7 +72,7 @@ class PromptoArgentumTest extends BaseCardTest {
     @DisplayName("Spending three mana on a noncreature spell does not create a Treasure")
     void threeManaDoesNotMeetThreshold() {
         addCreatureReady(player1, new PromptoArgentum());
-        setUpMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.setHand(player1, List.of(new Hurricane()));
         harness.castAndResolveSorcery(player1, 0, 2);
@@ -99,10 +99,5 @@ class PromptoArgentumTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().isToken())
                 .filter(permanent -> permanent.getCard().getSubtypes().contains(CardSubtype.TREASURE))
                 .count();
-    }
-
-    private void setUpMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
     }
 }

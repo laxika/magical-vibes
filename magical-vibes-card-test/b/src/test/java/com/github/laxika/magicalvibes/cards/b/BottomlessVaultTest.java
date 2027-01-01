@@ -180,8 +180,7 @@ class BottomlessVaultTest extends BaseCardTest {
     }
 
     private Permanent addVaultWithCounters(int counters) {
-        Permanent vault = harness.addToBattlefieldAndReturn(player1, new BottomlessVault());
-        vault.setSummoningSick(false);
+        Permanent vault = addCreatureReady(player1, new BottomlessVault());
         if (counters > 0) {
             vault.setCounterCount(CounterType.STORAGE, counters);
         }

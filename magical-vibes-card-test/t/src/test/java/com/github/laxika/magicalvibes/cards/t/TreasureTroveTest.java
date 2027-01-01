@@ -27,7 +27,7 @@ class TreasureTroveTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new RagingGoblin()));
         harness.addMana(player1, ManaColor.BLUE, 4);
 
-        harness.activateAbility(player1, indexOf(player1, trove), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, trove), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -43,7 +43,7 @@ class TreasureTroveTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         harness.addMana(player1, ManaColor.BLUE, 4);
 
-        harness.activateAbility(player1, indexOf(player1, trove), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, trove), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
@@ -59,9 +59,9 @@ class TreasureTroveTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new RagingGoblin(), new RagingGoblin()));
         harness.addMana(player1, ManaColor.BLUE, 8);
 
-        harness.activateAbility(player1, indexOf(player1, trove), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, trove), null, null);
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, trove), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, trove), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
@@ -74,7 +74,7 @@ class TreasureTroveTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new RagingGoblin()));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, trove), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, trove), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -87,7 +87,7 @@ class TreasureTroveTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLUE, 2);
 
-        harness.activateAbility(player1, indexOf(player1, trove), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, trove), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -100,7 +100,7 @@ class TreasureTroveTest extends BaseCardTest {
         Permanent trove = addTrove(player1);
         harness.setLibrary(player1, List.of(new RagingGoblin()));
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, trove), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, trove), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -113,7 +113,7 @@ class TreasureTroveTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         harness.addMana(player1, ManaColor.BLUE, 4);
 
-        harness.activateAbility(player1, indexOf(player1, trove), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, trove), null, null);
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -141,7 +141,7 @@ class TreasureTroveTest extends BaseCardTest {
         harness.forceStep(TurnStep.UPKEEP);
         harness.addMana(player1, ManaColor.BLUE, 4);
 
-        harness.activateAbility(player1, indexOf(player1, trove), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, trove), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(topCard);
@@ -158,7 +158,7 @@ class TreasureTroveTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(lastCard));
         harness.addMana(player1, ManaColor.BLUE, 4);
 
-        harness.activateAbility(player1, indexOf(player1, trove), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, trove), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(lastCard);
@@ -168,9 +168,5 @@ class TreasureTroveTest extends BaseCardTest {
 
     private Permanent addTrove(Player player) {
         return harness.addToBattlefieldAndReturn(player, new TreasureTrove());
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

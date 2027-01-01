@@ -25,7 +25,7 @@ class CommuneWithBeaversTest extends BaseCardTest {
         Card creature = new QutrubForayer();
         Card land = new Forest();
         Card instant = new FireMagic();
-        setLibrary(artifact, creature, land, instant);
+        harness.setLibrary(player1, artifact, creature, land, instant);
 
         castAndResolve();
 
@@ -40,7 +40,7 @@ class CommuneWithBeaversTest extends BaseCardTest {
         Card artifact = new Ether();
         Card creature = new QutrubForayer();
         Card land = new Forest();
-        setLibrary(artifact, creature, land);
+        harness.setLibrary(player1, artifact, creature, land);
 
         castAndResolve();
         harness.handleCardChosen(player1, 1);
@@ -57,7 +57,7 @@ class CommuneWithBeaversTest extends BaseCardTest {
         Card artifact = new Ether();
         Card creature = new QutrubForayer();
         Card land = new Forest();
-        setLibrary(artifact, creature, land);
+        harness.setLibrary(player1, artifact, creature, land);
 
         castAndResolve();
         harness.handleCardChosen(player1, -1);
@@ -75,7 +75,7 @@ class CommuneWithBeaversTest extends BaseCardTest {
         Card artifact = new Ether();
         Card otherInstant = new FireMagic();
         Card fourth = new Forest();
-        setLibrary(instant, artifact, otherInstant, fourth);
+        harness.setLibrary(player1, instant, artifact, otherInstant, fourth);
 
         castAndResolve();
 
@@ -97,7 +97,7 @@ class CommuneWithBeaversTest extends BaseCardTest {
     void canTakeALandFromALibraryWithFewerThanThreeCards() {
         Card instant = new FireMagic();
         Card land = new Forest();
-        setLibrary(instant, land);
+        harness.setLibrary(player1, instant, land);
 
         castAndResolve();
         harness.handleCardChosen(player1, 0);
@@ -110,7 +110,7 @@ class CommuneWithBeaversTest extends BaseCardTest {
     @Test
     void mayDeclineEvenWhenTheLibraryContainsOnlyOneEligibleCard() {
         Card land = new Forest();
-        setLibrary(land);
+        harness.setLibrary(player1, land);
 
         castAndResolve();
         harness.handleCardChosen(player1, -1);
@@ -126,7 +126,7 @@ class CommuneWithBeaversTest extends BaseCardTest {
         Card second = new FireMagic();
         Card third = new FireMagic();
         Card fourth = new Forest();
-        setLibrary(first, second, third, fourth);
+        harness.setLibrary(player1, first, second, third, fourth);
 
         castAndResolve();
         harness.getGameService().handleInteractionAnswer(
@@ -139,7 +139,7 @@ class CommuneWithBeaversTest extends BaseCardTest {
 
     @Test
     void resolvesWithAnEmptyLibrary() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         castAndResolve();
 
@@ -154,9 +154,5 @@ class CommuneWithBeaversTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castSorcery(player1, 0, 0);
         harness.passBothPriorities();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

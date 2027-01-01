@@ -144,10 +144,4 @@ class ReturnThePastTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castFlashback(player1, 0, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
-
-    private void prepareMainPhase(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

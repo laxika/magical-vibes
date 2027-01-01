@@ -120,9 +120,7 @@ class KalemnesCaptainTest extends BaseCardTest {
     }
 
     private Permanent addReadyCaptain() {
-        Permanent captain = harness.addToBattlefieldAndReturn(player1, new KalemnesCaptain());
-        captain.setSummoningSick(false);
-        return captain;
+        return addCreatureReady(player1, new KalemnesCaptain());
     }
 
     private void addMonstrosityMana() {

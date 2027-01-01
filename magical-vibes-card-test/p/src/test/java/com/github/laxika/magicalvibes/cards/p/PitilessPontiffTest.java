@@ -110,8 +110,6 @@ class PitilessPontiffTest extends BaseCardTest {
     }
 
     private Permanent addReadyPontiff(Player player) {
-        Permanent pontiff = harness.addToBattlefieldAndReturn(player, new PitilessPontiff());
-        pontiff.setSummoningSick(false);
-        return pontiff;
+        return addCreatureReady(player, new PitilessPontiff());
     }
 }

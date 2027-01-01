@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -27,7 +26,7 @@ class WordsOfWildingTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
 
         activateWordsOfWilding(1);
-        draw(player1);
+        drawCard(player1);
 
         Permanent bear = findPermanent(player1, "Bear");
         assertThat(bear.getCard().getPower()).isEqualTo(2);
@@ -46,8 +45,8 @@ class WordsOfWildingTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
 
         activateWordsOfWilding(2);
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         assertThat(countPermanents(player1, "Bear")).isEqualTo(2);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -62,8 +61,8 @@ class WordsOfWildingTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
 
         activateWordsOfWilding(1);
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         assertThat(countPermanents(player1, "Bear")).isEqualTo(1);
         harness.assertInHand(player1, "Forest");
@@ -82,7 +81,7 @@ class WordsOfWildingTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
-        draw(player1);
+        drawCard(player1);
 
         assertThat(countPermanents(player1, "Bear")).isZero();
         harness.assertInHand(player1, "Forest");
@@ -98,13 +97,13 @@ class WordsOfWildingTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest()));
 
         activateWordsOfWilding(1);
-        draw(player2);
+        drawCard(player2);
 
         assertThat(countPermanents(player1, "Bear")).isZero();
         harness.assertInHand(player2, "Forest");
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(countPermanents(player1, "Bear")).isEqualTo(1);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -118,7 +117,7 @@ class WordsOfWildingTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
 
         activateWordsOfWilding(1);
-        draw(player1);
+        drawCard(player1);
 
         assertThat(countPermanents(player1, "Bear")).isEqualTo(1);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -136,13 +135,13 @@ class WordsOfWildingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, null);
 
-        draw(player1);
+        drawCard(player1);
 
         harness.assertInHand(player1, "Forest");
         assertThat(countPermanents(player1, "Bear")).isZero();
 
         harness.passBothPriorities();
-        draw(player1);
+        drawCard(player1);
 
         assertThat(countPermanents(player1, "Bear")).isEqualTo(1);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -162,7 +161,7 @@ class WordsOfWildingTest extends BaseCardTest {
             gd.playerBattlefields.get(player1.getId()).remove(source);
             gd.playerGraveyards.get(player1.getId()).add(source.getCard());
         });
-        draw(player1);
+        drawCard(player1);
 
         assertThat(countPermanents(player1, "Bear")).isEqualTo(1);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -196,7 +195,7 @@ class WordsOfWildingTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.interaction.isAwaitingInput() || !gd.pendingMayAbilities.isEmpty())
                 .as("The drawing player must be offered a choice before either replacement is consumed")
@@ -216,9 +215,5 @@ class WordsOfWildingTest extends BaseCardTest {
             harness.activateAbility(player1, 0, null, null);
             harness.passBothPriorities();
         }
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

@@ -122,9 +122,7 @@ class GameTrailTest extends BaseCardTest {
     }
 
     private Permanent addLandReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new GameTrail());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new GameTrail());
     }
 
     private Permanent findLand(Player player) {

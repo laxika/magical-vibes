@@ -168,8 +168,7 @@ class NarcomoebaTest extends BaseCardTest {
     }
 
     private Card setUpMillAndReturnCard() {
-        Permanent millstone = harness.addToBattlefieldAndReturn(player1, new Millstone());
-        millstone.setSummoningSick(false);
+        addCreatureReady(player1, new Millstone());
 
         Card narcomoeba = new Narcomoeba();
         harness.setLibrary(player1, List.of(narcomoeba));

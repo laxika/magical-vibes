@@ -78,8 +78,7 @@ class ContaminatedAquiferTest extends BaseCardTest {
     }
 
     private void tapFor(ManaColor color, int abilityIndex) {
-        Permanent land = harness.addToBattlefieldAndReturn(player1, new ContaminatedAquifer());
-        land.setSummoningSick(false);
+        Permanent land = addCreatureReady(player1, new ContaminatedAquifer());
 
         harness.activateAbility(player1, 0, abilityIndex, null, null);
 

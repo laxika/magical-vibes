@@ -28,7 +28,7 @@ class CompanionOfTheTrialsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(companion), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(companion), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isFalse();
@@ -44,7 +44,7 @@ class CompanionOfTheTrialsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(companion), null, own.getId());
+        harness.activateAbility(player1, battlefieldIndex(companion), null, own.getId());
         harness.passBothPriorities();
 
         assertThat(own.isTapped()).isFalse();
@@ -59,7 +59,7 @@ class CompanionOfTheTrialsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(companion), null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(companion), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(target.isTapped()).isTrue();
     }
@@ -72,7 +72,7 @@ class CompanionOfTheTrialsTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         target.tap();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(companion), null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(companion), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -85,7 +85,7 @@ class CompanionOfTheTrialsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(companion), null, land.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(companion), null, land.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -98,7 +98,7 @@ class CompanionOfTheTrialsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(companion), null, companion.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(companion), null, companion.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(companion.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
@@ -114,7 +114,7 @@ class CompanionOfTheTrialsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(companion), null, companion.getId());
+        harness.activateAbility(player1, battlefieldIndex(companion), null, companion.getId());
         harness.passBothPriorities();
 
         assertThat(companion.isTapped()).isFalse();
@@ -129,7 +129,7 @@ class CompanionOfTheTrialsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(companion), null, companion.getId());
+        harness.activateAbility(player1, battlefieldIndex(companion), null, companion.getId());
         gd.playerBattlefields.get(player1.getId()).remove(gideon);
         gd.playerGraveyards.get(player1.getId()).add(gideon.getCard());
         harness.passBothPriorities();
@@ -145,7 +145,7 @@ class CompanionOfTheTrialsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(companion), null, companion.getId());
+        harness.activateAbility(player1, battlefieldIndex(companion), null, companion.getId());
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
@@ -162,9 +162,5 @@ class CompanionOfTheTrialsTest extends BaseCardTest {
         perm.setCounterCount(CounterType.LOYALTY, 3);
         perm.setSummoningSick(false);
         return perm;
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

@@ -209,8 +209,7 @@ class ElephantGrassTest extends BaseCardTest {
 
     private void removeGrassAbilitiesWithRod() {
         Permanent grass = harness.addToBattlefieldAndReturn(player1, new ElephantGrass());
-        Permanent rod = harness.addToBattlefieldAndReturn(player1, new ImmovableRod());
-        rod.setSummoningSick(false);
+        Permanent rod = addCreatureReady(player1, new ImmovableRod());
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 

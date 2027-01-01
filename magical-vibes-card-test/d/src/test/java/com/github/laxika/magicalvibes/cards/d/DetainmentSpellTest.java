@@ -29,7 +29,7 @@ class DetainmentSpellTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Detainment Spell").getAttachedTo()).isEqualTo(timebug.getId());
-        assertThatThrownBy(() -> harness.activateAbility(player2, indexOf(player2, timebug), null, timebug.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player2, battlefieldIndex(player2, timebug), null, timebug.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be activated");
     }
@@ -45,7 +45,7 @@ class DetainmentSpellTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        harness.activateAbility(player1, indexOf(player1, aura), null, second.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, second.getId());
         harness.passBothPriorities();
 
         assertThat(aura.getAttachedTo()).isEqualTo(second.getId());
@@ -61,7 +61,7 @@ class DetainmentSpellTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        assertThatThrownBy(() -> harness.activateAbility(player2, indexOf(player2, first), null, first.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player2, battlefieldIndex(player2, first), null, first.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be activated");
 
@@ -69,16 +69,16 @@ class DetainmentSpellTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.forceActivePlayer(player1);
         harness.clearPriorityPassed();
-        harness.activateAbility(player1, indexOf(player1, aura), null, second.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, second.getId());
         harness.passBothPriorities();
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        harness.activateAbility(player2, indexOf(player2, first), null, first.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, first), null, first.getId());
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.activateAbility(player2, indexOf(player2, second), null, second.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player2, battlefieldIndex(player2, second), null, second.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be activated");
     }
@@ -105,7 +105,7 @@ class DetainmentSpellTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, aura), null, artifact.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, aura), null, artifact.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be a creature");
     }
@@ -118,7 +118,7 @@ class DetainmentSpellTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        assertThatThrownBy(() -> harness.activateAbility(player2, indexOf(player2, sliver), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player2, battlefieldIndex(player2, sliver), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be activated");
         assertThat(sliver.isTapped()).isFalse();
@@ -135,7 +135,7 @@ class DetainmentSpellTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        harness.activateAbility(player1, indexOf(player1, aura), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, creature.getId());
         harness.passBothPriorities();
 
         assertThat(aura.getAttachedTo()).isEqualTo(creature.getId());
@@ -153,7 +153,7 @@ class DetainmentSpellTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        harness.activateAbility(player1, indexOf(player1, aura), null, second.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, second.getId());
         gd.playerBattlefields.get(player2.getId()).remove(second);
         gd.playerGraveyards.get(player2.getId()).add(second.getCard());
         harness.passBothPriorities();
@@ -173,7 +173,7 @@ class DetainmentSpellTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        harness.activateAbility(player1, indexOf(player1, aura), null, second.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, second.getId());
         gd.playerBattlefields.get(player1.getId()).remove(aura);
         gd.playerGraveyards.get(player1.getId()).add(aura.getCard());
         harness.passBothPriorities();
@@ -186,9 +186,5 @@ class DetainmentSpellTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(controller, new DetainmentSpell());
         aura.setAttachedTo(creature.getId());
         return aura;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

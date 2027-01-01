@@ -25,7 +25,7 @@ class TheFrightfulFourTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TheFrightfulFour());
         harness.setHand(player2, List.of(new MindStone(), new MindStone()));
         harness.addMana(player2, ManaColor.COLORLESS, 4);
-        prepareCast(player2);
+        prepareMainPhase(player2);
 
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
             harness.castArtifact(player2, 0);
@@ -33,7 +33,7 @@ class TheFrightfulFourTest extends BaseCardTest {
         });
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
 
-        prepareCast(player2);
+        prepareMainPhase(player2);
         harness.castArtifact(player2, 0);
         harness.passBothPriorities();
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
@@ -46,7 +46,7 @@ class TheFrightfulFourTest extends BaseCardTest {
         harness.setHand(player2, List.of(new GrizzlyBears(), new MindStone()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
-        prepareCast(player2);
+        prepareMainPhase(player2);
 
         harness.castCreature(player2, 0);
         harness.passBothPriorities();
@@ -62,7 +62,7 @@ class TheFrightfulFourTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TheFrightfulFour());
         harness.setHand(player1, List.of(new MindStone()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        prepareCast(player1);
+        prepareMainPhase(player1);
 
         harness.castArtifact(player1, 0);
         harness.passBothPriorities();
@@ -87,7 +87,7 @@ class TheFrightfulFourTest extends BaseCardTest {
     private void castMindStone(Player player) {
         harness.setHand(player, List.of(new MindStone()));
         harness.addMana(player, ManaColor.COLORLESS, 2);
-        prepareCast(player);
+        prepareMainPhase(player);
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
             harness.castArtifact(player, 0);
             resolveAllTriggers();
@@ -112,7 +112,7 @@ class TheFrightfulFourTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TheFrightfulFour());
         harness.setHand(player2, List.of(new MindStone()));
         harness.addMana(player2, ManaColor.COLORLESS, 2);
-        prepareCast(player2);
+        prepareMainPhase(player2);
 
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
             harness.castArtifact(player2, 0);
@@ -138,7 +138,7 @@ class TheFrightfulFourTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        prepareCast(player2);
+        prepareMainPhase(player2);
 
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
             harness.castArtifact(player2, 0);
@@ -158,7 +158,7 @@ class TheFrightfulFourTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TheFrightfulFour());
         harness.setHand(player2, List.of(new ChaliceOfTheVoid()));
         harness.addMana(player2, ManaColor.COLORLESS, 6);
-        prepareCast(player2);
+        prepareMainPhase(player2);
 
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
             harness.castArtifact(player2, 0, 3);
@@ -166,12 +166,6 @@ class TheFrightfulFourTest extends BaseCardTest {
         });
 
         harness.assertLife(player2, 14);
-    }
-
-    private void prepareCast(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void endTurn() {

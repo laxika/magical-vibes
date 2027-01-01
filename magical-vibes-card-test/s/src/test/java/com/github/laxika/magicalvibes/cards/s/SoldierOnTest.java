@@ -86,8 +86,7 @@ class SoldierOnTest extends BaseCardTest {
     }
 
     private Permanent addTappedCreature(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(player, new GrizzlyBears());
         permanent.tap();
         return permanent;
     }

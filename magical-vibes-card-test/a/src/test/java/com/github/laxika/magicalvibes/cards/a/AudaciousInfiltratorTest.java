@@ -30,7 +30,7 @@ class AudaciousInfiltratorTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, artifactCreature), indexOf(player1, infiltrator)))))
+                battlefieldIndex(player2, artifactCreature), battlefieldIndex(player1, infiltrator)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("cannot block");
     }
@@ -44,7 +44,7 @@ class AudaciousInfiltratorTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, creature), indexOf(player1, infiltrator))));
+                battlefieldIndex(player2, creature), battlefieldIndex(player1, infiltrator))));
 
         assertThat(creature.isBlocking()).isTrue();
     }
@@ -58,7 +58,7 @@ class AudaciousInfiltratorTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, infiltrator), indexOf(player1, attacker))));
+                battlefieldIndex(player2, infiltrator), battlefieldIndex(player1, attacker))));
 
         assertThat(infiltrator.isBlocking()).isTrue();
     }
@@ -73,7 +73,7 @@ class AudaciousInfiltratorTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, attacker))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker))));
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -85,7 +85,7 @@ class AudaciousInfiltratorTest extends BaseCardTest {
         Permanent infiltrator = addReadyPermanent(player1, new AudaciousInfiltrator(), false);
         Permanent creature = addReadyPermanent(player2, new GrizzlyBears(), false);
         Permanent transmogrant = harness.addToBattlefieldAndReturn(player1, new AshnodsTransmogrant());
-        harness.activateAbility(player1, indexOf(player1, transmogrant), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, transmogrant), null, creature.getId());
         harness.passBothPriorities();
         assertThat(gqs.isArtifact(gd, creature)).isTrue();
 
@@ -93,7 +93,7 @@ class AudaciousInfiltratorTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, creature), indexOf(player1, infiltrator)))))
+                battlefieldIndex(player2, creature), battlefieldIndex(player1, infiltrator)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("cannot block");
     }
@@ -113,7 +113,7 @@ class AudaciousInfiltratorTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, artifactCreature), indexOf(player1, infiltrator))));
+                battlefieldIndex(player2, artifactCreature), battlefieldIndex(player1, infiltrator))));
 
         assertThat(artifactCreature.isBlocking()).isTrue();
     }
@@ -122,9 +122,5 @@ class AudaciousInfiltratorTest extends BaseCardTest {
         Permanent permanent = addCreatureReady(player, card);
         permanent.setAttacking(attacking);
         return permanent;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

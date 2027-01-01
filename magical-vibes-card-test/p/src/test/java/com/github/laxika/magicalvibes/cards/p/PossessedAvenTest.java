@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -54,7 +53,7 @@ class PossessedAvenTest extends BaseCardTest {
         Permanent aven = addReadyAven();
         Permanent target = addCreatureReady(player2, new SkywingAven());
 
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
@@ -71,7 +70,7 @@ class PossessedAvenTest extends BaseCardTest {
         Permanent aven = addReadyAven();
         Permanent target = addCreatureReady(player1, new SkywingAven());
 
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
@@ -88,7 +87,7 @@ class PossessedAvenTest extends BaseCardTest {
         addReadyAven();
         Permanent target = addCreatureReady(player2, new PardicLancer());
 
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
@@ -105,7 +104,7 @@ class PossessedAvenTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new StupefyingTouch());
         target.setAttachedTo(enchanted.getId());
 
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
@@ -132,7 +131,7 @@ class PossessedAvenTest extends BaseCardTest {
         fillGraveyard(player1, 7);
         Permanent aven = addReadyAven();
         Permanent target = addCreatureReady(player2, new SkywingAven());
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
         harness.activateAbility(player1, 0, null, target.getId());
 
@@ -151,7 +150,7 @@ class PossessedAvenTest extends BaseCardTest {
         fillGraveyard(player2, 6);
         addReadyAven();
         Permanent target = addCreatureReady(player2, new PossessedAven());
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
         harness.activateAbility(player1, 0, null, target.getId());
 
@@ -169,7 +168,7 @@ class PossessedAvenTest extends BaseCardTest {
         fillGraveyard(player1, 7);
         Permanent aven = addReadyAven();
         Permanent target = addCreatureReady(player2, new SkywingAven());
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 3);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
@@ -180,12 +179,6 @@ class PossessedAvenTest extends BaseCardTest {
 
     private Permanent addReadyAven() {
         return addCreatureReady(player1, new PossessedAven());
-    }
-
-    private void prepareActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void fillGraveyard(Player player, int count) {

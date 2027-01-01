@@ -236,8 +236,6 @@ class TangletroveKelpTest extends BaseCardTest {
         clueCard.setType(CardType.ARTIFACT);
         clueCard.setToken(true);
         clueCard.setSubtypes(List.of(CardSubtype.CLUE));
-        Permanent clue = harness.addToBattlefieldAndReturn(player, clueCard);
-        clue.setSummoningSick(false);
-        return clue;
+        return addCreatureReady(player, clueCard);
     }
 }

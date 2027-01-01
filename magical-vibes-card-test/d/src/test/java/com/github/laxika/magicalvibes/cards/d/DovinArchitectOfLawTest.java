@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -39,7 +38,7 @@ class DovinArchitectOfLawTest extends BaseCardTest {
     @DisplayName("-1 taps a creature and keeps it tapped through its next untap step")
     void minusOneTapsAndSkipsTargetUntap() {
         addReadyDovin(3);
-        Permanent creature = addReadyPermanent(player2, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
 
         harness.activateAbility(player1, 0, 1, null, creature.getId());
         harness.passBothPriorities();
@@ -69,9 +68,9 @@ class DovinArchitectOfLawTest extends BaseCardTest {
     @DisplayName("-9 taps an opponent's permanents and skips that player's next untap step")
     void minusNineTapsAndSkipsOpponentsUntap() {
         addReadyDovin(9);
-        Permanent ownPermanent = addReadyPermanent(player1, new GrizzlyBears());
-        Permanent opposingCreature = addReadyPermanent(player2, new GrizzlyBears());
-        Permanent opposingLand = addReadyPermanent(player2, new Forest());
+        Permanent ownPermanent = addCreatureReady(player1, new GrizzlyBears());
+        Permanent opposingCreature = addCreatureReady(player2, new GrizzlyBears());
+        Permanent opposingLand = addCreatureReady(player2, new Forest());
 
         harness.activateAbility(player1, 0, 2, null, player2.getId());
         harness.passBothPriorities();
@@ -108,12 +107,6 @@ class DovinArchitectOfLawTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return dovin;
-    }
-
-    private Permanent addReadyPermanent(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 
     private void advanceToNextTurn(Player currentActivePlayer) {

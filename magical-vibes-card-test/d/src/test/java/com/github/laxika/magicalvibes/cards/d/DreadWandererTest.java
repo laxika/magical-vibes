@@ -17,11 +17,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({DreadWanderer.class, Colossapede.class})
 class DreadWandererTest extends BaseCardTest {
 
-    private void setupSorcerySpeed() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-    }
-
     private void addReturnMana() {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -32,7 +27,7 @@ class DreadWandererTest extends BaseCardTest {
     void entersTappedWhenCast() {
         harness.setHand(player1, List.of(new DreadWanderer()));
         harness.addMana(player1, ManaColor.BLACK, 1);
-        setupSorcerySpeed();
+        prepareMainPhase();
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
@@ -48,7 +43,7 @@ class DreadWandererTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(wanderer));
         harness.setHand(player1, List.of());
         addReturnMana();
-        setupSorcerySpeed();
+        prepareMainPhase();
 
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
@@ -66,7 +61,7 @@ class DreadWandererTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(wanderer));
         harness.setHand(player1, List.of(new Colossapede()));
         addReturnMana();
-        setupSorcerySpeed();
+        prepareMainPhase();
 
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
@@ -81,7 +76,7 @@ class DreadWandererTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new DreadWanderer()));
         harness.setHand(player1, List.of(new Colossapede(), new Colossapede()));
         addReturnMana();
-        setupSorcerySpeed();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateGraveyardAbility(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
@@ -123,7 +118,7 @@ class DreadWandererTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DreadWanderer()));
         addReturnMana();
         harness.addMana(player1, ManaColor.BLACK, 1);
-        setupSorcerySpeed();
+        prepareMainPhase();
         harness.castCreature(player1, 0);
 
         assertThatThrownBy(() -> harness.activateGraveyardAbility(player1, 0))
@@ -156,7 +151,7 @@ class DreadWandererTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(source, otherCopy, otherCreature));
         harness.setHand(player1, List.of());
         addReturnMana();
-        setupSorcerySpeed();
+        prepareMainPhase();
 
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
@@ -173,7 +168,7 @@ class DreadWandererTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new DreadWanderer()));
         harness.setHand(player1, List.of());
         addReturnMana();
-        setupSorcerySpeed();
+        prepareMainPhase();
 
         harness.activateGraveyardAbility(player1, 0);
         harness.setHand(player1, List.of(new Colossapede(), new Colossapede()));
@@ -191,7 +186,7 @@ class DreadWandererTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(source, otherCopy));
         harness.setHand(player1, List.of());
         addReturnMana();
-        setupSorcerySpeed();
+        prepareMainPhase();
 
         harness.activateGraveyardAbility(player1, 0);
         harness.setGraveyard(player1, List.of(otherCopy));

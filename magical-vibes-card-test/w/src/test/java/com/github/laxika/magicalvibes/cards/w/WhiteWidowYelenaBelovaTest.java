@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.a.AmbushViper;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -17,7 +16,7 @@ class WhiteWidowYelenaBelovaTest extends BaseCardTest {
 
     @Test
     void deathtouchCreatureGetsCounterWhenItDealsCombatDamage() {
-        Permanent whiteWidow = addReady(new WhiteWidowYelenaBelova());
+        Permanent whiteWidow = addCreatureReady(player1, new WhiteWidowYelenaBelova());
         whiteWidow.setAttacking(true);
 
         resolveCombat();
@@ -28,8 +27,8 @@ class WhiteWidowYelenaBelovaTest extends BaseCardTest {
 
     @Test
     void anotherDeathtouchCreatureGetsCounter() {
-        addReady(new WhiteWidowYelenaBelova());
-        Permanent viper = addReady(new AmbushViper());
+        addCreatureReady(player1, new WhiteWidowYelenaBelova());
+        Permanent viper = addCreatureReady(player1, new AmbushViper());
         viper.setAttacking(true);
 
         resolveCombat();
@@ -40,8 +39,8 @@ class WhiteWidowYelenaBelovaTest extends BaseCardTest {
 
     @Test
     void creatureWithoutDeathtouchDoesNotGetCounter() {
-        addReady(new WhiteWidowYelenaBelova());
-        Permanent bears = addReady(new GrizzlyBears());
+        addCreatureReady(player1, new WhiteWidowYelenaBelova());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         bears.setAttacking(true);
 
         resolveCombat();
@@ -52,9 +51,9 @@ class WhiteWidowYelenaBelovaTest extends BaseCardTest {
 
     @Test
     void eachDeathtouchDamageDealerGetsItsOwnCounter() {
-        Permanent whiteWidow = addReady(new WhiteWidowYelenaBelova());
-        Permanent firstViper = addReady(new AmbushViper());
-        Permanent secondViper = addReady(new AmbushViper());
+        Permanent whiteWidow = addCreatureReady(player1, new WhiteWidowYelenaBelova());
+        Permanent firstViper = addCreatureReady(player1, new AmbushViper());
+        Permanent secondViper = addCreatureReady(player1, new AmbushViper());
         firstViper.setAttacking(true);
         secondViper.setAttacking(true);
 
@@ -69,7 +68,7 @@ class WhiteWidowYelenaBelovaTest extends BaseCardTest {
 
     @Test
     void opponentsDeathtouchCreatureDoesNotGetCounter() {
-        addReady(new WhiteWidowYelenaBelova());
+        addCreatureReady(player1, new WhiteWidowYelenaBelova());
         Permanent viper = harness.addToBattlefieldAndReturn(player2, new AmbushViper());
         viper.setSummoningSick(false);
         viper.setAttacking(true);
@@ -82,8 +81,8 @@ class WhiteWidowYelenaBelovaTest extends BaseCardTest {
 
     @Test
     void counterStillGoesOnDealerAfterWhiteWidowLeavesBattlefield() {
-        Permanent whiteWidow = addReady(new WhiteWidowYelenaBelova());
-        Permanent viper = addReady(new AmbushViper());
+        Permanent whiteWidow = addCreatureReady(player1, new WhiteWidowYelenaBelova());
+        Permanent viper = addCreatureReady(player1, new AmbushViper());
         viper.setAttacking(true);
 
         harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> resolveCombat());
@@ -94,11 +93,5 @@ class WhiteWidowYelenaBelovaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(viper.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-    }
-
-    private Permanent addReady(Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

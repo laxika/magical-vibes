@@ -98,8 +98,6 @@ class MeanderingRiverTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
     }
     private Permanent addRiverReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new MeanderingRiver());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new MeanderingRiver());
     }
 }

@@ -134,9 +134,7 @@ class HardbristleBanditTest extends BaseCardTest {
     }
 
     private Permanent addReadyBandit() {
-        Permanent bandit = harness.addToBattlefieldAndReturn(player1, new HardbristleBandit());
-        bandit.setSummoningSick(false);
-        return bandit;
+        return addCreatureReady(player1, new HardbristleBandit());
     }
 
     private void commitCrime() {

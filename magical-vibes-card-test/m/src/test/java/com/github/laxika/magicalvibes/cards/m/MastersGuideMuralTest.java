@@ -182,8 +182,4 @@ class MastersGuideMuralTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().getSubtypes().contains(CardSubtype.GOLEM))
                 .count();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

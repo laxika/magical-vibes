@@ -203,7 +203,6 @@ class HolyJusticiarTest extends BaseCardTest {
     }
 
     private void addJusticiar() {
-        Permanent justiciar = harness.addToBattlefieldAndReturn(player1, new HolyJusticiar());
-        justiciar.setSummoningSick(false);
+        addCreatureReady(player1, new HolyJusticiar());
     }
 }

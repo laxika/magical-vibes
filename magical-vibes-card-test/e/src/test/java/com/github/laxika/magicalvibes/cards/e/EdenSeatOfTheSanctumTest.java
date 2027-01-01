@@ -132,8 +132,7 @@ class EdenSeatOfTheSanctumTest extends BaseCardTest {
     }
 
     private Permanent addReadyEden() {
-        Permanent eden = harness.addToBattlefieldAndReturn(player1, new EdenSeatOfTheSanctum());
-        eden.setSummoningSick(false);
+        Permanent eden = addCreatureReady(player1, new EdenSeatOfTheSanctum());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

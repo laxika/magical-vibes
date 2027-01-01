@@ -229,9 +229,7 @@ class HaloFountainTest extends BaseCardTest {
     }
 
     private Permanent addFountain() {
-        Permanent fountain = harness.addToBattlefieldAndReturn(player1, new HaloFountain());
-        fountain.setSummoningSick(false);
-        return fountain;
+        return addCreatureReady(player1, new HaloFountain());
     }
 
     private Permanent addTappedCreature(Player player) {

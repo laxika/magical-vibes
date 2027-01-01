@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -21,7 +20,7 @@ class IshaiOjutaiDragonspeakerTest extends BaseCardTest {
     @Test
     void opponentCastingASpellAddsACounter() {
         harness.addToBattlefield(player1, new IshaiOjutaiDragonspeaker());
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 2);
 
@@ -48,7 +47,7 @@ class IshaiOjutaiDragonspeakerTest extends BaseCardTest {
     @Test
     void opponentCastingAColorlessSpellAddsACounter() {
         harness.addToBattlefield(player1, new IshaiOjutaiDragonspeaker());
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Ornithopter()));
 
         Permanent ishai = getIshai();
@@ -61,7 +60,7 @@ class IshaiOjutaiDragonspeakerTest extends BaseCardTest {
     @Test
     void counterResolvesBeforeTheOpponentsSpell() {
         harness.addToBattlefield(player1, new IshaiOjutaiDragonspeaker());
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 2);
 
@@ -80,7 +79,7 @@ class IshaiOjutaiDragonspeakerTest extends BaseCardTest {
     @Test
     void eachOpponentSpellAddsAnotherCounter() {
         harness.addToBattlefield(player1, new IshaiOjutaiDragonspeaker());
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Ornithopter(), new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 2);
 
@@ -96,7 +95,7 @@ class IshaiOjutaiDragonspeakerTest extends BaseCardTest {
     @Test
     void opponentInstantTriggersEvenWhenItReturnsIshaiToHand() {
         harness.addToBattlefield(player1, new IshaiOjutaiDragonspeaker());
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Unsummon()));
         harness.addMana(player2, ManaColor.BLUE, 1);
 
@@ -114,7 +113,7 @@ class IshaiOjutaiDragonspeakerTest extends BaseCardTest {
     @Test
     void removingIshaiInResponsePreventsItsCounterFromBeingPlaced() {
         harness.addToBattlefield(player1, new IshaiOjutaiDragonspeaker());
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 2);
         harness.setHand(player1, List.of(new Unsummon()));
@@ -130,12 +129,6 @@ class IshaiOjutaiDragonspeakerTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Ishai, Ojutai Dragonspeaker");
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         assertThat(ishai.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-    }
-
-    private void prepareOpponentMainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private Permanent getIshai() {

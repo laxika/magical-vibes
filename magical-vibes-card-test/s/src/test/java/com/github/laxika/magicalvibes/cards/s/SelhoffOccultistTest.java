@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.b.BrimstoneVolley;
 import com.github.laxika.magicalvibes.cards.b.BlasphemousAct;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,7 +25,7 @@ class SelhoffOccultistTest extends BaseCardTest {
     void selfDeathMillsTargetPlayer() {
         harness.addToBattlefield(player1, new SelhoffOccultist());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new BrimstoneVolley()));
         harness.addMana(player2, ManaColor.RED, 3);
 
@@ -54,7 +53,7 @@ class SelhoffOccultistTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SelhoffOccultist());
         harness.addToBattlefield(player1, new WalkingCorpse());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new BrimstoneVolley()));
         harness.addMana(player2, ManaColor.RED, 3);
 
@@ -191,12 +190,6 @@ class SelhoffOccultistTest extends BaseCardTest {
         assertThat(gd.status).isNotEqualTo(GameStatus.FINISHED);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void trimDeck(UUID playerId, int size) {

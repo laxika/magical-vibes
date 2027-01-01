@@ -70,9 +70,7 @@ class StarkIndustriesTest extends BaseCardTest {
     }
 
     private Permanent addReadyLand(Player player) {
-        Permanent land = harness.addToBattlefieldAndReturn(player, new StarkIndustries());
-        land.setSummoningSick(false);
-        return land;
+        return addCreatureReady(player, new StarkIndustries());
     }
 
     @Test

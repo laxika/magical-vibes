@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -71,7 +70,7 @@ class WallCrawlTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, defender), indexOf(player1, spider)))))
+                battlefieldIndex(player2, defender), battlefieldIndex(player1, spider)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("cannot block");
     }
@@ -86,13 +85,9 @@ class WallCrawlTest extends BaseCardTest {
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, spider))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, spider))));
 
         assertThat(blocker.isBlocking()).isTrue();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     @Test
@@ -131,7 +126,7 @@ class WallCrawlTest extends BaseCardTest {
         spider.setAttacking(true);
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, defender), indexOf(player1, spider))));
+                battlefieldIndex(player2, defender), battlefieldIndex(player1, spider))));
         assertThat(defender.isBlocking()).isTrue();
     }
 
@@ -143,7 +138,7 @@ class WallCrawlTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, defender), indexOf(player1, crawl)))))
+                battlefieldIndex(player2, defender), battlefieldIndex(player1, crawl)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("cannot block");
     }
@@ -153,7 +148,7 @@ class WallCrawlTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Opalescence());
         Permanent entity = addCreatureReady(player1, new MirrorEntity());
         harness.addMana(player1, ManaColor.WHITE, 4);
-        harness.activateAbility(player1, indexOf(player1, entity), 4, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, entity), 4, null);
         resolveAllTriggers();
         crawl.setSummoningSick(false);
         return crawl;
@@ -171,7 +166,7 @@ class WallCrawlTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, defender), indexOf(player1, spider)))))
+                battlefieldIndex(player2, defender), battlefieldIndex(player1, spider)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("cannot block");
     }

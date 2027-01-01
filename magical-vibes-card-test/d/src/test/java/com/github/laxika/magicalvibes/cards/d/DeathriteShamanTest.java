@@ -225,8 +225,4 @@ class DeathriteShamanTest extends BaseCardTest {
     private Permanent addReadyShaman(Player player) {
         return addCreatureReady(player, new DeathriteShaman());
     }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
 }

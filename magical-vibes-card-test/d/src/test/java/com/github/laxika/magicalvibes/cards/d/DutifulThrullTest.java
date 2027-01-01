@@ -97,9 +97,7 @@ class DutifulThrullTest extends BaseCardTest {
     }
 
     private Permanent addDutifulThrullReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new DutifulThrull());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new DutifulThrull());
     }
 
     @Test

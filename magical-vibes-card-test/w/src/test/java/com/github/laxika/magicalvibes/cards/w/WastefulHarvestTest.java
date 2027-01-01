@@ -31,7 +31,7 @@ class WastefulHarvestTest extends BaseCardTest {
     @Test
     @DisplayName("Mills five cards then prompts to return a milled permanent")
     void millsThenMayPrompt() {
-        setTopFive(new Forest(), new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, new Forest(), new Shock(), new Shock(), new Shock(), new Shock());
 
         castAndResolveToMay();
 
@@ -43,7 +43,7 @@ class WastefulHarvestTest extends BaseCardTest {
     @Test
     @DisplayName("Accepting may returns a milled permanent to hand")
     void acceptingMayReturnsMilledPermanent() {
-        setTopFive(new Forest(), new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, new Forest(), new Shock(), new Shock(), new Shock(), new Shock());
 
         castAndResolveToMay();
         chooseOfferedCards(player1, 0);
@@ -54,7 +54,7 @@ class WastefulHarvestTest extends BaseCardTest {
     @Test
     @DisplayName("Declining may leaves milled cards in the graveyard")
     void decliningMayLeavesMilledCards() {
-        setTopFive(new Forest(), new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, new Forest(), new Shock(), new Shock(), new Shock(), new Shock());
 
         castAndResolveToMay();
         chooseOfferedCards(player1);
@@ -67,17 +67,13 @@ class WastefulHarvestTest extends BaseCardTest {
     @Test
     @DisplayName("Does not offer a may when no permanent was milled")
     void noPermanentMilled() {
-        setTopFive(new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
 
         castAndResolveToMay();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
         harness.assertNotInHand(player1, "Shock");
-    }
-
-    private void setTopFive(com.github.laxika.magicalvibes.model.Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     @Test
@@ -119,7 +115,7 @@ class WastefulHarvestTest extends BaseCardTest {
     void cannotReturnPreexistingPermanent() {
         Forest oldCard = new Forest();
         harness.setGraveyard(player1, List.of(oldCard));
-        setTopFive(new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
 
         castAndResolveToMay();
 

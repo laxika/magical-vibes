@@ -69,8 +69,6 @@ class GlisteningSphereTest extends BaseCardTest {
     }
 
     private Permanent addReadySphere() {
-        Permanent sphere = harness.addToBattlefieldAndReturn(player1, new GlisteningSphere());
-        sphere.setSummoningSick(false);
-        return sphere;
+        return addCreatureReady(player1, new GlisteningSphere());
     }
 }

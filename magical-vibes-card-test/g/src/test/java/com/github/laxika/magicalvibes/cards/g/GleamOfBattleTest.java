@@ -94,8 +94,6 @@ class GleamOfBattleTest extends BaseCardTest {
     }
 
     private Permanent addCreature(Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new BorosMastiff());
-        creature.setSummoningSick(false);
-        return creature;
+        return addCreatureReady(player, new BorosMastiff());
     }
 }

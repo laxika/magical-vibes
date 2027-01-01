@@ -29,7 +29,7 @@ class VoldarenPariahTest extends BaseCardTest {
         Permanent second = addCreatureReady(player1, new FalkenrathReaver());
         Permanent third = addCreatureReady(player1, new FalkenrathReaver());
 
-        harness.activateAbility(player1, indexOf(player1, pariah), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pariah), null, null);
         harness.handlePermanentChosen(player1, first.getId());
         harness.handlePermanentChosen(player1, second.getId());
         harness.passBothPriorities();
@@ -54,7 +54,7 @@ class VoldarenPariahTest extends BaseCardTest {
         Permanent opponentThird = addCreatureReady(player2, new FalkenrathReaver());
         Permanent opponentRemaining = addCreatureReady(player2, new FalkenrathReaver());
 
-        harness.activateAbility(player1, indexOf(player1, pariah), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pariah), null, null);
         harness.handlePermanentChosen(player1, first.getId());
         harness.handlePermanentChosen(player1, second.getId());
         harness.passBothPriorities();
@@ -81,7 +81,7 @@ class VoldarenPariahTest extends BaseCardTest {
         Permanent second = addCreatureReady(player1, new FalkenrathReaver());
         addCreatureReady(player1, new FalkenrathReaver());
 
-        harness.activateAbility(player1, indexOf(player1, pariah), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pariah), null, null);
         harness.handlePermanentChosen(player1, first.getId());
         harness.handlePermanentChosen(player1, second.getId());
         harness.passBothPriorities();
@@ -148,7 +148,7 @@ class VoldarenPariahTest extends BaseCardTest {
         Permanent first = addCreatureReady(player1, new FalkenrathReaver());
         Permanent second = addCreatureReady(player1, new FalkenrathReaver());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, pariah), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, pariah), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(pariah, first, second);
@@ -167,7 +167,7 @@ class VoldarenPariahTest extends BaseCardTest {
         Permanent third = addCreatureReady(player1, new FalkenrathReaver());
         Permanent opponentCreature = addCreatureReady(player2, new FalkenrathReaver());
 
-        harness.activateAbility(player1, indexOf(player1, pariah), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pariah), null, null);
         harness.handlePermanentChosen(player1, first.getId());
         harness.handlePermanentChosen(player1, second.getId());
 
@@ -193,7 +193,7 @@ class VoldarenPariahTest extends BaseCardTest {
         addCreatureReady(player1, new FalkenrathReaver());
         addCreatureReady(player1, new FalkenrathReaver());
 
-        harness.activateAbility(player1, indexOf(player1, pariah), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pariah), null, null);
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, pariah.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
@@ -210,7 +210,7 @@ class VoldarenPariahTest extends BaseCardTest {
         Permanent opponentFirst = addCreatureReady(player2, new FalkenrathReaver());
         Permanent opponentSecond = addCreatureReady(player2, new FalkenrathReaver());
 
-        harness.activateAbility(player1, indexOf(player1, pariah), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pariah), null, null);
         harness.handlePermanentChosen(player1, first.getId());
         harness.handlePermanentChosen(player1, second.getId());
         harness.passBothPriorities();
@@ -235,7 +235,7 @@ class VoldarenPariahTest extends BaseCardTest {
         int controllerLife = gd.playerLifeTotals.get(player1.getId());
         int opponentLife = gd.playerLifeTotals.get(player2.getId());
 
-        harness.activateAbility(player1, indexOf(player1, pariah), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pariah), null, null);
         harness.handlePermanentChosen(player1, first.getId());
         harness.handlePermanentChosen(player1, second.getId());
         harness.passBothPriorities();
@@ -257,11 +257,11 @@ class VoldarenPariahTest extends BaseCardTest {
         Permanent fifth = addCreatureReady(player1, new FalkenrathReaver());
         addCreatureReady(player1, new FalkenrathReaver());
 
-        harness.activateAbility(player1, indexOf(player1, pariah), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pariah), null, null);
         harness.handlePermanentChosen(player1, first.getId());
         harness.handlePermanentChosen(player1, second.getId());
         harness.handlePermanentChosen(player1, third.getId());
-        harness.activateAbility(player1, indexOf(player1, pariah), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pariah), null, null);
         harness.handlePermanentChosen(player1, fourth.getId());
         harness.handlePermanentChosen(player1, fifth.getId());
         harness.passBothPriorities();
@@ -286,9 +286,5 @@ class VoldarenPariahTest extends BaseCardTest {
         harness.castAndResolveSorcery(player2, 0, player1.getId());
         harness.handleCardChosen(player1, 0);
         return pariah;
-    }
-
-    private int indexOf(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

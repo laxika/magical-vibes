@@ -25,9 +25,7 @@ class FiveAlarmFireTest extends BaseCardTest {
     }
 
     private Permanent addReadyCreature(com.github.laxika.magicalvibes.model.Card card, com.github.laxika.magicalvibes.model.Player owner) {
-        Permanent perm = harness.addToBattlefieldAndReturn(owner, card);
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(owner, card);
     }
 
     @Test

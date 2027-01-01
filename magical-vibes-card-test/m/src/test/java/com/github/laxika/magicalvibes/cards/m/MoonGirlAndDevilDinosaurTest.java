@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.p.Panharmonicon;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -43,12 +42,12 @@ class MoonGirlAndDevilDinosaurTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gqs.getEffectivePower(gd, source)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, source)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, source, Keyword.TRAMPLE)).isFalse();
 
-        draw(player1);
+        drawCard(player1);
         resolveTopOfStack();
 
         assertThat(gqs.getEffectivePower(gd, source)).isEqualTo(6);
@@ -75,7 +74,7 @@ class MoonGirlAndDevilDinosaurTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         Permanent source = addCreatureReady(player1, new MoonGirlAndDevilDinosaur());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
-        draw(player1);
+        drawCard(player1);
 
         harness.enterBattlefieldAndReturn(player1, new Ornithopter());
         assertThat(gd.stack).hasSize(1);
@@ -111,17 +110,17 @@ class MoonGirlAndDevilDinosaurTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
         assertThat(gd.stack).isEmpty();
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         resolveTopOfStack();
         assertThat(gqs.getEffectivePower(gd, source)).isEqualTo(6);
         assertThat(gqs.hasKeyword(gd, source, Keyword.TRAMPLE)).isTrue();
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -171,10 +170,6 @@ class MoonGirlAndDevilDinosaurTest extends BaseCardTest {
         resolveTopOfStack();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 
     private void resolveTopOfStack() {

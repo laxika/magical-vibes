@@ -238,9 +238,7 @@ class MindshriekerTest extends BaseCardTest {
     }
 
     private Permanent addMindshrieker(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new Mindshrieker());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new Mindshrieker());
     }
 
     private void addActivationMana(Player player) {

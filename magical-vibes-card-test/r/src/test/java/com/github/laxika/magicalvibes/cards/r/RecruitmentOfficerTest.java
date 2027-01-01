@@ -26,7 +26,7 @@ class RecruitmentOfficerTest extends BaseCardTest {
     @DisplayName("Ability offers only creature cards with mana value 3 or less among the top four")
     void abilityOffersEligibleCreatures() {
         Card bears = new GrizzlyBears();
-        setupTopCards(List.of(new HillGiant(), bears, new Plains(), new Shock()));
+        harness.setLibrary(player1, List.of(new HillGiant(), bears, new Plains(), new Shock()));
         activateAndResolve();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -40,7 +40,7 @@ class RecruitmentOfficerTest extends BaseCardTest {
     @DisplayName("Choosing an eligible creature puts it into hand and bottoms the rest")
     void choosingCreaturePutsItIntoHand() {
         Card bears = new GrizzlyBears();
-        setupTopCards(List.of(bears, new HillGiant(), new Plains(), new Shock()));
+        harness.setLibrary(player1, List.of(bears, new HillGiant(), new Plains(), new Shock()));
         activateAndResolve();
 
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
@@ -53,15 +53,11 @@ class RecruitmentOfficerTest extends BaseCardTest {
     @Test
     @DisplayName("With no eligible creature among the top four, the ability bottoms all four")
     void noEligibleCreatureNeedsNoChoice() {
-        setupTopCards(List.of(new HillGiant(), new Plains(), new Shock(), new Plains()));
+        harness.setLibrary(player1, List.of(new HillGiant(), new Plains(), new Shock(), new Plains()));
         activateAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(4);
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     @Test
@@ -73,7 +69,7 @@ class RecruitmentOfficerTest extends BaseCardTest {
         Card giant = new HillGiant();
         Card fifth = new Plains();
         Card sixth = new Plains();
-        setupTopCards(List.of(creature, land, spell, giant, fifth, sixth));
+        harness.setLibrary(player1, List.of(creature, land, spell, giant, fifth, sixth));
         List<Card> handBefore = List.copyOf(gd.playerHands.get(player1.getId()));
         activateAndResolve();
 
@@ -91,7 +87,7 @@ class RecruitmentOfficerTest extends BaseCardTest {
     void choosesManaValueThreeFromShortLibrary() {
         Card chaplain = new AirliftChaplain();
         Card land = new Plains();
-        setupTopCards(List.of(chaplain, land));
+        harness.setLibrary(player1, List.of(chaplain, land));
         activateAndResolve();
 
         harness.handleMultipleCardsChosen(player1, List.of(chaplain.getId()));
@@ -104,7 +100,7 @@ class RecruitmentOfficerTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library resolves without a choice")
     void emptyLibraryResolves() {
-        setupTopCards(List.of());
+        harness.setLibrary(player1, List.of());
         activateAndResolve();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -120,7 +116,7 @@ class RecruitmentOfficerTest extends BaseCardTest {
         Card second = new Plains();
         Card third = new Plains();
         Card fifth = new RecruitmentOfficer();
-        setupTopCards(List.of(creature, first, second, third, fifth));
+        harness.setLibrary(player1, List.of(creature, first, second, third, fifth));
         activateAndResolve();
 
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
@@ -135,7 +131,7 @@ class RecruitmentOfficerTest extends BaseCardTest {
     @Test
     @DisplayName("The ability can be activated while summoning sick and does not tap its source")
     void activatesWhileSummoningSick() {
-        setupTopCards(List.of());
+        harness.setLibrary(player1, List.of());
         harness.addToBattlefield(player1, new RecruitmentOfficer());
         Permanent officer = gd.playerBattlefields.get(player1.getId()).getFirst();
         officer.setSummoningSick(true);

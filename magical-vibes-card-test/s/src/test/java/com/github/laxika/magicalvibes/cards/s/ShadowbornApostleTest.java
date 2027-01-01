@@ -25,8 +25,7 @@ class ShadowbornApostleTest extends BaseCardTest {
     private List<UUID> addApostles(int count) {
         List<UUID> ids = new ArrayList<>();
         for (int i = 0; i < count; i++) {
-            Permanent apostle = harness.addToBattlefieldAndReturn(player1, new ShadowbornApostle());
-            apostle.setSummoningSick(false);
+            Permanent apostle = addCreatureReady(player1, new ShadowbornApostle());
             ids.add(apostle.getId());
         }
         harness.addMana(player1, ManaColor.BLACK, 1);

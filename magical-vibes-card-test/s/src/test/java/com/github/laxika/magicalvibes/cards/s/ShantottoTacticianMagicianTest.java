@@ -21,14 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ShantottoTacticianMagicianTest extends BaseCardTest {
 
     private Permanent addShantotto(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new ShantottoTacticianMagician());
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
-    private void setUpMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        return addCreatureReady(player, new ShantottoTacticianMagician());
     }
 
     private void setDeck(Player player) {
@@ -40,7 +33,7 @@ class ShantottoTacticianMagicianTest extends BaseCardTest {
     void cheapNoncreatureSpellBoostsWithoutDrawing() {
         Permanent shantotto = addShantotto(player1);
         setDeck(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
         harness.addMana(player1, ManaColor.RED, 1);
@@ -58,7 +51,7 @@ class ShantottoTacticianMagicianTest extends BaseCardTest {
     void fourManaNoncreatureSpellBoostsAndDraws() {
         Permanent shantotto = addShantotto(player1);
         setDeck(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
         harness.addMana(player1, ManaColor.GREEN, 4);
@@ -75,7 +68,7 @@ class ShantottoTacticianMagicianTest extends BaseCardTest {
     void creatureSpellDoesNotTrigger() {
         Permanent shantotto = addShantotto(player1);
         setDeck(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         int deckBefore = gd.playerDecks.get(player1.getId()).size();
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -91,7 +84,7 @@ class ShantottoTacticianMagicianTest extends BaseCardTest {
     void opponentsNoncreatureSpellDoesNotTrigger() {
         Permanent shantotto = addShantotto(player1);
         setDeck(player1);
-        setUpMainPhase(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Hurricane()));
         harness.addMana(player2, ManaColor.GREEN, 4);
 
@@ -106,7 +99,7 @@ class ShantottoTacticianMagicianTest extends BaseCardTest {
     void threeManaIsBelowDrawThreshold() {
         Permanent shantotto = addShantotto(player1);
         setDeck(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Hurricane()));
         harness.addMana(player1, ManaColor.GREEN, 3);
 
@@ -121,7 +114,7 @@ class ShantottoTacticianMagicianTest extends BaseCardTest {
     void eachPendingTriggerRetainsItsOwnManaSpent() {
         Permanent shantotto = addShantotto(player1);
         setDeck(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Hurricane(), new Shock()));
         harness.addMana(player1, ManaColor.GREEN, 4);
 
@@ -142,7 +135,7 @@ class ShantottoTacticianMagicianTest extends BaseCardTest {
     void drawStillResolvesAfterShantottoLeavesBattlefield() {
         Permanent shantotto = addShantotto(player1);
         setDeck(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Hurricane()));
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.castSorcery(player1, 0, 3);
@@ -163,7 +156,7 @@ class ShantottoTacticianMagicianTest extends BaseCardTest {
     @Test
     void boostExpiresAtEndOfTurn() {
         Permanent shantotto = addShantotto(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, player2.getId());

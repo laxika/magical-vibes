@@ -25,10 +25,10 @@ class BardTheBowmanTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
 
-        draw(player1.getId());
+        drawCard(player1);
         assertThat(gd.interaction.activeInteraction()).isNull();
 
-        draw(player1.getId());
+        drawCard(player1);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, target.getId());
@@ -45,14 +45,14 @@ class BardTheBowmanTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new BardTheBowman());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
 
-        draw(player1.getId());
+        drawCard(player1);
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
-        draw(player1.getId());
+        drawCard(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
-        draw(player1.getId());
+        drawCard(player1);
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -66,8 +66,8 @@ class BardTheBowmanTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
 
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
@@ -87,8 +87,8 @@ class BardTheBowmanTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.setLibrary(player1, List.of(new BardTheBowman(), new BardTheBowman()));
 
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, bard.getId());
         harness.passBothPriorities();
@@ -103,8 +103,8 @@ class BardTheBowmanTest extends BaseCardTest {
         Permanent bard = harness.addToBattlefieldAndReturn(player1, new BardTheBowman());
         harness.setLibrary(player2, List.of(new BardTheBowman(), new BardTheBowman()));
 
-        draw(player2.getId());
-        draw(player2.getId());
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.pendingInteractions).isEmpty();
@@ -117,10 +117,10 @@ class BardTheBowmanTest extends BaseCardTest {
     @DisplayName("The first draw counts even when Bard enters the battlefield afterward")
     void countsDrawBeforeBardEntered() {
         harness.setLibrary(player1, List.of(new BardTheBowman(), new BardTheBowman()));
-        draw(player1.getId());
+        drawCard(player1);
         Permanent bard = harness.addToBattlefieldAndReturn(player1, new BardTheBowman());
 
-        draw(player1.getId());
+        drawCard(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, bard.getId());
         harness.passBothPriorities();
@@ -133,11 +133,11 @@ class BardTheBowmanTest extends BaseCardTest {
     @DisplayName("Bard does not trigger on the third draw when it entered after the second draw")
     void doesNotTriggerWhenBardEnteredAfterSecondDraw() {
         harness.setLibrary(player1, List.of(new BardTheBowman(), new BardTheBowman(), new BardTheBowman()));
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         Permanent bard = harness.addToBattlefieldAndReturn(player1, new BardTheBowman());
 
-        draw(player1.getId());
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.pendingInteractions).isEmpty();
@@ -152,7 +152,7 @@ class BardTheBowmanTest extends BaseCardTest {
         Permanent bard = harness.addToBattlefieldAndReturn(player1, new BardTheBowman());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
-        draw(player1.getId());
+        drawCard(player1);
         harness.enterBattlefieldAndReturn(player1, new BardsCompany());
 
         harness.passBothPriorities();
@@ -165,9 +165,5 @@ class BardTheBowmanTest extends BaseCardTest {
         assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, token, Keyword.LIFELINK)).isTrue();
         assertThat(bard.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-    }
-
-    private void draw(java.util.UUID playerId) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, playerId));
     }
 }

@@ -209,8 +209,4 @@ class TanglewalkerTest extends BaseCardTest {
         return creature;
     }
 
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
 }

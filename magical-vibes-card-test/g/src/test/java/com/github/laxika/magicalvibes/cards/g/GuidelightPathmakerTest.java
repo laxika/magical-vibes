@@ -29,7 +29,7 @@ class GuidelightPathmakerTest extends BaseCardTest {
         setupAndCast();
         OriginSpellbomb lowManaValue = new OriginSpellbomb();
         SolemnSimulacrum highManaValue = new SolemnSimulacrum();
-        setLibrary(lowManaValue, highManaValue);
+        harness.setLibrary(player1, lowManaValue, highManaValue);
 
         resolveMayAbility(true);
 
@@ -44,7 +44,7 @@ class GuidelightPathmakerTest extends BaseCardTest {
     void lowManaValueArtifactEntersBattlefield() {
         setupAndCast();
         OriginSpellbomb lowManaValue = new OriginSpellbomb();
-        setLibrary(lowManaValue);
+        harness.setLibrary(player1, lowManaValue);
         resolveMayAbility(true);
 
         chooseCard(lowManaValue);
@@ -58,7 +58,7 @@ class GuidelightPathmakerTest extends BaseCardTest {
     void highManaValueArtifactGoesToHand() {
         setupAndCast();
         SolemnSimulacrum highManaValue = new SolemnSimulacrum();
-        setLibrary(highManaValue);
+        harness.setLibrary(player1, highManaValue);
         resolveMayAbility(true);
 
         chooseCard(highManaValue);
@@ -72,7 +72,7 @@ class GuidelightPathmakerTest extends BaseCardTest {
     @DisplayName("Declining the ETB ability does not search")
     void decliningEtbAbilitySkipsSearch() {
         setupAndCast();
-        setLibrary(new OriginSpellbomb());
+        harness.setLibrary(player1, new OriginSpellbomb());
 
         resolveMayAbility(false);
 
@@ -84,7 +84,7 @@ class GuidelightPathmakerTest extends BaseCardTest {
     void artifactAtExactCutoffEntersUntapped() {
         setupAndCast();
         InterfaceAce artifact = new InterfaceAce();
-        setLibrary(artifact);
+        harness.setLibrary(player1, artifact);
         resolveMayAbility(true);
 
         chooseCard(artifact);
@@ -102,7 +102,7 @@ class GuidelightPathmakerTest extends BaseCardTest {
         setupAndCast();
         InterfaceAce artifact = new InterfaceAce();
         Island land = new Island();
-        setLibrary(artifact, land);
+        harness.setLibrary(player1, artifact, land);
         resolveMayAbility(true);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)
@@ -115,7 +115,7 @@ class GuidelightPathmakerTest extends BaseCardTest {
     void mayFailToFindEvenWhenArtifactIsAvailable() {
         setupAndCast();
         InterfaceAce artifact = new InterfaceAce();
-        setLibrary(artifact);
+        harness.setLibrary(player1, artifact);
         resolveMayAbility(true);
 
         harness.handleCardChosen(player1, -1);
@@ -130,7 +130,7 @@ class GuidelightPathmakerTest extends BaseCardTest {
     void acceptingSearchWithNoArtifactsCompletesWithoutSelection() {
         setupAndCast();
         Island land = new Island();
-        setLibrary(land);
+        harness.setLibrary(player1, land);
 
         resolveMayAbility(true);
 
@@ -141,7 +141,7 @@ class GuidelightPathmakerTest extends BaseCardTest {
     @Test
     void acceptingSearchWithEmptyLibraryCompletes() {
         setupAndCast();
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         resolveMayAbility(true);
 
@@ -169,7 +169,7 @@ class GuidelightPathmakerTest extends BaseCardTest {
     @DisplayName("Searching with no artifact card in the library still counts as a search")
     void searchFindingNothingIsRecorded() {
         setupAndCast();
-        setLibrary(new Island());
+        harness.setLibrary(player1, new Island());
 
         resolveMayAbility(true);
 
@@ -183,10 +183,6 @@ class GuidelightPathmakerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.castArtifact(player1, 0);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     private void resolveMayAbility(boolean accept) {
@@ -207,7 +203,7 @@ class GuidelightPathmakerTest extends BaseCardTest {
         harness.addToBattlefield(player2, new WeatheredRunestone());
         setupAndCast();
         OriginSpellbomb lowManaValue = new OriginSpellbomb();
-        setLibrary(lowManaValue);
+        harness.setLibrary(player1, lowManaValue);
         resolveMayAbility(true);
 
         chooseCard(lowManaValue);

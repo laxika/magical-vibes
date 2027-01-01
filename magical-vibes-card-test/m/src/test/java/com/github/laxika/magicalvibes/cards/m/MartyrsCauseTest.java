@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.g.GiantCockroach;
 import com.github.laxika.magicalvibes.cards.t.ThornwindFaeries;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -44,14 +43,14 @@ class MartyrsCauseTest extends BaseCardTest {
         Permanent fodder = addCreatureReady(player1, new GiantCockroach());
         Permanent source = addCreatureReady(player1, new ThornwindFaeries());
 
-        harness.activateAbility(player1, indexOf(player1, cause), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, cause), null, player2.getId());
         harness.handlePermanentChosen(player1, fodder.getId());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
         harness.handlePermanentChosen(player1, source.getId());
 
-        harness.activateAbility(player1, indexOf(player1, source), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), null, player2.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20);
@@ -79,7 +78,7 @@ class MartyrsCauseTest extends BaseCardTest {
 
         activateCauseAndChooseSource(cause, fodder, source, victim.getId());
 
-        harness.activateAbility(player1, indexOf(player1, source), null, victim.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), null, victim.getId());
         harness.passBothPriorities();
 
         assertThat(victim.getMarkedDamage()).isZero();
@@ -97,7 +96,7 @@ class MartyrsCauseTest extends BaseCardTest {
 
         activateCauseAndChooseSource(cause, fodder, chosenSource, victim.getId());
 
-        harness.activateAbility(player1, indexOf(player1, otherSource), null, victim.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, otherSource), null, victim.getId());
         harness.passBothPriorities();
 
         assertThat(victim.getMarkedDamage()).isEqualTo(1);
@@ -127,17 +126,17 @@ class MartyrsCauseTest extends BaseCardTest {
 
         activateCauseAndChooseSource(cause, fodder, source, player2.getId());
 
-        harness.activateAbility(player1, indexOf(player1, source), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), null, player1.getId());
         harness.passBothPriorities();
         harness.assertLife(player1, 19);
 
         harness.performUntapStep(player1);
-        harness.activateAbility(player1, indexOf(player1, source), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), null, player2.getId());
         harness.passBothPriorities();
         harness.assertLife(player2, 20);
 
         harness.performUntapStep(player1);
-        harness.activateAbility(player1, indexOf(player1, source), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), null, player2.getId());
         harness.passBothPriorities();
         harness.assertLife(player2, 19);
     }
@@ -147,13 +146,9 @@ class MartyrsCauseTest extends BaseCardTest {
     }
 
     private void activateCauseAndChooseSource(Permanent cause, Permanent fodder, Permanent source, UUID targetId) {
-        harness.activateAbility(player1, indexOf(player1, cause), null, targetId);
+        harness.activateAbility(player1, battlefieldIndex(player1, cause), null, targetId);
         harness.handlePermanentChosen(player1, fodder.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

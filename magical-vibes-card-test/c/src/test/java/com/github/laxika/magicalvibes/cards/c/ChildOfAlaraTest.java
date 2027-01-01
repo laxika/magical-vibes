@@ -110,8 +110,7 @@ class ChildOfAlaraTest extends BaseCardTest {
         childPerm.setSummoningSick(false);
         childPerm.setAttacking(true);
 
-        Permanent blockerPerm = harness.addToBattlefieldAndReturn(player2, new InkwellLeviathan());
-        blockerPerm.setSummoningSick(false);
+        Permanent blockerPerm = addCreatureReady(player2, new InkwellLeviathan());
         blockerPerm.setBlocking(true);
         blockAttackerAt(blockerPerm, 0);
 

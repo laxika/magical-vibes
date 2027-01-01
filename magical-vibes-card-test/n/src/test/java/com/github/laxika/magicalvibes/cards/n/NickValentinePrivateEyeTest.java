@@ -28,7 +28,7 @@ class NickValentinePrivateEyeTest extends BaseCardTest {
         addAttackingNick();
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
 
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
@@ -40,7 +40,7 @@ class NickValentinePrivateEyeTest extends BaseCardTest {
         Permanent nick = addAttackingNick();
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("cannot block");
@@ -163,13 +163,6 @@ class NickValentinePrivateEyeTest extends BaseCardTest {
         Permanent nick = addCreatureReady(player1, new NickValentinePrivateEye());
         nick.setAttacking(true);
         return nick;
-    }
-
-    private void beginBlockerDeclaration() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
     }
 
     private void killWithShock(Permanent target, com.github.laxika.magicalvibes.model.Player caster) {

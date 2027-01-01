@@ -23,7 +23,7 @@ class RamosianGreatswordTest extends BaseCardTest {
     @Test
     @DisplayName("Equipped creature gets +3/+1 and trample")
     void equippedCreatureGetsBoostAndTrample() {
-        Permanent creature = addCreatureReady(new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         Permanent greatsword = addGreatswordReady();
         greatsword.setAttachedTo(creature.getId());
 
@@ -36,7 +36,7 @@ class RamosianGreatswordTest extends BaseCardTest {
     @DisplayName("Equip {2} attaches Ramosian Greatsword to a creature you control")
     void equipAttachesToCreature() {
         Permanent greatsword = addGreatswordReady();
-        Permanent creature = addCreatureReady(new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, null, creature.getId());
@@ -68,8 +68,8 @@ class RamosianGreatswordTest extends BaseCardTest {
     @Test
     void reequippingMovesBoostAndTrample() {
         Permanent greatsword = addGreatswordReady();
-        Permanent original = addCreatureReady(new GrizzlyBears());
-        Permanent replacement = addCreatureReady(new GrizzlyBears());
+        Permanent original = addCreatureReady(player1, new GrizzlyBears());
+        Permanent replacement = addCreatureReady(player1, new GrizzlyBears());
         greatsword.setAttachedTo(original.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -99,7 +99,7 @@ class RamosianGreatswordTest extends BaseCardTest {
     @Test
     void cannotEquipDuringCombat() {
         Permanent greatsword = addGreatswordReady();
-        Permanent creature = addCreatureReady(new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
 
@@ -128,9 +128,5 @@ class RamosianGreatswordTest extends BaseCardTest {
     }
     private Permanent addGreatswordReady() {
         return addCreatureReady(player1, new RamosianGreatsword());
-    }
-
-    private Permanent addCreatureReady(com.github.laxika.magicalvibes.model.Card card) {
-        return addCreatureReady(player1, card);
     }
 }

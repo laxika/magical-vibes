@@ -438,16 +438,13 @@ class SwordOfWarAndPeaceTest extends BaseCardTest {
     }
 
     private Permanent addAnimatedSword(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SwordOfWarAndPeace());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new SwordOfWarAndPeace());
         animateUntilEndOfTurn(perm, 3, 3);
         return perm;
     }
 
     private Permanent addSwordReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SwordOfWarAndPeace());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SwordOfWarAndPeace());
     }
 
     @Test

@@ -136,7 +136,7 @@ class DruidClassTest extends BaseCardTest {
     }
 
     private void levelUpToTwo(Permanent druidClass) {
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.activateAbility(player1, battlefieldIndex(druidClass), 0, null, null);
         harness.passBothPriorities();
@@ -144,19 +144,9 @@ class DruidClassTest extends BaseCardTest {
 
     private void levelUpToThree(Permanent druidClass) {
         levelUpToTwo(druidClass);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.activateAbility(player1, battlefieldIndex(druidClass), 1, null, null);
         harness.passBothPriorities();
-    }
-
-    private void prepareForSorcery() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

@@ -21,7 +21,7 @@ class SeedOfHopeTest extends BaseCardTest {
     @DisplayName("Mills two cards, may return a milled permanent, and gains 2 life")
     void millsReturnsPermanentAndGainsLife() {
         harness.setLife(player1, 20);
-        setTopCards(new Forest(), new VolcanicSpite());
+        harness.setLibrary(player1, new Forest(), new VolcanicSpite());
 
         castAndResolve();
 
@@ -38,7 +38,7 @@ class SeedOfHopeTest extends BaseCardTest {
     @DisplayName("Gains 2 life when the optional return is declined")
     void decliningReturnStillGainsLife() {
         harness.setLife(player1, 20);
-        setTopCards(new Forest(), new VolcanicSpite());
+        harness.setLibrary(player1, new Forest(), new VolcanicSpite());
 
         castAndResolve();
         chooseOfferedCards(player1);
@@ -51,7 +51,7 @@ class SeedOfHopeTest extends BaseCardTest {
     @DisplayName("Gains 2 life without offering a nonpermanent card")
     void noPermanentMilled() {
         harness.setLife(player1, 20);
-        setTopCards(new VolcanicSpite(), new VolcanicSpite());
+        harness.setLibrary(player1, new VolcanicSpite(), new VolcanicSpite());
 
         castAndResolve();
 
@@ -63,7 +63,7 @@ class SeedOfHopeTest extends BaseCardTest {
     @Test
     void emptyLibraryStillGainsLife() {
         harness.setLife(player1, 20);
-        setTopCards();
+        harness.setLibrary(player1, List.of());
 
         castAndResolve();
 
@@ -75,7 +75,7 @@ class SeedOfHopeTest extends BaseCardTest {
     @Test
     void oneCardLibraryCanReturnItsPermanent() {
         harness.setLife(player1, 20);
-        setTopCards(new Forest());
+        harness.setLibrary(player1, new Forest());
 
         castAndResolve();
         chooseOfferedCards(player1, 0);
@@ -92,7 +92,7 @@ class SeedOfHopeTest extends BaseCardTest {
         Forest first = new Forest();
         Forest second = new Forest();
         VolcanicSpite third = new VolcanicSpite();
-        setTopCards(first, second, third);
+        harness.setLibrary(player1, first, second, third);
 
         castAndResolve();
         harness.assertLife(player1, 20);
@@ -112,7 +112,7 @@ class SeedOfHopeTest extends BaseCardTest {
         Forest first = new Forest();
         Forest second = new Forest();
         harness.setGraveyard(player1, List.of(older));
-        setTopCards(first, second);
+        harness.setLibrary(player1, first, second);
 
         castAndResolve();
         chooseOfferedCards(player1, 0);
@@ -130,9 +130,5 @@ class SeedOfHopeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.castAndResolveInstant(player1, 0);
-    }
-
-    private void setTopCards(com.github.laxika.magicalvibes.model.Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

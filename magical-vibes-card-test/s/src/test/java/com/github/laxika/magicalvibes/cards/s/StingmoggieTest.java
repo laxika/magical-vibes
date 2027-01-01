@@ -50,7 +50,7 @@ class StingmoggieTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.RED, 4);
 
-        int idx = indexOf(player1, moggie);
+        int idx = battlefieldIndex(player1, moggie);
         UUID targetId = harness.getPermanentId(player2, "Thornbite Staff");
         harness.activateAbility(player1, idx, null, targetId);
         harness.passBothPriorities();
@@ -71,7 +71,7 @@ class StingmoggieTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.RED, 4);
 
-        int idx = indexOf(player1, moggie);
+        int idx = battlefieldIndex(player1, moggie);
         UUID targetId = harness.getPermanentId(player2, "Murmuring Bosk");
         harness.activateAbility(player1, idx, null, targetId);
         harness.passBothPriorities();
@@ -90,7 +90,7 @@ class StingmoggieTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.RED, 4);
 
-        int idx = indexOf(player1, moggie);
+        int idx = battlefieldIndex(player1, moggie);
         UUID targetId = harness.getPermanentId(player2, "Mothdust Changeling");
 
         assertThatThrownBy(() -> harness.activateAbility(player1, idx, null, targetId))
@@ -108,7 +108,7 @@ class StingmoggieTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.RED, 4);
 
-        int idx = indexOf(player1, moggie);
+        int idx = battlefieldIndex(player1, moggie);
         UUID targetId = harness.getPermanentId(player2, "Thornbite Staff");
 
         assertThatThrownBy(() -> harness.activateAbility(player1, idx, null, targetId))
@@ -125,7 +125,7 @@ class StingmoggieTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.RED, 4);
 
-        harness.activateAbility(player1, indexOf(player1, moggie), null,
+        harness.activateAbility(player1, battlefieldIndex(player1, moggie), null,
                 harness.getPermanentId(player2, "Thornbite Staff"));
 
         assertThat(moggie.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -147,7 +147,7 @@ class StingmoggieTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.RED, 4);
 
-        harness.activateAbility(player1, indexOf(player1, moggie), null,
+        harness.activateAbility(player1, battlefieldIndex(player1, moggie), null,
                 harness.getPermanentId(player1, "Murmuring Bosk"));
 
         assertThat(moggie.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -167,7 +167,7 @@ class StingmoggieTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 4);
         UUID targetId = harness.getPermanentId(player2, "Thornbite Staff");
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, moggie), null, targetId))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, moggie), null, targetId))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(moggie.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -179,10 +179,6 @@ class StingmoggieTest extends BaseCardTest {
         Permanent perm = harness.enterBattlefieldAndReturn(player, new Stingmoggie());
         perm.setSummoningSick(false);
         return perm;
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 
     private Permanent findMoggie(Player player) {

@@ -199,9 +199,7 @@ class AtomicMicrosizerTest extends BaseCardTest {
     }
 
     private Permanent addMicrosizerReady() {
-        Permanent microsizer = harness.addToBattlefieldAndReturn(player1, new AtomicMicrosizer());
-        microsizer.setSummoningSick(false);
-        return microsizer;
+        return addCreatureReady(player1, new AtomicMicrosizer());
     }
 
     private void declareEndStep() {

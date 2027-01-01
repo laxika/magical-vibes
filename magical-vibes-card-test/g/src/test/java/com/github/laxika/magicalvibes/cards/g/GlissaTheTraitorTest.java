@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.c.CruelEdict;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -44,7 +43,7 @@ class GlissaTheTraitorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(new LeoninScimitar()));
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CruelEdict()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castAndResolveSorcery(player2, 0, player1.getId());
@@ -176,12 +175,6 @@ class GlissaTheTraitorTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Leonin Scimitar");
         harness.assertNotInHand(player1, "Leonin Scimitar");
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     /** The trigger's graveyard target is chosen as it goes on the stack. */

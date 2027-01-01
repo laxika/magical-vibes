@@ -268,8 +268,4 @@ class RoninShadowStalkerTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(equipment);
         assertThat(ronin.isTapped()).isFalse();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

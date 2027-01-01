@@ -130,9 +130,7 @@ class TranquilGardenTest extends BaseCardTest {
     }
 
     private Permanent addGarden() {
-        Permanent garden = harness.addToBattlefieldAndReturn(player1, new TranquilGarden());
-        garden.setSummoningSick(false);
-        return garden;
+        return addCreatureReady(player1, new TranquilGarden());
     }
 
     private int mana(ManaColor color) {

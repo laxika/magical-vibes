@@ -137,8 +137,6 @@ class ThunderTotemTest extends BaseCardTest {
     }
 
     private Permanent addReadyTotem() {
-        Permanent totem = harness.addToBattlefieldAndReturn(player1, new ThunderTotem());
-        totem.setSummoningSick(false);
-        return totem;
+        return addCreatureReady(player1, new ThunderTotem());
     }
 }

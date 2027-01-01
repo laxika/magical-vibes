@@ -150,8 +150,6 @@ class GraverobberSpiderTest extends BaseCardTest {
     }
 
     private Permanent addReadySpider(Player player) {
-        Permanent spider = harness.addToBattlefieldAndReturn(player, new GraverobberSpider());
-        spider.setSummoningSick(false);
-        return spider;
+        return addCreatureReady(player, new GraverobberSpider());
     }
 }

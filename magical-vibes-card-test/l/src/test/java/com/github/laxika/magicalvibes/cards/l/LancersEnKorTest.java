@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.h.HonorGuard;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -26,13 +25,13 @@ class LancersEnKorTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player1, new LancersEnKor());
         Permanent attacker = addCreatureReady(player2, new HonorGuard());
 
-        harness.activateAbility(player1, indexOf(player1, lancers), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, lancers), null, destination.getId());
         harness.passBothPriorities();
 
         attacker.setAttacking(true);
         prepareDeclareBlockers(player2);
         gs.declareBlockers(gd, player1,
-                List.of(new BlockerAssignment(indexOf(player1, lancers), indexOf(player2, attacker))));
+                List.of(new BlockerAssignment(battlefieldIndex(player1, lancers), battlefieldIndex(player2, attacker))));
         harness.passBothPriorities();
 
         assertThat(lancers.getMarkedDamage()).isEqualTo(0);
@@ -45,7 +44,7 @@ class LancersEnKorTest extends BaseCardTest {
         Permanent lancers = addCreatureReady(player1, new LancersEnKor());
         Permanent destination = addCreatureReady(player1, new LancersEnKor());
 
-        harness.activateAbility(player1, indexOf(player1, lancers), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, lancers), null, destination.getId());
         harness.passBothPriorities();
 
         harness.setHand(player2, List.of(new Shock()));
@@ -63,7 +62,7 @@ class LancersEnKorTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new LancersEnKor());
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, indexOf(player1, lancers), null, opponentCreature.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, lancers), null, opponentCreature.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -73,7 +72,7 @@ class LancersEnKorTest extends BaseCardTest {
         Permanent lancers = addCreatureReady(player1, new LancersEnKor());
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, indexOf(player1, lancers), null, player2.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, lancers), null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -84,9 +83,9 @@ class LancersEnKorTest extends BaseCardTest {
         Permanent intermediate = addCreatureReady(player1, new LancersEnKor());
         Permanent destination = addCreatureReady(player1, new LancersEnKor());
 
-        harness.activateAbility(player1, indexOf(player1, intermediate), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, intermediate), null, destination.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, lancers), null, intermediate.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, lancers), null, intermediate.getId());
         harness.passBothPriorities();
 
         harness.setHand(player2, List.of(new Shock()));
@@ -104,9 +103,9 @@ class LancersEnKorTest extends BaseCardTest {
         Permanent lancers = addCreatureReady(player1, new LancersEnKor());
         Permanent destination = addCreatureReady(player1, new LancersEnKor());
 
-        harness.activateAbility(player1, indexOf(player1, lancers), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, lancers), null, destination.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, lancers), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, lancers), null, destination.getId());
         harness.passBothPriorities();
 
         harness.setHand(player2, List.of(new Shock()));
@@ -122,7 +121,7 @@ class LancersEnKorTest extends BaseCardTest {
     void canRedirectDamageToItself() {
         Permanent lancers = addCreatureReady(player1, new LancersEnKor());
 
-        harness.activateAbility(player1, indexOf(player1, lancers), null, lancers.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, lancers), null, lancers.getId());
         harness.passBothPriorities();
 
         harness.setHand(player2, List.of(new Shock()));
@@ -138,7 +137,7 @@ class LancersEnKorTest extends BaseCardTest {
         Permanent lancers = addCreatureReady(player1, new LancersEnKor());
         Permanent destination = addCreatureReady(player1, new HonorGuard());
 
-        harness.activateAbility(player1, indexOf(player1, lancers), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, lancers), null, destination.getId());
         harness.passBothPriorities();
 
         harness.setHand(player2, List.of(new Shock(), new Shock()));
@@ -148,9 +147,5 @@ class LancersEnKorTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0, lancers.getId());
 
         assertThat(lancers.getMarkedDamage()).isEqualTo(2);
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

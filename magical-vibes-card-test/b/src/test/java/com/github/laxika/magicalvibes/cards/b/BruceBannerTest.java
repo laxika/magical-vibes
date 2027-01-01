@@ -508,10 +508,4 @@ class BruceBannerTest extends BaseCardTest {
         permanent.setTransformed(true);
         return permanent;
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

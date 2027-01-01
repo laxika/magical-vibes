@@ -213,12 +213,6 @@ class TarriansJournalTest extends BaseCardTest {
         return tomb;
     }
 
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("The creature spell is a Vampire on the stack, but not once returned to hand and cast from there")
     void vampireSpellCastAgainFromHandIsNoVampire() {

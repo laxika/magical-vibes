@@ -51,9 +51,7 @@ class DeathlessAngelTest extends BaseCardTest {
     }
 
     private Permanent addReadyAngel(Player player) {
-        Permanent angel = harness.addToBattlefieldAndReturn(player, new DeathlessAngel());
-        angel.setSummoningSick(false);
-        return angel;
+        return addCreatureReady(player, new DeathlessAngel());
     }
 
     @Test

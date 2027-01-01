@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -37,7 +36,7 @@ class ClaimOfErebosTest extends BaseCardTest {
         Permanent creature = addReadyCreature();
         addAttachedClaim(creature);
         harness.addMana(player1, ManaColor.BLACK, 2);
-        readyMainPhase();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
@@ -52,7 +51,7 @@ class ClaimOfErebosTest extends BaseCardTest {
         Permanent creature = addReadyCreature();
         addAttachedClaim(creature);
         harness.addMana(player1, ManaColor.BLACK, 2);
-        readyMainPhase();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, player1.getId());
         harness.passBothPriorities();
@@ -67,7 +66,7 @@ class ClaimOfErebosTest extends BaseCardTest {
         addAttachedClaim(creature);
         Permanent otherCreature = harness.addToBattlefieldAndReturn(player2, new CyclopsOfOneEyedPass());
         harness.addMana(player1, ManaColor.BLACK, 2);
-        readyMainPhase();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, otherCreature.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -83,7 +82,7 @@ class ClaimOfErebosTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(aura);
         gd.playerGraveyards.get(player1.getId()).add(aura.getCard());
         harness.addMana(player1, ManaColor.BLACK, 2);
-        readyMainPhase();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -97,7 +96,7 @@ class ClaimOfErebosTest extends BaseCardTest {
         creature.setSummoningSick(true);
         addAttachedClaim(creature);
         harness.addMana(player1, ManaColor.BLACK, 2);
-        readyMainPhase();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -112,7 +111,7 @@ class ClaimOfErebosTest extends BaseCardTest {
         addAttachedClaim(creature);
         creature.tap();
         harness.addMana(player1, ManaColor.BLACK, 2);
-        readyMainPhase();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -125,7 +124,7 @@ class ClaimOfErebosTest extends BaseCardTest {
         Permanent creature = addReadyCreature();
         addAttachedClaim(creature);
         harness.addMana(player1, ManaColor.RED, 2);
-        readyMainPhase();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -138,7 +137,7 @@ class ClaimOfErebosTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new CyclopsOfOneEyedPass());
         Permanent aura = addAttachedClaim(creature);
         harness.addMana(player2, ManaColor.BLACK, 2);
-        readyMainPhase();
+        prepareMainPhase();
 
         harness.activateAbility(player2, 0, null, player1.getId());
         harness.passBothPriorities();
@@ -154,7 +153,7 @@ class ClaimOfErebosTest extends BaseCardTest {
         Permanent creature = addReadyCreature();
         Permanent aura = addAttachedClaim(creature);
         harness.addMana(player1, ManaColor.BLACK, 2);
-        readyMainPhase();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, player2.getId());
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
@@ -173,11 +172,5 @@ class ClaimOfErebosTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new ClaimOfErebos());
         aura.setAttachedTo(creature.getId());
         return aura;
-    }
-
-    private void readyMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

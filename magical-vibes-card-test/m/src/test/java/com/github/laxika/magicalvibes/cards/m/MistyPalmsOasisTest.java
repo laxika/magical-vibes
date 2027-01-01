@@ -130,8 +130,6 @@ class MistyPalmsOasisTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(opponentHandSize);
     }
     private Permanent addOasisReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new MistyPalmsOasis());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new MistyPalmsOasis());
     }
 }

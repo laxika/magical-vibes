@@ -21,7 +21,7 @@ class TowerWinderTest extends BaseCardTest {
     void searchesLibraryForCommandTower() {
         CommandTower commandTower = new CommandTower();
         Card otherCard = new TowerWinder();
-        setLibrary(commandTower, otherCard);
+        harness.setLibrary(player1, commandTower, otherCard);
         castTowerWinder();
 
         resolveAllTriggers();
@@ -63,7 +63,7 @@ class TowerWinderTest extends BaseCardTest {
     @DisplayName("The enter-the-battlefield ability ignores cards with other names")
     void ignoresOtherCards() {
         TowerWinder otherCard = new TowerWinder();
-        setLibrary(otherCard);
+        harness.setLibrary(player1, otherCard);
         castTowerWinder();
 
         resolveAllTriggers();
@@ -78,7 +78,7 @@ class TowerWinderTest extends BaseCardTest {
     void choosesOneCardAcrossBothZones() {
         CommandTower libraryTower = new CommandTower();
         CommandTower graveyardTower = new CommandTower();
-        setLibrary(libraryTower);
+        harness.setLibrary(player1, libraryTower);
         harness.setGraveyard(player1, List.of(graveyardTower));
         castTowerWinder();
         resolveAllTriggers();
@@ -100,7 +100,7 @@ class TowerWinderTest extends BaseCardTest {
     @DisplayName("A library search can fail to find a matching card")
     void canFailToFindInLibrary() {
         CommandTower commandTower = new CommandTower();
-        setLibrary(commandTower);
+        harness.setLibrary(player1, commandTower);
         castTowerWinder();
         resolveAllTriggers();
 
@@ -117,7 +117,7 @@ class TowerWinderTest extends BaseCardTest {
     void doesNotSearchOpponentZones() {
         CommandTower libraryTower = new CommandTower();
         CommandTower graveyardTower = new CommandTower();
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         harness.setLibrary(player2, List.of(libraryTower));
         harness.setGraveyard(player2, List.of(graveyardTower));
         castTowerWinder();
@@ -134,9 +134,5 @@ class TowerWinderTest extends BaseCardTest {
         harness.setHand(player1, List.of(new TowerWinder()));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castCreature(player1, 0);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

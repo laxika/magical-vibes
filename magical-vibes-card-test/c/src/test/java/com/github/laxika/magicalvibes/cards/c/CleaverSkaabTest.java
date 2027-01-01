@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.s.ScatheZombies;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -105,9 +104,5 @@ class CleaverSkaabTest extends BaseCardTest {
                     assertThat(gqs.getEffectivePower(gd, copy)).isEqualTo(2);
                     assertThat(gqs.getEffectiveToughness(gd, copy)).isEqualTo(2);
                 });
-    }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

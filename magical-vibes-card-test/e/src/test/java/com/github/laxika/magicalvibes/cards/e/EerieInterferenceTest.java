@@ -189,10 +189,6 @@ class EerieInterferenceTest extends BaseCardTest {
         return addCreatureReady(player, new ProdigalPyromancer());
     }
 
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("Prevents the damage to your creature of a creature that left the battlefield")
     void preventsDepartedCreaturesDamageToCreature() {

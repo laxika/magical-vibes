@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -21,12 +20,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({AuspiciousAncestor.class, FemerefScouts.class, FeralShadow.class, Incinerate.class, MindBend.class,
         Plains.class})
 class AuspiciousAncestorTest extends BaseCardTest {
-
-    private void setUpOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 
     @Test
     @DisplayName("When Auspicious Ancestor dies, its controller gains 3 life")
@@ -47,7 +40,7 @@ class AuspiciousAncestorTest extends BaseCardTest {
     @DisplayName("Opponent's white spell: paying {1} gains 1 life")
     void payGainsOneLife() {
         harness.addToBattlefield(player1, new AuspiciousAncestor());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         int startingLife = gd.playerLifeTotals.get(player1.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castFromHand(player2, new FemerefScouts(), "{2}{W}");
@@ -67,7 +60,7 @@ class AuspiciousAncestorTest extends BaseCardTest {
     @DisplayName("Declining to pay {1} gains no life")
     void declineGainsNoLife() {
         harness.addToBattlefield(player1, new AuspiciousAncestor());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         int startingLife = gd.playerLifeTotals.get(player1.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castFromHand(player2, new FemerefScouts(), "{2}{W}");
@@ -82,7 +75,7 @@ class AuspiciousAncestorTest extends BaseCardTest {
     @DisplayName("A nonwhite spell does not trigger the ability")
     void nonwhiteSpellDoesNotTrigger() {
         harness.addToBattlefield(player1, new AuspiciousAncestor());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castFromHand(player2, new FeralShadow(), "{2}{B}");
 
@@ -96,7 +89,7 @@ class AuspiciousAncestorTest extends BaseCardTest {
     void landCanBeTappedForThePaymentDuringResolution() {
         harness.addToBattlefield(player1, new AuspiciousAncestor());
         Permanent plains = harness.addToBattlefieldAndReturn(player1, new Plains());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         int startingLife = gd.playerLifeTotals.get(player1.getId());
         harness.castFromHand(player2, new FemerefScouts(), "{2}{W}");
         harness.passBothPriorities();
@@ -114,7 +107,7 @@ class AuspiciousAncestorTest extends BaseCardTest {
     @DisplayName("Killing Ancestor in response gains 3 life and leaves the white spell trigger able to be paid for")
     void castTriggerStillResolvesAfterAncestorDies() {
         harness.addToBattlefield(player1, new AuspiciousAncestor());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         int startingLife = gd.playerLifeTotals.get(player1.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castFromHand(player2, new FemerefScouts(), "{2}{W}");
@@ -137,7 +130,7 @@ class AuspiciousAncestorTest extends BaseCardTest {
     @DisplayName("After Mind Bend changes white to black, black spells trigger the ability and white spells don't")
     void mindBendChangesTheWatchedColor() {
         Permanent ancestor = harness.addToBattlefieldAndReturn(player1, new AuspiciousAncestor());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new MindBend()));
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.castAndResolveInstant(player2, 0, ancestor.getId());
@@ -176,7 +169,7 @@ class AuspiciousAncestorTest extends BaseCardTest {
     @DisplayName("Without any way to pay, nothing is asked and it gains no life")
     void cannotPayGainsNoLife() {
         harness.addToBattlefield(player1, new AuspiciousAncestor());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         int startingLife = gd.playerLifeTotals.get(player1.getId());
         harness.castFromHand(player2, new FemerefScouts(), "{2}{W}");
 
@@ -190,7 +183,7 @@ class AuspiciousAncestorTest extends BaseCardTest {
     @DisplayName("Payment is chosen during resolution and life is gained without another response window")
     void paymentAndLifeGainOccurDuringResolution() {
         harness.addToBattlefield(player1, new AuspiciousAncestor());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         int startingLife = gd.playerLifeTotals.get(player1.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castFromHand(player2, new FemerefScouts(), "{2}{W}");
@@ -212,7 +205,7 @@ class AuspiciousAncestorTest extends BaseCardTest {
     void multipleAncestorsRequireSeparatePayments() {
         harness.addToBattlefield(player1, new AuspiciousAncestor());
         harness.addToBattlefield(player1, new AuspiciousAncestor());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         int startingLife = gd.playerLifeTotals.get(player1.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castFromHand(player2, new FemerefScouts(), "{2}{W}");

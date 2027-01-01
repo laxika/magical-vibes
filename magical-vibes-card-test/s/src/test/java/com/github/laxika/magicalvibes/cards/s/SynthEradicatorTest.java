@@ -165,8 +165,6 @@ class SynthEradicatorTest extends BaseCardTest {
     }
 
     private Permanent addReadySynth() {
-        Permanent synth = harness.addToBattlefieldAndReturn(player1, new SynthEradicator());
-        synth.setSummoningSick(false);
-        return synth;
+        return addCreatureReady(player1, new SynthEradicator());
     }
 }

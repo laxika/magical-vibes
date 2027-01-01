@@ -182,8 +182,6 @@ class TheLonelyMountainTest extends BaseCardTest {
     }
 
     private Permanent addReadyMountain(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new TheLonelyMountain());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new TheLonelyMountain());
     }
 }

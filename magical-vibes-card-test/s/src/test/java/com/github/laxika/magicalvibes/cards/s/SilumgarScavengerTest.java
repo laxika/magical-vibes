@@ -191,9 +191,7 @@ class Mh1SilumgarScavengerTest extends BaseCardTest {
     }
 
     private Permanent addReadyScavenger() {
-        Permanent scavenger = harness.addToBattlefieldAndReturn(player1, new SilumgarScavenger());
-        scavenger.setSummoningSick(false);
-        return scavenger;
+        return addCreatureReady(player1, new SilumgarScavenger());
     }
 
     private void resolveExploitMay(boolean accept, Permanent fodder) {

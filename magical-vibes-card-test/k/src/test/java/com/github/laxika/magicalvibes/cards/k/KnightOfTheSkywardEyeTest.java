@@ -161,8 +161,6 @@ class KnightOfTheSkywardEyeTest extends BaseCardTest {
     }
 
     private Permanent addReadyKnight(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new KnightOfTheSkywardEye());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new KnightOfTheSkywardEye());
     }
 }

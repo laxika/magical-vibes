@@ -26,7 +26,7 @@ class SizzlingSoloistTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SizzlingSoloist());
         Permanent ownCreature = addCreatureReady(player1, new CabarettiInitiate());
         Permanent opponentCreature = addCreatureReady(player2, new CabarettiInitiate());
-        prepareAllianceTrigger();
+        prepareMainPhase();
 
         triggerAlliance(opponentCreature.getId());
 
@@ -41,7 +41,7 @@ class SizzlingSoloistTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SizzlingSoloist());
         Permanent firstTarget = addCreatureReady(player2, new CabarettiInitiate());
         Permanent secondTarget = addCreatureReady(player2, new CabarettiInitiate());
-        prepareAllianceTrigger();
+        prepareMainPhase();
 
         triggerAlliance(firstTarget.getId());
         triggerAlliance(secondTarget.getId());
@@ -67,7 +67,7 @@ class SizzlingSoloistTest extends BaseCardTest {
         Permanent firstTarget = addCreatureReady(player2, new CabarettiInitiate());
         Permanent secondTarget = addCreatureReady(player2, new CabarettiInitiate());
         Permanent thirdTarget = addCreatureReady(player2, new CabarettiInitiate());
-        prepareAllianceTrigger();
+        prepareMainPhase();
 
         triggerAlliance(firstTarget.getId());
         triggerAlliance(secondTarget.getId());
@@ -88,7 +88,7 @@ class SizzlingSoloistTest extends BaseCardTest {
     @DisplayName("Soloist does not trigger for itself or an opponent's creature entering")
     void ignoresSelfAndOpponentEntries() {
         Permanent opponentCreature = addCreatureReady(player2, new CabarettiInitiate());
-        prepareAllianceTrigger();
+        prepareMainPhase();
 
         harness.castFromHand(player1, new SizzlingSoloist(), "{3}{R}");
         harness.passBothPriorities();
@@ -114,7 +114,7 @@ class SizzlingSoloistTest extends BaseCardTest {
         Permanent removedTarget = addCreatureReady(player2, new CabarettiInitiate());
         Permanent firstTarget = addCreatureReady(player2, new CabarettiInitiate());
         Permanent secondTarget = addCreatureReady(player2, new CabarettiInitiate());
-        prepareAllianceTrigger();
+        prepareMainPhase();
 
         chooseAllianceTarget(removedTarget.getId());
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, removedTarget));
@@ -136,7 +136,7 @@ class SizzlingSoloistTest extends BaseCardTest {
     void secondResolutionWorksAfterSourceLeaves() {
         Permanent soloist = harness.addToBattlefieldAndReturn(player1, new SizzlingSoloist());
         Permanent target = addCreatureReady(player2, new CabarettiInitiate());
-        prepareAllianceTrigger();
+        prepareMainPhase();
 
         triggerAlliance(target.getId());
         chooseAllianceTarget(target.getId());
@@ -158,7 +158,7 @@ class SizzlingSoloistTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SizzlingSoloist());
         Permanent target = addCreatureReady(player2, new CabarettiInitiate());
         harness.setLibrary(player2, List.of(new CabarettiInitiate()));
-        prepareAllianceTrigger();
+        prepareMainPhase();
 
         triggerAlliance(target.getId());
         triggerAlliance(target.getId());
@@ -176,12 +176,6 @@ class SizzlingSoloistTest extends BaseCardTest {
 
     private boolean mustAttack(Permanent creature) {
         return harness.getAttackLegalityService().attackRequirements(gd, creature).size() > 0;
-    }
-
-    private void prepareAllianceTrigger() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void triggerAlliance(UUID targetId) {

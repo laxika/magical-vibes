@@ -158,8 +158,4 @@ class SpikeHatcherTest extends BaseCardTest {
         spikeHatcher.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, counters);
         return spikeHatcher;
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

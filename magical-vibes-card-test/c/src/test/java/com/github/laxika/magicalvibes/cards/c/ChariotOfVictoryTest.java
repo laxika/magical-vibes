@@ -136,8 +136,6 @@ class ChariotOfVictoryTest extends BaseCardTest {
     }
 
     private Permanent addChariot(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new ChariotOfVictory());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new ChariotOfVictory());
     }
 }

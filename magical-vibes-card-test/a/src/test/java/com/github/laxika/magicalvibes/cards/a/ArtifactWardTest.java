@@ -226,12 +226,6 @@ class ArtifactWardTest extends BaseCardTest {
         return creature;
     }
 
-    private void declareBlock(Permanent blocker, Permanent attacker) {
-        int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
-        int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIndex, attackerIndex)));
-    }
-
     @Test
     @DisplayName("The artifact-source targeting restriction is the Aura's own and survives ability loss")
     void artifactTargetingRestrictionSurvivesCreatureLosingAllAbilities() {

@@ -26,8 +26,8 @@ class ImprobableAllianceTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new ImprobableAlliance());
         addCardsToDeck(2);
 
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
         resolveTopOfStack();
 
         Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
@@ -45,10 +45,10 @@ class ImprobableAllianceTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new ImprobableAlliance());
         addCardsToDeck(3);
 
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
         resolveTopOfStack();
-        draw();
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
@@ -85,7 +85,7 @@ class ImprobableAllianceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ImprobableAlliance());
         addCardsToDeck(1);
 
-        draw();
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(countPermanents(player1, "Faerie")).isZero();
@@ -109,8 +109,8 @@ class ImprobableAllianceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ImprobableAlliance());
         addCardsToDeck(2);
 
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
         resolveTopOfStack();
 
         assertThat(countPermanents(player1, "Faerie")).isEqualTo(1);
@@ -120,10 +120,10 @@ class ImprobableAllianceTest extends BaseCardTest {
     @Test
     void countsDrawBeforeAllianceEnteredBattlefield() {
         addCardsToDeck(2);
-        draw();
+        drawCard(player1);
         harness.addToBattlefield(player1, new ImprobableAlliance());
 
-        draw();
+        drawCard(player1);
         resolveTopOfStack();
 
         assertThat(countPermanents(player1, "Faerie")).isEqualTo(1);
@@ -132,11 +132,11 @@ class ImprobableAllianceTest extends BaseCardTest {
     @Test
     void enteringAfterSecondDrawDoesNotTriggerOnThirdDraw() {
         addCardsToDeck(3);
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
         harness.addToBattlefield(player1, new ImprobableAlliance());
 
-        draw();
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(countPermanents(player1, "Faerie")).isZero();
@@ -148,8 +148,8 @@ class ImprobableAllianceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ImprobableAlliance());
         addCardsToDeck(2);
 
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
         resolveTopOfStack();
         resolveTopOfStack();
 
@@ -161,7 +161,7 @@ class ImprobableAllianceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ImprobableAlliance());
         harness.setHand(player1, List.of());
         setDeck(player1, List.of(new Forest(), new Forest()));
-        draw();
+        drawCard(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.RED, 1);
@@ -186,10 +186,6 @@ class ImprobableAllianceTest extends BaseCardTest {
         for (int i = 0; i < count; i++) {
             gd.playerDecks.get(player1.getId()).add(new GrizzlyBears());
         }
-    }
-
-    private void draw() {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
     }
 
     private void resolveTopOfStack() {

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.h.HeartWolf;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.l.LeapingLizard;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -32,7 +31,7 @@ class DwarvenSeaClanTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         attacker.setAttacking(true);
 
-        harness.activateAbility(player1, indexOf(player1, clan), 0, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, clan), 0, null, attacker.getId());
         harness.passUntil(TurnStep.END_OF_COMBAT);
 
         harness.assertOnBattlefield(player2, "Heart Wolf");
@@ -53,7 +52,7 @@ class DwarvenSeaClanTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         attacker.setAttacking(true);
 
-        harness.activateAbility(player1, indexOf(player1, clan), 0, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, clan), 0, null, attacker.getId());
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> harness.passBothPriorities());
 
         harness.passUntil(TurnStep.END_OF_COMBAT);
@@ -74,7 +73,7 @@ class DwarvenSeaClanTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         attacker.setAttacking(true);
 
-        harness.activateAbility(player1, indexOf(player1, clan), 0, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, clan), 0, null, attacker.getId());
         attacker.setAttacking(false);
         harness.passUntil(TurnStep.END_OF_COMBAT);
         resolveAllTriggers();
@@ -93,7 +92,7 @@ class DwarvenSeaClanTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         attacker.setAttacking(true);
 
-        int index = indexOf(player1, clan);
+        int index = battlefieldIndex(player1, clan);
         UUID targetId = attacker.getId();
         assertThatThrownBy(() -> harness.activateAbility(player1, index, 0, null, targetId))
                 .isInstanceOf(IllegalStateException.class);
@@ -109,7 +108,7 @@ class DwarvenSeaClanTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
 
-        int index = indexOf(player1, clan);
+        int index = battlefieldIndex(player1, clan);
         UUID targetId = bystander.getId();
         assertThatThrownBy(() -> harness.activateAbility(player1, index, 0, null, targetId))
                 .isInstanceOf(IllegalStateException.class);
@@ -123,11 +122,11 @@ class DwarvenSeaClanTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player1, new HeartWolf());
         harness.addToBattlefield(player1, new Island());
 
-        declareAttackersAndPrepareBlockers(player2, List.of(indexOf(player2, attacker)));
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, attacker)));
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, blocker), indexOf(player2, attacker))));
+                battlefieldIndex(player1, blocker), battlefieldIndex(player2, attacker))));
 
-        harness.activateAbility(player1, indexOf(player1, clan), 0, null, blocker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, clan), 0, null, blocker.getId());
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> harness.passBothPriorities());
         harness.assertOnBattlefield(player1, "Heart Wolf");
 
@@ -148,7 +147,7 @@ class DwarvenSeaClanTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_OF_COMBAT);
         attacker.setAttacking(true);
 
-        int index = indexOf(player1, clan);
+        int index = battlefieldIndex(player1, clan);
         UUID targetId = attacker.getId();
         assertThatThrownBy(() -> harness.activateAbility(player1, index, 0, null, targetId))
                 .isInstanceOf(IllegalStateException.class)
@@ -166,7 +165,7 @@ class DwarvenSeaClanTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         attacker.setAttacking(true);
 
-        harness.activateAbility(player1, indexOf(player1, clan), 0, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, clan), 0, null, attacker.getId());
         gd.playerBattlefields.get(player2.getId()).remove(island);
         harness.passUntil(TurnStep.END_OF_COMBAT);
         resolveAllTriggers();
@@ -187,7 +186,7 @@ class DwarvenSeaClanTest extends BaseCardTest {
         attacker.setAttacking(true);
 
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
-                () -> harness.activateAbility(player1, indexOf(player1, clan), 0, null, attacker.getId()));
+                () -> harness.activateAbility(player1, battlefieldIndex(player1, clan), 0, null, attacker.getId()));
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> harness.passBothPriorities());
         assertThat(attacker.getMarkedDamage()).isZero();
 
@@ -211,7 +210,7 @@ class DwarvenSeaClanTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         attacker.setAttacking(true);
 
-        harness.activateAbility(player1, indexOf(player1, clan), 0, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, clan), 0, null, attacker.getId());
         gd.playerBattlefields.get(player1.getId()).remove(clan);
         gd.playerGraveyards.get(player1.getId()).add(clan.getCard());
         harness.passUntil(TurnStep.END_OF_COMBAT);
@@ -219,9 +218,5 @@ class DwarvenSeaClanTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player2, "Leaping Lizard");
         assertThat(attacker.getMarkedDamage()).isEqualTo(2);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

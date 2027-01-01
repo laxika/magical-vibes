@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -50,8 +49,8 @@ class SearchElementalTest extends BaseCardTest {
     @Test
     @DisplayName("Scrying puts a counter on Search Elemental and makes it unblockable this turn")
     void scryingPutsCounterAndMakesUnblockable() {
-        Permanent elemental = readyPermanent(player1, new SearchElemental());
-        Permanent blocker = readyPermanent(player2, new GrizzlyBears());
+        Permanent elemental = addCreatureReady(player1, new SearchElemental());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
         harness.enterBattlefieldAndReturn(player1, new ZhalfirinVoid());
@@ -74,12 +73,6 @@ class SearchElementalTest extends BaseCardTest {
                         gd.playerBattlefields.get(player1.getId()).indexOf(elemental)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be blocked");
-    }
-
-    private Permanent readyPermanent(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 
     @Test
@@ -167,8 +160,8 @@ class SearchElementalTest extends BaseCardTest {
     @Test
     @DisplayName("The counter persists but the blocking restriction expires at end of turn")
     void blockingRestrictionExpiresButCounterRemains() {
-        Permanent elemental = readyPermanent(player1, new SearchElemental());
-        Permanent blocker = readyPermanent(player2, new SearchElemental());
+        Permanent elemental = addCreatureReady(player1, new SearchElemental());
+        Permanent blocker = addCreatureReady(player2, new SearchElemental());
         harness.setLibrary(player1, List.of());
         harness.enterBattlefieldAndReturn(player1, new ZhalfirinVoid());
         harness.passBothPriorities();

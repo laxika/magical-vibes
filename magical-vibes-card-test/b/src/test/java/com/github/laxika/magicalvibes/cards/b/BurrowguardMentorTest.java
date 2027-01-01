@@ -134,8 +134,6 @@ class BurrowguardMentorTest extends BaseCardTest {
     }
 
     private Permanent addMentorReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new BurrowguardMentor());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new BurrowguardMentor());
     }
 }

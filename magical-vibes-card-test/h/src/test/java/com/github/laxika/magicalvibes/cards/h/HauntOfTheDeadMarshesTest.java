@@ -48,7 +48,7 @@ class HauntOfTheDeadMarshesTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new HauntOfTheDeadMarshes()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        forceMainPhase();
+        prepareMainPhase();
 
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
@@ -63,7 +63,7 @@ class HauntOfTheDeadMarshesTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new HauntOfTheDeadMarshes()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        forceMainPhase();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateGraveyardAbility(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
@@ -76,16 +76,10 @@ class HauntOfTheDeadMarshesTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new HauntOfTheDeadMarshes()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        forceMainPhase();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateGraveyardAbility(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInGraveyard(player1, "Haunt of the Dead Marshes");
-    }
-
-    private void forceMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

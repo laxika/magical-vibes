@@ -28,9 +28,7 @@ class LightningProwessTest extends BaseCardTest {
     }
 
     private Permanent readyBears() {
-        Permanent bearsPerm = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        bearsPerm.setSummoningSick(false);
-        return bearsPerm;
+        return addCreatureReady(player1, new GrizzlyBears());
     }
 
     @Test

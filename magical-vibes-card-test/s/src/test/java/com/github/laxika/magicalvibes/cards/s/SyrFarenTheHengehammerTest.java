@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.w.WildbornPreserver;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -22,9 +21,9 @@ class SyrFarenTheHengehammerTest extends BaseCardTest {
     @Test
     @DisplayName("Attack trigger targets another attacking creature")
     void attackTriggerRestrictsTargets() {
-        Permanent syrFaren = addReadyCreature(new SyrFarenTheHengehammer());
-        Permanent attackingCreature = addReadyCreature(new WildbornPreserver());
-        Permanent nonAttackingCreature = addReadyCreature(new WildbornPreserver());
+        Permanent syrFaren = addCreatureReady(player1, new SyrFarenTheHengehammer());
+        Permanent attackingCreature = addCreatureReady(player1, new WildbornPreserver());
+        Permanent nonAttackingCreature = addCreatureReady(player1, new WildbornPreserver());
 
         declareAttackers(List.of(0, 1));
 
@@ -37,9 +36,9 @@ class SyrFarenTheHengehammerTest extends BaseCardTest {
     @Test
     @DisplayName("Attack trigger gives the target +X/+X where X is Syr Faren's power")
     void attackTriggerUsesSourcePower() {
-        Permanent syrFaren = addReadyCreature(new SyrFarenTheHengehammer());
+        Permanent syrFaren = addCreatureReady(player1, new SyrFarenTheHengehammer());
         syrFaren.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        Permanent attackingCreature = addReadyCreature(new WildbornPreserver());
+        Permanent attackingCreature = addCreatureReady(player1, new WildbornPreserver());
 
         declareAttackers(List.of(0, 1));
         harness.handlePermanentChosen(player1, attackingCreature.getId());
@@ -52,8 +51,8 @@ class SyrFarenTheHengehammerTest extends BaseCardTest {
     @Test
     @DisplayName("The attack boost wears off at end of turn")
     void attackBoostWearsOffAtEndOfTurn() {
-        addReadyCreature(new SyrFarenTheHengehammer());
-        Permanent attackingCreature = addReadyCreature(new WildbornPreserver());
+        addCreatureReady(player1, new SyrFarenTheHengehammer());
+        Permanent attackingCreature = addCreatureReady(player1, new WildbornPreserver());
 
         declareAttackers(List.of(0, 1));
         harness.handlePermanentChosen(player1, attackingCreature.getId());
@@ -71,8 +70,8 @@ class SyrFarenTheHengehammerTest extends BaseCardTest {
 
     @Test
     void usesPowerAtResolutionRatherThanWhenAttacking() {
-        Permanent syrFaren = addReadyCreature(new SyrFarenTheHengehammer());
-        Permanent target = addReadyCreature(new WildbornPreserver());
+        Permanent syrFaren = addCreatureReady(player1, new SyrFarenTheHengehammer());
+        Permanent target = addCreatureReady(player1, new WildbornPreserver());
 
         declareAttackers(List.of(0, 1));
         harness.handlePermanentChosen(player1, target.getId());
@@ -85,8 +84,8 @@ class SyrFarenTheHengehammerTest extends BaseCardTest {
 
     @Test
     void negativeSourcePowerGivesNoBoost() {
-        Permanent syrFaren = addReadyCreature(new SyrFarenTheHengehammer());
-        Permanent target = addReadyCreature(new WildbornPreserver());
+        Permanent syrFaren = addCreatureReady(player1, new SyrFarenTheHengehammer());
+        Permanent target = addCreatureReady(player1, new WildbornPreserver());
 
         declareAttackers(List.of(0, 1));
         harness.handlePermanentChosen(player1, target.getId());
@@ -99,8 +98,8 @@ class SyrFarenTheHengehammerTest extends BaseCardTest {
 
     @Test
     void usesLastKnownPowerWhenSourceDiesBeforeResolution() {
-        Permanent syrFaren = addReadyCreature(new SyrFarenTheHengehammer());
-        Permanent target = addReadyCreature(new WildbornPreserver());
+        Permanent syrFaren = addCreatureReady(player1, new SyrFarenTheHengehammer());
+        Permanent target = addCreatureReady(player1, new WildbornPreserver());
 
         declareAttackers(List.of(0, 1));
         harness.handlePermanentChosen(player1, target.getId());
@@ -116,8 +115,8 @@ class SyrFarenTheHengehammerTest extends BaseCardTest {
 
     @Test
     void targetThatStopsAttackingReceivesNoBoost() {
-        addReadyCreature(new SyrFarenTheHengehammer());
-        Permanent target = addReadyCreature(new WildbornPreserver());
+        addCreatureReady(player1, new SyrFarenTheHengehammer());
+        Permanent target = addCreatureReady(player1, new WildbornPreserver());
 
         declareAttackers(List.of(0, 1));
         harness.handlePermanentChosen(player1, target.getId());
@@ -130,7 +129,7 @@ class SyrFarenTheHengehammerTest extends BaseCardTest {
 
     @Test
     void attackingAloneDoesNotBoostItself() {
-        Permanent syrFaren = addReadyCreature(new SyrFarenTheHengehammer());
+        Permanent syrFaren = addCreatureReady(player1, new SyrFarenTheHengehammer());
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
@@ -138,11 +137,5 @@ class SyrFarenTheHengehammerTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.getEffectivePower(gd, syrFaren)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, syrFaren)).isEqualTo(2);
-    }
-
-    private Permanent addReadyCreature(Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

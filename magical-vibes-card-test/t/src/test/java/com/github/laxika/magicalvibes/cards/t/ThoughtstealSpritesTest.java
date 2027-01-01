@@ -44,7 +44,7 @@ class ThoughtstealSpritesTest extends BaseCardTest {
         Card discard = new GrizzlyBears();
         harness.setHand(player1, List.of(new DarkRitual(), discard));
         harness.addMana(player1, com.github.laxika.magicalvibes.model.ManaColor.BLACK, 1);
-        enterOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.castAndResolveInstant(player1, 0);
 
@@ -69,7 +69,7 @@ class ThoughtstealSpritesTest extends BaseCardTest {
         Card discard = new GrizzlyBears();
         harness.setHand(player1, List.of(new DarkRitual(), discard, new DarkRitual()));
         harness.addMana(player1, com.github.laxika.magicalvibes.model.ManaColor.BLACK, 2);
-        enterOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.castAndResolveInstant(player1, 0);
         PendingInteraction.CardPick choice =
@@ -103,7 +103,7 @@ class ThoughtstealSpritesTest extends BaseCardTest {
         Card retained = new GrizzlyBears();
         harness.setHand(player1, List.of(new DarkRitual(), retained));
         harness.addMana(player1, com.github.laxika.magicalvibes.model.ManaColor.BLACK, 1);
-        enterOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.castAndResolveInstant(player1, 0);
         PendingInteraction.CardPick choice =
@@ -124,7 +124,7 @@ class ThoughtstealSpritesTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of(new DarkRitual()));
         harness.addMana(player2, com.github.laxika.magicalvibes.model.ManaColor.BLACK, 1);
-        enterOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.castAndResolveInstant(player2, 0);
 
@@ -168,11 +168,5 @@ class ThoughtstealSpritesTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-    }
-
-    private void enterOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

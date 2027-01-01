@@ -24,7 +24,7 @@ class GhiredMirrorOfTheWildsTest extends BaseCardTest {
         Permanent ghired = addReadyGhired();
         List<Permanent> soldiers = createSoldiers();
 
-        harness.activateAbility(player1, permanentIndex(ghired), null, soldiers.getFirst().getId());
+        harness.activateAbility(player1, battlefieldIndex(ghired), null, soldiers.getFirst().getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
@@ -39,7 +39,7 @@ class GhiredMirrorOfTheWildsTest extends BaseCardTest {
         endTurn(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, permanentIndex(ghired), null, soldiers.getFirst().getId()))
+                player1, battlefieldIndex(ghired), null, soldiers.getFirst().getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -51,7 +51,7 @@ class GhiredMirrorOfTheWildsTest extends BaseCardTest {
         Permanent ghired = gd.playerBattlefields.get(player1.getId()).getFirst();
         Permanent treasure = createTreasure(player1);
 
-        harness.activateAbility(player1, permanentIndex(ghired), null, treasure.getId());
+        harness.activateAbility(player1, battlefieldIndex(ghired), null, treasure.getId());
         harness.passBothPriorities();
 
         assertThat(ghired.isTapped()).isTrue();
@@ -66,7 +66,7 @@ class GhiredMirrorOfTheWildsTest extends BaseCardTest {
         Permanent naturalist = findPermanent(player1, "Patient Naturalist");
         naturalist.setSummoningSick(false);
 
-        harness.activateAbility(player1, permanentIndex(naturalist), null, treasure.getId());
+        harness.activateAbility(player1, battlefieldIndex(naturalist), null, treasure.getId());
         harness.passBothPriorities();
 
         assertThat(naturalist.isTapped()).isTrue();
@@ -82,7 +82,7 @@ class GhiredMirrorOfTheWildsTest extends BaseCardTest {
         soldiers.getFirst().setSummoningSick(false);
 
         assertThatThrownBy(() -> harness.activateAbility(player1,
-                permanentIndex(soldiers.getFirst()), null, soldiers.getLast().getId()))
+                battlefieldIndex(soldiers.getFirst()), null, soldiers.getLast().getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -93,7 +93,7 @@ class GhiredMirrorOfTheWildsTest extends BaseCardTest {
         Permanent treasure = createTreasure(player2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1,
-                permanentIndex(ghired), null, treasure.getId()))
+                battlefieldIndex(ghired), null, treasure.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -117,12 +117,12 @@ class GhiredMirrorOfTheWildsTest extends BaseCardTest {
         Permanent treasure = createTreasure(player1);
         Permanent naturalist = findPermanent(player1, "Patient Naturalist");
         naturalist.setSummoningSick(false);
-        harness.activateAbility(player1, permanentIndex(ghired), null, treasure.getId());
+        harness.activateAbility(player1, battlefieldIndex(ghired), null, treasure.getId());
         harness.passBothPriorities();
         Permanent copy = tokens(player1).stream()
                 .filter(token -> !token.getId().equals(treasure.getId())).findFirst().orElseThrow();
 
-        harness.activateAbility(player1, permanentIndex(naturalist), null, copy.getId());
+        harness.activateAbility(player1, battlefieldIndex(naturalist), null, copy.getId());
         harness.passBothPriorities();
 
         assertThat(tokens(player1)).hasSize(3);
@@ -133,8 +133,8 @@ class GhiredMirrorOfTheWildsTest extends BaseCardTest {
     void sacrificedTargetIsNotCopied() {
         Permanent ghired = addReadyGhired();
         Permanent treasure = createTreasure(player1);
-        harness.activateAbility(player1, permanentIndex(ghired), null, treasure.getId());
-        harness.activateAbility(player1, permanentIndex(treasure), null, null);
+        harness.activateAbility(player1, battlefieldIndex(ghired), null, treasure.getId());
+        harness.activateAbility(player1, battlefieldIndex(treasure), null, null);
         harness.handleListChoice(player1, "WHITE");
         harness.passBothPriorities();
 
@@ -150,7 +150,7 @@ class GhiredMirrorOfTheWildsTest extends BaseCardTest {
         Permanent naturalist = findPermanent(player1, "Patient Naturalist");
 
         assertThatThrownBy(() -> harness.activateAbility(player1,
-                permanentIndex(naturalist), null, treasure.getId()))
+                battlefieldIndex(naturalist), null, treasure.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -162,7 +162,7 @@ class GhiredMirrorOfTheWildsTest extends BaseCardTest {
         Permanent naturalist = findPermanent(player1, "Patient Naturalist");
 
         assertThatThrownBy(() -> harness.activateAbility(player1,
-                permanentIndex(ghired), null, naturalist.getId()))
+                battlefieldIndex(ghired), null, naturalist.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -201,9 +201,5 @@ class GhiredMirrorOfTheWildsTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-    }
-
-    private int permanentIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

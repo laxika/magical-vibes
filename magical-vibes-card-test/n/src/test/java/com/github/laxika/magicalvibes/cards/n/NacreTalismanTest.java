@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -18,12 +17,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({NacreTalisman.class, BalduvianBears.class, KjeldoranWarrior.class, EnergyStorm.class})
 class NacreTalismanTest extends BaseCardTest {
-
-    private void setUpOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 
     private Permanent addTappedBears(Player owner) {
         Permanent bears = addCreatureReady(owner, new BalduvianBears());
@@ -36,7 +29,7 @@ class NacreTalismanTest extends BaseCardTest {
     void payUntapsTarget() {
         harness.addToBattlefield(player1, new NacreTalisman());
         Permanent bears = addTappedBears(player1);
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castFromHand(player2, new KjeldoranWarrior(), "{W}");
 
@@ -63,7 +56,7 @@ class NacreTalismanTest extends BaseCardTest {
     void declineLeavesTapped() {
         harness.addToBattlefield(player1, new NacreTalisman());
         Permanent bears = addTappedBears(player1);
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castFromHand(player2, new KjeldoranWarrior(), "{W}");
 
@@ -94,7 +87,7 @@ class NacreTalismanTest extends BaseCardTest {
     void nonWhiteDoesNotTrigger() {
         harness.addToBattlefield(player1, new NacreTalisman());
         addTappedBears(player1);
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new BalduvianBears(), "{1}{G}");
 
         assertThat(gd.stack).noneMatch(e -> e.getEntryType() == StackEntryType.TRIGGERED_ABILITY
@@ -106,7 +99,7 @@ class NacreTalismanTest extends BaseCardTest {
     void untapsOpponentPermanent() {
         harness.addToBattlefield(player1, new NacreTalisman());
         Permanent bears = addTappedBears(player2);
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castFromHand(player2, new KjeldoranWarrior(), "{W}");
 
@@ -123,7 +116,7 @@ class NacreTalismanTest extends BaseCardTest {
     void whiteNoncreatureSpellTriggers() {
         harness.addToBattlefield(player1, new NacreTalisman());
         Permanent bears = addTappedBears(player1);
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castFromHand(player2, new EnergyStorm(), "{1}{W}");
 
@@ -164,7 +157,7 @@ class NacreTalismanTest extends BaseCardTest {
     void cannotPayLeavesTargetTapped() {
         harness.addToBattlefield(player1, new NacreTalisman());
         Permanent bears = addTappedBears(player1);
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new KjeldoranWarrior(), "{W}");
 
         harness.handlePermanentChosen(player1, bears.getId());
@@ -179,7 +172,7 @@ class NacreTalismanTest extends BaseCardTest {
     void untappedTargetCanBeTappedBeforeResolution() {
         harness.addToBattlefield(player1, new NacreTalisman());
         Permanent bears = addCreatureReady(player1, new BalduvianBears());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castFromHand(player2, new KjeldoranWarrior(), "{W}");
 
@@ -202,7 +195,7 @@ class NacreTalismanTest extends BaseCardTest {
     void insufficientManaIsNotPartiallySpent() {
         harness.addToBattlefield(player1, new NacreTalisman());
         Permanent bears = addTappedBears(player1);
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castFromHand(player2, new KjeldoranWarrior(), "{W}");
 

@@ -123,9 +123,7 @@ class ColossusOfAkrosTest extends BaseCardTest {
     }
 
     private Permanent addReadyColossus() {
-        Permanent colossus = harness.addToBattlefieldAndReturn(player1, new ColossusOfAkros());
-        colossus.setSummoningSick(false);
-        return colossus;
+        return addCreatureReady(player1, new ColossusOfAkros());
     }
 
     private void addMonstrosityMana() {

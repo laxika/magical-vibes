@@ -109,8 +109,7 @@ class VeteransReflexesTest extends BaseCardTest {
     }
 
     private Permanent addTappedCreature(Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        creature.setSummoningSick(false);
+        Permanent creature = addCreatureReady(player, new GrizzlyBears());
         creature.tap();
         return creature;
     }

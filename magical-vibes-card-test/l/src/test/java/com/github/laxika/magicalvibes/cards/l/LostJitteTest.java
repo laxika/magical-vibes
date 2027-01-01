@@ -124,9 +124,7 @@ class LostJitteTest extends BaseCardTest {
     }
 
     private Permanent addJitteReady(Player player) {
-        Permanent jitte = harness.addToBattlefieldAndReturn(player, new LostJitte());
-        jitte.setSummoningSick(false);
-        return jitte;
+        return addCreatureReady(player, new LostJitte());
     }
 
     @Test

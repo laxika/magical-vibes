@@ -196,8 +196,6 @@ class MoltensteelDragonTest extends BaseCardTest {
     }
 
     private Permanent addDragonReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new MoltensteelDragon());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new MoltensteelDragon());
     }
 }

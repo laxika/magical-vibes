@@ -214,14 +214,10 @@ class TriadOfFatesTest extends BaseCardTest {
     }
 
     private Permanent addReadyTriad(Player player) {
-        Permanent triad = harness.addToBattlefieldAndReturn(player, new TriadOfFates());
-        triad.setSummoningSick(false);
-        return triad;
+        return addCreatureReady(player, new TriadOfFates());
     }
 
     private Permanent addReadyPhilosopher(Player player) {
-        Permanent philosopher = harness.addToBattlefieldAndReturn(player, new TravelingPhilosopher());
-        philosopher.setSummoningSick(false);
-        return philosopher;
+        return addCreatureReady(player, new TravelingPhilosopher());
     }
 }

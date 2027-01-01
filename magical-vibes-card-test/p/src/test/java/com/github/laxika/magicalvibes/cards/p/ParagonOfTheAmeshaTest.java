@@ -110,9 +110,7 @@ class ParagonOfTheAmeshaTest extends BaseCardTest {
     }
 
     private Permanent addParagon(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ParagonOfTheAmesha());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ParagonOfTheAmesha());
     }
 
     private void addWubrg(Player player) {

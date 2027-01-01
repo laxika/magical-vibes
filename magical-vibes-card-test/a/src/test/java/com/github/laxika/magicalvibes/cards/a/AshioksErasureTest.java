@@ -141,7 +141,7 @@ class AshioksErasureTest extends BaseCardTest {
     @Test
     @DisplayName("Exiles a spell that can't be countered")
     void exilesSpellThatCantBeCountered() {
-        startPlayer2MainPhase();
+        prepareMainPhase(player2);
         CarnageTyrant tyrant = new CarnageTyrant();
         harness.castFromHand(player2, tyrant, "{4}{G}{G}");
         castErasureTargeting(tyrant.getId());
@@ -154,7 +154,7 @@ class AshioksErasureTest extends BaseCardTest {
     @Test
     @DisplayName("Exiling an adventurer card stops its creature spell but not its Adventure")
     void exiledAdventurerCardRestrictsOnlyCreatureName() {
-        startPlayer2MainPhase();
+        prepareMainPhase(player2);
         MerfolkSecretkeeper exiled = new MerfolkSecretkeeper();
         harness.castFromHand(player2, exiled, "{U}");
         castErasureTargeting(exiled.getId());
@@ -166,7 +166,7 @@ class AshioksErasureTest extends BaseCardTest {
     @Test
     @DisplayName("Exiling an Adventure spell still names only the creature")
     void exiledAdventureSpellRestrictsOnlyCreatureName() {
-        startPlayer2MainPhase();
+        prepareMainPhase(player2);
         MerfolkSecretkeeper exiled = new MerfolkSecretkeeper();
         harness.setHand(player2, List.of(exiled));
         harness.addMana(player2, ManaColor.BLUE, 1);
@@ -180,7 +180,7 @@ class AshioksErasureTest extends BaseCardTest {
     @Test
     @DisplayName("Exiling one half of a split card stops opponents from casting either half")
     void exiledSplitCardRestrictsBothHalves() {
-        startPlayer2MainPhase();
+        prepareMainPhase(player2);
         AssaultBattery exiled = new AssaultBattery();
         harness.setHand(player2, List.of(exiled));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -190,7 +190,7 @@ class AshioksErasureTest extends BaseCardTest {
                 .extracting(Card::getId)
                 .containsExactly(exiled.getId());
 
-        startPlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new AssaultBattery()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.GREEN, 1);
@@ -205,7 +205,7 @@ class AshioksErasureTest extends BaseCardTest {
     @Test
     @DisplayName("Exiling a copy of a spell leaves no exiled card and restricts nothing")
     void exiledCopyDoesNotRestrictCasting() {
-        startPlayer2MainPhase();
+        prepareMainPhase(player2);
         CounselOfTheSoratami original = new CounselOfTheSoratami();
         harness.castFromHand(player2, original, "{2}{U}");
         harness.passPriority(player2);
@@ -222,14 +222,14 @@ class AshioksErasureTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
 
         harness.passBothPriorities();
-        startPlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new CounselOfTheSoratami(), "{2}{U}");
         assertThat(gd.stack).hasSize(1);
     }
 
     /** With a Merfolk Secretkeeper exiled, player2 can't cast another one but can cast its Adventure. */
     private void assertOnlyAdventureCanBeCast() {
-        startPlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new MerfolkSecretkeeper()));
         harness.addMana(player2, ManaColor.BLUE, 1);
         assertThatThrownBy(() -> harness.castCreature(player2, 0))
@@ -239,12 +239,6 @@ class AshioksErasureTest extends BaseCardTest {
 
         assertThat(gd.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.isCastWithAdventure()).isTrue());
-    }
-
-    private void startPlayer2MainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     /** Player1 casts Ashiok's Erasure in response, and its enters ability exiles the spell {@code spellId}. */

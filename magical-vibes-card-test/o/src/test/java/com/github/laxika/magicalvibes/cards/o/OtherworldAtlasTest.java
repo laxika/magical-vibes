@@ -113,8 +113,6 @@ class OtherworldAtlasTest extends BaseCardTest {
     }
 
     private Permanent addReadyAtlas(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new OtherworldAtlas());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new OtherworldAtlas());
     }
 }

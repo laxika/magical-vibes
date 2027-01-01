@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +24,7 @@ class BardsCompanyTest extends BaseCardTest {
     @DisplayName("Can be cast at instant speed while controlling a Human")
     void canCastWithHumanDuringOpponentsTurn() {
         harness.addToBattlefield(player1, new EliteVanguard());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new BardsCompany()));
         addBardsMana();
 
@@ -39,7 +38,7 @@ class BardsCompanyTest extends BaseCardTest {
     @DisplayName("Cannot be cast at instant speed without a Human")
     void cannotCastWithoutHumanDuringOpponentsTurn() {
         harness.addToBattlefield(player1, new GrizzlyBears());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new BardsCompany()));
         addBardsMana();
 
@@ -157,7 +156,7 @@ class BardsCompanyTest extends BaseCardTest {
     @DisplayName("An opponent's Human does not grant flash permission")
     void opponentsHumanDoesNotPermitInstantSpeedCasting() {
         harness.addToBattlefield(player2, new BardsCompany());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new BardsCompany()));
         addBardsMana();
         harness.passPriority(player2);
@@ -171,7 +170,7 @@ class BardsCompanyTest extends BaseCardTest {
     @DisplayName("Losing the only Human in response doesn't stop the spell from resolving or recruiting")
     void losingHumanInResponseDoesNotAffectSpell() {
         Permanent human = harness.addToBattlefieldAndReturn(player1, new EliteVanguard());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new BardsCompany(), new Shock()));
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         addBardsMana();
@@ -212,12 +211,6 @@ class BardsCompanyTest extends BaseCardTest {
         harness.setHand(player1, List.of(discardedCard));
         harness.setLibrary(player1, List.of(drawnCard));
         harness.enterBattlefieldAndReturn(player1, new BardsCompany());
-    }
-
-    private void prepareOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void addBardsMana() {

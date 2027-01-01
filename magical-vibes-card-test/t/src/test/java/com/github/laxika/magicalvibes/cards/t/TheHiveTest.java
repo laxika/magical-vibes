@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -110,7 +109,7 @@ class TheHiveTest extends BaseCardTest {
 
         prepareDeclareBlockers();
 
-        assertThatThrownBy(() -> declareBlocker(bears, wasp))
+        assertThatThrownBy(() -> declareBlock(bears, wasp))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -121,7 +120,7 @@ class TheHiveTest extends BaseCardTest {
         Permanent drake = addCreatureReady(player2, new SnappingDrake());
 
         prepareDeclareBlockers();
-        declareBlocker(drake, wasp);
+        declareBlock(drake, wasp);
 
         assertThat(drake.isBlocking()).isTrue();
     }
@@ -133,7 +132,7 @@ class TheHiveTest extends BaseCardTest {
         Permanent spider = addCreatureReady(player2, new GiantSpider());
 
         prepareDeclareBlockers();
-        declareBlocker(spider, wasp);
+        declareBlock(spider, wasp);
 
         assertThat(spider.isBlocking()).isTrue();
     }
@@ -305,12 +304,6 @@ class TheHiveTest extends BaseCardTest {
         wasp.setSummoningSick(false);
         wasp.setAttacking(true);
         return wasp;
-    }
-
-    private void declareBlocker(Permanent blocker, Permanent attacker) {
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
-                gd.playerBattlefields.get(player1.getId()).indexOf(attacker))));
     }
 }
 

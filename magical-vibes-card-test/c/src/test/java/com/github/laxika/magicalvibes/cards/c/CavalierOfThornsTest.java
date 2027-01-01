@@ -29,7 +29,7 @@ class CavalierOfThornsTest extends BaseCardTest {
         Shock shock1 = new Shock();
         Shock shock2 = new Shock();
         Shock shock3 = new Shock();
-        setLibrary(shock1, forest, mountain, shock2, shock3);
+        harness.setLibrary(player1, shock1, forest, mountain, shock2, shock3);
 
         CavalierOfThorns cavalier = new CavalierOfThorns();
         castAndResolve(cavalier);
@@ -57,7 +57,7 @@ class CavalierOfThornsTest extends BaseCardTest {
         Shock shock3 = new Shock();
         Shock shock4 = new Shock();
         Shock shock5 = new Shock();
-        setLibrary(shock1, shock2, shock3, shock4, shock5);
+        harness.setLibrary(player1, shock1, shock2, shock3, shock4, shock5);
 
         castAndResolve(new CavalierOfThorns());
 
@@ -93,10 +93,6 @@ class CavalierOfThornsTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(target2);
     }
 
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
-    }
-
     private void castAndResolve(Card card) {
         harness.setHand(player1, List.of(card));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -117,7 +113,7 @@ class CavalierOfThornsTest extends BaseCardTest {
     void etbUsesAllAvailableCardsInAShortLibrary() {
         Forest land = new Forest();
         Shock spell = new Shock();
-        setLibrary(spell, land);
+        harness.setLibrary(player1, spell, land);
 
         castAndResolve(new CavalierOfThorns());
         harness.handleCardChosen(player1, 0);
@@ -133,7 +129,7 @@ class CavalierOfThornsTest extends BaseCardTest {
 
     @Test
     void etbWithAnEmptyLibraryDoesNothing() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         castAndResolve(new CavalierOfThorns());
 
@@ -151,7 +147,7 @@ class CavalierOfThornsTest extends BaseCardTest {
         Shock third = new Shock();
         Shock fourth = new Shock();
         Forest sixth = new Forest();
-        setLibrary(first, land, second, third, fourth, sixth);
+        harness.setLibrary(player1, first, land, second, third, fourth, sixth);
 
         castAndResolve(new CavalierOfThorns());
         harness.handleCardChosen(player1, 0);
@@ -165,7 +161,7 @@ class CavalierOfThornsTest extends BaseCardTest {
     void etbWithoutLandRespectsLeylineOfTheVoid() {
         Shock first = new Shock();
         Shock second = new Shock();
-        setLibrary(first, second);
+        harness.setLibrary(player1, first, second);
         harness.addToBattlefield(player2, new LeylineOfTheVoid());
 
         castAndResolve(new CavalierOfThorns());
@@ -179,7 +175,7 @@ class CavalierOfThornsTest extends BaseCardTest {
     void etbWithLandRespectsLeylineOfTheVoid() {
         Forest land = new Forest();
         Shock spell = new Shock();
-        setLibrary(spell, land);
+        harness.setLibrary(player1, spell, land);
         harness.addToBattlefield(player2, new LeylineOfTheVoid());
 
         castAndResolve(new CavalierOfThorns());
@@ -195,7 +191,7 @@ class CavalierOfThornsTest extends BaseCardTest {
     void decliningDeathAbilityLeavesBothCardsInGraveyard() {
         CavalierOfThorns cavalier = new CavalierOfThorns();
         Shock target = new Shock();
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         addCreatureReady(player1, cavalier);
         harness.setGraveyard(player1, List.of(target));
         castWrathOfGod();
@@ -229,7 +225,7 @@ class CavalierOfThornsTest extends BaseCardTest {
     void deathAbilityDoesNotReturnTargetWhenSourceHasLeftGraveyard() {
         CavalierOfThorns cavalier = new CavalierOfThorns();
         Shock target = new Shock();
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         addCreatureReady(player1, cavalier);
         harness.setGraveyard(player1, List.of(target));
         castWrathOfGod();
@@ -250,7 +246,7 @@ class CavalierOfThornsTest extends BaseCardTest {
     void deathAbilityWithAnIllegalTargetDoesNotExileSource() {
         CavalierOfThorns cavalier = new CavalierOfThorns();
         Shock target = new Shock();
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         addCreatureReady(player1, cavalier);
         harness.setGraveyard(player1, List.of(target));
         castWrathOfGod();

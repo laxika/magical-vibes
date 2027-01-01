@@ -73,12 +73,6 @@ class ShireiShizosCaretakerTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
-    private void prepareMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     /** Advances from the precombat main phase to the end step, firing the delayed return. */
     private void advanceToEndStep() {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);

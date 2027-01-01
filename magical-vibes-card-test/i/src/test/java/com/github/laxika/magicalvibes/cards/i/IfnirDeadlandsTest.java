@@ -197,8 +197,7 @@ class IfnirDeadlandsTest extends BaseCardTest {
     }
 
     private Permanent addReadyDeadlands(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new IfnirDeadlands());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new IfnirDeadlands());
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

@@ -204,8 +204,7 @@ class TrickstersTalismanTest extends BaseCardTest {
     }
 
     private Permanent attachTalisman(Player player, Permanent creature) {
-        Permanent talisman = harness.addToBattlefieldAndReturn(player, new TrickstersTalisman());
-        talisman.setSummoningSick(false);
+        Permanent talisman = addCreatureReady(player, new TrickstersTalisman());
         talisman.setAttachedTo(creature.getId());
         return talisman;
     }

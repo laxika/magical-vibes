@@ -16,9 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ShriekgeistTest extends BaseCardTest {
 
     private Permanent addReadyShriekgeist() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new Shriekgeist());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player1, new Shriekgeist());
     }
 
     @Test

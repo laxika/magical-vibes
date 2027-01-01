@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.cards.n.NyxbornShieldmate;
 import com.github.laxika.magicalvibes.cards.n.NyxbornWolf;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.r.RevokeExistence;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -53,7 +52,7 @@ class KarametraGodOfHarvestsTest extends BaseCardTest {
         addKarametra();
         Forest forest = new Forest();
         Plains plains = new Plains();
-        setLibrary(forest, plains, new GrizzlyBears());
+        harness.setLibrary(player1, forest, plains, new GrizzlyBears());
         harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -76,7 +75,7 @@ class KarametraGodOfHarvestsTest extends BaseCardTest {
     @DisplayName("Declining the creature spell trigger does not search")
     void decliningSearchDoesNothing() {
         addKarametra();
-        setLibrary(new Forest(), new Plains());
+        harness.setLibrary(player1, new Forest(), new Plains());
         harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -118,7 +117,7 @@ class KarametraGodOfHarvestsTest extends BaseCardTest {
     void bestowCastDoesNotTriggerSearch() {
         addKarametra();
         Permanent host = harness.addToBattlefieldAndReturn(player1, new NyxbornShieldmate());
-        setLibrary(new Forest());
+        harness.setLibrary(player1, new Forest());
         harness.setHand(player1, List.of(new NyxbornWolf()));
         harness.addMana(player1, ManaColor.GREEN, 5);
 
@@ -136,7 +135,7 @@ class KarametraGodOfHarvestsTest extends BaseCardTest {
     void noncreatureSpellDoesNotTriggerSearch() {
         addKarametra();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new NyxbornWolf());
-        setLibrary(new Forest());
+        harness.setLibrary(player1, new Forest());
         harness.setHand(player1, List.of(new RevokeExistence()));
         harness.addMana(player1, ManaColor.WHITE, 2);
 
@@ -152,7 +151,7 @@ class KarametraGodOfHarvestsTest extends BaseCardTest {
     void canFailToFindEvenWhenEligibleLandExists() {
         addKarametra();
         Forest forest = new Forest();
-        setLibrary(forest);
+        harness.setLibrary(player1, forest);
         harness.setHand(player1, List.of(new NyxbornShieldmate()));
         harness.addMana(player1, ManaColor.WHITE, 1);
 
@@ -172,7 +171,7 @@ class KarametraGodOfHarvestsTest extends BaseCardTest {
     @Test
     void emptyLibraryDoesNotPreventCreatureSpellFromResolving() {
         addKarametra();
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         harness.setHand(player1, List.of(new NyxbornShieldmate()));
         harness.addMana(player1, ManaColor.WHITE, 1);
 
@@ -192,7 +191,7 @@ class KarametraGodOfHarvestsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         harness.addToBattlefield(player1, new Plains());
         CanopyVista garden = new CanopyVista();
-        setLibrary(garden);
+        harness.setLibrary(player1, garden);
         harness.setHand(player1, List.of(new NyxbornShieldmate()));
         harness.addMana(player1, ManaColor.WHITE, 1);
 
@@ -249,9 +248,5 @@ class KarametraGodOfHarvestsTest extends BaseCardTest {
         for (int i = 0; i < count; i++) {
             harness.addToBattlefield(player1, i % 2 == 0 ? new GrizzlyBears() : new GlorySeeker());
         }
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

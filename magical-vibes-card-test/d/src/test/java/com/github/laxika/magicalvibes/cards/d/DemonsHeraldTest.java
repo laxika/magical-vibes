@@ -23,8 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DemonsHeraldTest extends BaseCardTest {
 
     private Permanent setUpHerald() {
-        Permanent herald = harness.addToBattlefieldAndReturn(player1, new DemonsHerald());
-        herald.setSummoningSick(false);
+        Permanent herald = addCreatureReady(player1, new DemonsHerald());
         harness.addMana(player1, ManaColor.BLACK, 3);
         return herald;
     }

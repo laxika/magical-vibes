@@ -192,8 +192,6 @@ class TrustyMacheteTest extends BaseCardTest {
     }
 
     private Permanent addMacheteReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new TrustyMachete());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new TrustyMachete());
     }
 }

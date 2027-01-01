@@ -30,7 +30,7 @@ class KnacksawCliqueTest extends BaseCardTest {
         Card top = new MoonringIsland();
         harness.setLibrary(player2, List.of(top));
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, player2.getId());
         harness.passBothPriorities();
@@ -55,7 +55,7 @@ class KnacksawCliqueTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.setLibrary(player2, List.of(new MoonringIsland()));
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, player2.getId());
         harness.passBothPriorities();
@@ -70,7 +70,7 @@ class KnacksawCliqueTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.setLibrary(player2, List.of(new MoonringIsland()));
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -84,7 +84,7 @@ class KnacksawCliqueTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.setLibrary(player2, List.of(new MoonringIsland()));
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -97,7 +97,7 @@ class KnacksawCliqueTest extends BaseCardTest {
         addTapped(player1, new KnacksawClique());
         harness.addMana(player1, ManaColor.BLUE, 2);
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, player1.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -112,7 +112,7 @@ class KnacksawCliqueTest extends BaseCardTest {
         MoonringIsland top = new MoonringIsland();
         harness.setLibrary(player2, List.of(top));
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, player2.getId());
         harness.passBothPriorities();
@@ -136,7 +136,7 @@ class KnacksawCliqueTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.setLibrary(player2, List.of());
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, player2.getId());
         harness.passBothPriorities();
@@ -151,7 +151,7 @@ class KnacksawCliqueTest extends BaseCardTest {
         Permanent clique = addTapped(player1, new KnacksawClique());
         clique.setSummoningSick(true);
         harness.addMana(player1, ManaColor.BLUE, 2);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -167,7 +167,7 @@ class KnacksawCliqueTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         KnacksawClique top = new KnacksawClique();
         harness.setLibrary(player2, List.of(top));
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, player2.getId());
         harness.passBothPriorities();
@@ -194,7 +194,7 @@ class KnacksawCliqueTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         MoonringIsland top = new MoonringIsland();
         harness.setLibrary(player2, List.of(top));
-        enterMainWithPriority(player2);
+        prepareMainPhase(player2);
 
         harness.activateAbility(player1, 0, 0, null, player2.getId());
         harness.passBothPriorities();
@@ -212,7 +212,7 @@ class KnacksawCliqueTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 6);
         KnacksawClique top = new KnacksawClique();
         harness.setLibrary(player2, List.of(top));
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, player2.getId());
         harness.passBothPriorities();
@@ -233,7 +233,7 @@ class KnacksawCliqueTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MoonringIsland()));
         MoonringIsland top = new MoonringIsland();
         harness.setLibrary(player2, List.of(top));
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
         harness.playLand(player1, 0);
 
         harness.activateAbility(player1, 0, 0, null, player2.getId());
@@ -252,7 +252,7 @@ class KnacksawCliqueTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         MoonringIsland top = new MoonringIsland();
         harness.setLibrary(player2, List.of(top));
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, player2.getId());
         gd.playerBattlefields.get(player1.getId()).clear();
@@ -268,11 +268,5 @@ class KnacksawCliqueTest extends BaseCardTest {
         Permanent perm = addCreatureReady(player, card);
         perm.tap();
         return perm;
-    }
-
-    private void enterMainWithPriority(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

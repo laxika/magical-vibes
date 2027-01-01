@@ -19,9 +19,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 class BloodcrazedNeonateTest extends BaseCardTest {
 
     private Permanent addReadyNeonate() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new BloodcrazedNeonate());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player1, new BloodcrazedNeonate());
     }
 
     @Test

@@ -36,10 +36,6 @@ class AwesomePresenceTest extends BaseCardTest {
         return gd.playerBattlefields.get(player2.getId()).indexOf(permanent);
     }
 
-    private int attackerIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     @Test
     void castingAuraAttachesItAndTaxesBlocks() {
         Permanent enchanted = addCreatureReady(player1, new KrovikanHorror());
@@ -55,7 +51,7 @@ class AwesomePresenceTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
-                new BlockerAssignment(defenderIndex(blocker), attackerIndex(enchanted)))))
+                new BlockerAssignment(defenderIndex(blocker), battlefieldIndex(enchanted)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana to pay block cost (3 required)");
         assertThat(blocker.isBlocking()).isFalse();
@@ -71,7 +67,7 @@ class AwesomePresenceTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(
-                new BlockerAssignment(defenderIndex(blocker), attackerIndex(enchanted))));
+                new BlockerAssignment(defenderIndex(blocker), battlefieldIndex(enchanted))));
 
         assertThat(blocker.isBlocking()).isTrue();
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
@@ -101,7 +97,7 @@ class AwesomePresenceTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(
-                new BlockerAssignment(defenderIndex(blocker), attackerIndex(enchanted))));
+                new BlockerAssignment(defenderIndex(blocker), battlefieldIndex(enchanted))));
 
         assertThat(blocker.isBlocking()).isTrue();
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
@@ -117,7 +113,7 @@ class AwesomePresenceTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
-                new BlockerAssignment(defenderIndex(blocker), attackerIndex(enchanted)))))
+                new BlockerAssignment(defenderIndex(blocker), battlefieldIndex(enchanted)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana to pay block cost (3 required)");
         assertThat(blocker.isBlocking()).isFalse();
@@ -134,8 +130,8 @@ class AwesomePresenceTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         List<BlockerAssignment> bothBlock = List.of(
-                new BlockerAssignment(defenderIndex(first), attackerIndex(enchanted)),
-                new BlockerAssignment(defenderIndex(second), attackerIndex(enchanted)));
+                new BlockerAssignment(defenderIndex(first), battlefieldIndex(enchanted)),
+                new BlockerAssignment(defenderIndex(second), battlefieldIndex(enchanted)));
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, bothBlock))
                 .isInstanceOf(IllegalStateException.class)
@@ -159,7 +155,7 @@ class AwesomePresenceTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLACK, 5);
         prepareDeclareBlockers();
 
-        BlockerAssignment block = new BlockerAssignment(defenderIndex(blocker), attackerIndex(enchanted));
+        BlockerAssignment block = new BlockerAssignment(defenderIndex(blocker), battlefieldIndex(enchanted));
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(block)))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isEqualTo(5);
@@ -182,7 +178,7 @@ class AwesomePresenceTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(
-                new BlockerAssignment(defenderIndex(blocker), attackerIndex(free))));
+                new BlockerAssignment(defenderIndex(blocker), battlefieldIndex(free))));
 
         assertThat(blocker.isBlocking()).isTrue();
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
@@ -213,7 +209,7 @@ class AwesomePresenceTest extends BaseCardTest {
         enchant(enchanted, player1);
 
         // player1's pool is empty: reading the BE_BLOCKED_BY tax as ATTACK would reject this
-        declareAttackers(player1, List.of(attackerIndex(enchanted)));
+        declareAttackers(player1, List.of(battlefieldIndex(enchanted)));
 
         harness.assertLife(player2, 18);
     }
@@ -228,7 +224,7 @@ class AwesomePresenceTest extends BaseCardTest {
 
         // player2's pool is empty: reading the BE_BLOCKED_BY tax as BLOCK_WITH would reject this
         gs.declareBlockers(gd, player2, List.of(
-                new BlockerAssignment(defenderIndex(enchanted), attackerIndex(attacker))));
+                new BlockerAssignment(defenderIndex(enchanted), battlefieldIndex(attacker))));
 
         assertThat(enchanted.isBlocking()).isTrue();
     }

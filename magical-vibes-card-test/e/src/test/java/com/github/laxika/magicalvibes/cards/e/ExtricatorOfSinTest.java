@@ -228,9 +228,7 @@ class ExtricatorOfSinTest extends BaseCardTest {
     }
 
     private Permanent addFrontFace(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new ExtricatorOfSin());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new ExtricatorOfSin());
     }
 
     private Permanent addBackFace(Player player) {
@@ -251,11 +249,6 @@ class ExtricatorOfSinTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().getName().equals("Eldrazi Horror"))
                 .findFirst()
                 .orElseThrow();
-    }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
     }
 
     private void addManaForFrontFace() {

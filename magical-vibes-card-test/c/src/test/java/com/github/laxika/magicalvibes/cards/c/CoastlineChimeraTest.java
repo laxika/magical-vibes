@@ -24,7 +24,7 @@ class CoastlineChimeraTest extends BaseCardTest {
         Permanent chimera = addChimera();
         addAttackers(2);
 
-        beginBlockers();
+        prepareDeclareBlockers();
         int blockerIdx = gd.playerBattlefields.get(player2.getId()).indexOf(chimera);
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
@@ -40,7 +40,7 @@ class CoastlineChimeraTest extends BaseCardTest {
         addAttackers(2);
 
         activate(chimera);
-        beginBlockers();
+        prepareDeclareBlockers();
         int blockerIdx = gd.playerBattlefields.get(player2.getId()).indexOf(chimera);
 
         gs.declareBlockers(gd, player2, List.of(
@@ -60,7 +60,7 @@ class CoastlineChimeraTest extends BaseCardTest {
         activate(chimera);
 
         addAttackers(3);
-        beginBlockers();
+        prepareDeclareBlockers();
         int blockerIdx = gd.playerBattlefields.get(player2.getId()).indexOf(chimera);
 
         gs.declareBlockers(gd, player2, List.of(
@@ -83,7 +83,7 @@ class CoastlineChimeraTest extends BaseCardTest {
         harness.passBothPriorities();
 
         addAttackers(2);
-        beginBlockers();
+        prepareDeclareBlockers();
         int blockerIdx = gd.playerBattlefields.get(player2.getId()).indexOf(chimera);
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
@@ -98,7 +98,7 @@ class CoastlineChimeraTest extends BaseCardTest {
         Permanent chimera = addChimera();
         addAttackers(3);
         activate(chimera);
-        beginBlockers();
+        prepareDeclareBlockers();
         int blockerIdx = gd.playerBattlefields.get(player2.getId()).indexOf(chimera);
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
@@ -115,7 +115,7 @@ class CoastlineChimeraTest extends BaseCardTest {
         Permanent other = addChimera();
         addAttackers(2);
         activate(source);
-        beginBlockers();
+        prepareDeclareBlockers();
         int blockerIdx = gd.playerBattlefields.get(player2.getId()).indexOf(other);
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
@@ -125,9 +125,7 @@ class CoastlineChimeraTest extends BaseCardTest {
     }
 
     private Permanent addChimera() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player2, new CoastlineChimera());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player2, new CoastlineChimera());
     }
 
     private void activate(Permanent chimera) {
@@ -139,17 +137,9 @@ class CoastlineChimeraTest extends BaseCardTest {
 
     private void addAttackers(int count) {
         for (int i = 0; i < count; i++) {
-            Permanent attacker = harness.addToBattlefieldAndReturn(player1, new TravelingPhilosopher());
-            attacker.setSummoningSick(false);
+            Permanent attacker = addCreatureReady(player1, new TravelingPhilosopher());
             attacker.setAttacking(true);
             attacker.setAttackTarget(player2.getId());
         }
-    }
-
-    private void beginBlockers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
     }
 }

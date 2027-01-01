@@ -215,8 +215,6 @@ class SalvageScoutTest extends BaseCardTest {
     }
 
     private Permanent addScoutToBattlefield(Player player) {
-        Permanent scout = harness.addToBattlefieldAndReturn(player, new SalvageScout());
-        scout.setSummoningSick(false);
-        return scout;
+        return addCreatureReady(player, new SalvageScout());
     }
 }

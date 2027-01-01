@@ -229,8 +229,4 @@ class SusurSecundiVoidAltarTest extends BaseCardTest {
     private Permanent addAltarReady() {
         return harness.addToBattlefieldAndReturn(player1, new SusurSecundiVoidAltar());
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

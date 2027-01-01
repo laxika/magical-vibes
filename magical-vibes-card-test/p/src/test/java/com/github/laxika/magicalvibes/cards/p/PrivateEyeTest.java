@@ -130,10 +130,6 @@ class PrivateEyeTest extends BaseCardTest {
         assertThat(gqs.hasCantBeBlocked(gd, eye)).isTrue();
     }
 
-    private void drawCard(com.github.laxika.magicalvibes.model.Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
-    }
-
     @Test
     @CardUsed({PrivateEye.class, FirdochCore.class})
     @DisplayName("A noncreature Detective can be made unblockable")

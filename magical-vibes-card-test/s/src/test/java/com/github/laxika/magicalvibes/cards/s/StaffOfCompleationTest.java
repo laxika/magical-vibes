@@ -225,8 +225,6 @@ class StaffOfCompleationTest extends BaseCardTest {
     }
 
     private Permanent addReadyStaff() {
-        Permanent staff = harness.addToBattlefieldAndReturn(player1, new StaffOfCompleation());
-        staff.setSummoningSick(false);
-        return staff;
+        return addCreatureReady(player1, new StaffOfCompleation());
     }
 }

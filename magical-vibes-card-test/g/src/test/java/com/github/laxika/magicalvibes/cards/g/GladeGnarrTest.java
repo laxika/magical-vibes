@@ -127,19 +127,13 @@ class GladeGnarrTest extends BaseCardTest {
 
     private void castBlueSpell(Player caster) {
         if (caster == player2) {
-            prepareOpponentMainPhase();
+            prepareMainPhase(player2);
         }
         harness.castFromHand(caster, new GaeasSkyfolk(), "{G}{U}");
     }
 
     private void castSpellAsOpponent(Card spell, String manaCost) {
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, spell, manaCost);
-    }
-
-    private void prepareOpponentMainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

@@ -29,7 +29,7 @@ class TezzeretsGatebreakerTest extends BaseCardTest {
     void offersBlueOrArtifactCard() {
         AerialEngineer aerialEngineer = new AerialEngineer();
         ArcaneEncyclopedia encyclopedia = new ArcaneEncyclopedia();
-        setupTopCards(List.of(new Shock(), aerialEngineer, new Island(), encyclopedia, new Swamp()));
+        harness.setLibrary(player1, List.of(new Shock(), aerialEngineer, new Island(), encyclopedia, new Swamp()));
 
         castGatebreaker();
 
@@ -46,7 +46,7 @@ class TezzeretsGatebreakerTest extends BaseCardTest {
         AerialEngineer aerialEngineer = new AerialEngineer();
         ArcaneEncyclopedia encyclopedia = new ArcaneEncyclopedia();
         List<Card> topCards = List.of(aerialEngineer, new Shock(), encyclopedia, new Island(), new Swamp());
-        setupTopCards(topCards);
+        harness.setLibrary(player1, topCards);
 
         castGatebreaker();
         harness.handleMultipleCardsChosen(player1, List.of(encyclopedia.getId()));
@@ -80,7 +80,7 @@ class TezzeretsGatebreakerTest extends BaseCardTest {
     void mayChooseMulticoloredBlueCardFromShortLibrary() {
         AerialEngineer engineer = new AerialEngineer();
         Island island = new Island();
-        setupTopCards(List.of(engineer, island));
+        harness.setLibrary(player1, List.of(engineer, island));
 
         castGatebreaker();
         harness.handleMultipleCardsChosen(player1, List.of(engineer.getId()));
@@ -111,7 +111,7 @@ class TezzeretsGatebreakerTest extends BaseCardTest {
     @Test
     void shortLibraryWithNoEligibleCardsFinishesWithoutChoice() {
         List<Card> cards = List.of(new Island(), new Swamp(), new Shock());
-        setupTopCards(cards);
+        harness.setLibrary(player1, cards);
 
         castGatebreaker();
 
@@ -122,7 +122,7 @@ class TezzeretsGatebreakerTest extends BaseCardTest {
 
     @Test
     void emptyLibraryFinishesWithoutChoice() {
-        setupTopCards(List.of());
+        harness.setLibrary(player1, List.of());
 
         castGatebreaker();
 
@@ -158,9 +158,5 @@ class TezzeretsGatebreakerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.castArtifact(player1, 0);
         resolveAllTriggers();
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 }

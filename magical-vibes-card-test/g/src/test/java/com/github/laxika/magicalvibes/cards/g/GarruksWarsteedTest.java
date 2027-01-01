@@ -30,7 +30,7 @@ class GarruksWarsteedTest extends BaseCardTest {
     void searchesLibraryForGarrukSavageHerald() {
         Card garruk = new GarrukSavageHerald();
         Card forest = new Forest();
-        setLibrary(garruk, forest);
+        harness.setLibrary(player1, garruk, forest);
         castWarsteed();
 
         resolveMay(true);
@@ -67,7 +67,7 @@ class GarruksWarsteedTest extends BaseCardTest {
     @DisplayName("Search excludes cards with other names")
     void searchExcludesCardsWithOtherNames() {
         Card forest = new Forest();
-        setLibrary(forest);
+        harness.setLibrary(player1, forest);
         castWarsteed();
 
         resolveMay(true);
@@ -93,10 +93,5 @@ class GarruksWarsteedTest extends BaseCardTest {
     private void resolveMay(boolean choice) {
         resolveCreature();
         harness.handleMayAbilityChosen(player1, choice);
-    }
-
-    private void setLibrary(Card... cards) {
-        gd.playerDecks.get(player1.getId()).clear();
-        gd.playerDecks.get(player1.getId()).addAll(List.of(cards));
     }
 }

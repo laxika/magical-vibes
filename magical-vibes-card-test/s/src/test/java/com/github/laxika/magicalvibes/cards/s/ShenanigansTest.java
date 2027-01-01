@@ -55,7 +55,7 @@ class ShenanigansTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(milled));
         harness.setHand(player1, List.of());
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
         harness.handleGraveyardCardChosen(player1, 0);
@@ -75,7 +75,7 @@ class ShenanigansTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         harness.setHand(player1, List.of());
 
-        resolveDraw();
+        drawCard(player1);
         harness.handleGraveyardCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(topCard);
@@ -107,16 +107,12 @@ class ShenanigansTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard, remainingCard));
         harness.setHand(player1, List.of());
 
-        resolveDraw();
+        drawCard(player1);
         harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(shenanigans);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(topCard);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remainingCard);
         assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
-    }
-
-    private void resolveDraw() {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
     }
 }

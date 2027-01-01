@@ -108,9 +108,7 @@ class BleedingWoodsTest extends BaseCardTest {
     }
 
     private Permanent addWoodsReady(Player player) {
-        Permanent woods = harness.addToBattlefieldAndReturn(player, new BleedingWoods());
-        woods.setSummoningSick(false);
-        return woods;
+        return addCreatureReady(player, new BleedingWoods());
     }
 
     private Permanent findWoods(Player player) {

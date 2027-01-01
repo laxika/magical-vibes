@@ -140,13 +140,13 @@ class AwakenedAwarenessTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.activateAbility(player1, 0, 1, null, artifact.getId());
         harness.passBothPriorities();
-        assertPowerAndToughness(artifact, 4, 4);
+        assertPowerToughness(artifact, 4, 4);
 
         castAwakenedAwareness(artifact, 2);
         resolveAllTriggers();
 
         assertThat(artifact.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
-        assertPowerAndToughness(artifact, 3, 3);
+        assertPowerToughness(artifact, 3, 3);
     }
 
     @Test
@@ -161,7 +161,7 @@ class AwakenedAwarenessTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, artifact.getId());
         harness.passBothPriorities();
 
-        assertPowerAndToughness(artifact, 6, 6);
+        assertPowerToughness(artifact, 6, 6);
     }
 
     @Test
@@ -169,12 +169,12 @@ class AwakenedAwarenessTest extends BaseCardTest {
     void overwritesCharacteristicDefiningPowerAndToughness() {
         Permanent maro = addCreatureReady(player2, new Maro());
         harness.setHand(player2, List.of(new Plains(), new Plains(), new Plains(), new Plains()));
-        assertPowerAndToughness(maro, 4, 4);
+        assertPowerToughness(maro, 4, 4);
 
         castAwakenedAwareness(maro, 0);
         resolveAllTriggers();
 
-        assertPowerAndToughness(maro, 1, 1);
+        assertPowerToughness(maro, 1, 1);
     }
 
     @Test
@@ -191,7 +191,7 @@ class AwakenedAwarenessTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gqs.isCreature(gd, vehicle)).isTrue();
-        assertPowerAndToughness(vehicle, 3, 3);
+        assertPowerToughness(vehicle, 3, 3);
     }
 
     @Test
@@ -220,11 +220,11 @@ class AwakenedAwarenessTest extends BaseCardTest {
         harness.castInstant(player2, 0, 1, harness.getPermanentId(player1, "Awakened Awareness"));
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Awakened Awareness");
-        assertPowerAndToughness(bears, 2, 2);
+        assertPowerToughness(bears, 2, 2);
         resolveAllTriggers();
 
         assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
-        assertPowerAndToughness(bears, 5, 5);
+        assertPowerToughness(bears, 5, 5);
     }
 
     private void castAwakenedAwareness(Permanent target, int x) {
@@ -233,10 +233,5 @@ class AwakenedAwarenessTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AwakenedAwareness()));
         harness.addMana(player1, ManaColor.BLUE, 2 + x);
         gs.playCard(gd, player1, CastRequest.forCard(0).xValue(x).targetId(target.getId()).build());
-    }
-
-    private void assertPowerAndToughness(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
     }
 }

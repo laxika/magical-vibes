@@ -97,9 +97,7 @@ class HydraBroodmasterTest extends BaseCardTest {
     }
 
     private Permanent addReadyHydraBroodmaster() {
-        Permanent hydraBroodmaster = harness.addToBattlefieldAndReturn(player1, new HydraBroodmaster());
-        hydraBroodmaster.setSummoningSick(false);
-        return hydraBroodmaster;
+        return addCreatureReady(player1, new HydraBroodmaster());
     }
 
     private void addMonstrosityMana(int x) {

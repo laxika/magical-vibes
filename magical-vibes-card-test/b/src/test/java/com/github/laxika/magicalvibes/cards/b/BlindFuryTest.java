@@ -28,10 +28,6 @@ class BlindFuryTest extends BaseCardTest {
         return addCreatureReady(player2, card);
     }
 
-    private Permanent addBlocker(Card card) {
-        return addCreatureReady(player1, card);
-    }
-
     private void resolveOpponentCombat(Permanent attacker, Permanent blocker) {
         attacker.setAttacking(true);
         if (blocker != null) {
@@ -46,7 +42,7 @@ class BlindFuryTest extends BaseCardTest {
     void marosGoneNutsUpgradesTheDoubling() {
         harness.addToBattlefield(player1, new MarosGoneNuts());
         Permanent attacker = addAttacker(new GrizzlyBears());
-        Permanent blocker = addBlocker(new KjeldoranRoyalGuard());
+        Permanent blocker = addCreatureReady(player1, new KjeldoranRoyalGuard());
         castBlindFury();
 
         resolveOpponentCombat(attacker, blocker);
@@ -58,7 +54,7 @@ class BlindFuryTest extends BaseCardTest {
     @DisplayName("Two Blind Furys quadruple combat damage to creatures")
     void multipleCopiesMultiplyDamage() {
         Permanent attacker = addAttacker(new AvatarOfMight());
-        Permanent blocker = addBlocker(new GrizzlyBears());
+        Permanent blocker = addCreatureReady(player1, new GrizzlyBears());
         castBlindFury();
         castBlindFury();
 
@@ -73,7 +69,7 @@ class BlindFuryTest extends BaseCardTest {
     void doublesDamageForLaterCreatures() {
         castBlindFury();
         Permanent attacker = addAttacker(new GiantSpider());
-        Permanent blocker = addBlocker(new GiantSpider());
+        Permanent blocker = addCreatureReady(player1, new GiantSpider());
 
         resolveOpponentCombat(attacker, blocker);
 
@@ -87,7 +83,7 @@ class BlindFuryTest extends BaseCardTest {
         harness.setLife(player1, 20);
         castBlindFury();
         Permanent attacker = addAttacker(new AvatarOfMight());
-        Permanent blocker = addBlocker(new GiantSpider());
+        Permanent blocker = addCreatureReady(player1, new GiantSpider());
 
         resolveOpponentCombat(attacker, blocker);
         harness.handleCombatDamageAssigned(player2, 0, Map.of(
@@ -103,7 +99,7 @@ class BlindFuryTest extends BaseCardTest {
     @DisplayName("Combat damage dealt to a blocking creature is doubled")
     void doublesCombatDamageToBlocker() {
         Permanent attacker = addAttacker(new GrizzlyBears());
-        Permanent blocker = addBlocker(new GiantSpider());
+        Permanent blocker = addCreatureReady(player1, new GiantSpider());
         castBlindFury();
 
         resolveOpponentCombat(attacker, blocker);
@@ -115,7 +111,7 @@ class BlindFuryTest extends BaseCardTest {
     @DisplayName("Combat damage dealt by a blocking creature is also doubled")
     void doublesCombatDamageToAttackingCreature() {
         Permanent attacker = addAttacker(new GiantSpider());
-        Permanent blocker = addBlocker(new GiantSpider());
+        Permanent blocker = addCreatureReady(player1, new GiantSpider());
         castBlindFury();
 
         resolveOpponentCombat(attacker, blocker);
@@ -128,7 +124,7 @@ class BlindFuryTest extends BaseCardTest {
     @DisplayName("Without Blind Fury a 2/2 attacker does not kill a 2/4 blocker")
     void blockerSurvivesWithoutBlindFury() {
         Permanent attacker = addAttacker(new GrizzlyBears());
-        Permanent blocker = addBlocker(new GiantSpider());
+        Permanent blocker = addCreatureReady(player1, new GiantSpider());
 
         resolveOpponentCombat(attacker, blocker);
 
@@ -152,7 +148,7 @@ class BlindFuryTest extends BaseCardTest {
     void stripsTrample() {
         harness.setLife(player1, 20);
         Permanent attacker = addAttacker(new AvatarOfMight());
-        Permanent blocker = addBlocker(new GrizzlyBears());
+        Permanent blocker = addCreatureReady(player1, new GrizzlyBears());
         castBlindFury();
 
         resolveOpponentCombat(attacker, blocker);
@@ -165,7 +161,7 @@ class BlindFuryTest extends BaseCardTest {
     @DisplayName("The damage doubling wears off at end of turn")
     void wearsOffAtEndOfTurn() {
         Permanent attacker = addAttacker(new GrizzlyBears());
-        Permanent blocker = addBlocker(new GiantSpider());
+        Permanent blocker = addCreatureReady(player1, new GiantSpider());
         castBlindFury();
 
         harness.forceStep(TurnStep.END_STEP);
@@ -182,7 +178,7 @@ class BlindFuryTest extends BaseCardTest {
     void trampleReturnsAtEndOfTurn() {
         harness.setLife(player1, 20);
         Permanent attacker = addAttacker(new AvatarOfMight());
-        Permanent blocker = addBlocker(new GrizzlyBears());
+        Permanent blocker = addCreatureReady(player1, new GrizzlyBears());
         castBlindFury();
 
         harness.forceStep(TurnStep.END_STEP);

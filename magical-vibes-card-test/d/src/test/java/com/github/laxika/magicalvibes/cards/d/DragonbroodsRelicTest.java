@@ -165,8 +165,4 @@ class DragonbroodsRelicTest extends BaseCardTest {
         harness.addMana(player, ManaColor.RED, 1);
         harness.addMana(player, ManaColor.GREEN, 1);
     }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
 }

@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -33,15 +32,6 @@ import static org.assertj.core.api.Assertions.assertThat;
         WrathOfGod.class, Mountain.class, PlanarCleansing.class, Mobilization.class,
         Naturalize.class, Opalescence.class})
 class GravePactTest extends BaseCardTest {
-
-    /**
-     * Makes player2 the active player in main phase 1, ready to cast spells.
-     */
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 
     private void setupCombatWhereAttackerDies() {
         declareAttackersAndPrepareBlockers(List.of(1));
@@ -78,7 +68,7 @@ class GravePactTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new GiantSpider());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         castDarkBanishingAtGrizzlyBears(player2, player1);
 
         // Resolve Dark Banishing → player1's creature dies → Grave Pact triggers
@@ -101,7 +91,7 @@ class GravePactTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GiantSpider());
         harness.addToBattlefield(player2, new GiantSpider());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         castDarkBanishingAtGrizzlyBears(player2, player1);
 
         resolveAllTriggers();
@@ -123,7 +113,7 @@ class GravePactTest extends BaseCardTest {
 
         UUID sacrificedByEdict = harness.getPermanentId(player1, "Grizzly Bears");
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CruelEdict()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castSorcery(player2, 0, player1.getId());
@@ -144,7 +134,7 @@ class GravePactTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.addToBattlefield(player2, new GiantSpider());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         castDarkBanishingAtGrizzlyBears(player2, player1);
 
         harness.passBothPriorities(); // Resolve Dark Banishing
@@ -166,7 +156,7 @@ class GravePactTest extends BaseCardTest {
 
         UUID spiderId = harness.getPermanentId(player2, "Giant Spider");
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         castDarkBanishingAtGrizzlyBears(player2, player1);
 
         harness.passBothPriorities(); // Resolve Dark Banishing
@@ -187,7 +177,7 @@ class GravePactTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         // Player2 has no creatures
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         castDarkBanishingAtGrizzlyBears(player2, player1);
 
         resolveAllTriggers();
@@ -204,7 +194,7 @@ class GravePactTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new Mountain());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         castDarkBanishingAtGrizzlyBears(player2, player1);
 
         resolveAllTriggers();
@@ -257,7 +247,7 @@ class GravePactTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.addToBattlefield(player2, new GiantSpider());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         castDarkBanishingAtGrizzlyBears(player2, player1);
 
         // Resolve Dark Banishing → player1's creature dies → two Grave Pact triggers
@@ -372,7 +362,7 @@ class GravePactTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Soldier");
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CruelEdict()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castAndResolveSorcery(player2, 0, player1.getId());
@@ -394,7 +384,7 @@ class GravePactTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new GiantSpider());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CruelEdict()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castAndResolveSorcery(player2, 0, player1.getId());
@@ -420,7 +410,7 @@ class GravePactTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GravePact());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         castDarkBanishingAtGrizzlyBears(player2, player1);
         harness.passBothPriorities();
         assertThat(gd.stack).hasSize(1);

@@ -22,27 +22,27 @@ class BeastbreakerOfBalaGedTest extends BaseCardTest {
     void levelsUpAtThresholds() {
         Permanent beastbreaker = addCreatureReady(player1, new BeastbreakerOfBalaGed());
 
-        assertStats(beastbreaker, 2, 2);
+        assertPowerToughness(beastbreaker, 2, 2);
         assertThat(gqs.hasKeyword(gd, beastbreaker, Keyword.TRAMPLE)).isFalse();
 
         prepareForLeveling(player1);
         levelUp(player1);
 
         assertThat(beastbreaker.getCounterCount(CounterType.LEVEL)).isEqualTo(1);
-        assertStats(beastbreaker, 4, 4);
+        assertPowerToughness(beastbreaker, 4, 4);
         assertThat(gqs.hasKeyword(gd, beastbreaker, Keyword.TRAMPLE)).isFalse();
 
         levelUp(player1);
         levelUp(player1);
 
         assertThat(beastbreaker.getCounterCount(CounterType.LEVEL)).isEqualTo(3);
-        assertStats(beastbreaker, 4, 4);
+        assertPowerToughness(beastbreaker, 4, 4);
         assertThat(gqs.hasKeyword(gd, beastbreaker, Keyword.TRAMPLE)).isFalse();
 
         levelUp(player1);
 
         assertThat(beastbreaker.getCounterCount(CounterType.LEVEL)).isEqualTo(4);
-        assertStats(beastbreaker, 6, 6);
+        assertPowerToughness(beastbreaker, 6, 6);
         assertThat(gqs.hasKeyword(gd, beastbreaker, Keyword.TRAMPLE)).isTrue();
     }
 
@@ -54,7 +54,7 @@ class BeastbreakerOfBalaGedTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
 
         assertThat(beastbreaker.getCounterCount(CounterType.LEVEL)).isZero();
-        assertStats(beastbreaker, 2, 2);
+        assertPowerToughness(beastbreaker, 2, 2);
         assertThat(gd.stack).hasSize(1);
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -63,7 +63,7 @@ class BeastbreakerOfBalaGedTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(beastbreaker.getCounterCount(CounterType.LEVEL)).isEqualTo(1);
-        assertStats(beastbreaker, 4, 4);
+        assertPowerToughness(beastbreaker, 4, 4);
     }
 
     @Test
@@ -103,7 +103,7 @@ class BeastbreakerOfBalaGedTest extends BaseCardTest {
         levelUp(player1);
 
         assertThat(beastbreaker.getCounterCount(CounterType.LEVEL)).isEqualTo(1);
-        assertStats(beastbreaker, 4, 4);
+        assertPowerToughness(beastbreaker, 4, 4);
         assertThat(beastbreaker.isTapped()).isTrue();
     }
 
@@ -113,17 +113,17 @@ class BeastbreakerOfBalaGedTest extends BaseCardTest {
         beastbreaker.setCounterCount(CounterType.LEVEL, 5);
         beastbreaker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        assertStats(beastbreaker, 7, 7);
+        assertPowerToughness(beastbreaker, 7, 7);
         assertThat(gqs.hasKeyword(gd, beastbreaker, Keyword.TRAMPLE)).isTrue();
 
         beastbreaker.setCounterCount(CounterType.LEVEL, 3);
 
-        assertStats(beastbreaker, 5, 5);
+        assertPowerToughness(beastbreaker, 5, 5);
         assertThat(gqs.hasKeyword(gd, beastbreaker, Keyword.TRAMPLE)).isFalse();
 
         beastbreaker.setCounterCount(CounterType.LEVEL, 0);
 
-        assertStats(beastbreaker, 3, 3);
+        assertPowerToughness(beastbreaker, 3, 3);
         assertThat(gqs.hasKeyword(gd, beastbreaker, Keyword.TRAMPLE)).isFalse();
     }
 
@@ -153,10 +153,5 @@ class BeastbreakerOfBalaGedTest extends BaseCardTest {
     private void levelUp(Player player) {
         harness.activateAbility(player, 0, 0, null, null);
         harness.passBothPriorities();
-    }
-
-    private void assertStats(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
     }
 }

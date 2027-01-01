@@ -99,9 +99,7 @@ class ValleyMightcallerTest extends BaseCardTest {
         card.setPower(1);
         card.setToughness(1);
 
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, card);
     }
 
     private void triggerPermanentEntry(Player controller, Permanent enteringPermanent) {

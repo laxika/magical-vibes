@@ -22,9 +22,9 @@ class HarmonizedTrioBrainstormTest extends BaseCardTest {
     @Test
     @DisplayName("Tapping two untapped creatures prepares Harmonized Trio")
     void tappingTwoCreaturesPreparesTrio() {
-        Permanent trio = addReady(new HarmonizedTrioBrainstorm());
-        Permanent other = addReady(new HarmonizedTrioBrainstorm());
-        Permanent third = addReady(new HarmonizedTrioBrainstorm());
+        Permanent trio = addCreatureReady(player1, new HarmonizedTrioBrainstorm());
+        Permanent other = addCreatureReady(player1, new HarmonizedTrioBrainstorm());
+        Permanent third = addCreatureReady(player1, new HarmonizedTrioBrainstorm());
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -39,9 +39,9 @@ class HarmonizedTrioBrainstormTest extends BaseCardTest {
     @Test
     @DisplayName("Casting prepared Brainstorm unprepares Harmonized Trio")
     void castingPreparedBrainstormUnpreparesTrio() {
-        Permanent trio = addReady(new HarmonizedTrioBrainstorm());
-        addReady(new HarmonizedTrioBrainstorm());
-        addReady(new HarmonizedTrioBrainstorm());
+        Permanent trio = addCreatureReady(player1, new HarmonizedTrioBrainstorm());
+        addCreatureReady(player1, new HarmonizedTrioBrainstorm());
+        addCreatureReady(player1, new HarmonizedTrioBrainstorm());
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
@@ -64,16 +64,10 @@ class HarmonizedTrioBrainstormTest extends BaseCardTest {
                 .isInstanceOf(PendingInteraction.CardPick.class);
     }
 
-    private Permanent addReady(Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, card);
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
     @Test
     void cannotUseSourceAsOneOfTwoAdditionalCreatures() {
-        Permanent trio = addReady(new HarmonizedTrioBrainstorm());
-        Permanent other = addReady(new HarmonizedTrioBrainstorm());
+        Permanent trio = addCreatureReady(player1, new HarmonizedTrioBrainstorm());
+        Permanent other = addCreatureReady(player1, new HarmonizedTrioBrainstorm());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -85,7 +79,7 @@ class HarmonizedTrioBrainstormTest extends BaseCardTest {
 
     @Test
     void summoningSickSupportCreaturesCanPayAdditionalTapCost() {
-        Permanent trio = addReady(new HarmonizedTrioBrainstorm());
+        Permanent trio = addCreatureReady(player1, new HarmonizedTrioBrainstorm());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new HarmonizedTrioBrainstorm());
         Permanent third = harness.addToBattlefieldAndReturn(player1, new HarmonizedTrioBrainstorm());
         second.setSummoningSick(true);
@@ -103,10 +97,10 @@ class HarmonizedTrioBrainstormTest extends BaseCardTest {
 
     @Test
     void summoningSickTrioCannotActivateTapAbility() {
-        Permanent trio = addReady(new HarmonizedTrioBrainstorm());
+        Permanent trio = addCreatureReady(player1, new HarmonizedTrioBrainstorm());
         trio.setSummoningSick(true);
-        addReady(new HarmonizedTrioBrainstorm());
-        addReady(new HarmonizedTrioBrainstorm());
+        addCreatureReady(player1, new HarmonizedTrioBrainstorm());
+        addCreatureReady(player1, new HarmonizedTrioBrainstorm());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -116,9 +110,9 @@ class HarmonizedTrioBrainstormTest extends BaseCardTest {
 
     @Test
     void preparedBrainstormReturnsCardsInChosenOrderAndRejectsDuplicateSelection() {
-        Permanent trio = addReady(new HarmonizedTrioBrainstorm());
-        addReady(new HarmonizedTrioBrainstorm());
-        addReady(new HarmonizedTrioBrainstorm());
+        Permanent trio = addCreatureReady(player1, new HarmonizedTrioBrainstorm());
+        addCreatureReady(player1, new HarmonizedTrioBrainstorm());
+        addCreatureReady(player1, new HarmonizedTrioBrainstorm());
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         UUID spellId = trio.getPreparedSpellCardId();

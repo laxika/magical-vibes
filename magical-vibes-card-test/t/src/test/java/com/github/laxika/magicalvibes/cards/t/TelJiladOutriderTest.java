@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.m.Memnarch;
 import com.github.laxika.magicalvibes.cards.v.VulshokMorningstar;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -31,7 +30,7 @@ class TelJiladOutriderTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, artifactCreature), indexOf(player1, outrider)))))
+                battlefieldIndex(player2, artifactCreature), battlefieldIndex(player1, outrider)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
     }
@@ -46,7 +45,7 @@ class TelJiladOutriderTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, creature), indexOf(player1, outrider))));
+                battlefieldIndex(player2, creature), battlefieldIndex(player1, outrider))));
 
         assertThat(creature.isBlocking()).isTrue();
     }
@@ -72,7 +71,7 @@ class TelJiladOutriderTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, morningstar), null, outrider.getId()))
+                player1, battlefieldIndex(player1, morningstar), null, outrider.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
     }
@@ -83,9 +82,9 @@ class TelJiladOutriderTest extends BaseCardTest {
         Permanent outrider = addCreatureReady(player1, new TelJiladOutrider());
         Permanent artifactAttacker = addCreatureReady(player2, new AuriokSiegeSled());
 
-        declareAttackersAndPrepareBlockers(player2, List.of(indexOf(player2, artifactAttacker)));
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, artifactAttacker)));
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, outrider), indexOf(player2, artifactAttacker))));
+                battlefieldIndex(player1, outrider), battlefieldIndex(player2, artifactAttacker))));
         resolveCombat(player2);
 
         assertThat(outrider.getMarkedDamage()).isZero();
@@ -98,9 +97,9 @@ class TelJiladOutriderTest extends BaseCardTest {
         Permanent outrider = addCreatureReady(player1, new TelJiladOutrider());
         Permanent spider = addCreatureReady(player2, new TangleSpider());
 
-        declareAttackersAndPrepareBlockers(player2, List.of(indexOf(player2, spider)));
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, spider)));
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, outrider), indexOf(player2, spider))));
+                battlefieldIndex(player1, outrider), battlefieldIndex(player2, spider))));
         resolveCombat(player2);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(outrider);
@@ -116,18 +115,14 @@ class TelJiladOutriderTest extends BaseCardTest {
         Permanent memnarch = addCreatureReady(player2, new Memnarch());
         harness.addMana(player2, ManaColor.BLUE, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player2, indexOf(player2, memnarch), null, spider.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, memnarch), null, spider.getId());
         harness.passBothPriorities();
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, outrider)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, outrider)));
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, spider), indexOf(player1, outrider)))))
+                battlefieldIndex(player2, spider), battlefieldIndex(player1, outrider)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

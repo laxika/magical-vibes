@@ -21,12 +21,6 @@ import static org.assertj.core.api.Assertions.assertThat;
         Opalescence.class})
 class RiseOfTheHobgoblinsTest extends BaseCardTest {
 
-    private void setupPlayer1Active() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private long goblinTokenCount() {
         return countPermanents(player1, "Goblin Soldier");
     }
@@ -34,7 +28,7 @@ class RiseOfTheHobgoblinsTest extends BaseCardTest {
     @Test
     @DisplayName("Resolving the enter trigger with mana prompts for X value choice")
     void enterTriggerPromptsForX() {
-        setupPlayer1Active();
+        prepareMainPhase();
         harness.setHand(player1, java.util.List.of(new RiseOfTheHobgoblins()));
         harness.addMana(player1, ManaColor.RED, 4);
 
@@ -52,7 +46,7 @@ class RiseOfTheHobgoblinsTest extends BaseCardTest {
     @Test
     @DisplayName("Choosing X creates X 1/1 Goblin Soldier tokens and pays that much mana")
     void choosingXCreatesTokens() {
-        setupPlayer1Active();
+        prepareMainPhase();
         harness.setHand(player1, java.util.List.of(new RiseOfTheHobgoblins()));
         harness.addMana(player1, ManaColor.RED, 4);
 
@@ -71,7 +65,7 @@ class RiseOfTheHobgoblinsTest extends BaseCardTest {
     @Test
     @DisplayName("Choosing X=0 creates no tokens and pays no mana")
     void choosingZeroCreatesNothing() {
-        setupPlayer1Active();
+        prepareMainPhase();
         harness.setHand(player1, java.util.List.of(new RiseOfTheHobgoblins()));
         harness.addMana(player1, ManaColor.RED, 4);
 
@@ -87,7 +81,7 @@ class RiseOfTheHobgoblinsTest extends BaseCardTest {
     @Test
     @DisplayName("With no leftover mana the enter trigger makes no tokens and gives no prompt")
     void noManaNoTokens() {
-        setupPlayer1Active();
+        prepareMainPhase();
         harness.setHand(player1, java.util.List.of(new RiseOfTheHobgoblins()));
         harness.addMana(player1, ManaColor.RED, 2); // exactly the cast cost
 
@@ -105,7 +99,7 @@ class RiseOfTheHobgoblinsTest extends BaseCardTest {
         Permanent red = addCreatureReady(player1, new HillGiant());       // red
         Permanent white = addCreatureReady(player1, new EliteVanguard()); // white
         Permanent blue = addCreatureReady(player1, new FugitiveWizard()); // blue
-        setupPlayer1Active();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.activateAbility(player1, 0, null, null);
@@ -121,7 +115,7 @@ class RiseOfTheHobgoblinsTest extends BaseCardTest {
     void abilityDoesNotAffectOpponentCreatures() {
         harness.addToBattlefield(player1, new RiseOfTheHobgoblins());
         Permanent opponentRed = addCreatureReady(player2, new HillGiant());
-        setupPlayer1Active();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbility(player1, 0, null, null);
@@ -135,7 +129,7 @@ class RiseOfTheHobgoblinsTest extends BaseCardTest {
     void firstStrikeWearsOff() {
         harness.addToBattlefield(player1, new RiseOfTheHobgoblins());
         Permanent red = addCreatureReady(player1, new HillGiant());
-        setupPlayer1Active();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.activateAbility(player1, 0, null, null);
@@ -154,7 +148,7 @@ class RiseOfTheHobgoblinsTest extends BaseCardTest {
     void animatedEnchantmentGainsFirstStrike() {
         harness.addToBattlefield(player1, new Opalescence());
         Permanent rise = harness.addToBattlefieldAndReturn(player1, new RiseOfTheHobgoblins());
-        setupPlayer1Active();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbility(player1, 1, null, null);
@@ -168,7 +162,7 @@ class RiseOfTheHobgoblinsTest extends BaseCardTest {
     @DisplayName("The ability affects creatures present at resolution but not creatures entering afterward")
     void firstStrikeAppliesOnlyToCreaturesPresentAtResolution() {
         harness.addToBattlefield(player1, new RiseOfTheHobgoblins());
-        setupPlayer1Active();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 1);
         harness.activateAbility(player1, 0, null, null);
         Permanent beforeResolution = addCreatureReady(player1, new HillGiant());
@@ -183,7 +177,7 @@ class RiseOfTheHobgoblinsTest extends BaseCardTest {
     @Test
     @DisplayName("Created Goblin Soldier tokens gain first strike when the ability is activated")
     void createdTokensGainFirstStrike() {
-        setupPlayer1Active();
+        prepareMainPhase();
         harness.setHand(player1, java.util.List.of(new RiseOfTheHobgoblins()));
         harness.addMana(player1, ManaColor.WHITE, 5);
         harness.castEnchantment(player1, 0);
@@ -201,7 +195,7 @@ class RiseOfTheHobgoblinsTest extends BaseCardTest {
     @Test
     @DisplayName("Powerstone mana pays the {X}: the payment isn't casting a spell")
     void powerstoneManaPaysTheX() {
-        setupPlayer1Active();
+        prepareMainPhase();
         harness.setHand(player1, java.util.List.of(new RiseOfTheHobgoblins()));
         harness.addMana(player1, ManaColor.RED, 2);
         new ManaRestriction.Powerstone().applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.COLORLESS, 2);

@@ -276,7 +276,6 @@ class PlagueBelcherTest extends BaseCardTest {
     }
 
     private void addPlagueBelcherReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new PlagueBelcher());
-        perm.setSummoningSick(false);
+        addCreatureReady(player, new PlagueBelcher());
     }
 }

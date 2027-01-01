@@ -28,7 +28,7 @@ class NullmageAdvocateTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new Bonesplitter());
         harness.setGraveyard(player2, List.of(first, second));
 
-        harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), artifact.getId()));
         harness.passBothPriorities();
 
@@ -49,7 +49,7 @@ class NullmageAdvocateTest extends BaseCardTest {
         Permanent enchantment = harness.addToBattlefieldAndReturn(player2, new HuntingGrounds());
         harness.setGraveyard(player2, List.of(first, second));
 
-        harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), enchantment.getId()));
         harness.passBothPriorities();
 
@@ -69,7 +69,7 @@ class NullmageAdvocateTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(ownCard));
         harness.setGraveyard(player2, List.of(first, second));
 
-        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(ownCard.getId(), first.getId(), artifact.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(advocate.isTapped()).isFalse();
@@ -82,7 +82,7 @@ class NullmageAdvocateTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new Bonesplitter());
         harness.setGraveyard(player2, List.of(onlyCard));
 
-        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(onlyCard.getId(), onlyCard.getId(), artifact.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(advocate.isTapped()).isFalse();
@@ -96,7 +96,7 @@ class NullmageAdvocateTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new Bonesplitter());
         harness.setGraveyard(player2, List.of(first, second));
 
-        harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), artifact.getId()));
         harness.setGraveyard(player2, List.of(second));
         harness.setHand(player2, List.of(first));
@@ -116,14 +116,10 @@ class NullmageAdvocateTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GiantWarthog());
         harness.setGraveyard(player2, List.of(first, second));
 
-        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), creature.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(advocate.isTapped()).isFalse();
-    }
-
-    private int index(Permanent advocate) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(advocate);
     }
 
     @Test
@@ -134,7 +130,7 @@ class NullmageAdvocateTest extends BaseCardTest {
         Permanent enchantment = harness.addToBattlefieldAndReturn(player2, new WebOfInertia());
         harness.setGraveyard(player2, List.of(first, second));
 
-        harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), enchantment.getId()));
         harness.passBothPriorities();
 
@@ -155,7 +151,7 @@ class NullmageAdvocateTest extends BaseCardTest {
         Permanent enchantment = harness.addToBattlefieldAndReturn(player2, new WebOfInertia());
         harness.setGraveyard(player1, List.of(first, second));
 
-        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), enchantment.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -169,7 +165,7 @@ class NullmageAdvocateTest extends BaseCardTest {
         Permanent enchantment = harness.addToBattlefieldAndReturn(player2, new WebOfInertia());
         harness.setGraveyard(player2, List.of(first, second));
 
-        harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), enchantment.getId()));
         harness.setGraveyard(player2, List.of());
         harness.passBothPriorities();
@@ -188,7 +184,7 @@ class NullmageAdvocateTest extends BaseCardTest {
         Permanent enchantment = harness.addToBattlefieldAndReturn(player2, new WebOfInertia());
         harness.setGraveyard(player2, List.of(first, second));
 
-        harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), enchantment.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(enchantment);
         harness.setHand(player2, List.of(enchantment.getCard()));
@@ -207,7 +203,7 @@ class NullmageAdvocateTest extends BaseCardTest {
         Permanent enchantment = harness.addToBattlefieldAndReturn(player1, new WebOfInertia());
         harness.setGraveyard(player2, List.of(first, second));
 
-        harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), enchantment.getId()));
         harness.passBothPriorities();
 
@@ -226,7 +222,7 @@ class NullmageAdvocateTest extends BaseCardTest {
         Permanent enchantment = harness.addToBattlefieldAndReturn(player2, new WebOfInertia());
         harness.setGraveyard(player2, List.of(first, second));
 
-        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), enchantment.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(advocate.isTapped()).isFalse();

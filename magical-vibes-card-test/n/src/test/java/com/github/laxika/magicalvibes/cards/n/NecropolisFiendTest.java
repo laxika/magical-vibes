@@ -47,7 +47,7 @@ class NecropolisFiendTest extends BaseCardTest {
         Shock first = new Shock();
         Shock second = new Shock();
         harness.setGraveyard(player1, List.of(first, second, new Shock()));
-        forceMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, 2, target.getId());
@@ -70,7 +70,7 @@ class NecropolisFiendTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         List<Card> graveyard = List.of(new Shock());
         harness.setGraveyard(player1, graveyard);
-        forceMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 2, target.getId()))
@@ -86,7 +86,7 @@ class NecropolisFiendTest extends BaseCardTest {
     void cannotTargetNoncreature() {
         addCreatureReady(player1, new NecropolisFiend());
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
-        forceMainPhase();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, forest.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -99,7 +99,7 @@ class NecropolisFiendTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         Shock shock = new Shock();
         harness.setGraveyard(player1, List.of(shock));
-        forceMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, 1, target.getId());
@@ -120,7 +120,7 @@ class NecropolisFiendTest extends BaseCardTest {
         Permanent fiend = addCreatureReady(player1, new NecropolisFiend());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of());
-        forceMainPhase();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 0, target.getId());
         harness.passBothPriorities();
@@ -138,7 +138,7 @@ class NecropolisFiendTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         Shock shock = new Shock();
         harness.setGraveyard(player1, List.of(shock));
-        forceMainPhase();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 0, target.getId());
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -159,7 +159,7 @@ class NecropolisFiendTest extends BaseCardTest {
         Shock first = new Shock();
         Shock second = new Shock();
         harness.setGraveyard(player1, List.of(first, second));
-        forceMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, 2, target.getId());
@@ -177,7 +177,7 @@ class NecropolisFiendTest extends BaseCardTest {
     void summoningSicknessPreventsActivation() {
         Permanent fiend = harness.addToBattlefieldAndReturn(player1, new NecropolisFiend());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
-        forceMainPhase();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -192,7 +192,7 @@ class NecropolisFiendTest extends BaseCardTest {
         Permanent fiend = addCreatureReady(player1, new NecropolisFiend());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         fiend.tap();
-        forceMainPhase();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -237,11 +237,5 @@ class NecropolisFiendTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
         harness.assertInHand(player1, "Necropolis Fiend");
-    }
-
-    private void forceMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

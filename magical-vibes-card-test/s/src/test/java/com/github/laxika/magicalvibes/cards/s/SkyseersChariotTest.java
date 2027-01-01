@@ -158,13 +158,10 @@ class SkyseersChariotTest extends BaseCardTest {
     }
 
     private void addReadySpellcaster(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new ZuranSpellcaster());
-        permanent.setSummoningSick(false);
+        addCreatureReady(player, new ZuranSpellcaster());
     }
 
     private Permanent addReadyCreature(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 }

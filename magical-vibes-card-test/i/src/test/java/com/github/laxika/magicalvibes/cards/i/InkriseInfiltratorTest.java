@@ -75,9 +75,7 @@ class InkriseInfiltratorTest extends BaseCardTest {
     }
 
     private Permanent addReadyInkriseInfiltrator(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new InkriseInfiltrator());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new InkriseInfiltrator());
     }
 
     @Test

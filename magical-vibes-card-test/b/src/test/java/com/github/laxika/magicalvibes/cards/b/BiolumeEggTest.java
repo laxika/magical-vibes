@@ -81,7 +81,7 @@ class BiolumeEggTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Island());
         harness.addToBattlefield(player1, new Island());
 
-        harness.activateAbility(player1, indexOf(serpent), null, null);
+        harness.activateAbility(player1, battlefieldIndex(serpent), null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.hasCantBeBlocked(gd, serpent)).isTrue();
@@ -96,7 +96,7 @@ class BiolumeEggTest extends BaseCardTest {
         Permanent serpent = addTransformedSerpent();
         harness.addToBattlefield(player1, new Island());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(serpent), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(serpent), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough permanents to sacrifice");
     }
@@ -178,7 +178,7 @@ class BiolumeEggTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Island());
         harness.addToBattlefield(player2, new Island());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(serpent), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(serpent), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough permanents to sacrifice");
         assertThat(countPermanents(player1, "Island")).isEqualTo(1);
@@ -191,7 +191,7 @@ class BiolumeEggTest extends BaseCardTest {
         Permanent serpent = addTransformedSerpent();
         harness.addToBattlefield(player1, new Island());
         harness.addToBattlefield(player1, new Island());
-        harness.activateAbility(player1, indexOf(serpent), null, null);
+        harness.activateAbility(player1, battlefieldIndex(serpent), null, null);
         resolveAllTriggers();
         assertThat(gqs.hasCantBeBlocked(gd, serpent)).isTrue();
 
@@ -233,10 +233,6 @@ class BiolumeEggTest extends BaseCardTest {
         perm.setCard(back);
         perm.setTransformed(true);
         return perm;
-    }
-
-    private int indexOf(Permanent perm) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(perm);
     }
 
 }

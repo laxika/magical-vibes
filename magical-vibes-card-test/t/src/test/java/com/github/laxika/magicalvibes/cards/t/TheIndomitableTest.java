@@ -25,8 +25,8 @@ class TheIndomitableTest extends BaseCardTest {
     @DisplayName("Draws for each creature you control that deals combat damage to a player")
     void drawsForEachAllyCombatDamage() {
         harness.addToBattlefield(player1, new TheIndomitable());
-        Permanent firstAttacker = addCreatureReady(new GrizzlyBears());
-        Permanent secondAttacker = addCreatureReady(new GrizzlyBears());
+        Permanent firstAttacker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent secondAttacker = addCreatureReady(player1, new GrizzlyBears());
         firstAttacker.setAttacking(true);
         secondAttacker.setAttacking(true);
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
@@ -43,8 +43,8 @@ class TheIndomitableTest extends BaseCardTest {
     void crewAnimatesVehicleAndTapsCrew() {
         Permanent vehicle = harness.addToBattlefieldAndReturn(player1, new TheIndomitable());
         vehicle.setSummoningSick(false);
-        Permanent firstCrew = addCreatureReady(new GrizzlyBears());
-        Permanent secondCrew = addCreatureReady(new GrizzlyBears());
+        Permanent firstCrew = addCreatureReady(player1, new GrizzlyBears());
+        Permanent secondCrew = addCreatureReady(player1, new GrizzlyBears());
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -89,8 +89,8 @@ class TheIndomitableTest extends BaseCardTest {
     void drawsForItsOwnCombatDamageWhenCrewed() {
         Permanent vehicle = harness.addToBattlefieldAndReturn(player1, new TheIndomitable());
         vehicle.setSummoningSick(false);
-        addCreatureReady(new GrizzlyBears());
-        addCreatureReady(new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
@@ -193,8 +193,8 @@ class TheIndomitableTest extends BaseCardTest {
     @Test
     void crewAnimationEndsAtEndOfTurn() {
         Permanent vehicle = harness.addToBattlefieldAndReturn(player1, new TheIndomitable());
-        addCreatureReady(new GrizzlyBears());
-        addCreatureReady(new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         assertThat(gqs.isCreature(gd, vehicle)).isTrue();
@@ -234,10 +234,6 @@ class TheIndomitableTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "The Indomitable");
         harness.assertNotInGraveyard(player1, "The Indomitable");
-    }
-
-    private Permanent addCreatureReady(Card card) {
-        return addCreatureReady(player1, card);
     }
 
     private Permanent addTappedQualifyingPermanent(Card card) {

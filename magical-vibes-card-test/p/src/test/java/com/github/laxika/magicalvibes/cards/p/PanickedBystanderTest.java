@@ -77,11 +77,11 @@ class PanickedBystanderTest extends BaseCardTest {
     void backFaceGainsDeathtouch() {
         Permanent culprit = harness.addToBattlefieldAndReturn(player1, new PanickedBystander());
         transformToBack(culprit);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, culprit), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, culprit), null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, culprit, Keyword.DEATHTOUCH)).isTrue();
@@ -199,10 +199,10 @@ class PanickedBystanderTest extends BaseCardTest {
     void backFaceDeathtouchExpiresAtCleanup() {
         Permanent culprit = harness.addToBattlefieldAndReturn(player1, new PanickedBystander());
         transformToBack(culprit);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, culprit), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, culprit), null, null);
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, culprit, Keyword.DEATHTOUCH)).isTrue();
 
@@ -234,15 +234,5 @@ class PanickedBystanderTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
-    }
-
-    private void forceMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.a.AltarOfThePantheon;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.Nightmare;
 import com.github.laxika.magicalvibes.cards.o.OverbeingOfMyth;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -34,7 +33,7 @@ class PrimalcruxTest extends BaseCardTest {
     @DisplayName("Green pips on other permanents you control are added (6 + 1 = 7)")
     void addsGreenPipsOfOtherOwnPermanents() {
         Permanent perm = addPrimalcruxReady(player1);
-        addPermanent(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
 
         assertThat(gqs.getEffectivePower(gd, perm)).isEqualTo(7);
         assertThat(gqs.getEffectiveToughness(gd, perm)).isEqualTo(7);
@@ -44,7 +43,7 @@ class PrimalcruxTest extends BaseCardTest {
     @DisplayName("Permanents without green mana symbols contribute nothing")
     void ignoresNonGreenPermanents() {
         Permanent perm = addPrimalcruxReady(player1);
-        addPermanent(player1, new Nightmare());
+        addCreatureReady(player1, new Nightmare());
 
         assertThat(gqs.getEffectivePower(gd, perm)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, perm)).isEqualTo(6);
@@ -54,7 +53,7 @@ class PrimalcruxTest extends BaseCardTest {
     @DisplayName("Only permanents you control count, not the opponent's")
     void countsOnlyControllerPermanents() {
         Permanent perm = addPrimalcruxReady(player1);
-        addPermanent(player2, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
 
         assertThat(gqs.getEffectivePower(gd, perm)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, perm)).isEqualTo(6);
@@ -67,7 +66,7 @@ class PrimalcruxTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, perm)).isEqualTo(6);
 
-        addPermanent(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
 
         assertThat(gqs.getEffectivePower(gd, perm)).isEqualTo(7);
         assertThat(gqs.getEffectiveToughness(gd, perm)).isEqualTo(7);
@@ -134,12 +133,6 @@ class PrimalcruxTest extends BaseCardTest {
     }
 
     private Permanent addPrimalcruxReady(Player player) {
-        return addPermanent(player, new Primalcrux());
-    }
-
-    private Permanent addPermanent(Player player, Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new Primalcrux());
     }
 }

@@ -237,8 +237,7 @@ class ArchonOfValorsReachTest extends BaseCardTest {
     }
 
     private Permanent addReadyArchon(Player controller, CardType chosenType) {
-        Permanent archon = harness.addToBattlefieldAndReturn(controller, new ArchonOfValorsReach());
-        archon.setSummoningSick(false);
+        Permanent archon = addCreatureReady(controller, new ArchonOfValorsReach());
         archon.setChosenCardType(chosenType);
         return archon;
     }

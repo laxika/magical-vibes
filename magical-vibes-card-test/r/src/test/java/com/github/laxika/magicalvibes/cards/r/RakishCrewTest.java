@@ -141,8 +141,7 @@ class RakishCrewTest extends BaseCardTest {
     }
 
     private void changeCreatureType(Permanent target, CardSubtype subtype) {
-        Permanent imagecrafter = harness.addToBattlefieldAndReturn(player1, new Imagecrafter());
-        imagecrafter.setSummoningSick(false);
+        Permanent imagecrafter = addCreatureReady(player1, new Imagecrafter());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

@@ -22,21 +22,44 @@ inherited method's access), and near-miss copies are how this duplication grew i
 first place:
 
 ```java
-Permanent addCreatureReady(Player player, Card card)   // battlefield, not summoning sick
+Permanent addCreatureReady(Player player, Card card)   // any permanent: on the battlefield, not summoning sick
 Permanent findPermanent(Player player, String name)    // throws if there is no match
 List<Permanent> findPermanents(Player player, String name)
 long      countPermanents(Player player, String name)
+int       battlefieldIndex(Permanent permanent)        // on player1's battlefield; -1 if it isn't there
+int       battlefieldIndex(Player player, Permanent permanent)
+void      assertPowerToughness(Permanent permanent, int power, int toughness) // the effective ones
 boolean   gameLogContains(String substring)
+void      drawCard(Player player)                      // as an effect draws; its triggers wait for the next pass
 
+void prepareMainPhase(Player activePlayer)             // jumps to their precombat main with priority; no untap, trigger or draw
+void prepareMainPhase()                                // player1's
 void advanceToUpkeep(Player activePlayer)              // forces active player, UNTAP -> upkeep
 void declareAttackers(Player player, List<Integer> attackerIndices)
 void declareAttackers(List<Integer> attackerIndices)   // player1 attacks
+void declareAttackers(Player player, List<Integer> attackerIndices, Map<Integer, UUID> attackTargets) // index -> player or permanent attacked
+void prepareDeclareAttackers()                         // opens attacker input for gs.declareAttackers; also (Player)
 void declareAttackersAndPrepareBlockers(Player activePlayer, List<Integer> attackerIndices)
 void declareAttackersAndPrepareBlockers(List<Integer> attackerIndices) // player1 attacks
+void prepareDeclareBlockers()                          // opens blocker input for gs.declareBlockers; also (Player)
+void declareBlock(Permanent blocker, Permanent attacker) // player2 blocks player1's attacker; needs open blocker input
 void resolveCombat(Player activePlayer)                // declare blockers -> combat damage
 void resolveCombat()                                   // player1 attacks
-void prepareDeclareBlockers()                          // opens blocker input for gs.declareBlockers
 void resolveAllTriggers()                              // passes priority until the stack is empty
+```
+
+`declareBlock` and `gs.declareBlockers` go on through combat damage when nothing stops them: calling
+`harness.resolveCombatDamage()` afterwards deals the damage twice.
+
+Set a library with `harness.setLibrary(player1, top, second)` or with a list; `harness.setLibrary(player1, List.of())`
+empties it.
+
+A helper that only puts one card of the test somewhere stays useful, as one line over these:
+
+```java
+private Permanent addReadyBears(Player player) {
+    return addCreatureReady(player, new GrizzlyBears());
+}
 ```
 
 For tests that explicitly declare blocks, use `declareAttackersAndPrepareBlockers(...)`.
@@ -779,11 +802,7 @@ Reference: `CallToTheKindredTest.java` — full working example.
 
 ```java
 private Permanent addArtifactReady(Player player) {
-    FrontFaceCard card = new FrontFaceCard();
-    Permanent perm = new Permanent(card);
-    perm.setSummoningSick(false);
-    gd.playerBattlefields.get(player.getId()).add(perm);
-    return perm;
+    return addCreatureReady(player, new FrontFaceCard());
 }
 ```
 
@@ -792,20 +811,10 @@ private Permanent addArtifactReady(Player player) {
 ```java
 private Permanent addTransformedPermanent(Player player) {
     FrontFaceCard card = new FrontFaceCard();
-    Permanent perm = new Permanent(card);
-    perm.setSummoningSick(false);
+    Permanent perm = addCreatureReady(player, card);
     perm.setCard(card.getBackFaceCard());
     perm.setTransformed(true);
-    gd.playerBattlefields.get(player.getId()).add(perm);
     return perm;
-}
-```
-
-### Helper: find index of permanent
-
-```java
-private int indexOf(Player player, Permanent perm) {
-    return gd.playerBattlefields.get(player.getId()).indexOf(perm);
 }
 ```
 
@@ -882,7 +891,7 @@ void backFaceAbilityWorks() {
     Permanent perm = addTransformedPermanent(player1);
     harness.setLife(player2, 20);
 
-    int permIdx = indexOf(player1, perm);
+    int permIdx = battlefieldIndex(perm);
     harness.activateAbility(player1, permIdx, null, player2.getId());
     harness.passBothPriorities();
 

@@ -202,8 +202,7 @@ class ClockOfOmensTest extends BaseCardTest {
     }
 
     private Permanent addClock(Player player) {
-        Permanent clock = harness.addToBattlefieldAndReturn(player, new ClockOfOmens());
-        clock.setSummoningSick(false);
+        Permanent clock = addCreatureReady(player, new ClockOfOmens());
         clock.tap();
         return clock;
     }

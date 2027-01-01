@@ -26,7 +26,7 @@ class GiftOfTheGargantuanTest extends BaseCardTest {
     @Test
     @DisplayName("First pick offers only the creature cards among the top four")
     void firstPickOffersCreatures() {
-        setupTopFour(new CylianElf(), new BranchingBolt(), new Forest(), new DruidOfTheAnima());
+        harness.setLibrary(player1, new CylianElf(), new BranchingBolt(), new Forest(), new DruidOfTheAnima());
 
         resolveGift();
 
@@ -39,7 +39,7 @@ class GiftOfTheGargantuanTest extends BaseCardTest {
     @Test
     @DisplayName("Revealing a creature and a land puts both into hand")
     void revealsCreatureAndLand() {
-        setupTopFour(new CylianElf(), new BranchingBolt(), new Forest(), new DruidOfTheAnima());
+        harness.setLibrary(player1, new CylianElf(), new BranchingBolt(), new Forest(), new DruidOfTheAnima());
 
         resolveGift();
 
@@ -65,7 +65,7 @@ class GiftOfTheGargantuanTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot take two creatures — the second pick is land-only")
     void cannotTakeTwoCreatures() {
-        setupTopFour(new CylianElf(), new BranchingBolt(), new Forest(), new DruidOfTheAnima());
+        harness.setLibrary(player1, new CylianElf(), new BranchingBolt(), new Forest(), new DruidOfTheAnima());
 
         resolveGift();
 
@@ -82,7 +82,7 @@ class GiftOfTheGargantuanTest extends BaseCardTest {
     @Test
     @DisplayName("Declining the creature still offers the land pick")
     void decliningCreatureStillOffersLand() {
-        setupTopFour(new CylianElf(), new BranchingBolt(), new Forest(), new DruidOfTheAnima());
+        harness.setLibrary(player1, new CylianElf(), new BranchingBolt(), new Forest(), new DruidOfTheAnima());
 
         resolveGift();
 
@@ -98,7 +98,7 @@ class GiftOfTheGargantuanTest extends BaseCardTest {
     @Test
     @DisplayName("With no creatures, the land pick begins directly")
     void noCreaturesGoesStraightToLand() {
-        setupTopFour(new BranchingBolt(), new Forest(), new Plains(), new BranchingBolt());
+        harness.setLibrary(player1, new BranchingBolt(), new Forest(), new Plains(), new BranchingBolt());
 
         resolveGift();
 
@@ -111,7 +111,7 @@ class GiftOfTheGargantuanTest extends BaseCardTest {
     @Test
     @DisplayName("With no creatures or lands, the looked-at cards are bottomed directly")
     void noEligibleBottomsDirectly() {
-        setupTopFour(new BranchingBolt(), new BranchingBolt(), new BranchingBolt(), new BranchingBolt());
+        harness.setLibrary(player1, new BranchingBolt(), new BranchingBolt(), new BranchingBolt(), new BranchingBolt());
 
         resolveGift();
 
@@ -233,10 +233,6 @@ class GiftOfTheGargantuanTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GiftOfTheGargantuan()));
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.castAndResolveSorcery(player1, 0, 0);
-    }
-
-    private void setupTopFour(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     @Test

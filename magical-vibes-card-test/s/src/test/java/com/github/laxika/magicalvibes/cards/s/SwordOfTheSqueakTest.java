@@ -64,10 +64,7 @@ class SwordOfTheSqueakTest extends BaseCardTest {
     }
 
     private Permanent addSwordReady(Player player) {
-        Permanent sword = new Permanent(new SwordOfTheSqueak());
-        sword.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(sword);
-        return sword;
+        return addCreatureReady(player, new SwordOfTheSqueak());
     }
 
     private Permanent addCreature(Player player, String name, int power, int toughness, CardSubtype subtype) {

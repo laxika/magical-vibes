@@ -78,7 +78,7 @@ class CallToTheKindredTest extends BaseCardTest {
     @DisplayName("Upkeep prompts controller with may ability to look")
     void upkeepPromptsMayAbility() {
         setupAuraOnBears();
-        setupLibraryTopFive(List.of(
+        harness.setLibrary(player1, List.of(
                 new GrizzlyBears(), new LlanowarElves(), new Shock(), new Plains(), new Plains()
         ));
 
@@ -113,7 +113,7 @@ class CallToTheKindredTest extends BaseCardTest {
 
         GrizzlyBears bear2 = new GrizzlyBears(); // Bear — should match
         LlanowarElves elves = new LlanowarElves(); // Elf Druid — should NOT match
-        setupLibraryTopFive(List.of(
+        harness.setLibrary(player1, List.of(
                 bear2, elves, new Shock(), new Plains(), new Plains()
         ));
 
@@ -135,7 +135,7 @@ class CallToTheKindredTest extends BaseCardTest {
         setupAuraOnBears();
 
         GrizzlyBears bear2 = new GrizzlyBears();
-        setupLibraryTopFive(List.of(
+        harness.setLibrary(player1, List.of(
                 bear2, new LlanowarElves(), new Shock(), new Plains(), new Plains()
         ));
 
@@ -160,7 +160,7 @@ class CallToTheKindredTest extends BaseCardTest {
     void mayDeclineToPutCreature() {
         setupAuraOnBears();
 
-        setupLibraryTopFive(List.of(
+        harness.setLibrary(player1, List.of(
                 new GrizzlyBears(), new LlanowarElves(), new Shock(), new Plains(), new Plains()
         ));
 
@@ -186,7 +186,7 @@ class CallToTheKindredTest extends BaseCardTest {
         setupAuraOnBears(); // enchanted creature is Bear
 
         // No Bears in top 5
-        setupLibraryTopFive(List.of(
+        harness.setLibrary(player1, List.of(
                 new LlanowarElves(), new AirElemental(), new Shock(), new Plains(), new Plains()
         ));
 
@@ -206,7 +206,7 @@ class CallToTheKindredTest extends BaseCardTest {
 
         GrizzlyBears bear1 = new GrizzlyBears();
         GrizzlyBears bear2 = new GrizzlyBears();
-        setupLibraryTopFive(List.of(
+        harness.setLibrary(player1, List.of(
                 bear1, bear2, new LlanowarElves(), new Shock(), new Plains()
         ));
 
@@ -238,7 +238,7 @@ class CallToTheKindredTest extends BaseCardTest {
     @DisplayName("Trigger does NOT fire during opponent's upkeep")
     void triggerDoesNotFireDuringOpponentUpkeep() {
         setupAuraOnBears();
-        setupLibraryTopFive(List.of(
+        harness.setLibrary(player1, List.of(
                 new GrizzlyBears(), new LlanowarElves(), new Shock(), new Plains(), new Plains()
         ));
 
@@ -378,9 +378,5 @@ class CallToTheKindredTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         Permanent auraPerm = harness.addToBattlefieldAndReturn(player1, new CallToTheKindred());
         auraPerm.setAttachedTo(creature.getId());
-    }
-
-    private void setupLibraryTopFive(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 }

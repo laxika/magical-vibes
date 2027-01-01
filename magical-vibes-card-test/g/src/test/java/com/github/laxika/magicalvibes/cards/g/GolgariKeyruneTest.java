@@ -164,8 +164,6 @@ class GolgariKeyruneTest extends BaseCardTest {
     }
 
     private Permanent addReadyKeyrune(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new GolgariKeyrune());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new GolgariKeyrune());
     }
 }

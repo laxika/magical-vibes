@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -41,7 +39,7 @@ class VowOfWildnessTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player2, new VowOfWildness());
         aura.setAttachedTo(creature.getId());
 
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1,
                 List.of(0), Map.of(0, player2.getId())))
@@ -58,7 +56,7 @@ class VowOfWildnessTest extends BaseCardTest {
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new GarrukWildspeaker());
         planeswalker.setCounterCount(CounterType.LOYALTY, 3);
 
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1,
                 List.of(0), Map.of(0, planeswalker.getId())))
@@ -131,12 +129,5 @@ class VowOfWildnessTest extends BaseCardTest {
         assertThat(als.canAttackDefender(gd, enchanted, player2.getId())).isTrue();
         assertThat(gqs.getEffectivePower(gd, enchanted)).isEqualTo(5);
         assertThat(gqs.hasKeyword(gd, enchanted, Keyword.TRAMPLE)).isTrue();
-    }
-
-    private void beginAttack(Player attacker) {
-        harness.forceActivePlayer(attacker);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 }

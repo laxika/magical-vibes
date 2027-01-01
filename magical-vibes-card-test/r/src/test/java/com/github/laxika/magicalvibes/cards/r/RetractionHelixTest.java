@@ -27,8 +27,7 @@ class RetractionHelixTest extends BaseCardTest {
     }
 
     private Permanent grantAbilityToReadyCreature() {
-        Permanent creature = harness.addToBattlefieldAndReturn(player1, new SwordwiseCentaur());
-        creature.setSummoningSick(false);
+        Permanent creature = addCreatureReady(player1, new SwordwiseCentaur());
 
         harness.setHand(player1, List.of(new RetractionHelix()));
         harness.addMana(player1, ManaColor.BLUE, 1);

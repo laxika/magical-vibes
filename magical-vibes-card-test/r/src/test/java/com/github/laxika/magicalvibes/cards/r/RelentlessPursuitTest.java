@@ -24,7 +24,7 @@ class RelentlessPursuitTest extends BaseCardTest {
     @Test
     @DisplayName("First pick offers only creature cards among the top four")
     void firstPickOffersCreatures() {
-        setupTopFour(new GrizzlyBears(), new Shock(), new Forest(), new HillGiant());
+        harness.setLibrary(player1, new GrizzlyBears(), new Shock(), new Forest(), new HillGiant());
 
         resolvePursuit();
 
@@ -38,7 +38,7 @@ class RelentlessPursuitTest extends BaseCardTest {
         Card shock = new Shock();
         Card forest = new Forest();
         Card giant = new HillGiant();
-        setupTopFour(bears, shock, forest, giant);
+        harness.setLibrary(player1, bears, shock, forest, giant);
 
         resolvePursuit();
 
@@ -55,7 +55,7 @@ class RelentlessPursuitTest extends BaseCardTest {
     @Test
     @DisplayName("The second pick is land-only after taking a creature")
     void cannotTakeTwoCreatures() {
-        setupTopFour(new GrizzlyBears(), new HillGiant(), new Forest(), new Shock());
+        harness.setLibrary(player1, new GrizzlyBears(), new HillGiant(), new Forest(), new Shock());
 
         resolvePursuit();
         chooseCard(0);
@@ -66,7 +66,7 @@ class RelentlessPursuitTest extends BaseCardTest {
     @Test
     @DisplayName("Declining both picks puts all revealed cards into the graveyard")
     void decliningBothBinsEverything() {
-        setupTopFour(new GrizzlyBears(), new Forest(), new Shock(), new HillGiant());
+        harness.setLibrary(player1, new GrizzlyBears(), new Forest(), new Shock(), new HillGiant());
 
         resolvePursuit();
         chooseCard(-1);
@@ -82,7 +82,7 @@ class RelentlessPursuitTest extends BaseCardTest {
     @Test
     @DisplayName("The top four cards are publicly revealed")
     void recordsPublicReveal() {
-        setupTopFour(new GrizzlyBears(), new Forest(), new Shock(), new Shock());
+        harness.setLibrary(player1, new GrizzlyBears(), new Forest(), new Shock(), new Shock());
 
         resolvePursuit();
 
@@ -94,7 +94,7 @@ class RelentlessPursuitTest extends BaseCardTest {
     void canTakeOnlyLandAfterDecliningCreature() {
         Card bears = new GrizzlyBears();
         Card forest = new Forest();
-        setupTopFour(bears, forest);
+        harness.setLibrary(player1, bears, forest);
 
         resolvePursuit();
         chooseCard(-1);
@@ -110,7 +110,7 @@ class RelentlessPursuitTest extends BaseCardTest {
     void canTakeOnlyCreatureAfterDecliningLand() {
         Card bears = new GrizzlyBears();
         Card forest = new Forest();
-        setupTopFour(bears, forest);
+        harness.setLibrary(player1, bears, forest);
 
         resolvePursuit();
         chooseCard(0);
@@ -125,7 +125,7 @@ class RelentlessPursuitTest extends BaseCardTest {
     void offersLandDirectlyWhenNoCreatureIsRevealed() {
         Card forest = new Forest();
         Card shock = new Shock();
-        setupTopFour(shock, forest);
+        harness.setLibrary(player1, shock, forest);
 
         resolvePursuit();
         assertThat(searchCards()).containsExactly("Forest");
@@ -140,7 +140,7 @@ class RelentlessPursuitTest extends BaseCardTest {
     void finishesAfterCreaturePickWhenNoLandIsRevealed() {
         Card bears = new GrizzlyBears();
         Card shock = new Shock();
-        setupTopFour(bears, shock);
+        harness.setLibrary(player1, bears, shock);
 
         resolvePursuit();
         chooseCard(0);
@@ -154,7 +154,7 @@ class RelentlessPursuitTest extends BaseCardTest {
     void millsIneligibleCardsWithoutOfferingAChoice() {
         Card first = new Shock();
         Card second = new Shock();
-        setupTopFour(first, second);
+        harness.setLibrary(player1, first, second);
 
         resolvePursuit();
 
@@ -205,9 +205,5 @@ class RelentlessPursuitTest extends BaseCardTest {
     private List<String> searchCards() {
         return harness.getGameData().interaction.activeInteraction(PendingInteraction.LibrarySearch.class)
                 .params().cards().stream().map(Card::getName).toList();
-    }
-
-    private void setupTopFour(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

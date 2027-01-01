@@ -27,7 +27,7 @@ class MeriaScholarOfAntiquityTest extends BaseCardTest {
         Permanent meria = addMeria();
         Permanent artifact = addArtifact();
 
-        harness.activateAbility(player1, indexOf(meria), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(meria), 0, null, null);
 
         assertThat(artifact.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
@@ -43,7 +43,7 @@ class MeriaScholarOfAntiquityTest extends BaseCardTest {
         Permanent artifact1 = addArtifact();
         Permanent artifact2 = addArtifact();
 
-        harness.activateAbility(player1, indexOf(meria), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(meria), 1, null, null);
         resolveAllTriggers();
 
         assertThat(artifact1.isTapped()).isTrue();
@@ -64,9 +64,9 @@ class MeriaScholarOfAntiquityTest extends BaseCardTest {
         Permanent tokenArtifact = harness.addToBattlefieldAndReturn(player1, tokenCard);
         tokenArtifact.setSummoningSick(false);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(meria), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(meria), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(meria), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(meria), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(tokenArtifact.isTapped()).isFalse();
     }
@@ -79,7 +79,7 @@ class MeriaScholarOfAntiquityTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
         artifact.setSummoningSick(true);
 
-        harness.activateAbility(player1, indexOf(meria), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(meria), 0, null, null);
 
         assertThat(artifact.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
@@ -92,7 +92,7 @@ class MeriaScholarOfAntiquityTest extends BaseCardTest {
         Permanent artifact = addArtifact();
         artifact.tap();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(meria), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(meria), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
         assertThat(gd.stack).isEmpty();
@@ -104,9 +104,9 @@ class MeriaScholarOfAntiquityTest extends BaseCardTest {
         Permanent opponentArtifact = addCreatureReady(player2, new Ornithopter());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(meria), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(meria), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(meria), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(meria), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(opponentArtifact.isTapped()).isFalse();
         assertThat(land.isTapped()).isFalse();
@@ -119,7 +119,7 @@ class MeriaScholarOfAntiquityTest extends BaseCardTest {
         Permanent tappedArtifact = addArtifact();
         tappedArtifact.tap();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(meria), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(meria), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(artifact.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -135,7 +135,7 @@ class MeriaScholarOfAntiquityTest extends BaseCardTest {
         first.setSummoningSick(true);
         second.setSummoningSick(true);
 
-        harness.activateAbility(player1, indexOf(meria), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(meria), 1, null, null);
 
         assertThat(first.isTapped()).isTrue();
         assertThat(second.isTapped()).isTrue();
@@ -152,7 +152,7 @@ class MeriaScholarOfAntiquityTest extends BaseCardTest {
         Permanent first = addArtifact();
         Permanent second = addArtifact();
 
-        harness.activateAbility(player1, indexOf(meria), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(meria), 1, null, null);
         resolveAllTriggers();
 
         assertThat(first.isTapped()).isTrue();
@@ -169,7 +169,7 @@ class MeriaScholarOfAntiquityTest extends BaseCardTest {
         addArtifact();
         addArtifact();
 
-        harness.activateAbility(player1, indexOf(meria), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(meria), 1, null, null);
         resolveAllTriggers();
         harness.castFromExile(player1, topCard.getId());
 
@@ -186,7 +186,7 @@ class MeriaScholarOfAntiquityTest extends BaseCardTest {
         addArtifact();
         addArtifact();
 
-        harness.activateAbility(player1, indexOf(meria), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(meria), 1, null, null);
         resolveAllTriggers();
 
         assertThatThrownBy(() -> harness.castFromExile(player1, topCard.getId()))
@@ -209,7 +209,7 @@ class MeriaScholarOfAntiquityTest extends BaseCardTest {
         Permanent meria = addMeria();
         addArtifact();
         addArtifact();
-        harness.activateAbility(player1, indexOf(meria), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(meria), 1, null, null);
         resolveAllTriggers();
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.RED, 1);
@@ -230,7 +230,7 @@ class MeriaScholarOfAntiquityTest extends BaseCardTest {
         Permanent meria = addMeria();
         addArtifact();
         addArtifact();
-        harness.activateAbility(player1, indexOf(meria), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(meria), 1, null, null);
         resolveAllTriggers();
 
         assertThatThrownBy(() -> harness.castFromExile(player1, topCard.getId()))
@@ -245,7 +245,7 @@ class MeriaScholarOfAntiquityTest extends BaseCardTest {
         Permanent meria = addMeria();
         addArtifact();
         addArtifact();
-        harness.activateAbility(player1, indexOf(meria), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(meria), 1, null, null);
         resolveAllTriggers();
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.UPKEEP);
@@ -261,9 +261,5 @@ class MeriaScholarOfAntiquityTest extends BaseCardTest {
 
     private Permanent addArtifact() {
         return addCreatureReady(player1, new Ornithopter());
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

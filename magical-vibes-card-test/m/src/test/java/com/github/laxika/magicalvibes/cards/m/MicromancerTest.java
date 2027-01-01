@@ -24,7 +24,7 @@ class MicromancerTest extends BaseCardTest {
     @Test
     @DisplayName("Accepting the may ability offers only mana value one instants and sorceries")
     void acceptingMayOffersMatchingCards() {
-        setLibrary(new Shock(), new AdventurousImpulse(), new LlanowarElves(), new GrizzlyBears());
+        harness.setLibrary(player1, new Shock(), new AdventurousImpulse(), new LlanowarElves(), new GrizzlyBears());
         castMicromancer();
 
         resolveMay(true);
@@ -39,7 +39,7 @@ class MicromancerTest extends BaseCardTest {
     @Test
     @DisplayName("Choosing a matching card puts it into hand")
     void choosingMatchingCardPutsItIntoHand() {
-        setLibrary(new Shock(), new LlanowarElves());
+        harness.setLibrary(player1, new Shock(), new LlanowarElves());
         castMicromancer();
         resolveMay(true);
 
@@ -54,7 +54,7 @@ class MicromancerTest extends BaseCardTest {
     @Test
     @DisplayName("Declining the may ability does not search")
     void decliningMayDoesNotSearch() {
-        setLibrary(new Shock());
+        harness.setLibrary(player1, new Shock());
         castMicromancer();
 
         resolveMay(false);
@@ -65,7 +65,7 @@ class MicromancerTest extends BaseCardTest {
     @Test
     @DisplayName("No matching card means accepting the may ability finds nothing")
     void noMatchingCardFindsNothing() {
-        setLibrary(new LlanowarElves(), new GrizzlyBears());
+        harness.setLibrary(player1, new LlanowarElves(), new GrizzlyBears());
         castMicromancer();
 
         resolveMay(true);
@@ -76,7 +76,7 @@ class MicromancerTest extends BaseCardTest {
     @Test
     @DisplayName("A higher mana value instant is excluded from the search")
     void higherManaValueInstantIsExcluded() {
-        setLibrary(new ThinkTwice());
+        harness.setLibrary(player1, new ThinkTwice());
         castMicromancer();
         resolveMay(true);
 
@@ -90,7 +90,7 @@ class MicromancerTest extends BaseCardTest {
     @DisplayName("The controller can fail to find even when a matching card exists")
     void canFailToFindMatchingCard() {
         Shock shock = new Shock();
-        setLibrary(shock);
+        harness.setLibrary(player1, shock);
         castMicromancer();
         resolveMay(true);
 
@@ -107,7 +107,7 @@ class MicromancerTest extends BaseCardTest {
     void foundSorceryIsRevealedAndLibraryIsShuffled() {
         AdventurousImpulse impulse = new AdventurousImpulse();
         LlanowarElves elves = new LlanowarElves();
-        setLibrary(impulse, elves);
+        harness.setLibrary(player1, impulse, elves);
         castMicromancer();
         resolveMay(true);
 
@@ -123,7 +123,7 @@ class MicromancerTest extends BaseCardTest {
     @Test
     @DisplayName("Accepting with an empty library completes the ability and shuffles")
     void emptyLibraryCompletesAbility() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         castMicromancer();
         resolveMay(true);
 
@@ -137,7 +137,7 @@ class MicromancerTest extends BaseCardTest {
     void decliningLeavesLibraryUnchanged() {
         ThinkTwice first = new ThinkTwice();
         Micromancer second = new Micromancer();
-        setLibrary(first, second);
+        harness.setLibrary(player1, first, second);
         castMicromancer();
         resolveMay(false);
 
@@ -157,9 +157,5 @@ class MicromancerTest extends BaseCardTest {
     private void resolveMay(boolean choice) {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, choice);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

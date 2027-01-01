@@ -213,9 +213,7 @@ class PoolingVenomTest extends BaseCardTest {
     }
 
     private Permanent addLand(Player owner) {
-        Permanent land = harness.addToBattlefieldAndReturn(owner, new DryadArbor());
-        land.setSummoningSick(false);
-        return land;
+        return addCreatureReady(owner, new DryadArbor());
     }
 
     private Permanent attachAura(Player auraController, Permanent land) {

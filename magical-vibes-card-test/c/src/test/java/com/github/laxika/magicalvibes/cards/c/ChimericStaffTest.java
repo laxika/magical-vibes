@@ -429,9 +429,7 @@ class ChimericStaffTest extends BaseCardTest {
     }
 
     private Permanent addStaffReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ChimericStaff());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ChimericStaff());
     }
 }
 

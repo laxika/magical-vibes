@@ -47,9 +47,7 @@ class GleamingBastionTest extends BaseCardTest {
     }
 
     private Permanent addReadyBastion() {
-        Permanent bastion = harness.addToBattlefieldAndReturn(player1, new GleamingBastion());
-        bastion.setSummoningSick(false);
-        return bastion;
+        return addCreatureReady(player1, new GleamingBastion());
     }
 
     @Test

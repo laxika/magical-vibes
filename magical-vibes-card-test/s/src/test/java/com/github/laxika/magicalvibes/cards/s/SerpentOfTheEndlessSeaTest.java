@@ -171,8 +171,6 @@ class SerpentOfTheEndlessSeaTest extends BaseCardTest {
     }
 
     private Permanent addSerpentReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new SerpentOfTheEndlessSea());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new SerpentOfTheEndlessSea());
     }
 }

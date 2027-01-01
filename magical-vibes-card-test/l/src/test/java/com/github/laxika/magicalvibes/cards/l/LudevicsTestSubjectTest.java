@@ -159,9 +159,7 @@ class LudevicsTestSubjectTest extends BaseCardTest {
 
 
     private Permanent addReadySubject() {
-        Permanent subject = harness.addToBattlefieldAndReturn(player1, new LudevicsTestSubject());
-        subject.setSummoningSick(false);
-        return subject;
+        return addCreatureReady(player1, new LudevicsTestSubject());
     }
 
     private void addAbilityMana() {

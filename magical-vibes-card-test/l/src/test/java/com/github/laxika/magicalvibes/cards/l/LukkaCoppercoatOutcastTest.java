@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,7 +34,7 @@ class LukkaCoppercoatOutcastTest extends BaseCardTest {
         Card shock = new Shock();
         Card creature = new GrizzlyBears();
         Card forest = new Forest();
-        setLibrary(shock, creature, forest);
+        harness.setLibrary(player1, shock, creature, forest);
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -55,7 +54,7 @@ class LukkaCoppercoatOutcastTest extends BaseCardTest {
     void plusOneLetsAnAdventurerCardBeCastAsItsAdventure() {
         addReadyLukka(player1, 5);
         Card giant = new BonecrusherGiant();
-        setLibrary(giant, new Forest(), new Shock());
+        harness.setLibrary(player1, giant, new Forest(), new Shock());
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -73,7 +72,7 @@ class LukkaCoppercoatOutcastTest extends BaseCardTest {
     void plusOnePermissionUsesAnyControlledLukka() {
         Permanent lukka = addReadyLukka(player1, 5);
         Card creature = new GrizzlyBears();
-        setLibrary(creature, new Forest(), new Shock());
+        harness.setLibrary(player1, creature, new Forest(), new Shock());
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -101,7 +100,7 @@ class LukkaCoppercoatOutcastTest extends BaseCardTest {
         Card shock = new Shock();
         Card higherCreature = new ColossalDreadmaw();
         Card forest = new Forest();
-        setLibrary(lowerCreature, shock, higherCreature, forest);
+        harness.setLibrary(player1, lowerCreature, shock, higherCreature, forest);
 
         harness.activateAbility(player1, 0, 1, null, target.getId());
         harness.passBothPriorities();
@@ -138,7 +137,7 @@ class LukkaCoppercoatOutcastTest extends BaseCardTest {
         target.setFaceDown(2, 2, Set.of(CardType.CREATURE));
         Card replacement = new GrizzlyBears();
         Card remaining = new Forest();
-        setLibrary(replacement, remaining);
+        harness.setLibrary(player1, replacement, remaining);
 
         harness.activateAbility(player1, 0, 1, null, target.getId());
         harness.passBothPriorities();
@@ -155,7 +154,7 @@ class LukkaCoppercoatOutcastTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new ColossalDreadmaw());
         Card creature = new GrizzlyBears();
         Card land = new Forest();
-        setLibrary(creature, land);
+        harness.setLibrary(player1, creature, land);
 
         harness.activateAbility(player1, 0, 1, null, target.getId());
         harness.passBothPriorities();
@@ -172,7 +171,7 @@ class LukkaCoppercoatOutcastTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         Card creature = new ColossalDreadmaw();
         Card land = new Forest();
-        setLibrary(creature, land);
+        harness.setLibrary(player1, creature, land);
 
         harness.activateAbility(player1, 0, 1, null, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(target);
@@ -187,7 +186,7 @@ class LukkaCoppercoatOutcastTest extends BaseCardTest {
     void plusOneWithShortLibrary() {
         addReadyLukka(player1, 5);
         Card creature = new GrizzlyBears();
-        setLibrary(creature);
+        harness.setLibrary(player1, creature);
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -205,7 +204,7 @@ class LukkaCoppercoatOutcastTest extends BaseCardTest {
     void plusOneDoesNotPermitNoncreatureSpells() {
         addReadyLukka(player1, 5);
         Card shock = new Shock();
-        setLibrary(shock);
+        harness.setLibrary(player1, shock);
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
         harness.addMana(player1, com.github.laxika.magicalvibes.model.ManaColor.RED, 1);
@@ -220,7 +219,7 @@ class LukkaCoppercoatOutcastTest extends BaseCardTest {
     void plusOnePreservesCreatureTiming() {
         addReadyLukka(player1, 5);
         Card creature = new GrizzlyBears();
-        setLibrary(creature);
+        harness.setLibrary(player1, creature);
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
         harness.addMana(player1, com.github.laxika.magicalvibes.model.ManaColor.GREEN, 2);
@@ -260,16 +259,12 @@ class LukkaCoppercoatOutcastTest extends BaseCardTest {
         return permanent;
     }
 
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
-    }
-
     @Test
     @DisplayName("+1 permission needs a Lukka planeswalker: a face-down Lukka card is not one")
     void plusOnePermissionIgnoresFaceDownLukka() {
         Permanent lukka = addReadyLukka(player1, 5);
         Card creature = new GrizzlyBears();
-        setLibrary(creature, new Forest(), new Shock());
+        harness.setLibrary(player1, creature, new Forest(), new Shock());
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();

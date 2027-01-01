@@ -143,8 +143,7 @@ class RemoteFarmTest extends BaseCardTest {
     }
 
     private Permanent addFarm(int counters) {
-        Permanent farm = harness.addToBattlefieldAndReturn(player1, new RemoteFarm());
-        farm.setSummoningSick(false);
+        Permanent farm = addCreatureReady(player1, new RemoteFarm());
         farm.setCounterCount(CounterType.DEPLETION, counters);
         return farm;
     }

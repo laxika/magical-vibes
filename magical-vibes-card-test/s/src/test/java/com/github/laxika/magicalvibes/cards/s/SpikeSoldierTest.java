@@ -166,13 +166,4 @@ class SpikeSoldierTest extends BaseCardTest {
         spike.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, counters);
         return spike;
     }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
-    private void prepareMainPhase(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-    }
 }

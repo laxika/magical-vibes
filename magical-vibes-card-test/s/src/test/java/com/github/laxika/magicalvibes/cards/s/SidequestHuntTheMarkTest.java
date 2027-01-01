@@ -257,8 +257,4 @@ class SidequestHuntTheMarkTest extends BaseCardTest {
         card.setSubtypes(List.of(CardSubtype.TREASURE));
         return card;
     }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
 }

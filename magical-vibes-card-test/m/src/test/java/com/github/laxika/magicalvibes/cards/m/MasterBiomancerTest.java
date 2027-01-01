@@ -158,8 +158,6 @@ class MasterBiomancerTest extends BaseCardTest {
     }
 
     private Permanent addReadyBiomancer(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new MasterBiomancer());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new MasterBiomancer());
     }
 }

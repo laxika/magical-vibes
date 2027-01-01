@@ -149,9 +149,7 @@ class CuriousForagerTest extends BaseCardTest {
         food.setToken(true);
         food.setSubtypes(List.of(CardSubtype.FOOD));
 
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, food);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, food);
     }
 
     /** The reflexive ability's one legal graveyard target, chosen as it goes on the stack (CR 603.3d). */

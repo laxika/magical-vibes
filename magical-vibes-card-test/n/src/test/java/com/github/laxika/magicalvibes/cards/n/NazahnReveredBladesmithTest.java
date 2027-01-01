@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -73,10 +72,10 @@ class NazahnReveredBladesmithTest extends BaseCardTest {
     @Test
     @DisplayName("Taps a defending creature when an equipped creature attacks and accepts the may")
     void attackTriggerMayTapDefendingCreature() {
-        Permanent attacker = addReady(player1, new GrizzlyBears());
-        addReady(player1, new NazahnReveredBladesmith());
-        addReady(player1, new LeoninScimitar()).setAttachedTo(attacker.getId());
-        Permanent defender = addReady(player2, new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new NazahnReveredBladesmith());
+        addCreatureReady(player1, new LeoninScimitar()).setAttachedTo(attacker.getId());
+        Permanent defender = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0));
         harness.handlePermanentChosen(player1, defender.getId());
@@ -89,10 +88,10 @@ class NazahnReveredBladesmithTest extends BaseCardTest {
     @Test
     @DisplayName("Does not tap when the attack trigger's may is declined")
     void attackTriggerMayBeDeclined() {
-        Permanent attacker = addReady(player1, new GrizzlyBears());
-        addReady(player1, new NazahnReveredBladesmith());
-        addReady(player1, new LeoninScimitar()).setAttachedTo(attacker.getId());
-        Permanent defender = addReady(player2, new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new NazahnReveredBladesmith());
+        addCreatureReady(player1, new LeoninScimitar()).setAttachedTo(attacker.getId());
+        Permanent defender = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0));
         harness.handlePermanentChosen(player1, defender.getId());
@@ -105,11 +104,11 @@ class NazahnReveredBladesmithTest extends BaseCardTest {
     @Test
     @DisplayName("Does not trigger when only a creature without Equipment attacks, Nazahn included")
     void doesNotTriggerForUnequippedAttackers() {
-        Permanent equipped = addReady(player1, new GrizzlyBears());
-        addReady(player1, new NazahnReveredBladesmith());
-        addReady(player1, new GrizzlyBears());
-        addReady(player1, new LeoninScimitar()).setAttachedTo(equipped.getId());
-        addReady(player2, new GrizzlyBears());
+        Permanent equipped = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new NazahnReveredBladesmith());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new LeoninScimitar()).setAttachedTo(equipped.getId());
+        addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(1, 2));
 
@@ -120,13 +119,13 @@ class NazahnReveredBladesmithTest extends BaseCardTest {
     @Test
     @DisplayName("Triggers once for each equipped attacker, whatever the number of Equipment on it")
     void triggersOncePerEquippedAttacker() {
-        Permanent first = addReady(player1, new GrizzlyBears());
-        Permanent second = addReady(player1, new GrizzlyBears());
-        addReady(player1, new NazahnReveredBladesmith());
-        addReady(player1, new LeoninScimitar()).setAttachedTo(first.getId());
-        addReady(player1, new LeoninScimitar()).setAttachedTo(first.getId());
-        addReady(player1, new LeoninScimitar()).setAttachedTo(second.getId());
-        Permanent defender = addReady(player2, new GrizzlyBears());
+        Permanent first = addCreatureReady(player1, new GrizzlyBears());
+        Permanent second = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new NazahnReveredBladesmith());
+        addCreatureReady(player1, new LeoninScimitar()).setAttachedTo(first.getId());
+        addCreatureReady(player1, new LeoninScimitar()).setAttachedTo(first.getId());
+        addCreatureReady(player1, new LeoninScimitar()).setAttachedTo(second.getId());
+        Permanent defender = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0, 1));
         harness.handlePermanentChosen(player1, defender.getId());
@@ -134,13 +133,6 @@ class NazahnReveredBladesmithTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gd.stack).hasSize(2);
-    }
-
-    private Permanent addReady(Player player, Card card) {
-        Permanent permanent = new Permanent(card);
-        permanent.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(permanent);
-        return permanent;
     }
 
     private void addNazahnMana() {

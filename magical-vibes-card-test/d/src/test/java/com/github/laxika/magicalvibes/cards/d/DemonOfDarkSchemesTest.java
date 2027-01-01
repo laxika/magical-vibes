@@ -238,8 +238,7 @@ class DemonOfDarkSchemesTest extends BaseCardTest {
     }
 
     private int addReadyDemon() {
-        Permanent demon = harness.addToBattlefieldAndReturn(player1, new DemonOfDarkSchemes());
-        demon.setSummoningSick(false);
+        Permanent demon = addCreatureReady(player1, new DemonOfDarkSchemes());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

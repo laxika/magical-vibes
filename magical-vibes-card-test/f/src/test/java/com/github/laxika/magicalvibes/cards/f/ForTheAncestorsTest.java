@@ -30,7 +30,7 @@ class ForTheAncestorsTest extends BaseCardTest {
         WoodlandChangeling changeling = new WoodlandChangeling();
         Shock shock = new Shock();
         Card tail = new HillGiant();
-        setTopCards(List.of(goblinCard, giant, changeling, shock, bear, new GrizzlyBears(), tail));
+        harness.setLibrary(player1, List.of(goblinCard, giant, changeling, shock, bear, new GrizzlyBears(), tail));
 
         castForTheAncestors();
         harness.handleListChoice(player1, "GOBLIN");
@@ -51,7 +51,7 @@ class ForTheAncestorsTest extends BaseCardTest {
         Shock shock2 = new Shock();
         HillGiant giant2 = new HillGiant();
         GrizzlyBears bear2 = new GrizzlyBears();
-        setTopCards(List.of(bear, giant, shock1, shock2, giant2, bear2));
+        harness.setLibrary(player1, List.of(bear, giant, shock1, shock2, giant2, bear2));
 
         castForTheAncestors();
         harness.handleListChoice(player1, "BEAR");
@@ -66,7 +66,7 @@ class ForTheAncestorsTest extends BaseCardTest {
     @DisplayName("only looks at the top six cards")
     void onlyLooksAtTopSixCards() {
         HillGiant deepGiant = new HillGiant();
-        setTopCards(List.of(new Shock(), new Shock(), new Shock(), new Shock(), new Shock(),
+        harness.setLibrary(player1, List.of(new Shock(), new Shock(), new Shock(), new Shock(), new Shock(),
                 new Shock(), deepGiant));
 
         castForTheAncestors();
@@ -151,9 +151,5 @@ class ForTheAncestorsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ForTheAncestors()));
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.castAndResolveInstant(player1, 0);
-    }
-
-    private void setTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 }

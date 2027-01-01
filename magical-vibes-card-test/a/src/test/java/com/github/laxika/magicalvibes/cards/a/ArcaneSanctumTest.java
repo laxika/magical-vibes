@@ -70,9 +70,7 @@ class ArcaneSanctumTest extends BaseCardTest {
     }
 
     private Permanent addSanctumReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ArcaneSanctum());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ArcaneSanctum());
     }
 
     @Test

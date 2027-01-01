@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.r.Reminisce;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -54,7 +53,7 @@ class KishlaSkimmerTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setGraveyard(player1, List.of(new Shock()));
 
-        forceMainPhase(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Reminisce()));
         addReminisceMana(player2);
         harness.castAndResolveSorcery(player2, 0, player1.getId());
@@ -62,7 +61,7 @@ class KishlaSkimmerTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
 
         harness.setGraveyard(player1, List.of(new Shock()));
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Reminisce()));
         castReminisce(player1, player1.getId());
         harness.passBothPriorities();
@@ -129,13 +128,7 @@ class KishlaSkimmerTest extends BaseCardTest {
 
     private void addKishlaSkimmer() {
         harness.addToBattlefield(player1, new KishlaSkimmer());
-        forceMainPhase(player1);
-    }
-
-    private void forceMainPhase(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
+        prepareMainPhase(player1);
     }
 
     private void seedLibrary(int count) {

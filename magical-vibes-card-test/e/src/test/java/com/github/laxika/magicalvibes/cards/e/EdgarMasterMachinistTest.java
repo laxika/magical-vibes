@@ -180,10 +180,4 @@ class EdgarMasterMachinistTest extends BaseCardTest {
                 permanent -> permanent.getCard() instanceof MindStone);
         assertThat(PermanentGrants.powerBoostOf(gd, edgar)).isEqualTo(2);
     }
-
-    private void prepareMainPhase(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.FaultRiders;
 import com.github.laxika.magicalvibes.cards.r.RhysticLightning;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -158,9 +157,5 @@ class ShieldDancerTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(
                 player1, battlefieldIndex(player1, dancer), null, attacker.getId()))
                 .isInstanceOf(IllegalStateException.class);
-    }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

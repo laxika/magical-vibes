@@ -139,8 +139,6 @@ class SultaiBannerTest extends BaseCardTest {
     }
 
     private Permanent addReadyBanner() {
-        Permanent banner = harness.addToBattlefieldAndReturn(player1, new SultaiBanner());
-        banner.setSummoningSick(false);
-        return banner;
+        return addCreatureReady(player1, new SultaiBanner());
     }
 }

@@ -26,7 +26,7 @@ class FirefrightMageTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CitanulWoodreaders(), new Ornithopter()));
         addActivationMana();
 
-        harness.activateAbility(player1, indexOf(player1, mage), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, mage), null, target.getId());
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(
                 com.github.laxika.magicalvibes.model.PendingInteraction.DiscardCostChoice.class);
@@ -92,7 +92,7 @@ class FirefrightMageTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         addActivationMana();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, mage), null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, mage), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -103,7 +103,7 @@ class FirefrightMageTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Ornithopter(), new CitanulWoodreaders()));
         addActivationMana();
 
-        harness.activateAbility(player1, indexOf(player1, mage), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, mage), null, target.getId());
         harness.handleCardChosen(player1, 0);
 
         harness.assertInGraveyard(player1, "Ornithopter");
@@ -123,7 +123,7 @@ class FirefrightMageTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CitanulWoodreaders()));
         addActivationMana();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, mage), null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, mage), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("summoning sickness");
         harness.assertInHand(player1, "Citanul Woodreaders");
@@ -136,7 +136,7 @@ class FirefrightMageTest extends BaseCardTest {
         Permanent otherAttacker = addCreatureReady(player1, new CitanulWoodreaders());
         Permanent blocker = addCreatureReady(player2, new CitanulWoodreaders());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, otherAttacker)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, otherAttacker)));
         declareBlock(blocker, otherAttacker);
 
         assertThat(blocker.isBlocking()).isTrue();
@@ -165,7 +165,7 @@ class FirefrightMageTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CitanulWoodreaders()));
         addActivationMana();
 
-        harness.activateAbility(player1, indexOf(player1, mage), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, mage), null, target.getId());
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
         assertThat(mage.isTapped()).isTrue();
@@ -177,17 +177,9 @@ class FirefrightMageTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
     }
 
-    private void declareBlock(Permanent blocker, Permanent attacker) {
-        declareBlock(player2, blocker, player1, attacker);
-    }
-
     private void declareBlock(Player defendingPlayer, Permanent blocker,
                               Player attackingPlayer, Permanent attacker) {
         gs.declareBlockers(gd, defendingPlayer, List.of(new BlockerAssignment(
-                indexOf(defendingPlayer, blocker), indexOf(attackingPlayer, attacker))));
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
+                battlefieldIndex(defendingPlayer, blocker), battlefieldIndex(attackingPlayer, attacker))));
     }
 }

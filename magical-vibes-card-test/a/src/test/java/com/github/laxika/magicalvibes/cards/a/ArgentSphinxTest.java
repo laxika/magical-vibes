@@ -302,9 +302,7 @@ class ArgentSphinxTest extends BaseCardTest {
     }
 
     private Permanent addSphinxReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ArgentSphinx());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ArgentSphinx());
     }
 
     private void addThreeArtifacts(Player player) {

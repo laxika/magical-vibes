@@ -134,9 +134,7 @@ class ChargingStrifeknightTest extends BaseCardTest {
     }
 
     private Permanent addReadyStrifeknight(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ChargingStrifeknight());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ChargingStrifeknight());
     }
 
     @Test

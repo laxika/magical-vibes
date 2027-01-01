@@ -88,7 +88,8 @@ class ShadowmageInfiltratorTest extends BaseCardTest {
         Permanent shadowmage = addAttackingShadowmage();
         Permanent blocker = addCreatureReady(player2, new PatchworkGnomes());
 
-        declareBlocker(blocker, shadowmage);
+        prepareDeclareBlockers();
+        declareBlock(blocker, shadowmage);
         resolveCombat();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
@@ -101,7 +102,8 @@ class ShadowmageInfiltratorTest extends BaseCardTest {
         Permanent shadowmage = addAttackingShadowmage();
         Permanent blocker = addCreatureReady(player2, new DuskImp());
 
-        declareBlocker(blocker, shadowmage);
+        prepareDeclareBlockers();
+        declareBlock(blocker, shadowmage);
         resolveCombat();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
@@ -132,13 +134,6 @@ class ShadowmageInfiltratorTest extends BaseCardTest {
         Permanent shadowmage = addCreatureReady(player1, new ShadowmageInfiltrator());
         shadowmage.setAttacking(true);
         return shadowmage;
-    }
-
-    private void declareBlocker(Permanent blocker, Permanent attacker) {
-        prepareDeclareBlockers();
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
-                gd.playerBattlefields.get(player1.getId()).indexOf(attacker))));
     }
 
     private void attachPsionicGift(Permanent creature) {

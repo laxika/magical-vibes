@@ -37,7 +37,7 @@ class OtterPenguinTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, otter)))))
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, otter)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be blocked");
     }
@@ -139,9 +139,5 @@ class OtterPenguinTest extends BaseCardTest {
     private void drawAndResolveTrigger(Player player) {
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

@@ -23,16 +23,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({NitaForumConciliator.class, Divination.class, GrizzlyBears.class, Island.class})
 class NitaForumConciliatorTest extends BaseCardTest {
 
-    private void mainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-    }
-
 
     @Test
     @DisplayName("Casting a spell you don't own puts a +1/+1 counter on each creature you control")
     void castingUnownedSpellAddsCounters() {
-        mainPhase();
+        prepareMainPhase();
         Permanent nita = harness.addToBattlefieldAndReturn(player1, new NitaForumConciliator());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new Island(), new Island()));
@@ -51,7 +46,7 @@ class NitaForumConciliatorTest extends BaseCardTest {
     @Test
     @DisplayName("Casting a spell you own does not add counters")
     void castingOwnedSpellAddsNoCounters() {
-        mainPhase();
+        prepareMainPhase();
         Permanent nita = harness.addToBattlefieldAndReturn(player1, new NitaForumConciliator());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new Island(), new Island()));
@@ -71,7 +66,7 @@ class NitaForumConciliatorTest extends BaseCardTest {
     @Test
     @DisplayName("Activating exiles the opponent's instant/sorcery and grants this-turn cast permission")
     void activatingExilesAndGrantsPermission() {
-        mainPhase();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new NitaForumConciliator());
         harness.addToBattlefield(player1, new GrizzlyBears()); // sacrifice fodder
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -95,7 +90,7 @@ class NitaForumConciliatorTest extends BaseCardTest {
     @Test
     @DisplayName("The exiled spell can be cast this turn with mana of any type and is exiled, not put into a graveyard")
     void exiledSpellCastWithAnyManaThenExiled() {
-        mainPhase();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new NitaForumConciliator());
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 2); // for the ability
@@ -125,7 +120,7 @@ class NitaForumConciliatorTest extends BaseCardTest {
     @Test
     @DisplayName("This-turn cast riders are cleared during cleanup")
     void ridersClearedAtCleanup() {
-        mainPhase();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new NitaForumConciliator());
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -150,7 +145,7 @@ class NitaForumConciliatorTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot target a card in your own graveyard")
     void cannotTargetOwnGraveyard() {
-        mainPhase();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new NitaForumConciliator());
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -166,7 +161,7 @@ class NitaForumConciliatorTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot target a creature card in an opponent's graveyard")
     void cannotTargetCreatureCard() {
-        mainPhase();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new NitaForumConciliator());
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -181,7 +176,7 @@ class NitaForumConciliatorTest extends BaseCardTest {
     @Test
     @DisplayName("Nita cannot sacrifice herself to activate her ability")
     void cannotSacrificeHerself() {
-        mainPhase();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new NitaForumConciliator());
         harness.addMana(player1, ManaColor.WHITE, 2);
         Divination target = new Divination();
@@ -196,7 +191,7 @@ class NitaForumConciliatorTest extends BaseCardTest {
     @Test
     @DisplayName("The ability cannot be activated outside a main phase")
     void cannotActivateDuringCombat() {
-        mainPhase();
+        prepareMainPhase();
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.addToBattlefield(player1, new NitaForumConciliator());
         harness.addToBattlefield(player1, new GrizzlyBears());
@@ -213,7 +208,7 @@ class NitaForumConciliatorTest extends BaseCardTest {
     @Test
     @DisplayName("An unowned spell gives counters only to the controller's creatures")
     void countersExcludeOpposingCreaturesAndLands() {
-        mainPhase();
+        prepareMainPhase();
         Permanent nita = harness.addToBattlefieldAndReturn(player1, new NitaForumConciliator());
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Island());
@@ -232,7 +227,7 @@ class NitaForumConciliatorTest extends BaseCardTest {
     @Test
     @DisplayName("The exile permission still requires paying the spell's mana cost")
     void exilePermissionDoesNotWaiveManaCost() {
-        mainPhase();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new NitaForumConciliator());
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 2);

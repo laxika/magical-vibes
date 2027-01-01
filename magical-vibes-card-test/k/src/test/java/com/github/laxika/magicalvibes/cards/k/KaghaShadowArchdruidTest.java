@@ -232,10 +232,4 @@ class KaghaShadowArchdruidTest extends BaseCardTest {
         gd.rulesEvents.track(card, player1.getId(), Zone.LIBRARY);
         gd.playerGraveyards.get(player1.getId()).add(card);
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

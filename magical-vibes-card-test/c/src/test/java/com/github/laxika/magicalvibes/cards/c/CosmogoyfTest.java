@@ -21,7 +21,7 @@ class CosmogoyfTest extends BaseCardTest {
     void isZeroOneWithEmptyExile() {
         Permanent cosmogoyf = addCreatureReady(player1, new Cosmogoyf());
 
-        assertStats(cosmogoyf, 0, 1);
+        assertPowerToughness(cosmogoyf, 0, 1);
     }
 
     @Test
@@ -31,7 +31,7 @@ class CosmogoyfTest extends BaseCardTest {
         harness.setExile(player1, List.of(new Forest(), new GrizzlyBears(), new Opt()));
         harness.setExile(player2, List.of(new Forest(), new GrizzlyBears()));
 
-        assertStats(cosmogoyf, 3, 4);
+        assertPowerToughness(cosmogoyf, 3, 4);
     }
 
     @Test
@@ -41,22 +41,22 @@ class CosmogoyfTest extends BaseCardTest {
         Forest exiledCard = new Forest();
         harness.setExile(player1, List.of(exiledCard, new Opt()));
 
-        assertStats(cosmogoyf, 2, 3);
+        assertPowerToughness(cosmogoyf, 2, 3);
 
         gd.removeFromExile(exiledCard.getId());
 
-        assertStats(cosmogoyf, 1, 2);
+        assertPowerToughness(cosmogoyf, 1, 2);
     }
 
     @Test
     @DisplayName("Power and toughness update as more owned cards enter exile")
     void updatesWhenExiledCardArrives() {
         Permanent cosmogoyf = addCreatureReady(player1, new Cosmogoyf());
-        assertStats(cosmogoyf, 0, 1);
+        assertPowerToughness(cosmogoyf, 0, 1);
 
         harness.setExile(player1, List.of(new Forest(), new Cosmogoyf()));
 
-        assertStats(cosmogoyf, 2, 3);
+        assertPowerToughness(cosmogoyf, 2, 3);
     }
 
     @Test
@@ -66,7 +66,7 @@ class CosmogoyfTest extends BaseCardTest {
         gd.addToExile(player1.getId(), new Forest(), null, true);
         gd.addToExile(player2.getId(), new Forest(), null, true);
 
-        assertStats(cosmogoyf, 1, 2);
+        assertPowerToughness(cosmogoyf, 1, 2);
     }
 
     @Test
@@ -77,12 +77,12 @@ class CosmogoyfTest extends BaseCardTest {
         Permanent cosmogoyf = addCreatureReady(player1, card);
         harness.setExile(player1, List.of(new Forest()));
         harness.setExile(player2, List.of(new Forest(), new Cosmogoyf()));
-        assertStats(cosmogoyf, 1, 2);
+        assertPowerToughness(cosmogoyf, 1, 2);
 
         gd.playerBattlefields.get(player1.getId()).remove(cosmogoyf);
         gd.playerBattlefields.get(player2.getId()).add(cosmogoyf);
 
-        assertStats(cosmogoyf, 2, 3);
+        assertPowerToughness(cosmogoyf, 2, 3);
     }
 
     @Test
@@ -101,10 +101,5 @@ class CosmogoyfTest extends BaseCardTest {
 
         assertThat(gqs.getEffectiveCardPower(gd, card)).isEqualTo(2);
         assertThat(gqs.getEffectiveCardToughness(gd, card)).isEqualTo(3);
-    }
-
-    private void assertStats(Permanent cosmogoyf, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, cosmogoyf)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, cosmogoyf)).isEqualTo(toughness);
     }
 }

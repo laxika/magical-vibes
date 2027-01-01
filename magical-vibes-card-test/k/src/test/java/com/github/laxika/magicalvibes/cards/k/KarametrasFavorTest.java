@@ -139,8 +139,7 @@ class KarametrasFavorTest extends BaseCardTest {
     }
 
     private Permanent addEnchantedCreature() {
-        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        bears.setSummoningSick(false);
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new KarametrasFavor());
         aura.setAttachedTo(bears.getId());
         return bears;

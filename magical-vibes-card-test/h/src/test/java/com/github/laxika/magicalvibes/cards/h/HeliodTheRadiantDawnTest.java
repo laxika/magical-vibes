@@ -271,9 +271,7 @@ class HeliodTheRadiantDawnTest extends BaseCardTest {
     }
 
     private Permanent addHeliod() {
-        Permanent heliod = harness.addToBattlefieldAndReturn(player1, new HeliodTheRadiantDawn());
-        heliod.setSummoningSick(false);
-        return heliod;
+        return addCreatureReady(player1, new HeliodTheRadiantDawn());
     }
 
     private Permanent addTransformedHeliod() {

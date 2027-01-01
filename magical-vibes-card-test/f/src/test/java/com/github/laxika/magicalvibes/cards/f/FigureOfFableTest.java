@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -18,14 +17,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class FigureOfFableTest extends BaseCardTest {
 
     private Permanent addFigure() {
-        resetPriority();
+        prepareMainPhase();
         return harness.addToBattlefieldAndReturn(player1, new FigureOfFable());
-    }
-
-    private void resetPriority() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void activate(Permanent figure, int abilityIndex, int mana) {
@@ -55,9 +48,9 @@ class FigureOfFableTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, figure)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, figure)).isEqualTo(1);
 
-        resetPriority();
+        prepareMainPhase();
         activate(figure, 0, 1);
-        resetPriority();
+        prepareMainPhase();
         activate(figure, 1, 3);
 
         assertThat(gqs.getEffectivePower(gd, figure)).isEqualTo(4);
@@ -73,9 +66,9 @@ class FigureOfFableTest extends BaseCardTest {
         Permanent figure = addFigure();
 
         activate(figure, 0, 1);
-        resetPriority();
+        prepareMainPhase();
         activate(figure, 1, 3);
-        resetPriority();
+        prepareMainPhase();
         activate(figure, 2, 6);
 
         assertThat(gqs.getEffectivePower(gd, figure)).isEqualTo(7);
@@ -98,9 +91,9 @@ class FigureOfFableTest extends BaseCardTest {
         activate(figure, 2, 6);
         assertThat(gqs.getEffectivePower(gd, figure)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, figure)).isEqualTo(1);
-        resetPriority();
+        prepareMainPhase();
         activate(figure, 0, 1);
-        resetPriority();
+        prepareMainPhase();
         activate(figure, 2, 6);
         assertThat(gqs.getEffectivePower(gd, figure)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, figure)).isEqualTo(3);
@@ -110,13 +103,13 @@ class FigureOfFableTest extends BaseCardTest {
     void returningToScoutReplacesSoldier() {
         Permanent figure = addFigure();
         activate(figure, 0, 1);
-        resetPriority();
+        prepareMainPhase();
         activate(figure, 1, 3);
-        resetPriority();
+        prepareMainPhase();
         activate(figure, 0, 1);
         assertThat(gqs.effectiveCreatureSubtypes(gd, figure))
                 .containsExactlyInAnyOrder(CardSubtype.KITHKIN, CardSubtype.SCOUT);
-        resetPriority();
+        prepareMainPhase();
         activate(figure, 2, 6);
         assertThat(gqs.getEffectivePower(gd, figure)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, figure)).isEqualTo(3);
@@ -126,11 +119,11 @@ class FigureOfFableTest extends BaseCardTest {
     void returningToScoutRetainsProtection() {
         Permanent figure = addFigure();
         activate(figure, 0, 1);
-        resetPriority();
+        prepareMainPhase();
         activate(figure, 1, 3);
-        resetPriority();
+        prepareMainPhase();
         activate(figure, 2, 6);
-        resetPriority();
+        prepareMainPhase();
         activate(figure, 0, 1);
         assertThat(gqs.getEffectivePower(gd, figure)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, figure)).isEqualTo(3);

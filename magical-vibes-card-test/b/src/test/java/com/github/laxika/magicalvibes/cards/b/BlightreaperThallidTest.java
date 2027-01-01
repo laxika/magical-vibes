@@ -171,10 +171,4 @@ class BlightreaperThallidTest extends BaseCardTest {
         harness.handleXValueChosen(player1, 0);
         resolveAllTriggers();
     }
-
-    private void prepareMainPhase(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

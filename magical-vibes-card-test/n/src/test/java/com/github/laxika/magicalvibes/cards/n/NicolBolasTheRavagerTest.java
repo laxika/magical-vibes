@@ -58,7 +58,7 @@ class NicolBolasTheRavagerTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(first, second));
 
-        harness.activateAbility(player1, indexOf(bolas), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(bolas), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(first, second);
@@ -70,7 +70,7 @@ class NicolBolasTheRavagerTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new VivienReid());
         target.setCounterCount(CounterType.LOYALTY, 10);
 
-        harness.activateAbility(player1, indexOf(bolas), 1, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(bolas), 1, null, target.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
@@ -84,7 +84,7 @@ class NicolBolasTheRavagerTest extends BaseCardTest {
         Card target = new VivienReid();
         harness.setGraveyard(player2, List.of(target));
 
-        harness.activateAbility(player1, indexOf(bolas), 2, null, target.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(bolas), 2, null, target.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -101,7 +101,7 @@ class NicolBolasTheRavagerTest extends BaseCardTest {
         Card bottom = new Shock();
         harness.setLibrary(player2, List.of(top, middle, bottom));
 
-        harness.activateAbility(player1, indexOf(bolas), 3, null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(bolas), 3, null, player2.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(bottom);
@@ -129,7 +129,7 @@ class NicolBolasTheRavagerTest extends BaseCardTest {
         resolveAllTriggers();
         addManaForTransform();
 
-        harness.activateAbility(player1, indexOf(copy), null, null);
+        harness.activateAbility(player1, battlefieldIndex(copy), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(copy);
@@ -149,7 +149,7 @@ class NicolBolasTheRavagerTest extends BaseCardTest {
         ravager.tap();
         addManaForTransform();
 
-        harness.activateAbility(player1, indexOf(ravager), null, null);
+        harness.activateAbility(player1, battlefieldIndex(ravager), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(ravager);
@@ -219,7 +219,7 @@ class NicolBolasTheRavagerTest extends BaseCardTest {
         Permanent bolas = addReadyArisen();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GreenwoodSentinel());
 
-        harness.activateAbility(player1, indexOf(bolas), 1, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(bolas), 1, null, target.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
@@ -233,7 +233,7 @@ class NicolBolasTheRavagerTest extends BaseCardTest {
         Card target = new GreenwoodSentinel();
         harness.setGraveyard(player1, List.of(target));
 
-        harness.activateAbility(player1, indexOf(bolas), 2, null, target.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(bolas), 2, null, target.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
 
         Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
@@ -250,7 +250,7 @@ class NicolBolasTheRavagerTest extends BaseCardTest {
         Card target = new Shock();
         harness.setGraveyard(player2, List.of(target));
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(bolas), 2,
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(bolas), 2,
                 null, target.getId(), Zone.GRAVEYARD)).isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(target);
     }
@@ -261,7 +261,7 @@ class NicolBolasTheRavagerTest extends BaseCardTest {
         Card bottom = new Shock();
         harness.setLibrary(player1, List.of(bottom));
 
-        harness.activateAbility(player1, indexOf(bolas), 3, null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(bolas), 3, null, player1.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(bottom);
@@ -275,7 +275,7 @@ class NicolBolasTheRavagerTest extends BaseCardTest {
         harness.setLibrary(player2, List.of());
         List<Card> previouslyExiled = List.copyOf(gd.getPlayerExiledCards(player2.getId()));
 
-        harness.activateAbility(player1, indexOf(bolas), 3, null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(bolas), 3, null, player2.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
@@ -330,15 +330,6 @@ class NicolBolasTheRavagerTest extends BaseCardTest {
         permanent.setSummoningSick(false);
         prepareMainPhase();
         return permanent;
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
     }
 
     private void addManaForCreature() {

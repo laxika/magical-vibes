@@ -211,8 +211,4 @@ class AkkiRaiderTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, raider)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, raider)).isEqualTo(1);
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

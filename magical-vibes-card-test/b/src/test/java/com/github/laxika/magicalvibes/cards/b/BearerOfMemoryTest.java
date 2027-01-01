@@ -110,17 +110,11 @@ class BearerOfMemoryTest extends BaseCardTest {
     }
 
     private Permanent addReadyBearer(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent bearer = harness.addToBattlefieldAndReturn(player, new BearerOfMemory());
-        bearer.setSummoningSick(false);
-        return bearer;
+        return addCreatureReady(player, new BearerOfMemory());
     }
 
     private void addAbilityMana() {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.addMana(player1, ManaColor.GREEN, 1);
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

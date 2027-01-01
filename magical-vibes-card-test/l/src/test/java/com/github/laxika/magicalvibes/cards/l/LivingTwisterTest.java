@@ -220,8 +220,7 @@ class LivingTwisterTest extends BaseCardTest {
     }
 
     private void addLivingTwister() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new LivingTwister());
-        permanent.setSummoningSick(false);
+        addCreatureReady(player1, new LivingTwister());
     }
 
     private Permanent addForestControlledByPlayer1OwnedByPlayer2() {

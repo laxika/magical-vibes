@@ -57,9 +57,7 @@ class GruulLocketTest extends BaseCardTest {
     }
 
     private Permanent addReadyLocket() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new GruulLocket());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new GruulLocket());
     }
 
     @Test

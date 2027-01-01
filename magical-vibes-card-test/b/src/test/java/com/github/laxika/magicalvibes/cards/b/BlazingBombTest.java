@@ -27,7 +27,7 @@ class BlazingBombTest extends BaseCardTest {
     @DisplayName("A noncreature spell with less than four mana spent does not add a counter")
     void cheapNoncreatureSpellDoesNotAddCounter() {
         Permanent bomb = addBomb();
-        setUpMainPhase();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
@@ -40,7 +40,7 @@ class BlazingBombTest extends BaseCardTest {
     @DisplayName("A noncreature spell with at least four mana spent adds a counter")
     void fourManaNoncreatureSpellAddsCounter() {
         Permanent bomb = addBomb();
-        setUpMainPhase();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -53,7 +53,7 @@ class BlazingBombTest extends BaseCardTest {
     @DisplayName("Creature spells do not trigger the counter ability")
     void creatureSpellDoesNotTrigger() {
         Permanent bomb = addBomb();
-        setUpMainPhase();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.setHand(player1, List.of(new GrizzlyBears()));
@@ -99,7 +99,7 @@ class BlazingBombTest extends BaseCardTest {
     @Test
     void fourManaCreatureSpellDoesNotTrigger() {
         Permanent bomb = addBomb();
-        setUpMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 4);
         harness.setHand(player1, List.of(new HillGiant()));
         harness.castCreature(player1, 0);
@@ -110,7 +110,7 @@ class BlazingBombTest extends BaseCardTest {
     @Test
     void threeManaNoncreatureSpellDoesNotTrigger() {
         Permanent bomb = addBomb();
-        setUpMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.setHand(player1, List.of(new Hurricane()));
         harness.castAndResolveSorcery(player1, 0, 2);
@@ -133,7 +133,7 @@ class BlazingBombTest extends BaseCardTest {
         Permanent bomb = addReadyBomb();
         bomb.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         harness.addToBattlefield(player2, new HillGiant());
-        setUpMainPhase();
+        prepareMainPhase();
         harness.activateAbility(player1, 0, null, harness.getPermanentId(player2, "Hill Giant"));
         harness.assertInGraveyard(player1, "Blazing Bomb");
         harness.assertOnBattlefield(player2, "Hill Giant");
@@ -170,7 +170,7 @@ class BlazingBombTest extends BaseCardTest {
     void summoningSickBombCannotBlowUp() {
         Permanent bomb = addBomb();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        setUpMainPhase();
+        prepareMainPhase();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(bomb.isTapped()).isFalse();
@@ -180,7 +180,7 @@ class BlazingBombTest extends BaseCardTest {
     @Test
     void blowUpCannotTargetAPlayer() {
         Permanent bomb = addReadyBomb();
-        setUpMainPhase();
+        prepareMainPhase();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(bomb.isTapped()).isFalse();
@@ -193,10 +193,5 @@ class BlazingBombTest extends BaseCardTest {
 
     private Permanent addReadyBomb() {
         return addCreatureReady(player1, new BlazingBomb());
-    }
-
-    private void setUpMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
     }
 }

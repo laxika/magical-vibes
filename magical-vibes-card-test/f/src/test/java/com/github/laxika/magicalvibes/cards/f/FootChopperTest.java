@@ -82,8 +82,7 @@ class FootChopperTest extends BaseCardTest {
 
     private Permanent attachFootChopperToBears(Player player) {
         Permanent creature = addCreatureReady(player, new GrizzlyBears());
-        Permanent equipment = harness.addToBattlefieldAndReturn(player, new FootChopper());
-        equipment.setSummoningSick(false);
+        Permanent equipment = addCreatureReady(player, new FootChopper());
         equipment.setAttachedTo(creature.getId());
         return creature;
     }

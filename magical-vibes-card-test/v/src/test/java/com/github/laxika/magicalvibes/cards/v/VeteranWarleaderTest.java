@@ -175,8 +175,4 @@ class VeteranWarleaderTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, keyword);
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

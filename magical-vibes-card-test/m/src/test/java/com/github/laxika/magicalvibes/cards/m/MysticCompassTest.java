@@ -211,9 +211,7 @@ class MysticCompassTest extends BaseCardTest {
     }
 
     private Permanent addReadyCompass(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new MysticCompass());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new MysticCompass());
     }
 
     /** Adds a ready Mystic Compass + land for {@code player}, then makes the land become an Island. */

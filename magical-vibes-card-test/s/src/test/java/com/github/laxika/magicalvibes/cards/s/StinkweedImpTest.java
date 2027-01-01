@@ -61,7 +61,7 @@ class StinkweedImpTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(imp));
         harness.setLibrary(player1, milled);
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
         harness.handleGraveyardCardChosen(player1, 0);
@@ -80,7 +80,7 @@ class StinkweedImpTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(imp));
         harness.setLibrary(player1, List.of(topCard, new Forest(), new Forest(), new Forest(), new Forest()));
 
-        resolveDraw();
+        drawCard(player1);
         harness.handleGraveyardCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
@@ -96,7 +96,7 @@ class StinkweedImpTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(imp));
         harness.setLibrary(player1, List.of(topCard, new Forest(), new Forest(), new Forest()));
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
@@ -113,7 +113,7 @@ class StinkweedImpTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(firstImp, selectedImp));
         harness.setLibrary(player1, milled);
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
         harness.handleGraveyardCardChosen(player1, 1);
@@ -123,10 +123,6 @@ class StinkweedImpTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(
                 List.of(firstImp, milled.get(0), milled.get(1), milled.get(2), milled.get(3), milled.get(4)));
         assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
-    }
-
-    private void resolveDraw() {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
     }
 
     @Test
@@ -176,7 +172,7 @@ class StinkweedImpTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(milled.get(0), milled.get(1), milled.get(2),
                 milled.get(3), milled.get(4), remaining));
 
-        resolveDraw();
+        drawCard(player1);
         harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(imp);
@@ -196,7 +192,7 @@ class StinkweedImpTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest(),
                 lastCard));
 
-        resolveDraw();
+        drawCard(player1);
         harness.handleListChoice(player1, "Thought Reflection");
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
@@ -217,7 +213,7 @@ class StinkweedImpTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest(),
                 new Forest()));
 
-        resolveDraw();
+        drawCard(player1);
         harness.handleListChoice(player1, "Thought Reflection");
         harness.handleGraveyardCardChosen(player1, -1);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
@@ -239,7 +235,7 @@ class StinkweedImpTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest(),
                 lastCard));
 
-        resolveDraw();
+        drawCard(player1);
         harness.handleListChoice(player1, "Dredge 5 \u2014 Stinkweed Imp");
 
         assertThat(gd.interaction.activeInteraction()).isNull();

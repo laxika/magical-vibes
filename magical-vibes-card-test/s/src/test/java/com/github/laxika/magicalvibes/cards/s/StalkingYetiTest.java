@@ -70,7 +70,7 @@ class StalkingYetiTest extends BaseCardTest {
         Permanent yeti = addCreatureReady(player1, new StalkingYeti());
         addAbilityMana(player1);
 
-        harness.activateAbility(player1, indexOf(player1, yeti), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, yeti), null, null);
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Stalking Yeti");
@@ -87,7 +87,7 @@ class StalkingYetiTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, yeti), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, yeti), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("sorcery speed");
     }
@@ -101,7 +101,7 @@ class StalkingYetiTest extends BaseCardTest {
         harness.forceStep(TurnStep.UPKEEP);
         harness.clearPriorityPassed();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, yeti), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, yeti), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("sorcery speed");
     }
@@ -112,7 +112,7 @@ class StalkingYetiTest extends BaseCardTest {
         Permanent yeti = addCreatureReady(player1, new StalkingYeti());
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, yeti), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, yeti), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana");
     }
@@ -130,7 +130,7 @@ class StalkingYetiTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Stalking Yeti");
         harness.assertInGraveyard(player2, "Krovikan Scoundrel");
         Permanent ring = harness.addToBattlefieldAndReturn(player1, new BoxingRing());
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, ring), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, ring), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
     }
@@ -178,7 +178,7 @@ class StalkingYetiTest extends BaseCardTest {
         Permanent yeti = findPermanent(player1, "Stalking Yeti");
         addAbilityMana(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, yeti), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, yeti), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("stack is empty");
     }
@@ -190,9 +190,5 @@ class StalkingYetiTest extends BaseCardTest {
     private void addAbilityMana(Player player) {
         harness.addMana(player, ManaColor.COLORLESS, 2);
         gd.playerManaPools.get(player.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

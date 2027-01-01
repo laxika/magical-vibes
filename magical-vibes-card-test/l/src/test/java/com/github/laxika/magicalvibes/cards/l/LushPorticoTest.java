@@ -99,8 +99,6 @@ class LushPorticoTest extends BaseCardTest {
     }
 
     private Permanent addReadyPortico() {
-        Permanent portico = harness.addToBattlefieldAndReturn(player1, new LushPortico());
-        portico.setSummoningSick(false);
-        return portico;
+        return addCreatureReady(player1, new LushPortico());
     }
 }

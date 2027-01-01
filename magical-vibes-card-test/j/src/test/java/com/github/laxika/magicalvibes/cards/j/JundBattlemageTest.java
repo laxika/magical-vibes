@@ -140,8 +140,6 @@ class JundBattlemageTest extends BaseCardTest {
     }
 
     private Permanent addBattlemageReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new JundBattlemage());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new JundBattlemage());
     }
 }

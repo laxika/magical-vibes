@@ -110,9 +110,7 @@ class FrilledSeaSerpentTest extends BaseCardTest {
     }
 
     private Permanent addSerpent(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new FrilledSeaSerpent());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new FrilledSeaSerpent());
     }
 
     private void addAbilityMana(Player player) {

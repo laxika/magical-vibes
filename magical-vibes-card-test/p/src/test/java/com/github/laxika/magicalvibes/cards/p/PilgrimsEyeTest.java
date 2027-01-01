@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.c.CreepingTarPit;
 import com.github.laxika.magicalvibes.cards.i.Island;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -25,7 +24,7 @@ class PilgrimsEyeTest extends BaseCardTest {
     @DisplayName("Accepting the ETB ability offers only basic lands and puts one into hand")
     void acceptingEtbSearchesForBasicLand() {
         castPilgrimsEye();
-        setLibrary(new Plains(), new Forest(), new Island(), new PerimeterCaptain());
+        harness.setLibrary(player1, new Plains(), new Forest(), new Island(), new PerimeterCaptain());
 
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -49,7 +48,7 @@ class PilgrimsEyeTest extends BaseCardTest {
     @DisplayName("Declining the ETB ability skips the library search")
     void decliningEtbSkipsSearch() {
         castPilgrimsEye();
-        setLibrary(new Plains(), new PerimeterCaptain());
+        harness.setLibrary(player1, new Plains(), new PerimeterCaptain());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         harness.passBothPriorities();
@@ -66,7 +65,7 @@ class PilgrimsEyeTest extends BaseCardTest {
         castPilgrimsEye();
         Plains plains = new Plains();
         CreepingTarPit nonbasic = new CreepingTarPit();
-        setLibrary(nonbasic, plains, new PerimeterCaptain());
+        harness.setLibrary(player1, nonbasic, plains, new PerimeterCaptain());
 
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -89,7 +88,7 @@ class PilgrimsEyeTest extends BaseCardTest {
     void mayFailToFindAvailableBasicLand() {
         castPilgrimsEye();
         Plains plains = new Plains();
-        setLibrary(plains);
+        harness.setLibrary(player1, plains);
 
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -108,7 +107,7 @@ class PilgrimsEyeTest extends BaseCardTest {
         castPilgrimsEye();
         CreepingTarPit nonbasic = new CreepingTarPit();
         PerimeterCaptain creature = new PerimeterCaptain();
-        setLibrary(nonbasic, creature);
+        harness.setLibrary(player1, nonbasic, creature);
 
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -124,7 +123,7 @@ class PilgrimsEyeTest extends BaseCardTest {
     @DisplayName("Searching an empty library finishes normally")
     void emptyLibrary() {
         castPilgrimsEye();
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -139,9 +138,5 @@ class PilgrimsEyeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new PilgrimsEye()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castCreature(player1, 0);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

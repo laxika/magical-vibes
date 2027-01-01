@@ -249,10 +249,6 @@ class ChainsOfMephistophelesTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCards(gd, player.getId(), count));
     }
 
-    private void drawCard(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
-    }
-
     private static final class CardFixture {
         private final WallOfHeat handCard = new WallOfHeat();
         private final WallOfHeat libraryCard = new WallOfHeat();

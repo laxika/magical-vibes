@@ -37,7 +37,7 @@ class AethermagesTouchTest extends BaseCardTest {
         AzoriusSignet rest1 = new AzoriusSignet();
         AzoriusSignet rest2 = new AzoriusSignet();
         AzoriusSignet rest3 = new AzoriusSignet();
-        setLibrary(creature, rest1, rest2, rest3);
+        harness.setLibrary(player1, creature, rest1, rest2, rest3);
 
         castAndResolve();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
@@ -65,7 +65,7 @@ class AethermagesTouchTest extends BaseCardTest {
         AssaultZeppelid secondCreature = new AssaultZeppelid();
         AzoriusSignet rest1 = new AzoriusSignet();
         AzoriusSignet rest2 = new AzoriusSignet();
-        setLibrary(firstCreature, secondCreature, rest1, rest2);
+        harness.setLibrary(player1, firstCreature, secondCreature, rest1, rest2);
 
         castAndResolve();
         assertThat(gameLogContains("reveals")).isTrue();
@@ -97,7 +97,7 @@ class AethermagesTouchTest extends BaseCardTest {
         AzoriusSignet rest1 = new AzoriusSignet();
         AzoriusSignet rest2 = new AzoriusSignet();
         AzoriusSignet rest3 = new AzoriusSignet();
-        setLibrary(chosenCreature, rest1, rest2, rest3);
+        harness.setLibrary(player1, chosenCreature, rest1, rest2, rest3);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -147,7 +147,7 @@ class AethermagesTouchTest extends BaseCardTest {
         AzoriusSignet rest1 = new AzoriusSignet();
         AzoriusSignet rest2 = new AzoriusSignet();
         AzoriusSignet rest3 = new AzoriusSignet();
-        setLibrary(creature, rest1, rest2, rest3);
+        harness.setLibrary(player1, creature, rest1, rest2, rest3);
 
         castAndResolve();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
@@ -166,7 +166,7 @@ class AethermagesTouchTest extends BaseCardTest {
         AzoriusSignet artifact2 = new AzoriusSignet();
         AzoriusSignet artifact3 = new AzoriusSignet();
         AzoriusSignet artifact4 = new AzoriusSignet();
-        setLibrary(artifact1, artifact2, artifact3, artifact4);
+        harness.setLibrary(player1, artifact1, artifact2, artifact3, artifact4);
 
         castAndResolve();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
@@ -182,10 +182,10 @@ class AethermagesTouchTest extends BaseCardTest {
     @DisplayName("The return ability uses the stack and triggers again after being countered")
     void returnAbilityCanBeCounteredAndTriggersAgain() {
         AssaultZeppelid creature = new AssaultZeppelid();
-        setLibrary(creature);
+        harness.setLibrary(player1, creature);
         castAndResolve();
         harness.handleCardChosen(player1, 0);
-        setLibrary(new AzoriusSignet(), new AzoriusSignet());
+        harness.setLibrary(player1, new AzoriusSignet(), new AzoriusSignet());
 
         advanceToEndStep(player1);
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -215,7 +215,7 @@ class AethermagesTouchTest extends BaseCardTest {
         AzoriusSignet third = new AzoriusSignet();
         AzoriusSignet fourth = new AzoriusSignet();
         AssaultZeppelid unrevealed = new AssaultZeppelid();
-        setLibrary(first, second, third, fourth, unrevealed);
+        harness.setLibrary(player1, first, second, third, fourth, unrevealed);
         castAndResolve();
         gs.handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.CardOrder(List.of(3, 1, 0, 2)));
@@ -229,7 +229,7 @@ class AethermagesTouchTest extends BaseCardTest {
     void resolvingDuringEndStepWaitsForNextEndStep() {
         advanceToEndStep(player1);
         AssaultZeppelid creature = new AssaultZeppelid();
-        setLibrary(creature);
+        harness.setLibrary(player1, creature);
         harness.withAutoStop(TurnStep.END_STEP, () -> {
             castAndResolve();
             harness.handleCardChosen(player1, 0);
@@ -245,7 +245,7 @@ class AethermagesTouchTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library does not prevent the spell from resolving")
     void resolvesWithEmptyLibrary() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         castAndResolve();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
@@ -261,7 +261,7 @@ class AethermagesTouchTest extends BaseCardTest {
         AzoriusSignet rest1 = new AzoriusSignet();
         AzoriusSignet rest2 = new AzoriusSignet();
         AzoriusSignet rest3 = new AzoriusSignet();
-        setLibrary(creature, rest1, rest2, rest3);
+        harness.setLibrary(player1, creature, rest1, rest2, rest3);
 
         castAndResolve();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
@@ -276,7 +276,7 @@ class AethermagesTouchTest extends BaseCardTest {
     @DisplayName("A token copy of the creature doesn't have the return ability")
     void tokenCopyDoesNotHaveReturnAbility() {
         AssaultZeppelid creature = new AssaultZeppelid();
-        setLibrary(creature);
+        harness.setLibrary(player1, creature);
         castAndResolve();
         harness.handleCardChosen(player1, 0);
 
@@ -299,7 +299,7 @@ class AethermagesTouchTest extends BaseCardTest {
     @DisplayName("A creature that left the battlefield and came back no longer has the return ability")
     void creatureThatLeftAndCameBackStays() {
         AssaultZeppelid creature = new AssaultZeppelid();
-        setLibrary(creature);
+        harness.setLibrary(player1, creature);
         castAndResolve();
         harness.handleCardChosen(player1, 0);
 
@@ -316,10 +316,6 @@ class AethermagesTouchTest extends BaseCardTest {
     private void castAndResolve() {
         harness.castFromHand(player1, new AethermagesTouch(), "{2}{W}{U}");
         harness.passBothPriorities();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     private void advanceToEndStep(Player activePlayer) {

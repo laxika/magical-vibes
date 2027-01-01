@@ -30,10 +30,10 @@ class IronclawBuzzardiersTest extends BaseCardTest {
         Permanent buzzardiers = addReadyBuzzardiers(player2);
         Permanent attacker = addCreatureReady(player1, new ErrantDoomsayers());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, attacker)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, attacker)));
 
         assertThatCode(() -> gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, buzzardiers), indexOf(player1, attacker)))))
+                List.of(new BlockerAssignment(battlefieldIndex(player2, buzzardiers), battlefieldIndex(player1, attacker)))))
                 .doesNotThrowAnyException();
     }
 
@@ -43,10 +43,10 @@ class IronclawBuzzardiersTest extends BaseCardTest {
         Permanent buzzardiers = addReadyBuzzardiers(player2);
         Permanent attacker = addCreatureReady(player1, new AshcoatBear());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, attacker)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, attacker)));
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, buzzardiers), indexOf(player1, attacker)))))
+                List.of(new BlockerAssignment(battlefieldIndex(player2, buzzardiers), battlefieldIndex(player1, attacker)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("power too high");
     }
@@ -57,10 +57,10 @@ class IronclawBuzzardiersTest extends BaseCardTest {
         Permanent buzzardiers = addReadyBuzzardiers(player2);
         Permanent attacker = addCreatureReady(player1, new DurkwoodBaloth());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, attacker)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, attacker)));
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, buzzardiers), indexOf(player1, attacker)))))
+                List.of(new BlockerAssignment(battlefieldIndex(player2, buzzardiers), battlefieldIndex(player1, attacker)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("power too high");
     }
@@ -90,7 +90,7 @@ class IronclawBuzzardiersTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, buzzardiers), null, null))
+                player1, battlefieldIndex(player1, buzzardiers), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana");
     }
@@ -102,10 +102,10 @@ class IronclawBuzzardiersTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new ErrantDoomsayers());
         attacker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, attacker)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, attacker)));
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, buzzardiers), indexOf(player1, attacker)))))
+                List.of(new BlockerAssignment(battlefieldIndex(player2, buzzardiers), battlefieldIndex(player1, attacker)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("power too high");
     }
@@ -119,7 +119,7 @@ class IronclawBuzzardiersTest extends BaseCardTest {
         Permanent otherBuzzardiers = addReadyBuzzardiers(player1);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.activateAbility(player1, indexOf(player1, buzzardiers), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, buzzardiers), null, null);
 
         assertThat(gqs.hasKeyword(gd, buzzardiers, Keyword.FLYING)).isFalse();
         assertThat(gd.stack).hasSize(1);
@@ -133,9 +133,5 @@ class IronclawBuzzardiersTest extends BaseCardTest {
 
     private Permanent addReadyBuzzardiers(Player player) {
         return addCreatureReady(player, new IronclawBuzzardiers());
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

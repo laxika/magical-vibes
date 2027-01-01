@@ -193,8 +193,7 @@ class TezzeretCruelMachinistTest extends BaseCardTest {
     }
 
     private Permanent addReadyTezzeret(int loyalty) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new TezzeretCruelMachinist());
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(player1, new TezzeretCruelMachinist());
         permanent.setCounterCount(CounterType.LOYALTY, loyalty);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

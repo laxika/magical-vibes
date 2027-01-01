@@ -215,8 +215,6 @@ class ArbalestEliteTest extends BaseCardTest {
     }
 
     private Permanent addReadyElite(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ArbalestElite());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ArbalestElite());
     }
 }

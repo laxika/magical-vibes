@@ -349,7 +349,7 @@ class AscentOfTheWorthyTest extends BaseCardTest {
 
     /** Casts Ascent of the Worthy on {@code player}'s turn and resolves its first chapter, choosing {@code chosen}. */
     private void castAscentChoosing(Player player, Permanent chosen) {
-        startMainPhase(player);
+        prepareMainPhase(player);
         harness.castFromHand(player, new AscentOfTheWorthy(), "{1}{W}{B}");
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -357,7 +357,7 @@ class AscentOfTheWorthyTest extends BaseCardTest {
     }
 
     private void stealWithActOfTreason(Permanent creature) {
-        startMainPhase(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new ActOfTreason()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
@@ -371,11 +371,5 @@ class AscentOfTheWorthyTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.castAndResolveInstant(player2, 0, target.getId());
-    }
-
-    private void startMainPhase(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

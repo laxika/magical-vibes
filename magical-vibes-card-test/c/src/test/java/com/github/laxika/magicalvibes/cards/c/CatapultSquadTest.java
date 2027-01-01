@@ -167,8 +167,4 @@ class CatapultSquadTest extends BaseCardTest {
         attacker.setAttacking(true);
         return attacker;
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

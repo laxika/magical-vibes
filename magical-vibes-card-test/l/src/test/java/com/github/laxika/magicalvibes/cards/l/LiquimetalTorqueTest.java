@@ -74,9 +74,7 @@ class LiquimetalTorqueTest extends BaseCardTest {
     }
 
     private Permanent addReadyTorque(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new LiquimetalTorque());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new LiquimetalTorque());
     }
 
     @Test

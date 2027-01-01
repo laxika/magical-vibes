@@ -125,9 +125,7 @@ class EnthrallingVictorTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
     private Permanent addCreature(Card card, Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, card);
     }
 
     private void castVictor(UUID targetId) {

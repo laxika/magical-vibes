@@ -23,21 +23,11 @@ class PhantasmalMountTest extends BaseCardTest {
         return addCreatureReady(player1, new PhantasmalMount());
     }
 
-    private void enterMain() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void completeCleanup() {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passUntil(player1, TurnStep.CLEANUP);
         harness.passBothPriorities();
-    }
-
-    private int indexOf(Permanent perm) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(perm);
     }
 
     @Test
@@ -49,8 +39,8 @@ class PhantasmalMountTest extends BaseCardTest {
         int basePower = gqs.getEffectivePower(gd, bears);
         int baseToughness = gqs.getEffectiveToughness(gd, bears);
 
-        enterMain();
-        harness.activateAbility(player1, indexOf(mount), 0, null, bears.getId());
+        prepareMainPhase();
+        harness.activateAbility(player1, battlefieldIndex(mount), 0, null, bears.getId());
         harness.passBothPriorities();
 
         Permanent after = gqs.findPermanentById(gd, bears.getId());
@@ -69,8 +59,8 @@ class PhantasmalMountTest extends BaseCardTest {
         int basePower = gqs.getEffectivePower(gd, bears);
         int baseToughness = gqs.getEffectiveToughness(gd, bears);
 
-        enterMain();
-        harness.activateAbility(player1, indexOf(mount), 0, null, bears.getId());
+        prepareMainPhase();
+        harness.activateAbility(player1, battlefieldIndex(mount), 0, null, bears.getId());
         harness.passBothPriorities();
 
         harness.inMutationScope(
@@ -88,8 +78,8 @@ class PhantasmalMountTest extends BaseCardTest {
         Permanent mount = addMountReady();
         Permanent bears = addCreatureReady(player1, new BalduvianBears());
 
-        enterMain();
-        harness.activateAbility(player1, indexOf(mount), 0, null, bears.getId());
+        prepareMainPhase();
+        harness.activateAbility(player1, battlefieldIndex(mount), 0, null, bears.getId());
         harness.passBothPriorities();
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, bears));
@@ -106,8 +96,8 @@ class PhantasmalMountTest extends BaseCardTest {
         Permanent mount = addMountReady();
         Permanent bears = addCreatureReady(player1, new BalduvianBears());
 
-        enterMain();
-        harness.activateAbility(player1, indexOf(mount), 0, null, bears.getId());
+        prepareMainPhase();
+        harness.activateAbility(player1, battlefieldIndex(mount), 0, null, bears.getId());
         harness.passBothPriorities();
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, mount));
@@ -124,8 +114,8 @@ class PhantasmalMountTest extends BaseCardTest {
         Permanent mount = addMountReady();
         Permanent bears = addCreatureReady(player1, new BalduvianBears());
 
-        enterMain();
-        harness.activateAbility(player1, indexOf(mount), 0, null, bears.getId());
+        prepareMainPhase();
+        harness.activateAbility(player1, battlefieldIndex(mount), 0, null, bears.getId());
         harness.passBothPriorities();
 
         PermanentGrants.setToughnessBoost(gd, bears, PermanentGrants.toughnessBoostOf(gd, bears) + 1);
@@ -145,8 +135,8 @@ class PhantasmalMountTest extends BaseCardTest {
         int basePower = gqs.getEffectivePower(gd, bears);
         int baseToughness = gqs.getEffectiveToughness(gd, bears);
 
-        enterMain();
-        harness.activateAbility(player1, indexOf(mount), 0, null, bears.getId());
+        prepareMainPhase();
+        harness.activateAbility(player1, battlefieldIndex(mount), 0, null, bears.getId());
         PermanentGrants.setToughnessBoost(gd, bears, 1);
         harness.passBothPriorities();
 
@@ -162,8 +152,8 @@ class PhantasmalMountTest extends BaseCardTest {
         Permanent mount = addMountReady();
         Permanent bears = addCreatureReady(player1, new BalduvianBears());
 
-        enterMain();
-        harness.activateAbility(player1, indexOf(mount), 0, null, bears.getId());
+        prepareMainPhase();
+        harness.activateAbility(player1, battlefieldIndex(mount), 0, null, bears.getId());
         harness.passBothPriorities();
 
         completeCleanup();
@@ -180,8 +170,8 @@ class PhantasmalMountTest extends BaseCardTest {
         Permanent mount = addMountReady();
         Permanent bears = addCreatureReady(player1, new BalduvianBears());
 
-        enterMain();
-        harness.activateAbility(player1, indexOf(mount), 0, null, bears.getId());
+        prepareMainPhase();
+        harness.activateAbility(player1, battlefieldIndex(mount), 0, null, bears.getId());
         harness.passBothPriorities();
 
         completeCleanup();
@@ -199,8 +189,8 @@ class PhantasmalMountTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new BalduvianBears());
         PermanentGrants.setToughnessBoost(gd, bears, 1); // effective toughness 3
 
-        enterMain();
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(mount), 0, null, bears.getId()))
+        prepareMainPhase();
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(mount), 0, null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -210,8 +200,8 @@ class PhantasmalMountTest extends BaseCardTest {
         Permanent mount = addMountReady();
         Permanent bears = addCreatureReady(player2, new BalduvianBears());
 
-        enterMain();
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(mount), 0, null, bears.getId()))
+        prepareMainPhase();
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(mount), 0, null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -221,8 +211,8 @@ class PhantasmalMountTest extends BaseCardTest {
         Permanent mount = addMountReady();
         Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
 
-        enterMain();
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(mount), 0, null, mountain.getId()))
+        prepareMainPhase();
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(mount), 0, null, mountain.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -231,8 +221,8 @@ class PhantasmalMountTest extends BaseCardTest {
     void canTargetItself() {
         Permanent mount = addMountReady();
 
-        enterMain();
-        harness.activateAbility(player1, indexOf(mount), 0, null, mount.getId());
+        prepareMainPhase();
+        harness.activateAbility(player1, battlefieldIndex(mount), 0, null, mount.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, mount)).isEqualTo(2);
@@ -252,8 +242,8 @@ class PhantasmalMountTest extends BaseCardTest {
         Permanent mount = addMountReady();
         Permanent bears = addCreatureReady(player1, new BalduvianBears());
 
-        enterMain();
-        harness.activateAbility(player1, indexOf(mount), 0, null, bears.getId());
+        prepareMainPhase();
+        harness.activateAbility(player1, battlefieldIndex(mount), 0, null, bears.getId());
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, mount));
         resolveAllTriggers();
 

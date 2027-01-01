@@ -106,8 +106,7 @@ class GuulDrazMucklordTest extends BaseCardTest {
         mucklord.setSummoningSick(false);
         mucklord.setAttacking(true);
 
-        Permanent blockerPermanent = harness.addToBattlefieldAndReturn(player2, new KazanduStomper());
-        blockerPermanent.setSummoningSick(false);
+        Permanent blockerPermanent = addCreatureReady(player2, new KazanduStomper());
         blockerPermanent.setBlocking(true);
         blockAttackerAt(blockerPermanent, 0);
 

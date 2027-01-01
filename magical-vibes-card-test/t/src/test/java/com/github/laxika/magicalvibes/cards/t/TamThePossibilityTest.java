@@ -90,8 +90,7 @@ class TamThePossibilityTest extends BaseCardTest {
     }
 
     private Permanent setUpBoard(Card... planeswalkers) {
-        Permanent tam = harness.addToBattlefieldAndReturn(player1, new TamThePossibility());
-        tam.setSummoningSick(false);
+        addCreatureReady(player1, new TamThePossibility());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         bears.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         for (Card planeswalker : planeswalkers) {

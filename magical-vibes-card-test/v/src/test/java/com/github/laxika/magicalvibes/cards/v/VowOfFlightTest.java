@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -41,7 +40,7 @@ class VowOfFlightTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         attachVowOfFlight(player2, creature);
 
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1,
                 List.of(0), Map.of(0, player2.getId())))
@@ -56,7 +55,7 @@ class VowOfFlightTest extends BaseCardTest {
         attachVowOfFlight(player2, creature);
         Permanent planeswalker = addPlaneswalker(player2);
 
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1,
                 List.of(0), Map.of(0, planeswalker.getId())))
@@ -71,7 +70,7 @@ class VowOfFlightTest extends BaseCardTest {
         Permanent aura = attachVowOfFlight(player2, creature);
         gd.playerBattlefields.get(player2.getId()).remove(aura);
 
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
 
         gs.declareAttackers(gd, player1, List.of(0), Map.of(0, player2.getId()));
     }
@@ -140,7 +139,7 @@ class VowOfFlightTest extends BaseCardTest {
         attachVowOfFlight(player1, creature);
         Permanent battle = harness.addToBattlefieldAndReturn(player1, new InvasionOfZendikar());
         battle.setProtectorPlayerId(player2.getId());
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
 
         assertThat(als.canAttackDefender(gd, creature, battle.getId())).isTrue();
     }
@@ -149,13 +148,6 @@ class VowOfFlightTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(controller, new VowOfFlight());
         aura.setAttachedTo(creature.getId());
         return aura;
-    }
-
-    private void beginAttack(Player attacker) {
-        harness.forceActivePlayer(attacker);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 
     private Permanent addPlaneswalker(Player player) {

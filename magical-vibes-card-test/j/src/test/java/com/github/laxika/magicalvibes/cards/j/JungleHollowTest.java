@@ -58,9 +58,7 @@ class JungleHollowTest extends BaseCardTest {
     }
 
     private Permanent addHollowReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new JungleHollow());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new JungleHollow());
     }
 
     @Test

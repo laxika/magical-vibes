@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -33,8 +32,8 @@ class AcademicDisputeTest extends BaseCardTest {
     @Test
     @DisplayName("Target creature must block this turn if able")
     void targetCreatureMustBlockIfAble() {
-        Permanent attacker = addReadyCreature(player1, new GrizzlyBears());
-        Permanent target = addReadyCreature(player2, new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         castAcademicDispute(target);
         harness.handleMayAbilityChosen(player1, false);
@@ -50,7 +49,7 @@ class AcademicDisputeTest extends BaseCardTest {
     @Test
     @DisplayName("Accepting the reach choice grants reach until end of turn")
     void acceptingReachChoiceGrantsReach() {
-        Permanent target = addReadyCreature(player2, new GrizzlyBears());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         castAcademicDispute(target, new Forest());
         harness.handleMayAbilityChosen(player1, true);
@@ -68,7 +67,7 @@ class AcademicDisputeTest extends BaseCardTest {
     @Test
     @DisplayName("Learn searches the sideboard for a Lesson")
     void learnSearchesForLesson() {
-        Permanent target = addReadyCreature(player2, new GrizzlyBears());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
         Card lesson = new EnvironmentalSciences();
         Card nonLesson = new GrizzlyBears();
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(lesson, nonLesson)));
@@ -88,7 +87,7 @@ class AcademicDisputeTest extends BaseCardTest {
     @Test
     @DisplayName("Learn can discard a card and draw a card")
     void learnDiscardsAndDraws() {
-        Permanent target = addReadyCreature(player2, new GrizzlyBears());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
         Card discarded = new GrizzlyBears();
         Card drawn = new Forest();
         harness.setLibrary(player1, List.of(drawn));
@@ -117,8 +116,8 @@ class AcademicDisputeTest extends BaseCardTest {
     @Test
     @DisplayName("A tapped creature is not required to block")
     void tappedCreatureCannotBeForcedToBlock() {
-        Permanent attacker = addReadyCreature(player1, new GrizzlyBears());
-        Permanent target = addReadyCreature(player2, new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
         target.tap();
 
         castAcademicDispute(target);
@@ -132,7 +131,7 @@ class AcademicDisputeTest extends BaseCardTest {
     @Test
     @DisplayName("Both reach and learning can be declined")
     void canDeclineReachAndLearn() {
-        Permanent target = addReadyCreature(player2, new GrizzlyBears());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
         Card retained = new Forest();
         Card lesson = new EnvironmentalSciences();
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(lesson)));
@@ -152,7 +151,7 @@ class AcademicDisputeTest extends BaseCardTest {
     @Test
     @DisplayName("An absent target prevents the entire spell from resolving, including learn")
     void absentTargetPreventsLearn() {
-        Permanent target = addReadyCreature(player2, new GrizzlyBears());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
         Card lesson = new EnvironmentalSciences();
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(lesson)));
         harness.setHand(player1, List.of(new AcademicDispute()));
@@ -172,7 +171,7 @@ class AcademicDisputeTest extends BaseCardTest {
     @Test
     @DisplayName("The requirement to block expires at end of turn")
     void blockingRequirementExpires() {
-        Permanent target = addReadyCreature(player2, new GrizzlyBears());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
         castAcademicDispute(target);
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.hasFloatingEffectOnPermanent(target.getId(), MustBlockEachCombatEffect.class)).isTrue();
@@ -187,8 +186,8 @@ class AcademicDisputeTest extends BaseCardTest {
     @Test
     @DisplayName("A creature given reach must block an attacker with flying")
     void creatureGivenReachMustBlockFlyingAttacker() {
-        Permanent attacker = addReadyCreature(player1, new SpectacleMage());
-        Permanent target = addReadyCreature(player2, new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player1, new SpectacleMage());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         castAcademicDispute(target);
         harness.handleMayAbilityChosen(player1, true);
@@ -204,8 +203,8 @@ class AcademicDisputeTest extends BaseCardTest {
     @Test
     @DisplayName("A creature not given reach is not required to block an attacker with flying")
     void creatureWithoutReachNeedNotBlockFlyingAttacker() {
-        Permanent attacker = addReadyCreature(player1, new SpectacleMage());
-        Permanent target = addReadyCreature(player2, new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player1, new SpectacleMage());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         castAcademicDispute(target);
         harness.handleMayAbilityChosen(player1, false);
@@ -217,9 +216,9 @@ class AcademicDisputeTest extends BaseCardTest {
     @Test
     @DisplayName("The controller of the target chooses which attacking creature it blocks")
     void defendingPlayerChoosesWhichAttackerToBlock() {
-        Permanent firstAttacker = addReadyCreature(player1, new GrizzlyBears());
-        Permanent secondAttacker = addReadyCreature(player1, new GrizzlyBears());
-        Permanent target = addReadyCreature(player2, new GrizzlyBears());
+        Permanent firstAttacker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent secondAttacker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
         castAcademicDispute(target);
         harness.handleMayAbilityChosen(player1, false);
@@ -237,12 +236,6 @@ class AcademicDisputeTest extends BaseCardTest {
         harness.setHand(player1, hand);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, target.getId());
-    }
-
-    private Permanent addReadyCreature(Player player, Card card) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, card);
-        creature.setSummoningSick(false);
-        return creature;
     }
 
     private void beginCombat(Permanent attacker) {

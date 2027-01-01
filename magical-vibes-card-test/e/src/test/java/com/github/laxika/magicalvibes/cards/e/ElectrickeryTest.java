@@ -179,8 +179,6 @@ class ElectrickeryTest extends BaseCardTest {
     }
 
     private Permanent addCreature(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new DrudgeBeetle());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new DrudgeBeetle());
     }
 }

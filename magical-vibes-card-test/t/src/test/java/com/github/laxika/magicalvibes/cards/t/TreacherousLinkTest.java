@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GiantCockroach;
 import com.github.laxika.magicalvibes.cards.p.Pariah;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -28,7 +27,7 @@ class TreacherousLinkTest extends BaseCardTest {
         Permanent fireEater = addCreatureReady(player1, new GhituFireEater());
         castTreacherousLink(target);
 
-        harness.activateAbility(player1, indexOf(player1, fireEater), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, fireEater), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isZero();
@@ -43,9 +42,9 @@ class TreacherousLinkTest extends BaseCardTest {
         Permanent link = castTreacherousLink(target);
         Permanent attacker = addCreatureReady(player1, new GiantCockroach());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, attacker)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, attacker)));
         gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, target), indexOf(player1, attacker))));
+                List.of(new BlockerAssignment(battlefieldIndex(player2, target), battlefieldIndex(player1, attacker))));
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isZero();
@@ -61,7 +60,7 @@ class TreacherousLinkTest extends BaseCardTest {
         Permanent link = castTreacherousLink(target);
         link.setAttachedTo(null);
 
-        harness.activateAbility(player1, indexOf(player1, fireEater), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, fireEater), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isEqualTo(2);
@@ -88,7 +87,7 @@ class TreacherousLinkTest extends BaseCardTest {
         Permanent fireEater = addCreatureReady(player2, new GhituFireEater());
         castTreacherousLink(target);
 
-        harness.activateAbility(player2, indexOf(player2, fireEater), null, target.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, fireEater), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isZero();
@@ -112,7 +111,7 @@ class TreacherousLinkTest extends BaseCardTest {
         harness.castEnchantment(player2, 0, recipient.getId());
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, fireEater), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, fireEater), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isZero();
@@ -129,10 +128,6 @@ class TreacherousLinkTest extends BaseCardTest {
         return findPermanent(player1, "Treacherous Link");
     }
 
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("Treacherous Link and Pariah on the same creature each redirect the damage only once")
     void linkAndPariahOnSameCreatureEachRedirectOnce() {
@@ -142,7 +137,7 @@ class TreacherousLinkTest extends BaseCardTest {
         Permanent pariah = harness.addToBattlefieldAndReturn(player2, new Pariah());
         pariah.setAttachedTo(target.getId());
 
-        harness.activateAbility(player1, indexOf(player1, fireEater), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, fireEater), null, target.getId());
         harness.passBothPriorities();
 
         // Link sends the damage to the controller, then Pariah sends it back (CR 614.5).

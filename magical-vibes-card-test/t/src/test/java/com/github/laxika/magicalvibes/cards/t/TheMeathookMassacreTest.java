@@ -83,7 +83,7 @@ class TheMeathookMassacreTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -218,11 +218,5 @@ class TheMeathookMassacreTest extends BaseCardTest {
 
     private Permanent giant(com.github.laxika.magicalvibes.model.Player player) {
         return findPermanent(player, "Hill Giant");
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

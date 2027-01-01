@@ -169,8 +169,6 @@ class FallenFerromancerTest extends BaseCardTest {
     }
 
     private Permanent addReadyFerromancer(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new FallenFerromancer());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new FallenFerromancer());
     }
 }

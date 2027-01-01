@@ -73,7 +73,7 @@ class GraspingShadowsTest extends BaseCardTest {
     void backFaceProducesBlackMana() {
         Permanent lair = addLair();
 
-        harness.activateAbility(player1, indexOf(lair), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(lair), 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
     }
@@ -87,7 +87,7 @@ class GraspingShadowsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        harness.activateAbility(player1, indexOf(lair), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(lair), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(lair.getCounterCount(CounterType.DREAD)).isZero();
@@ -176,7 +176,7 @@ class GraspingShadowsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        harness.activateAbility(player1, indexOf(lair), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(lair), 1, null, null);
 
         assertThat(lair.isTapped()).isTrue();
         assertThat(lair.getCounterCount(CounterType.DREAD)).isEqualTo(1);
@@ -197,7 +197,7 @@ class GraspingShadowsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(lair), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(lair), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(lair.isTapped()).isFalse();
@@ -216,7 +216,7 @@ class GraspingShadowsTest extends BaseCardTest {
         declareAttackers(List.of(1));
         assertThat(gd.stack).hasSize(1);
 
-        harness.activateAbility(player1, indexOf(resonator), 0, null,
+        harness.activateAbility(player1, battlefieldIndex(resonator), 0, null,
                 gd.stack.getLast().getTargetableId());
         resolveAllTriggers();
 
@@ -226,9 +226,7 @@ class GraspingShadowsTest extends BaseCardTest {
     }
 
     private Permanent addShadows() {
-        Permanent shadows = harness.addToBattlefieldAndReturn(player1, new GraspingShadows());
-        shadows.setSummoningSick(false);
-        return shadows;
+        return addCreatureReady(player1, new GraspingShadows());
     }
 
     private Permanent addBear() {
@@ -242,9 +240,5 @@ class GraspingShadowsTest extends BaseCardTest {
         lair.setTransformed(true);
         lair.setSummoningSick(false);
         return lair;
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

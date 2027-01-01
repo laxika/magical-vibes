@@ -157,14 +157,4 @@ class SkyclaveAerialistTest extends BaseCardTest {
         harness.handleXValueChosen(player1, 0);
         resolveAllTriggers();
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

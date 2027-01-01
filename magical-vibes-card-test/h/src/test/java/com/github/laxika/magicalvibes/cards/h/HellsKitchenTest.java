@@ -102,8 +102,6 @@ class HellsKitchenTest extends BaseCardTest {
     }
 
     private Permanent addReadyLand() {
-        Permanent land = harness.addToBattlefieldAndReturn(player1, new HellsKitchen());
-        land.setSummoningSick(false);
-        return land;
+        return addCreatureReady(player1, new HellsKitchen());
     }
 }

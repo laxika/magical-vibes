@@ -92,8 +92,7 @@ class AvengersHangarTest extends BaseCardTest {
     }
 
     private void producesChosenMana(String choice, ManaColor manaColor) {
-        Permanent hangar = harness.addToBattlefieldAndReturn(player1, new AvengersHangar());
-        hangar.setSummoningSick(false);
+        Permanent hangar = addCreatureReady(player1, new AvengersHangar());
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleListChoice(player1, choice);

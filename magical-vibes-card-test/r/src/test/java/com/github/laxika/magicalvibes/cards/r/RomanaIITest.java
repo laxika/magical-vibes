@@ -24,7 +24,7 @@ class RomanaIITest extends BaseCardTest {
         Permanent romana = addReadyRomana();
         List<Permanent> soldiers = createSoldiers();
 
-        harness.activateAbility(player1, permanentIndex(romana), null, soldiers.getFirst().getId());
+        harness.activateAbility(player1, battlefieldIndex(romana), null, soldiers.getFirst().getId());
         harness.passBothPriorities();
 
         List<Permanent> tokens = gd.playerBattlefields.get(player1.getId()).stream()
@@ -42,7 +42,7 @@ class RomanaIITest extends BaseCardTest {
         endTurn(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, permanentIndex(romana), null, soldiers.getFirst().getId()))
+                player1, battlefieldIndex(romana), null, soldiers.getFirst().getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -52,7 +52,7 @@ class RomanaIITest extends BaseCardTest {
         Permanent romana = addReadyRomana();
         Permanent token = createOpponentToken();
 
-        harness.activateAbility(player1, permanentIndex(romana), null, token.getId());
+        harness.activateAbility(player1, battlefieldIndex(romana), null, token.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
@@ -66,7 +66,7 @@ class RomanaIITest extends BaseCardTest {
         Permanent romana = addReadyRomana();
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, permanentIndex(romana), null, romana.getId()))
+                player1, battlefieldIndex(romana), null, romana.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(romana.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -80,7 +80,7 @@ class RomanaIITest extends BaseCardTest {
         original.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         original.setMarkedDamage(1);
 
-        harness.activateAbility(player1, permanentIndex(romana), null, original.getId());
+        harness.activateAbility(player1, battlefieldIndex(romana), null, original.getId());
         assertThat(romana.isTapped()).isTrue();
         harness.passBothPriorities();
 
@@ -94,8 +94,7 @@ class RomanaIITest extends BaseCardTest {
     }
 
     private Permanent addReadyRomana() {
-        Permanent romana = harness.addToBattlefieldAndReturn(player1, new RomanaII());
-        romana.setSummoningSick(false);
+        Permanent romana = addCreatureReady(player1, new RomanaII());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -129,9 +128,5 @@ class RomanaIITest extends BaseCardTest {
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-    }
-
-    private int permanentIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

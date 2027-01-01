@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.h.HillGiantHerdgorger;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +25,7 @@ class IymrithDesertDoomTest extends BaseCardTest {
     @DisplayName("Untapped Iymrith has ward 4")
     void untappedIymrithHasWardFour() {
         Permanent iymrith = addReadyIymrith();
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new BullsStrength()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 5);
@@ -45,7 +44,7 @@ class IymrithDesertDoomTest extends BaseCardTest {
     void tappedIymrithDoesNotHaveWard() {
         Permanent iymrith = addReadyIymrith();
         iymrith.tap();
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new BullsStrength()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -76,7 +75,7 @@ class IymrithDesertDoomTest extends BaseCardTest {
     @DisplayName("Paying ward allows the opponent's spell to resolve")
     void payingWardAllowsSpellToResolve() {
         Permanent iymrith = addReadyIymrith();
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new BullsStrength()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 5);
@@ -111,7 +110,7 @@ class IymrithDesertDoomTest extends BaseCardTest {
     @DisplayName("Tapping Iymrith after ward triggers does not remove the trigger")
     void wardStillCountersAfterSourceBecomesTapped() {
         Permanent iymrith = addReadyIymrith();
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new BullsStrength()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 5);
@@ -132,7 +131,7 @@ class IymrithDesertDoomTest extends BaseCardTest {
     void untappingAfterTargetingDoesNotTriggerWard() {
         Permanent iymrith = addReadyIymrith();
         iymrith.tap();
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new BullsStrength()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -150,7 +149,7 @@ class IymrithDesertDoomTest extends BaseCardTest {
     void wardCountersOpponentActivatedAbility() {
         Permanent iymrith = addReadyIymrith();
         addCreatureReady(player2, new CleverConjurer());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.COLORLESS, 4);
 
         harness.activateAbility(player2, 0, null, iymrith.getId());
@@ -191,11 +190,5 @@ class IymrithDesertDoomTest extends BaseCardTest {
 
     private Permanent addReadyIymrith() {
         return addCreatureReady(player1, new IymrithDesertDoom());
-    }
-
-    private void prepareOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

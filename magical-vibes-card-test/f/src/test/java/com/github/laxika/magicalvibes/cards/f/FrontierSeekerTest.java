@@ -25,7 +25,7 @@ class FrontierSeekerTest extends BaseCardTest {
     void offersMountCreaturesAndPlains() {
         GrizzlyBears mount = mountCreature();
         Plains plains = new Plains();
-        setupTopFive(List.of(mount, new Shock(), plains, new GrizzlyBears(), new Shock()));
+        harness.setLibrary(player1, List.of(mount, new Shock(), plains, new GrizzlyBears(), new Shock()));
         castFrontierSeeker();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -43,7 +43,7 @@ class FrontierSeekerTest extends BaseCardTest {
         Shock shockOne = new Shock();
         Shock shockTwo = new Shock();
         GrizzlyBears regularCreature = new GrizzlyBears();
-        setupTopFive(List.of(shockOne, mount, plains, shockTwo, regularCreature));
+        harness.setLibrary(player1, List.of(shockOne, mount, plains, shockTwo, regularCreature));
         castFrontierSeeker();
 
         harness.handleMultipleCardsChosen(player1, List.of(mount.getId()));
@@ -60,7 +60,7 @@ class FrontierSeekerTest extends BaseCardTest {
     void mayDecline() {
         GrizzlyBears mount = mountCreature();
         Plains plains = new Plains();
-        setupTopFive(List.of(mount, plains, new Shock(), new GrizzlyBears(), new Shock()));
+        harness.setLibrary(player1, List.of(mount, plains, new Shock(), new GrizzlyBears(), new Shock()));
         castFrontierSeeker();
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -163,10 +163,6 @@ class FrontierSeekerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-    }
-
-    private void setupTopFive(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private GrizzlyBears mountCreature() {

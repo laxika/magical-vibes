@@ -138,8 +138,6 @@ class EnchantedCarriageTest extends BaseCardTest {
     }
 
     private Permanent addCarriageReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new EnchantedCarriage());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new EnchantedCarriage());
     }
 }

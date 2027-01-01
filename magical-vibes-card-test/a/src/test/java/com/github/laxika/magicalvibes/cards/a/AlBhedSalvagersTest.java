@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -190,7 +189,7 @@ class AlBhedSalvagersTest extends BaseCardTest {
     private void destroyAllCreatures() {
         harness.setHand(player2, List.of(new WrathOfGod()));
         harness.addMana(player2, ManaColor.WHITE, 4);
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.castAndResolveSorcery(player2, 0, 0);
     }
 
@@ -208,7 +207,7 @@ class AlBhedSalvagersTest extends BaseCardTest {
     private void destroyWithShock(com.github.laxika.magicalvibes.model.Player controller, String permanentName) {
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        setupPlayer2Active();
+        prepareMainPhase(player2);
 
         UUID permanentId = harness.getPermanentId(controller, permanentName);
         harness.castAndResolveInstant(player2, 0, permanentId);
@@ -218,7 +217,7 @@ class AlBhedSalvagersTest extends BaseCardTest {
                                           String permanentName) {
         harness.setHand(player2, List.of(new LightningBolt()));
         harness.addMana(player2, ManaColor.RED, 1);
-        setupPlayer2Active();
+        prepareMainPhase(player2);
 
         UUID permanentId = harness.getPermanentId(controller, permanentName);
         harness.castAndResolveInstant(player2, 0, permanentId);
@@ -227,7 +226,7 @@ class AlBhedSalvagersTest extends BaseCardTest {
     private void destroyArtifact(com.github.laxika.magicalvibes.model.Player controller, String permanentName) {
         harness.setHand(player2, List.of(new Naturalize()));
         harness.addMana(player2, ManaColor.GREEN, 2);
-        setupPlayer2Active();
+        prepareMainPhase(player2);
 
         UUID permanentId = harness.getPermanentId(controller, permanentName);
         harness.castAndResolveInstant(player2, 0, permanentId);
@@ -237,11 +236,5 @@ class AlBhedSalvagersTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, targetId);
         harness.passBothPriorities();
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

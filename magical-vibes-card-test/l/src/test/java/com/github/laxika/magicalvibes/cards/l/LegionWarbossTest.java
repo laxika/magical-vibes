@@ -31,7 +31,7 @@ class LegionWarbossTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().isToken())
                 .findFirst()
                 .orElseThrow();
-        beginDeclareAttackers(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(warboss)), null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -163,13 +163,6 @@ class LegionWarbossTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
-    }
-
-    private void beginDeclareAttackers(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 
 }

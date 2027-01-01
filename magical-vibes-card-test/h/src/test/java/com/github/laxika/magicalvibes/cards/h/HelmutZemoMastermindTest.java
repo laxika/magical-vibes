@@ -596,9 +596,7 @@ class HelmutZemoMastermindTest extends BaseCardTest {
     }
 
     private Permanent addReadyHelmut() {
-        Permanent helmut = harness.addToBattlefieldAndReturn(player1, new HelmutZemoMastermind());
-        helmut.setSummoningSick(false);
-        return helmut;
+        return addCreatureReady(player1, new HelmutZemoMastermind());
     }
 
     private void declareAttack() {

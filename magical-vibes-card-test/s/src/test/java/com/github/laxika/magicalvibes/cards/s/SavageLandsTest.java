@@ -103,7 +103,6 @@ class SavageLandsTest extends BaseCardTest {
     }
 
     private void addLandReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SavageLands());
-        perm.setSummoningSick(false);
+        addCreatureReady(player, new SavageLands());
     }
 }

@@ -150,8 +150,7 @@ class SteelbaneHydraTest extends BaseCardTest {
     }
 
     private Permanent addReadyHydra(Player player) {
-        Permanent hydra = harness.addToBattlefieldAndReturn(player, new SteelbaneHydra());
-        hydra.setSummoningSick(false);
+        Permanent hydra = addCreatureReady(player, new SteelbaneHydra());
         hydra.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         return hydra;
     }

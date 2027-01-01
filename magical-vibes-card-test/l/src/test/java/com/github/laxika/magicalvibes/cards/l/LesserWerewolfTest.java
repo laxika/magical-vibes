@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.r.RagingBull;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -27,9 +26,9 @@ class LesserWerewolfTest extends BaseCardTest {
         Permanent werewolf = addCreatureReady(player1, new LesserWerewolf());
         Permanent blocker = addCreatureReady(player2, new RagingBull());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, werewolf)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, werewolf)));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, werewolf))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, werewolf))));
 
         activate(werewolf, blocker);
 
@@ -45,9 +44,9 @@ class LesserWerewolfTest extends BaseCardTest {
         PermanentGrants.setPowerBoost(gd, werewolf, -1);
         Permanent blocker = addCreatureReady(player2, new RagingBull());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, werewolf)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, werewolf)));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, werewolf))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, werewolf))));
 
         activate(werewolf, blocker);
 
@@ -62,9 +61,9 @@ class LesserWerewolfTest extends BaseCardTest {
         PermanentGrants.setPowerBoost(gd, werewolf, -2);
         Permanent blocker = addCreatureReady(player2, new RagingBull());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, werewolf)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, werewolf)));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, werewolf))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, werewolf))));
 
         activate(werewolf, blocker);
 
@@ -78,9 +77,9 @@ class LesserWerewolfTest extends BaseCardTest {
         Permanent werewolf = addCreatureReady(player1, new LesserWerewolf());
         Permanent attacker = addCreatureReady(player2, new RagingBull());
 
-        declareAttackersAndPrepareBlockers(player2, List.of(indexOf(player2, attacker)));
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, attacker)));
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, werewolf), indexOf(player2, attacker))));
+                battlefieldIndex(player1, werewolf), battlefieldIndex(player2, attacker))));
 
         activate(werewolf, attacker);
 
@@ -99,7 +98,7 @@ class LesserWerewolfTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, werewolf), null, unrelated.getId()))
+                player1, battlefieldIndex(player1, werewolf), null, unrelated.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -114,7 +113,7 @@ class LesserWerewolfTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, werewolf), null, blocker.getId()))
+                player1, battlefieldIndex(player1, werewolf), null, blocker.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("declare blockers");
     }
@@ -125,13 +124,13 @@ class LesserWerewolfTest extends BaseCardTest {
         Permanent werewolf = addCreatureReady(player1, new LesserWerewolf());
         Permanent blocker = addCreatureReady(player2, new LesserWerewolf());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, werewolf)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, werewolf)));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, werewolf))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, werewolf))));
 
         harness.addMana(player1, ManaColor.BLACK, 3);
         for (int i = 0; i < 3; i++) {
-            harness.activateAbility(player1, indexOf(player1, werewolf), null, blocker.getId());
+            harness.activateAbility(player1, battlefieldIndex(player1, werewolf), null, blocker.getId());
         }
         resolveAllTriggers();
 
@@ -146,12 +145,12 @@ class LesserWerewolfTest extends BaseCardTest {
         Permanent werewolf = addCreatureReady(player1, new LesserWerewolf());
         Permanent blocker = addCreatureReady(player2, new RagingBull());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, werewolf)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, werewolf)));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, werewolf))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, werewolf))));
 
         harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.activateAbility(player1, indexOf(player1, werewolf), null, blocker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, werewolf), null, blocker.getId());
         gd.playerBattlefields.get(player2.getId()).remove(blocker);
         gd.playerGraveyards.get(player2.getId()).add(blocker.getCard());
         resolveAllTriggers();
@@ -162,11 +161,7 @@ class LesserWerewolfTest extends BaseCardTest {
 
     private void activate(Permanent werewolf, Permanent target) {
         harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.activateAbility(player1, indexOf(player1, werewolf), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, werewolf), null, target.getId());
         harness.passBothPriorities();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

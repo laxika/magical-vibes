@@ -64,8 +64,7 @@ class GravewakerTest extends BaseCardTest {
     }
 
     private int addReadyGravewaker() {
-        Permanent gravewaker = harness.addToBattlefieldAndReturn(player1, new Gravewaker());
-        gravewaker.setSummoningSick(false);
+        Permanent gravewaker = addCreatureReady(player1, new Gravewaker());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return gd.playerBattlefields.get(player1.getId()).indexOf(gravewaker);

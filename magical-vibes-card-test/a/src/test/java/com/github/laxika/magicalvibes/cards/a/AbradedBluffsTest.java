@@ -128,8 +128,6 @@ class AbradedBluffsTest extends BaseCardTest {
     }
 
     private Permanent addReadyBluffs() {
-        Permanent bluffs = harness.addToBattlefieldAndReturn(player1, new AbradedBluffs());
-        bluffs.setSummoningSick(false);
-        return bluffs;
+        return addCreatureReady(player1, new AbradedBluffs());
     }
 }

@@ -134,9 +134,7 @@ class ViashinoSkeletonTest extends BaseCardTest {
     }
 
     private Permanent addSkeletonReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ViashinoSkeleton());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ViashinoSkeleton());
     }
 
     @Test

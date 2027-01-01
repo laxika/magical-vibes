@@ -175,8 +175,6 @@ class ThalakosLowlandsTest extends BaseCardTest {
     }
 
     private Permanent addReadyLowlands(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ThalakosLowlands());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ThalakosLowlands());
     }
 }

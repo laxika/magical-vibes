@@ -5,8 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -20,16 +18,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({SpitFlame.class, DragonEgg.class, GrizzlyBears.class, HillGiant.class})
 class SpitFlameTest extends BaseCardTest {
 
-    private void prepareMain(Player active) {
-        harness.forceActivePlayer(active);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Deals 4 damage to target creature")
     void dealsFourDamageToTargetCreature() {
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.addToBattlefield(player2, new HillGiant());
         harness.setHand(player1, List.of(new SpitFlame()));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -47,7 +39,7 @@ class SpitFlameTest extends BaseCardTest {
     void dragonEntersPayReturnsToHand() {
         SpitFlame spitFlame = new SpitFlame();
         harness.setGraveyard(player1, List.of(spitFlame));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castFromHand(player1, new DragonEgg(), "{2}{R}");
@@ -68,7 +60,7 @@ class SpitFlameTest extends BaseCardTest {
     void declineKeepsSpitFlameInGraveyard() {
         SpitFlame spitFlame = new SpitFlame();
         harness.setGraveyard(player1, List.of(spitFlame));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castFromHand(player1, new DragonEgg(), "{2}{R}");
@@ -83,7 +75,7 @@ class SpitFlameTest extends BaseCardTest {
     @DisplayName("A non-Dragon creature entering does not trigger")
     void nonDragonDoesNotTrigger() {
         harness.setGraveyard(player1, List.of(new SpitFlame()));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
         harness.passBothPriorities();
@@ -95,7 +87,7 @@ class SpitFlameTest extends BaseCardTest {
     @DisplayName("A Dragon an opponent controls entering does not trigger")
     void opponentDragonDoesNotTrigger() {
         harness.setGraveyard(player1, List.of(new SpitFlame()));
-        prepareMain(player2);
+        prepareMainPhase(player2);
 
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castFromHand(player2, new DragonEgg(), "{2}{R}");
@@ -109,7 +101,7 @@ class SpitFlameTest extends BaseCardTest {
     void cannotReturnWithoutRedMana() {
         SpitFlame spitFlame = new SpitFlame();
         harness.setGraveyard(player1, List.of(spitFlame));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.castFromHand(player1, new DragonEgg(), "{2}{R}");
         harness.passBothPriorities();
@@ -126,7 +118,7 @@ class SpitFlameTest extends BaseCardTest {
         SpitFlame first = new SpitFlame();
         SpitFlame second = new SpitFlame();
         harness.setGraveyard(player1, List.of(first, second));
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castFromHand(player1, new DragonEgg(), "{2}{R}");
         harness.passBothPriorities();
@@ -148,7 +140,7 @@ class SpitFlameTest extends BaseCardTest {
         SpitFlame spitFlame = new SpitFlame();
         harness.setGraveyard(player1, List.of(spitFlame));
         harness.setHand(player1, List.of());
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.addToBattlefield(player2, new HillGiant());
         harness.enterBattlefieldAndReturn(player1, new DragonEgg());
         harness.enterBattlefieldAndReturn(player1, new DragonEgg());

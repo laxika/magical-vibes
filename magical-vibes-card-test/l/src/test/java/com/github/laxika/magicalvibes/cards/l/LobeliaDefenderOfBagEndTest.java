@@ -186,8 +186,6 @@ class LobeliaDefenderOfBagEndTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(ownTopCard);
     }
     private Permanent addReadyLobelia() {
-        Permanent lobelia = harness.addToBattlefieldAndReturn(player1, new LobeliaDefenderOfBagEnd());
-        lobelia.setSummoningSick(false);
-        return lobelia;
+        return addCreatureReady(player1, new LobeliaDefenderOfBagEnd());
     }
 }

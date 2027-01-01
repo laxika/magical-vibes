@@ -191,10 +191,4 @@ class QuillmaneBakuTest extends BaseCardTest {
     private Permanent addBaku() {
         return addCreatureReady(player1, new QuillmaneBaku());
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

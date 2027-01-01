@@ -23,10 +23,10 @@ class CripplingFearTest extends BaseCardTest {
     @Test
     @DisplayName("Weakens creatures that are not of the chosen type on every battlefield")
     void weakensCreaturesNotOfChosenType() {
-        Permanent ownBear = addReadyCreature(player1, new GrizzlyBears());
-        Permanent opposingBear = addReadyCreature(player2, new GrizzlyBears());
-        Permanent ownAvatar = addReadyCreature(player1, new AvatarOfMight());
-        Permanent opposingAvatar = addReadyCreature(player2, new AvatarOfMight());
+        Permanent ownBear = addCreatureReady(player1, new GrizzlyBears());
+        Permanent opposingBear = addCreatureReady(player2, new GrizzlyBears());
+        Permanent ownAvatar = addCreatureReady(player1, new AvatarOfMight());
+        Permanent opposingAvatar = addCreatureReady(player2, new AvatarOfMight());
 
         castCripplingFear(player1);
         harness.handleListChoice(player1, "BEAR");
@@ -44,8 +44,8 @@ class CripplingFearTest extends BaseCardTest {
     @Test
     @DisplayName("A Changeling counts as the chosen type")
     void changelingCountsAsChosenType() {
-        Permanent changeling = addReadyCreature(player2, new AvianChangeling());
-        Permanent bear = addReadyCreature(player2, new GrizzlyBears());
+        Permanent changeling = addCreatureReady(player2, new AvianChangeling());
+        Permanent bear = addCreatureReady(player2, new GrizzlyBears());
 
         castCripplingFear(player1);
         harness.handleListChoice(player1, "GOBLIN");
@@ -56,7 +56,7 @@ class CripplingFearTest extends BaseCardTest {
     @Test
     @DisplayName("The -3/-3 wears off at end of turn")
     void wearsOffAtEndOfTurn() {
-        Permanent avatar = addReadyCreature(player2, new AvatarOfMight());
+        Permanent avatar = addCreatureReady(player2, new AvatarOfMight());
 
         castCripplingFear(player1);
         harness.handleListChoice(player1, "BEAR");
@@ -125,11 +125,5 @@ class CripplingFearTest extends BaseCardTest {
     private void castCripplingFear(Player player) {
         harness.castFromHand(player, new CripplingFear(), "{2}{B}{B}");
         harness.passBothPriorities();
-    }
-
-    private Permanent addReadyCreature(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

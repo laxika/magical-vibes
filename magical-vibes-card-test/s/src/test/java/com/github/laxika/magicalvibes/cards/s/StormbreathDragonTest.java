@@ -120,9 +120,7 @@ class StormbreathDragonTest extends BaseCardTest {
     }
 
     private Permanent addReadyDragon() {
-        Permanent dragon = harness.addToBattlefieldAndReturn(player1, new StormbreathDragon());
-        dragon.setSummoningSick(false);
-        return dragon;
+        return addCreatureReady(player1, new StormbreathDragon());
     }
 
     private void addMonstrosityMana() {

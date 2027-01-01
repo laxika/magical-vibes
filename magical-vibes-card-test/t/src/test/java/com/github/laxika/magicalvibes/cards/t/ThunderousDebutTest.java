@@ -30,7 +30,7 @@ class ThunderousDebutTest extends BaseCardTest {
         Card secondCreature = new HillGiant();
         Card firstNoncreature = new Shock();
         Card secondNoncreature = new Shock();
-        setLibrary(firstCreature, firstNoncreature, secondCreature, secondNoncreature);
+        harness.setLibrary(player1, firstCreature, firstNoncreature, secondCreature, secondNoncreature);
         harness.setHand(player1, List.of(new ThunderousDebut()));
         addMana();
 
@@ -58,7 +58,7 @@ class ThunderousDebutTest extends BaseCardTest {
         Card secondCreature = new HillGiant();
         Card firstNoncreature = new Shock();
         Card secondNoncreature = new Shock();
-        setLibrary(firstCreature, firstNoncreature, secondCreature, secondNoncreature);
+        harness.setLibrary(player1, firstCreature, firstNoncreature, secondCreature, secondNoncreature);
         Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new FountainOfYouth());
         harness.setHand(player1, List.of(new ThunderousDebut()));
         addMana();
@@ -99,7 +99,7 @@ class ThunderousDebutTest extends BaseCardTest {
     void mayChooseNoCreaturesEvenWhenCreaturesAreAvailable(boolean bargained) {
         Card creature = new GrizzlyBears();
         Card noncreature = new Shock();
-        setLibrary(creature, noncreature);
+        harness.setLibrary(player1, creature, noncreature);
         castAndResolve(bargained);
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -150,7 +150,7 @@ class ThunderousDebutTest extends BaseCardTest {
     @ValueSource(booleans = {false, true})
     void resolvesWithNoCreaturesInLibrary(boolean bargained) {
         Card noncreature = new Shock();
-        setLibrary(noncreature);
+        harness.setLibrary(player1, noncreature);
         castAndResolve(bargained);
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(noncreature);
@@ -188,9 +188,5 @@ class ThunderousDebutTest extends BaseCardTest {
     private void addMana() {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

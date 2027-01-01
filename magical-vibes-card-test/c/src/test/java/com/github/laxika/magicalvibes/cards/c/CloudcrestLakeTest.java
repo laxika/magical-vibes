@@ -111,9 +111,7 @@ class CloudcrestLakeTest extends BaseCardTest {
     }
 
     private Permanent addLake() {
-        Permanent lake = harness.addToBattlefieldAndReturn(player1, new CloudcrestLake());
-        lake.setSummoningSick(false);
-        return lake;
+        return addCreatureReady(player1, new CloudcrestLake());
     }
 
     private int mana(ManaColor color) {

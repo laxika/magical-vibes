@@ -253,9 +253,7 @@ class CaduceusStaffOfHermesTest extends BaseCardTest {
     }
 
     private Permanent addStaffReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CaduceusStaffOfHermes());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new CaduceusStaffOfHermes());
     }
 
     @Test

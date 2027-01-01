@@ -100,8 +100,6 @@ class AIMLabsTest extends BaseCardTest {
     }
 
     private Permanent addLabsReady() {
-        Permanent labs = harness.addToBattlefieldAndReturn(player1, new AIMLabs());
-        labs.setSummoningSick(false);
-        return labs;
+        return addCreatureReady(player1, new AIMLabs());
     }
 }

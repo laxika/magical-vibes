@@ -125,8 +125,7 @@ class SilverstrikeTest extends BaseCardTest {
     }
 
     private Permanent addAttacker(Player owner) {
-        Permanent attacker = harness.addToBattlefieldAndReturn(owner, new DevilthornFox());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(owner, new DevilthornFox());
         attacker.setAttacking(true);
         return attacker;
     }

@@ -24,7 +24,7 @@ class BlackMarketTycoonTest extends BaseCardTest {
     void createsTreasureToken() {
         Permanent tycoon = addCreatureReady(player1, new BlackMarketTycoon());
 
-        harness.activateAbility(player1, indexOf(tycoon), null, null);
+        harness.activateAbility(player1, battlefieldIndex(tycoon), null, null);
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
@@ -85,7 +85,7 @@ class BlackMarketTycoonTest extends BaseCardTest {
         Permanent tycoon = addCreatureReady(player1, new BlackMarketTycoon());
         tycoon.setSummoningSick(true);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(tycoon), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(tycoon), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
     }
@@ -94,11 +94,11 @@ class BlackMarketTycoonTest extends BaseCardTest {
     void tappingIsPaidBeforeTokenCreationResolves() {
         Permanent tycoon = addCreatureReady(player1, new BlackMarketTycoon());
 
-        harness.activateAbility(player1, indexOf(tycoon), null, null);
+        harness.activateAbility(player1, battlefieldIndex(tycoon), null, null);
 
         assertThat(tycoon.isTapped()).isTrue();
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(tycoon), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(tycoon), null, null))
                 .isInstanceOf(IllegalStateException.class);
         harness.passBothPriorities();
 
@@ -112,7 +112,7 @@ class BlackMarketTycoonTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         assertThat(gd.stack).hasSize(1);
-        harness.activateAbility(player1, indexOf(tycoon), null, null);
+        harness.activateAbility(player1, battlefieldIndex(tycoon), null, null);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -124,21 +124,17 @@ class BlackMarketTycoonTest extends BaseCardTest {
     @Test
     void sacrificingTreasureInResponseReducesUpkeepDamage() {
         Permanent tycoon = addCreatureReady(player1, new BlackMarketTycoon());
-        harness.activateAbility(player1, indexOf(tycoon), null, null);
+        harness.activateAbility(player1, battlefieldIndex(tycoon), null, null);
         harness.passBothPriorities();
         Permanent treasure = findPermanent(player1, "Treasure");
 
         advanceToUpkeep(player1);
-        harness.activateAbility(player1, indexOf(treasure), null, null);
+        harness.activateAbility(player1, battlefieldIndex(treasure), null, null);
         harness.handleListChoice(player1, ManaColor.GREEN.name());
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
         harness.assertLife(player1, 20);
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 
     private Permanent addTreasure(Player player) {

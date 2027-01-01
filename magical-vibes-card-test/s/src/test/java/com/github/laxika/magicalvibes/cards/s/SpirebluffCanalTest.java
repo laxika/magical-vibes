@@ -97,9 +97,7 @@ class SpirebluffCanalTest extends BaseCardTest {
     }
 
     private Permanent addCanalReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new SpirebluffCanal());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new SpirebluffCanal());
     }
 
     private void addBasicLand(Player player) {

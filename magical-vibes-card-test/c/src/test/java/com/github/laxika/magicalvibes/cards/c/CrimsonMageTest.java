@@ -154,14 +154,10 @@ class CrimsonMageTest extends BaseCardTest {
     }
 
     private Permanent addReadyMage(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CrimsonMage());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new CrimsonMage());
     }
 
     private Permanent addReadyCreature(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new GoblinPiker());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new GoblinPiker());
     }
 }

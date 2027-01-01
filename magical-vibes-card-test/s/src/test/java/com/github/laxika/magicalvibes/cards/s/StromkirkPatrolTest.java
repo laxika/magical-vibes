@@ -15,9 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class StromkirkPatrolTest extends BaseCardTest {
 
     private Permanent addReadyPatrol() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new StromkirkPatrol());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player1, new StromkirkPatrol());
     }
 
     @Test

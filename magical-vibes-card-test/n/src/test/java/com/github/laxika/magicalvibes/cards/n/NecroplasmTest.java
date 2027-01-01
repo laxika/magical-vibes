@@ -110,7 +110,7 @@ class NecroplasmTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(necroplasm));
         harness.setLibrary(player1, milled);
 
-        resolveDraw();
+        drawCard(player1);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
         harness.handleGraveyardCardChosen(player1, 0);
 
@@ -127,7 +127,7 @@ class NecroplasmTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(necroplasm));
         harness.setLibrary(player1, List.of(topCard, new GolgariGuildmage()));
 
-        resolveDraw();
+        drawCard(player1);
         harness.handleGraveyardCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
@@ -207,7 +207,7 @@ class NecroplasmTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(necroplasm));
         harness.setLibrary(player1, List.of(topCard));
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard).doesNotContain(necroplasm);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(necroplasm);
@@ -238,9 +238,5 @@ class NecroplasmTest extends BaseCardTest {
         harness.forceActivePlayer(activePlayer);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
-
-    private void resolveDraw() {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
     }
 }

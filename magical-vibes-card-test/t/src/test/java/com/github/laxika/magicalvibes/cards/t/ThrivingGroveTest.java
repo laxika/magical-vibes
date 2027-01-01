@@ -101,8 +101,6 @@ class ThrivingGroveTest extends BaseCardTest {
     }
 
     private Permanent addReadyGrove() {
-        Permanent grove = harness.addToBattlefieldAndReturn(player1, new ThrivingGrove());
-        grove.setSummoningSick(false);
-        return grove;
+        return addCreatureReady(player1, new ThrivingGrove());
     }
 }

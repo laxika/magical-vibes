@@ -223,10 +223,4 @@ class ProsperTomeBoundTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.END_STEP);
         resolveAllTriggers();
     }
-
-    private void prepareMainPhase(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

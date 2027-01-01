@@ -36,8 +36,7 @@ class NecropedeTest extends BaseCardTest {
         necropedePerm.setSummoningSick(false);
         necropedePerm.setAttacking(true);
 
-        Permanent blockerPerm = harness.addToBattlefieldAndReturn(player2, new MoriokReaver());
-        blockerPerm.setSummoningSick(false);
+        Permanent blockerPerm = addCreatureReady(player2, new MoriokReaver());
         blockerPerm.setBlocking(true);
         blockAttackerAt(blockerPerm, 0);
 

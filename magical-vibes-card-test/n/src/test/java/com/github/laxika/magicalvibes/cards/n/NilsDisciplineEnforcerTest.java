@@ -64,7 +64,7 @@ class NilsDisciplineEnforcerTest extends BaseCardTest {
         attacker.setCounterCount(CounterType.CHARGE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
         gs.declareAttackers(gd, player1, List.of(0), Map.of(0, planeswalker.getId()));
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
@@ -92,7 +92,7 @@ class NilsDisciplineEnforcerTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         attacker.setCounterCount(CounterType.CHARGE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), Map.of(0, third.getId())))
                 .isInstanceOf(IllegalStateException.class)
@@ -106,18 +106,11 @@ class NilsDisciplineEnforcerTest extends BaseCardTest {
         harness.addToBattlefield(player2, new NilsDisciplineEnforcer());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         attacker.setCounterCount(CounterType.CHARGE, 2);
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
 
         gs.declareAttackers(gd, player1, List.of(0), Map.of(0, third.getId()));
 
         assertThat(attacker.isAttacking()).isTrue();
-    }
-
-    private void beginAttack(Player attacker) {
-        harness.forceActivePlayer(attacker);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 
     @Test

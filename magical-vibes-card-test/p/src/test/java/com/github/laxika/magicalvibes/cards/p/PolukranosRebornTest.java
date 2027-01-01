@@ -250,10 +250,4 @@ class PolukranosRebornTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().getName().equals("Phyrexian Hydra"))
                 .toList();
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

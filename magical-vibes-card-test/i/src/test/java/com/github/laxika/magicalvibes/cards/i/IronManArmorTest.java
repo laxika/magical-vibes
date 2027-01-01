@@ -4,12 +4,10 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.Gigantiform;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
 import com.github.laxika.magicalvibes.cards.t.Threaten;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -27,7 +25,7 @@ class IronManArmorTest extends BaseCardTest {
     @Test
     @DisplayName("ETB attaches Iron Man Armor and boosts the equipped creature")
     void etbAttachesAndBoostsCreature() {
-        Permanent bears = addReady(player1, new GrizzlyBears());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new IronManArmor()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
@@ -45,10 +43,10 @@ class IronManArmorTest extends BaseCardTest {
     @Test
     @DisplayName("Animation makes Iron Man Armor a flying Construct Hero with artifact-count power and toughness")
     void animationMakesArtifactCreature() {
-        Permanent armor = addReady(player1, new IronManArmor());
-        Permanent bears = addReady(player1, new GrizzlyBears());
+        Permanent armor = addCreatureReady(player1, new IronManArmor());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         armor.setAttachedTo(bears.getId());
-        addReady(player1, new Spellbook());
+        addCreatureReady(player1, new Spellbook());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, 0, null, null);
@@ -66,7 +64,7 @@ class IronManArmorTest extends BaseCardTest {
     @Test
     @DisplayName("Animation wears off at end of turn")
     void animationWearsOffAtEndOfTurn() {
-        Permanent armor = addReady(player1, new IronManArmor());
+        Permanent armor = addCreatureReady(player1, new IronManArmor());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, 0, null, null);
@@ -81,9 +79,9 @@ class IronManArmorTest extends BaseCardTest {
 
     @Test
     void equipAttachesAndTransfersBonuses() {
-        Permanent armor = addReady(player1, new IronManArmor());
-        Permanent first = addReady(player1, new GrizzlyBears());
-        Permanent second = addReady(player1, new GrizzlyBears());
+        Permanent armor = addCreatureReady(player1, new IronManArmor());
+        Permanent first = addCreatureReady(player1, new GrizzlyBears());
+        Permanent second = addCreatureReady(player1, new GrizzlyBears());
         armor.setAttachedTo(first.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -101,8 +99,8 @@ class IronManArmorTest extends BaseCardTest {
 
     @Test
     void equipCannotTargetOpposingCreature() {
-        addReady(player1, new IronManArmor());
-        Permanent opposingCreature = addReady(player2, new GrizzlyBears());
+        addCreatureReady(player1, new IronManArmor());
+        Permanent opposingCreature = addCreatureReady(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, opposingCreature.getId()))
@@ -111,8 +109,8 @@ class IronManArmorTest extends BaseCardTest {
 
     @Test
     void artifactBonusTracksNewArtifactsAndExcludesOpponentsArtifacts() {
-        Permanent armor = addReady(player1, new IronManArmor());
-        addReady(player2, new Spellbook());
+        Permanent armor = addCreatureReady(player1, new IronManArmor());
+        addCreatureReady(player2, new Spellbook());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -130,7 +128,7 @@ class IronManArmorTest extends BaseCardTest {
 
     @Test
     void activatingWhileAlreadyCreatureDoesNotGrantAnotherArtifactBonus() {
-        Permanent armor = addReady(player1, new IronManArmor());
+        Permanent armor = addCreatureReady(player1, new IronManArmor());
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -144,8 +142,8 @@ class IronManArmorTest extends BaseCardTest {
     @Test
     @CardUsed({IronManArmor.class, Spellbook.class, Gigantiform.class})
     void artifactBonusAppliesOnTopOfLaterBasePowerAndToughness() {
-        Permanent armor = addReady(player1, new IronManArmor());
-        addReady(player1, new Spellbook());
+        Permanent armor = addCreatureReady(player1, new IronManArmor());
+        addCreatureReady(player1, new Spellbook());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -163,9 +161,9 @@ class IronManArmorTest extends BaseCardTest {
     @Test
     @CardUsed({IronManArmor.class, Spellbook.class, Threaten.class})
     void artifactBonusUsesCurrentControllersArtifacts() {
-        Permanent armor = addReady(player2, new IronManArmor());
-        addReady(player2, new Spellbook());
-        addReady(player2, new Spellbook());
+        Permanent armor = addCreatureReady(player2, new IronManArmor());
+        addCreatureReady(player2, new Spellbook());
+        addCreatureReady(player2, new Spellbook());
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.activateAbility(player2, 0, 0, null, null);
         harness.passBothPriorities();
@@ -179,11 +177,5 @@ class IronManArmorTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(armor);
         assertThat(gqs.getEffectivePower(gd, armor)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, armor)).isEqualTo(1);
-    }
-
-    private Permanent addReady(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

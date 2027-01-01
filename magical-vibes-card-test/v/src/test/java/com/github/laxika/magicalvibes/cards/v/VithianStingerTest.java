@@ -240,8 +240,6 @@ class VithianStingerTest extends BaseCardTest {
     }
 
     private Permanent addReadyStinger(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new VithianStinger());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new VithianStinger());
     }
 }

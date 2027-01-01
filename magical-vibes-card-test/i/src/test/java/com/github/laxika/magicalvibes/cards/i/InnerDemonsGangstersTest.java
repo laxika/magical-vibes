@@ -21,7 +21,7 @@ class InnerDemonsGangstersTest extends BaseCardTest {
     @Test
     @DisplayName("Discarding a card gives +1/+0 and menace until end of turn")
     void discardBoostsAndGrantsMenace() {
-        forceMainPhase();
+        prepareMainPhase();
         Permanent gangsters = harness.addToBattlefieldAndReturn(player1, new InnerDemonsGangsters());
         harness.setHand(player1, List.of(new InnerDemonsGangsters()));
 
@@ -38,7 +38,7 @@ class InnerDemonsGangstersTest extends BaseCardTest {
     @Test
     @DisplayName("The boost and menace wear off at end of turn")
     void effectWearsOffAtEndOfTurn() {
-        forceMainPhase();
+        prepareMainPhase();
         Permanent gangsters = harness.addToBattlefieldAndReturn(player1, new InnerDemonsGangsters());
         harness.setHand(player1, List.of(new InnerDemonsGangsters()));
 
@@ -58,7 +58,7 @@ class InnerDemonsGangstersTest extends BaseCardTest {
     @Test
     @DisplayName("The ability cannot be activated without a card to discard")
     void cannotActivateWithoutCardToDiscard() {
-        forceMainPhase();
+        prepareMainPhase();
         harness.addToBattlefieldAndReturn(player1, new InnerDemonsGangsters());
         harness.setHand(player1, new ArrayList<>());
 
@@ -82,7 +82,7 @@ class InnerDemonsGangstersTest extends BaseCardTest {
     @Test
     @DisplayName("Discard is paid before the boost and menace resolve")
     void discardIsPaidBeforeResolution() {
-        forceMainPhase();
+        prepareMainPhase();
         Permanent gangsters = harness.addToBattlefieldAndReturn(player1, new InnerDemonsGangsters());
         harness.setHand(player1, List.of(new InnerDemonsGangsters()));
 
@@ -104,7 +104,7 @@ class InnerDemonsGangstersTest extends BaseCardTest {
     @Test
     @DisplayName("Repeated activations stack the boost even while tapped and summoning sick")
     void repeatedActivationsStackBoost() {
-        forceMainPhase();
+        prepareMainPhase();
         Permanent gangsters = harness.addToBattlefieldAndReturn(player1, new InnerDemonsGangsters());
         gangsters.tap();
         gangsters.setSummoningSick(true);
@@ -127,7 +127,7 @@ class InnerDemonsGangstersTest extends BaseCardTest {
     @Test
     @DisplayName("The ability cannot be activated in response to itself")
     void cannotActivateWithNonemptyStack() {
-        forceMainPhase();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new InnerDemonsGangsters());
         harness.setHand(player1, List.of(new InnerDemonsGangsters(), new InnerDemonsGangsters()));
         harness.activateAbility(player1, 0, null, null);
@@ -155,11 +155,5 @@ class InnerDemonsGangstersTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
-    }
-
-    private void forceMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

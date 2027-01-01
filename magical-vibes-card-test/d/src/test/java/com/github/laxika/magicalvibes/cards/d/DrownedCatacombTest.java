@@ -175,9 +175,7 @@ class DrownedCatacombTest extends BaseCardTest {
     }
 
     private Permanent addCatacombReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new DrownedCatacomb());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new DrownedCatacomb());
     }
 
     private Permanent findCatacomb(Player player) {

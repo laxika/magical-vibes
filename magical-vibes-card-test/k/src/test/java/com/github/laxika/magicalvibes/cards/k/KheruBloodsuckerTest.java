@@ -127,9 +127,7 @@ class KheruBloodsuckerTest extends BaseCardTest {
     }
 
     private Permanent addKheruReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new KheruBloodsucker());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new KheruBloodsucker());
     }
 
     private void addActivationMana(Player player) {

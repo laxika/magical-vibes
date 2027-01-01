@@ -170,9 +170,7 @@ class MarshalsPathcruiserTest extends BaseCardTest {
     }
 
     private Permanent addReadyPathcruiser() {
-        Permanent pathcruiser = harness.addToBattlefieldAndReturn(player1, new MarshalsPathcruiser());
-        pathcruiser.setSummoningSick(false);
-        return pathcruiser;
+        return addCreatureReady(player1, new MarshalsPathcruiser());
     }
 
     private void addFiveColorMana() {

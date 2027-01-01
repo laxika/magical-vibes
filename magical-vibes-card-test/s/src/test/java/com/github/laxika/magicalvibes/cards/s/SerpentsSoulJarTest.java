@@ -92,10 +92,7 @@ class SerpentsSoulJarTest extends BaseCardTest {
     }
 
     private Permanent addReadyJar() {
-        Permanent jar = new Permanent(new SerpentsSoulJar());
-        jar.setSummoningSick(false);
-        gd.playerBattlefields.get(player1.getId()).add(jar);
-        return jar;
+        return addCreatureReady(player1, new SerpentsSoulJar());
     }
 
     private void activateJar(Permanent jar) {

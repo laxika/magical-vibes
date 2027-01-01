@@ -88,8 +88,7 @@ class AlpineMeadowTest extends BaseCardTest {
     }
 
     private void tapFor(ManaColor color) {
-        Permanent land = harness.addToBattlefieldAndReturn(player1, new AlpineMeadow());
-        land.setSummoningSick(false);
+        Permanent land = addCreatureReady(player1, new AlpineMeadow());
 
         harness.tapPermanent(player1, 0);
         harness.handleListChoice(player1, color.name());

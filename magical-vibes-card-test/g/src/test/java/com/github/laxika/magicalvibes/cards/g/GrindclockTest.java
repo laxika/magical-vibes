@@ -362,8 +362,6 @@ class GrindclockTest extends BaseCardTest {
     }
 
     private Permanent addReadyGrindclock(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new Grindclock());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new Grindclock());
     }
 }

@@ -14,8 +14,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-
 import java.util.List;
+
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -27,7 +27,7 @@ class WorldMapTest extends BaseCardTest {
     @DisplayName("The one-mana ability sacrifices World Map and searches for a basic land")
     void searchesForBasicLand() {
         addMapAndMana(1);
-        setLibrary(new Plains(), new Forest(), new StartingTown(), new WorldMap());
+        harness.setLibrary(player1, new Plains(), new Forest(), new StartingTown(), new WorldMap());
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -45,7 +45,7 @@ class WorldMapTest extends BaseCardTest {
     @DisplayName("The three-mana ability searches for any land")
     void searchesForAnyLand() {
         addMapAndMana(3);
-        setLibrary(new Plains(), new StartingTown(), new WorldMap());
+        harness.setLibrary(player1, new Plains(), new StartingTown(), new WorldMap());
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
@@ -62,7 +62,7 @@ class WorldMapTest extends BaseCardTest {
     @DisplayName("Choosing a searched land puts it into hand")
     void chosenLandEntersHand() {
         addMapAndMana(1);
-        setLibrary(new Plains(), new WorldMap());
+        harness.setLibrary(player1, new Plains(), new WorldMap());
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -77,7 +77,7 @@ class WorldMapTest extends BaseCardTest {
     @DisplayName("Both abilities pay mana and sacrifice World Map before resolving")
     void paysCostsBeforeResolution(int abilityIndex, int manaCost) {
         addMapAndMana(manaCost + 1);
-        setLibrary(new Plains());
+        harness.setLibrary(player1, new Plains());
 
         harness.activateAbility(player1, 0, abilityIndex, null, null);
 
@@ -126,7 +126,7 @@ class WorldMapTest extends BaseCardTest {
     void mayFailToFindAvailableLand(int abilityIndex, int manaCost) {
         addMapAndMana(manaCost);
         Plains land = new Plains();
-        setLibrary(land);
+        harness.setLibrary(player1, land);
         int handSize = gd.playerHands.get(player1.getId()).size();
 
         harness.activateAbility(player1, 0, abilityIndex, null, null);
@@ -146,7 +146,7 @@ class WorldMapTest extends BaseCardTest {
     void resolvesWithoutMatchingLand(int abilityIndex, int manaCost) {
         addMapAndMana(manaCost);
         WorldMap nonland = new WorldMap();
-        setLibrary(nonland);
+        harness.setLibrary(player1, nonland);
         int handSize = gd.playerHands.get(player1.getId()).size();
 
         harness.activateAbility(player1, 0, abilityIndex, null, null);
@@ -165,7 +165,7 @@ class WorldMapTest extends BaseCardTest {
     @DisplayName("Both abilities finish normally with an empty library")
     void resolvesWithEmptyLibrary(int abilityIndex, int manaCost) {
         addMapAndMana(manaCost);
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         int handSize = gd.playerHands.get(player1.getId()).size();
 
         harness.activateAbility(player1, 0, abilityIndex, null, null);
@@ -186,7 +186,7 @@ class WorldMapTest extends BaseCardTest {
         addMapAndMana(manaCost);
         Card chosenLand = abilityIndex == 0 ? new Plains() : new StartingTown();
         Forest remainingLand = new Forest();
-        setLibrary(chosenLand, remainingLand);
+        harness.setLibrary(player1, chosenLand, remainingLand);
         int handSize = gd.playerHands.get(player1.getId()).size();
 
         harness.activateAbility(player1, 0, abilityIndex, null, null);
@@ -205,9 +205,5 @@ class WorldMapTest extends BaseCardTest {
     private void addMapAndMana(int amount) {
         harness.addToBattlefield(player1, new WorldMap());
         harness.addMana(player1, ManaColor.COLORLESS, amount);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

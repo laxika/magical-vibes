@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -195,9 +194,5 @@ class BenalishMissionaryTest extends BaseCardTest {
 
         assertThat(countPermanents(player2, "Benalish Knight")).isEqualTo(1);
         assertThat(countPermanents(player1, "Benalish Knight")).isZero();
-    }
-
-    private int battlefieldIndex(Player owner, Permanent permanent) {
-        return gd.playerBattlefields.get(owner.getId()).indexOf(permanent);
     }
 }

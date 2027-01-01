@@ -214,13 +214,7 @@ class BrotherhoodRegaliaTest extends BaseCardTest {
     }
 
     private Permanent addReadyRegalia(Player player) {
-        Permanent regalia = harness.addToBattlefieldAndReturn(player, new BrotherhoodRegalia());
-        regalia.setSummoningSick(false);
-        return regalia;
-    }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
+        return addCreatureReady(player, new BrotherhoodRegalia());
     }
 
     @Test

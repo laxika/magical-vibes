@@ -21,8 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class SphinxsHeraldTest extends BaseCardTest {
 
     private Permanent setUpHerald() {
-        Permanent herald = harness.addToBattlefieldAndReturn(player1, new SphinxsHerald());
-        herald.setSummoningSick(false);
+        Permanent herald = addCreatureReady(player1, new SphinxsHerald());
         harness.addMana(player1, ManaColor.BLUE, 3);
         return herald;
     }

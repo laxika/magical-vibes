@@ -143,7 +143,6 @@ class DakraMysticTest extends BaseCardTest {
     }
 
     private void addReadyDakraMystic() {
-        Permanent dakraMystic = harness.addToBattlefieldAndReturn(player1, new DakraMystic());
-        dakraMystic.setSummoningSick(false);
+        addCreatureReady(player1, new DakraMystic());
     }
 }

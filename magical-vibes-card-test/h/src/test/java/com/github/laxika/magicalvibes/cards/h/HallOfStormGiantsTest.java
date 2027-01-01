@@ -68,7 +68,7 @@ class HallOfStormGiantsTest extends BaseCardTest {
     @DisplayName("Ward counters an opponent's spell when they do not pay three mana")
     void wardCountersOpponentSpellWhenPaymentDeclined() {
         Permanent hall = animateHall();
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -83,7 +83,7 @@ class HallOfStormGiantsTest extends BaseCardTest {
     @DisplayName("Paying three mana allows an opponent's spell to target the animated Hall")
     void wardCanBePaid() {
         Permanent hall = animateHall();
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
@@ -105,7 +105,7 @@ class HallOfStormGiantsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -124,7 +124,7 @@ class HallOfStormGiantsTest extends BaseCardTest {
         harness.castSorcery(player1, 0);
         harness.passBothPriorities();
         assertThat(gqs.isCreature(gd, hall)).isTrue();
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -181,9 +181,7 @@ class HallOfStormGiantsTest extends BaseCardTest {
     }
 
     private Permanent addHallReady(Player player) {
-        Permanent hall = harness.addToBattlefieldAndReturn(player, new HallOfStormGiants());
-        hall.setSummoningSick(false);
-        return hall;
+        return addCreatureReady(player, new HallOfStormGiants());
     }
 
     private Permanent animateHall() {
@@ -195,12 +193,6 @@ class HallOfStormGiantsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         return findHall();
-    }
-
-    private void prepareOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private Permanent findHall() {

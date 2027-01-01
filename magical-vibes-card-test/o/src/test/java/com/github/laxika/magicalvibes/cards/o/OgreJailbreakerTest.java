@@ -17,8 +17,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class OgreJailbreakerTest extends BaseCardTest {
 
     private Permanent readyJailbreaker() {
-        Permanent ogre = harness.addToBattlefieldAndReturn(player1, new OgreJailbreaker());
-        ogre.setSummoningSick(false);
+        Permanent ogre = addCreatureReady(player1, new OgreJailbreaker());
         harness.addToBattlefield(player2, new CatacombSlug());
         return ogre;
     }

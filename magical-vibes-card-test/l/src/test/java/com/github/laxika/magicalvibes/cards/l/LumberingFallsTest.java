@@ -144,8 +144,6 @@ class LumberingFallsTest extends BaseCardTest {
     }
 
     private Permanent addFallsReady(Player player) {
-        Permanent falls = harness.addToBattlefieldAndReturn(player, new LumberingFalls());
-        falls.setSummoningSick(false);
-        return falls;
+        return addCreatureReady(player, new LumberingFalls());
     }
 }

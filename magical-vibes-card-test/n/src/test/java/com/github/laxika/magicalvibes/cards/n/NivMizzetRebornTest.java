@@ -29,7 +29,7 @@ class NivMizzetRebornTest extends BaseCardTest {
         Card golgari = card("Golgari card", CardColor.BLACK, CardColor.GREEN);
         Card monocolored = card("Monocolored card", CardColor.RED);
         Card threeColor = card("Three-color card", CardColor.WHITE, CardColor.BLUE, CardColor.BLACK);
-        setLibrary(azorius, secondAzorius, golgari, monocolored, threeColor);
+        harness.setLibrary(player1, azorius, secondAzorius, golgari, monocolored, threeColor);
 
         castAndResolve();
 
@@ -53,7 +53,7 @@ class NivMizzetRebornTest extends BaseCardTest {
         Card azorius = card("Azorius card", CardColor.WHITE, CardColor.BLUE);
         Card secondAzorius = card("Second Azorius card", CardColor.WHITE, CardColor.BLUE);
         Card golgari = card("Golgari card", CardColor.BLACK, CardColor.GREEN);
-        setLibrary(azorius, secondAzorius, golgari);
+        harness.setLibrary(player1, azorius, secondAzorius, golgari);
 
         castAndResolve();
 
@@ -82,7 +82,7 @@ class NivMizzetRebornTest extends BaseCardTest {
         Card filler5 = card("Filler 5", CardColor.WHITE);
         Card filler6 = card("Filler 6", CardColor.RED);
         Card deepPair = card("Deep pair", CardColor.BLACK, CardColor.RED);
-        setLibrary(azorius, monoWhite, colorless, threeColor, filler1, filler2, filler3, filler4, filler5, filler6,
+        harness.setLibrary(player1, azorius, monoWhite, colorless, threeColor, filler1, filler2, filler3, filler4, filler5, filler6,
                 deepPair);
 
         castAndResolve();
@@ -107,7 +107,7 @@ class NivMizzetRebornTest extends BaseCardTest {
         Card monoWhite = card("White card", CardColor.WHITE);
         Card monoRed = card("Red card", CardColor.RED);
         Card colorless = card("Colorless card");
-        setLibrary(monoWhite, monoRed, colorless);
+        harness.setLibrary(player1, monoWhite, monoRed, colorless);
 
         castAndResolve();
 
@@ -119,7 +119,7 @@ class NivMizzetRebornTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library resolves without requiring a choice")
     void emptyLibraryNeedsNoChoice() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         castAndResolve();
 
@@ -139,7 +139,7 @@ class NivMizzetRebornTest extends BaseCardTest {
         Card colorless = new UginTheIneffable();
         Card threeColor = new NicolBolasDragonGod();
         Card fiveColor = new NivMizzetReborn();
-        setLibrary(azorius, golgari, monocolored, colorless, threeColor, fiveColor);
+        harness.setLibrary(player1, azorius, golgari, monocolored, colorless, threeColor, fiveColor);
 
         castAndResolve();
 
@@ -196,10 +196,6 @@ class NivMizzetRebornTest extends BaseCardTest {
         card.setName(name);
         card.setColors(List.of(colors));
         return card;
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     private void castAndResolve() {

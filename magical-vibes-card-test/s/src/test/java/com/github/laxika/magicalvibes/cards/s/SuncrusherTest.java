@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -70,7 +69,7 @@ class SuncrusherTest extends BaseCardTest {
         Permanent suncrusher = addReadySuncrusher(player1, 1);
         Permanent arachnoid = addCreatureReady(player2, new Arachnoid());
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        prepareTurn();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, arachnoid.getId());
         harness.passBothPriorities();
@@ -86,7 +85,7 @@ class SuncrusherTest extends BaseCardTest {
         Permanent suncrusher = addReadySuncrusher(player1, 0);
         Permanent arachnoid = addCreatureReady(player2, new Arachnoid());
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        prepareTurn();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, arachnoid.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -102,7 +101,7 @@ class SuncrusherTest extends BaseCardTest {
         addReadySuncrusher(player1, 1);
         Permanent bauble = harness.addToBattlefieldAndReturn(player2, new WayfarersBauble());
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        prepareTurn();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, bauble.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -113,7 +112,7 @@ class SuncrusherTest extends BaseCardTest {
     void returnsItselfToHand() {
         Permanent suncrusher = addReadySuncrusher(player1, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        prepareTurn();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
@@ -132,7 +131,7 @@ class SuncrusherTest extends BaseCardTest {
         Permanent suncrusher = addCreatureReady(player1, card);
         suncrusher.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        prepareTurn();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
@@ -146,7 +145,7 @@ class SuncrusherTest extends BaseCardTest {
     void returnAbilityRequiresCounter() {
         addReadySuncrusher(player1, 0);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        prepareTurn();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -163,7 +162,7 @@ class SuncrusherTest extends BaseCardTest {
         suncrusher.setSummoningSick(true);
         suncrusher.tap();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        prepareTurn();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 1, null, null);
         assertThat(suncrusher.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -181,7 +180,7 @@ class SuncrusherTest extends BaseCardTest {
         suncrusher.setSummoningSick(true);
         Permanent arachnoid = addCreatureReady(player2, new Arachnoid());
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        prepareTurn();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, arachnoid.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -197,7 +196,7 @@ class SuncrusherTest extends BaseCardTest {
         Permanent suncrusher = addReadySuncrusher(player1, 2);
         Permanent arachnoid = addCreatureReady(player2, new Arachnoid());
         harness.addMana(player1, ManaColor.COLORLESS, 6);
-        prepareTurn();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, arachnoid.getId());
         assertThat(suncrusher.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -217,7 +216,7 @@ class SuncrusherTest extends BaseCardTest {
     void destroyAbilityCanTargetItself() {
         Permanent suncrusher = addReadySuncrusher(player1, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        prepareTurn();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, suncrusher.getId());
         harness.passBothPriorities();
@@ -230,11 +229,5 @@ class SuncrusherTest extends BaseCardTest {
         Permanent suncrusher = addCreatureReady(player, new Suncrusher());
         suncrusher.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, counters);
         return suncrusher;
-    }
-
-    private void prepareTurn() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GildedGoose;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -26,7 +25,7 @@ class MaraleafRiderTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new MaraleafRider());
         createFood();
 
-        harness.activateAbility(player1, indexOf(player1, rider), null, blocker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, rider), null, blocker.getId());
 
         assertThat(countPermanents(player1, "Food")).isZero();
         harness.passBothPriorities();
@@ -46,14 +45,14 @@ class MaraleafRiderTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new MaraleafRider());
         createFood();
 
-        harness.activateAbility(player1, indexOf(player1, rider), null, blocker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, rider), null, blocker.getId());
         harness.passBothPriorities();
 
         rider.setAttacking(true);
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, rider))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, rider))));
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -65,7 +64,7 @@ class MaraleafRiderTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
         createFood();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, rider), null, forest.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, rider), null, forest.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be a creature");
     }
@@ -77,7 +76,7 @@ class MaraleafRiderTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new MaraleafRider());
         harness.addToBattlefield(player1, new Forest());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, rider), null, blocker.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, rider), null, blocker.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("No permanent to sacrifice");
         harness.assertOnBattlefield(player1, "Forest");
@@ -93,7 +92,7 @@ class MaraleafRiderTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new MaraleafRider());
         createFood();
 
-        harness.activateAbility(player1, indexOf(player1, rider), null, blocker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, rider), null, blocker.getId());
         assertThat(countPermanents(player1, "Food")).isZero();
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
@@ -115,7 +114,7 @@ class MaraleafRiderTest extends BaseCardTest {
         blocker.tap();
         createFood();
 
-        harness.activateAbility(player1, indexOf(player1, rider), null, blocker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, rider), null, blocker.getId());
         harness.passBothPriorities();
 
         rider.setAttacking(true);
@@ -132,7 +131,7 @@ class MaraleafRiderTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new MaraleafRider());
         createFood();
 
-        harness.activateAbility(player1, indexOf(player1, rider), null, blocker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, rider), null, blocker.getId());
         harness.passBothPriorities();
 
         otherAttacker.setAttacking(true);
@@ -148,7 +147,7 @@ class MaraleafRiderTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new MaraleafRider());
         createFood();
 
-        harness.activateAbility(player1, indexOf(player1, rider), null, blocker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, rider), null, blocker.getId());
         harness.passBothPriorities();
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.UPKEEP);
@@ -163,9 +162,5 @@ class MaraleafRiderTest extends BaseCardTest {
         harness.castFromHand(player1, new GildedGoose(), "{G}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

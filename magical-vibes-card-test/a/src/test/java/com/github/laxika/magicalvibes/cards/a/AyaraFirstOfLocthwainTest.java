@@ -97,9 +97,7 @@ class AyaraFirstOfLocthwainTest extends BaseCardTest {
     }
 
     private Permanent addAyaraReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new AyaraFirstOfLocthwain());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new AyaraFirstOfLocthwain());
     }
 
     @Test

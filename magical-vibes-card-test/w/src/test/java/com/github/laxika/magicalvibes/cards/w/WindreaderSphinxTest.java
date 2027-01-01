@@ -2,9 +2,7 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.c.CoralMerfolk;
 import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -23,12 +21,6 @@ class WindreaderSphinxTest extends BaseCardTest {
         harness.addToBattlefield(player1, new WindreaderSphinx());
     }
 
-    private Permanent addAttacker(Player owner, Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(owner, card);
-        perm.setSummoningSick(false);
-        return perm;
-    }
-
     private void declareAttack(Player attacker, Integer... indices) {
         harness.forceActivePlayer(attacker);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
@@ -41,7 +33,7 @@ class WindreaderSphinxTest extends BaseCardTest {
     @DisplayName("An opponent's attacking flier offers the Sphinx controller a may-draw")
     void opponentFlierTriggers() {
         addSphinx();
-        addAttacker(player2, new SuntailHawk());
+        addCreatureReady(player2, new SuntailHawk());
 
         declareAttack(player2, 0);
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
@@ -58,7 +50,7 @@ class WindreaderSphinxTest extends BaseCardTest {
     @DisplayName("Declining the trigger draws no card")
     void decliningDrawsNoCard() {
         addSphinx();
-        addAttacker(player2, new SuntailHawk());
+        addCreatureReady(player2, new SuntailHawk());
 
         declareAttack(player2, 0);
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
@@ -73,7 +65,7 @@ class WindreaderSphinxTest extends BaseCardTest {
     @DisplayName("An attacking creature without flying doesn't trigger the ability")
     void nonFlierDoesNotTrigger() {
         addSphinx();
-        addAttacker(player2, new CoralMerfolk());
+        addCreatureReady(player2, new CoralMerfolk());
 
         declareAttack(player2, 0);
 
@@ -97,9 +89,9 @@ class WindreaderSphinxTest extends BaseCardTest {
     @DisplayName("Each attacking flier creates a separate optional draw")
     void multipleFliersOfferIndependentChoices() {
         addSphinx();
-        addAttacker(player2, new SuntailHawk());
-        addAttacker(player2, new SuntailHawk());
-        addAttacker(player2, new CoralMerfolk());
+        addCreatureReady(player2, new SuntailHawk());
+        addCreatureReady(player2, new SuntailHawk());
+        addCreatureReady(player2, new CoralMerfolk());
         harness.setLibrary(player1, List.of(new SuntailHawk(), new SuntailHawk()));
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
         int opponentHandSizeBefore = gd.playerHands.get(player2.getId()).size();
@@ -124,7 +116,7 @@ class WindreaderSphinxTest extends BaseCardTest {
     @DisplayName("The optional draw survives the Sphinx and attacker leaving the battlefield")
     void triggerSurvivesSourceAndAttackerLeaving() {
         addSphinx();
-        addAttacker(player2, new SuntailHawk());
+        addCreatureReady(player2, new SuntailHawk());
         harness.setLibrary(player1, List.of(new SuntailHawk()));
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 

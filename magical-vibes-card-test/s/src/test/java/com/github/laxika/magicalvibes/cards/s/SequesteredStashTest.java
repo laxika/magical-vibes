@@ -163,8 +163,7 @@ class SequesteredStashTest extends BaseCardTest {
     }
 
     private Permanent addReadyStash() {
-        Permanent stash = harness.addToBattlefieldAndReturn(player1, new SequesteredStash());
-        stash.setSummoningSick(false);
+        Permanent stash = addCreatureReady(player1, new SequesteredStash());
         harness.forceActivePlayer(player1);
         harness.clearPriorityPassed();
         return stash;

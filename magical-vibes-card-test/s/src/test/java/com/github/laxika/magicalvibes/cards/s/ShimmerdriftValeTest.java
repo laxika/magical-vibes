@@ -106,8 +106,7 @@ class ShimmerdriftValeTest extends BaseCardTest {
     }
 
     private Permanent addReadyVale(Player player, CardColor chosenColor) {
-        Permanent vale = harness.addToBattlefieldAndReturn(player, new ShimmerdriftVale());
-        vale.setSummoningSick(false);
+        Permanent vale = addCreatureReady(player, new ShimmerdriftVale());
         vale.setChosenColor(chosenColor);
         return vale;
     }

@@ -85,8 +85,6 @@ class RetrievalAgentTest extends BaseCardTest {
     }
 
     private Permanent addRetrievalAgentReady() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new RetrievalAgent());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new RetrievalAgent());
     }
 }

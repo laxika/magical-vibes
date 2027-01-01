@@ -40,7 +40,7 @@ class EssenceAnchorTest extends BaseCardTest {
     @Test
     @DisplayName("Creates a 2/2 black Zombie Druid token after a card left the graveyard this turn")
     void createsZombieDruidTokenWhenCardLeftGraveyard() {
-        forceMainPhase();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new EssenceAnchor());
         cardLeavesGraveyard(player1);
 
@@ -58,7 +58,7 @@ class EssenceAnchorTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot activate without a card leaving the graveyard this turn")
     void cannotActivateWithoutCardLeavingGraveyard() {
-        forceMainPhase();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new EssenceAnchor());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
@@ -128,7 +128,7 @@ class EssenceAnchorTest extends BaseCardTest {
 
     @Test
     void exilingNoncreatureFromOwnGraveyardEnablesActivationDuringEndStep() {
-        forceMainPhase();
+        prepareMainPhase();
         Permanent anchor = harness.addToBattlefieldAndReturn(player1, new EssenceAnchor());
         Card graveyardCard = new EssenceAnchor();
         harness.setGraveyard(player1, List.of(graveyardCard));
@@ -154,7 +154,7 @@ class EssenceAnchorTest extends BaseCardTest {
 
     @Test
     void exilingCardFromOpponentsGraveyardDoesNotEnableActivation() {
-        forceMainPhase();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new EssenceAnchor());
         Card graveyardCard = new EssenceAnchor();
         harness.setGraveyard(player2, List.of(graveyardCard));
@@ -169,11 +169,6 @@ class EssenceAnchorTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("card left your graveyard this turn");
-    }
-
-    private void forceMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
     }
 
     private void cardLeavesGraveyard(Player player) {

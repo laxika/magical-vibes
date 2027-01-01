@@ -281,9 +281,7 @@ class MountDoomTest extends BaseCardTest {
     }
 
     private Permanent addReadyMountDoom(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new MountDoom());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new MountDoom());
     }
 
     private static Card legendaryArtifact() {

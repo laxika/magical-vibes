@@ -202,8 +202,6 @@ class CarrionCruiserTest extends BaseCardTest {
     }
 
     private Permanent addVehicleReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new CarrionCruiser());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new CarrionCruiser());
     }
 }

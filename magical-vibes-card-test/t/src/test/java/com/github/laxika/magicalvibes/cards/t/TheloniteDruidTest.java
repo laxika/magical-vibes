@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HavenwoodBattleground;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -21,10 +20,10 @@ class TheloniteDruidTest extends BaseCardTest {
     void sacrificingCreatureAnimatesYourForests() {
         Permanent druid = addCreatureReady(player1, new TheloniteDruid());
         Permanent fodder = addCreatureReady(player1, new Thallid());
-        Permanent forest = addLand(player1, new Forest());
-        Permanent otherForest = addLand(player1, new Forest());
-        Permanent nonForestLand = addLand(player1, new HavenwoodBattleground());
-        Permanent opponentForest = addLand(player2, new Forest());
+        Permanent forest = addCreatureReady(player1, new Forest());
+        Permanent otherForest = addCreatureReady(player1, new Forest());
+        Permanent nonForestLand = addCreatureReady(player1, new HavenwoodBattleground());
+        Permanent opponentForest = addCreatureReady(player2, new Forest());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -52,7 +51,7 @@ class TheloniteDruidTest extends BaseCardTest {
     void forestAnimationWearsOffAtEndOfTurn() {
         addCreatureReady(player1, new TheloniteDruid());
         Permanent fodder = addCreatureReady(player1, new Thallid());
-        Permanent forest = addLand(player1, new Forest());
+        Permanent forest = addCreatureReady(player1, new Forest());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -73,7 +72,7 @@ class TheloniteDruidTest extends BaseCardTest {
     @DisplayName("The Druid can be sacrificed to its own ability")
     void canSacrificeDruidItself() {
         addCreatureReady(player1, new TheloniteDruid());
-        Permanent forest = addLand(player1, new Forest());
+        Permanent forest = addCreatureReady(player1, new Forest());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -83,10 +82,6 @@ class TheloniteDruidTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, forest)).isTrue();
-    }
-
-    private Permanent addLand(Player player, com.github.laxika.magicalvibes.model.Card land) {
-        return addCreatureReady(player, land);
     }
 
     @Test
@@ -114,7 +109,7 @@ class TheloniteDruidTest extends BaseCardTest {
     @DisplayName("The ability can resolve without any Forests")
     void canActivateWithoutForests() {
         addCreatureReady(player1, new TheloniteDruid());
-        Permanent land = addLand(player1, new HavenwoodBattleground());
+        Permanent land = addCreatureReady(player1, new HavenwoodBattleground());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 

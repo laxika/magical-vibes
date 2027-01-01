@@ -1,10 +1,8 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.t.TerritorialRoc;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -21,8 +19,8 @@ class DromokaDunecasterTest extends BaseCardTest {
     @Test
     @DisplayName("Taps target creature without flying and taps itself")
     void tapsTargetCreatureWithoutFlying() {
-        Permanent dunecaster = addReadyPermanent(player1, new DromokaDunecaster());
-        Permanent target = addReadyPermanent(player2, new DromokaDunecaster());
+        Permanent dunecaster = addCreatureReady(player1, new DromokaDunecaster());
+        Permanent target = addCreatureReady(player2, new DromokaDunecaster());
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, target.getId());
@@ -35,8 +33,8 @@ class DromokaDunecasterTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot target a creature with flying")
     void cannotTargetCreatureWithFlying() {
-        addReadyPermanent(player1, new DromokaDunecaster());
-        Permanent target = addReadyPermanent(player2, new TerritorialRoc());
+        addCreatureReady(player1, new DromokaDunecaster());
+        Permanent target = addCreatureReady(player2, new TerritorialRoc());
         addActivationMana();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
@@ -46,8 +44,8 @@ class DromokaDunecasterTest extends BaseCardTest {
 
     @Test
     void canTapOwnCreature() {
-        addReadyPermanent(player1, new DromokaDunecaster());
-        Permanent target = addReadyPermanent(player1, new DromokaDunecaster());
+        addCreatureReady(player1, new DromokaDunecaster());
+        Permanent target = addCreatureReady(player1, new DromokaDunecaster());
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, target.getId());
@@ -59,7 +57,7 @@ class DromokaDunecasterTest extends BaseCardTest {
 
     @Test
     void canTargetItself() {
-        Permanent dunecaster = addReadyPermanent(player1, new DromokaDunecaster());
+        Permanent dunecaster = addCreatureReady(player1, new DromokaDunecaster());
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, dunecaster.getId());
@@ -72,9 +70,9 @@ class DromokaDunecasterTest extends BaseCardTest {
 
     @Test
     void cannotActivateWhileSummoningSick() {
-        Permanent dunecaster = addReadyPermanent(player1, new DromokaDunecaster());
+        Permanent dunecaster = addCreatureReady(player1, new DromokaDunecaster());
         dunecaster.setSummoningSick(true);
-        Permanent target = addReadyPermanent(player2, new DromokaDunecaster());
+        Permanent target = addCreatureReady(player2, new DromokaDunecaster());
         addActivationMana();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
@@ -86,9 +84,9 @@ class DromokaDunecasterTest extends BaseCardTest {
 
     @Test
     void cannotActivateWhileTapped() {
-        Permanent dunecaster = addReadyPermanent(player1, new DromokaDunecaster());
+        Permanent dunecaster = addCreatureReady(player1, new DromokaDunecaster());
         dunecaster.tap();
-        Permanent target = addReadyPermanent(player2, new DromokaDunecaster());
+        Permanent target = addCreatureReady(player2, new DromokaDunecaster());
         addActivationMana();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
@@ -99,8 +97,8 @@ class DromokaDunecasterTest extends BaseCardTest {
 
     @Test
     void cannotActivateWithOnlyOneWhiteMana() {
-        Permanent dunecaster = addReadyPermanent(player1, new DromokaDunecaster());
-        Permanent target = addReadyPermanent(player2, new DromokaDunecaster());
+        Permanent dunecaster = addCreatureReady(player1, new DromokaDunecaster());
+        Permanent target = addCreatureReady(player2, new DromokaDunecaster());
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
@@ -111,8 +109,8 @@ class DromokaDunecasterTest extends BaseCardTest {
 
     @Test
     void doesNotTapTargetThatGainsFlyingBeforeResolution() {
-        Permanent dunecaster = addReadyPermanent(player1, new DromokaDunecaster());
-        Permanent target = addReadyPermanent(player2, new DromokaDunecaster());
+        Permanent dunecaster = addCreatureReady(player1, new DromokaDunecaster());
+        Permanent target = addCreatureReady(player2, new DromokaDunecaster());
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, target.getId());
@@ -129,8 +127,8 @@ class DromokaDunecasterTest extends BaseCardTest {
 
     @Test
     void abilityStillResolvesAfterSourceLeavesBattlefield() {
-        Permanent dunecaster = addReadyPermanent(player1, new DromokaDunecaster());
-        Permanent target = addReadyPermanent(player2, new DromokaDunecaster());
+        Permanent dunecaster = addCreatureReady(player1, new DromokaDunecaster());
+        Permanent target = addCreatureReady(player2, new DromokaDunecaster());
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, target.getId());
@@ -144,11 +142,5 @@ class DromokaDunecasterTest extends BaseCardTest {
     private void addActivationMana() {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-    }
-
-    private Permanent addReadyPermanent(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

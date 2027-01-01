@@ -46,7 +46,7 @@ class KamahlsDruidicVowTest extends BaseCardTest {
     @DisplayName("Can cast when controlling a legendary creature")
     void canCastWithLegendaryCreature() {
         harness.addToBattlefield(player1, new ArvadTheCursed()); // legendary creature
-        setupTopCards(List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
 
         harness.setHand(player1, List.of(new KamahlsDruidicVow()));
         harness.addMana(player1, ManaColor.GREEN, 5);
@@ -67,7 +67,7 @@ class KamahlsDruidicVowTest extends BaseCardTest {
         ajaniPerm.setCounterCount(CounterType.LOYALTY, 4);
         ajaniPerm.setSummoningSick(false);
 
-        setupTopCards(List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
         harness.setHand(player1, List.of(new KamahlsDruidicVow()));
         harness.addMana(player1, ManaColor.GREEN, 5);
 
@@ -388,10 +388,6 @@ class KamahlsDruidicVowTest extends BaseCardTest {
         harness.assertLife(player1, 21);
         assertThat(harness.getGameData().playerHands.get(player1.getId())).containsExactly(draw);
         harness.assertOnBattlefield(player1, "Tatyova, Benthic Druid");
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     /**

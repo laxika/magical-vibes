@@ -189,8 +189,6 @@ class BonesplitterTest extends BaseCardTest {
     }
 
     private Permanent addBonesplitterReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new Bonesplitter());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new Bonesplitter());
     }
 }

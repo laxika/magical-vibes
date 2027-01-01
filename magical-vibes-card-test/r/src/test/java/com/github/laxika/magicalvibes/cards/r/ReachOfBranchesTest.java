@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -18,16 +17,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({ReachOfBranches.class, Forest.class, Island.class})
 class ReachOfBranchesTest extends BaseCardTest {
 
-    private void prepareMain(com.github.laxika.magicalvibes.model.Player active) {
-        harness.forceActivePlayer(active);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Casting creates a 2/5 Treefolk Shaman token")
     void createsToken() {
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new ReachOfBranches()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4); // {4}{G}
@@ -45,7 +38,7 @@ class ReachOfBranchesTest extends BaseCardTest {
     void forestReturnsFromGraveyardOnAccept() {
         ReachOfBranches reach = new ReachOfBranches();
         harness.setGraveyard(player1, List.of(reach));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.setHand(player1, List.of(new Forest()));
         harness.playLand(player1, 0);
@@ -67,7 +60,7 @@ class ReachOfBranchesTest extends BaseCardTest {
     void forestDeclineKeepsInGraveyard() {
         ReachOfBranches reach = new ReachOfBranches();
         harness.setGraveyard(player1, List.of(reach));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.setHand(player1, List.of(new Forest()));
         harness.playLand(player1, 0);
@@ -83,7 +76,7 @@ class ReachOfBranchesTest extends BaseCardTest {
     @DisplayName("A non-Forest land entering does not trigger")
     void nonForestLandDoesNotTrigger() {
         harness.setGraveyard(player1, List.of(new ReachOfBranches()));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.setHand(player1, List.of(new Island()));
         harness.playLand(player1, 0);
@@ -95,7 +88,7 @@ class ReachOfBranchesTest extends BaseCardTest {
     @DisplayName("A Forest an opponent controls entering does not trigger")
     void opponentForestDoesNotTrigger() {
         harness.setGraveyard(player1, List.of(new ReachOfBranches()));
-        prepareMain(player2);
+        prepareMainPhase(player2);
 
         harness.setHand(player2, List.of(new Forest()));
         harness.playLand(player2, 0);
@@ -109,7 +102,7 @@ class ReachOfBranchesTest extends BaseCardTest {
         ReachOfBranches first = new ReachOfBranches();
         ReachOfBranches second = new ReachOfBranches();
         harness.setGraveyard(player1, List.of(first, second));
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Forest()));
 
         harness.playLand(player1, 0);
@@ -134,7 +127,7 @@ class ReachOfBranchesTest extends BaseCardTest {
     @DisplayName("A Forest entering does not trigger Reach of Branches in hand")
     void doesNotTriggerFromHand() {
         ReachOfBranches reach = new ReachOfBranches();
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Forest(), reach));
 
         harness.playLand(player1, 0);

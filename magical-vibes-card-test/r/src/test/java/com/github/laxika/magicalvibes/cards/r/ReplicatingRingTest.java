@@ -109,8 +109,4 @@ class ReplicatingRingTest extends BaseCardTest {
         harness.clearPriorityPassed();
         return harness.addToBattlefieldAndReturn(player1, new ReplicatingRing());
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

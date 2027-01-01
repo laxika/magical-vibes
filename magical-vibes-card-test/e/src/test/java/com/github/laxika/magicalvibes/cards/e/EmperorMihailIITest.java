@@ -153,10 +153,4 @@ class EmperorMihailIITest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(top);
         assertThat(gd.stack).isEmpty();
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

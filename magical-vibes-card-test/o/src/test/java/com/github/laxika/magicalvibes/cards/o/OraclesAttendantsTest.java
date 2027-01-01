@@ -30,7 +30,7 @@ class OraclesAttendantsTest extends BaseCardTest {
         Permanent attendants = addCreatureReady(player1, new OraclesAttendants());
         Permanent creature = addCreatureReady(player2, new FlintGolem());
 
-        harness.activateAbility(player1, indexOf(player1, attendants), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, attendants), null, creature.getId());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class) != null).isTrue();
@@ -43,11 +43,11 @@ class OraclesAttendantsTest extends BaseCardTest {
         Permanent hydra = addReadyHydra(player1);
         Permanent protectedCreature = addCreatureReady(player2, new FlintGolem());
 
-        harness.activateAbility(player1, indexOf(player1, attendants), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, attendants), null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, hydra.getId());
 
-        harness.activateAbility(player1, indexOf(player1, hydra), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, hydra), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(protectedCreature.getMarkedDamage()).isEqualTo(0);
@@ -63,13 +63,13 @@ class OraclesAttendantsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         Permanent protectedCreature = addCreatureReady(player2, new FlintGolem());
 
-        harness.activateAbility(player1, indexOf(player1, attendants), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, attendants), null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, hydra.getId());
 
-        harness.activateAbility(player1, indexOf(player1, hydra), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, hydra), null, protectedCreature.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, hydra), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, hydra), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(protectedCreature.getMarkedDamage()).isEqualTo(0);
@@ -88,7 +88,7 @@ class OraclesAttendantsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castSorcery(player1, 0);
 
-        harness.activateAbility(player1, indexOf(player1, attendants), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, attendants), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice choice =
@@ -110,7 +110,7 @@ class OraclesAttendantsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castSorcery(player1, 0);
 
-        harness.activateAbility(player1, indexOf(player1, attendants), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, attendants), null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, rupture.getId());
         harness.passBothPriorities();
@@ -128,11 +128,11 @@ class OraclesAttendantsTest extends BaseCardTest {
         Permanent decoySource = addCreatureReady(player1, new SpinelessThug());
         Permanent protectedCreature = addCreatureReady(player2, new FlintGolem());
 
-        harness.activateAbility(player1, indexOf(player1, attendants), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, attendants), null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, decoySource.getId());
 
-        harness.activateAbility(player1, indexOf(player1, hydra), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, hydra), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(protectedCreature.getMarkedDamage()).isEqualTo(1);
@@ -146,13 +146,13 @@ class OraclesAttendantsTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player1, new FlintGolem());
         Permanent attacker = addCreatureReady(player2, new SpinelessThug());
 
-        harness.activateAbility(player1, indexOf(player1, attendants), null, blocker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, attendants), null, blocker.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, attacker.getId());
 
         attacker.setAttacking(true);
         prepareDeclareBlockers(player2);
-        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(indexOf(player1, blocker), 0)));
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(battlefieldIndex(player1, blocker), 0)));
         harness.passBothPriorities();
 
         assertThat(blocker.getMarkedDamage()).isEqualTo(0);
@@ -166,7 +166,7 @@ class OraclesAttendantsTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new FlintGolem());
         Permanent source = addCreatureReady(player2, new SpinelessThug());
 
-        harness.activateAbility(player1, indexOf(player1, attendants), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, attendants), null, creature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
 
@@ -195,14 +195,14 @@ class OraclesAttendantsTest extends BaseCardTest {
         Permanent hydra = addReadyHydra(player1);
         Permanent protectedCreature = addCreatureReady(player2, new FlintGolem());
 
-        harness.activateAbility(player1, indexOf(player1, first), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, first), null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, hydra.getId());
-        harness.activateAbility(player1, indexOf(player1, second), null, first.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, second), null, first.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, hydra.getId());
 
-        harness.activateAbility(player1, indexOf(player1, hydra), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, hydra), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(protectedCreature.getMarkedDamage()).isZero();
@@ -216,10 +216,10 @@ class OraclesAttendantsTest extends BaseCardTest {
         Permanent attendants = addCreatureReady(player1, new OraclesAttendants());
         Permanent hydra = addReadyHydra(player1);
 
-        harness.activateAbility(player1, indexOf(player1, attendants), null, attendants.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, attendants), null, attendants.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, hydra.getId());
-        harness.activateAbility(player1, indexOf(player1, hydra), null, attendants.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, hydra), null, attendants.getId());
         harness.passBothPriorities();
 
         assertThat(attendants.getMarkedDamage()).isEqualTo(1);
@@ -233,19 +233,15 @@ class OraclesAttendantsTest extends BaseCardTest {
         Permanent protectedCreature = addCreatureReady(player2, new FlintGolem());
         Permanent otherCreature = addCreatureReady(player2, new FlintGolem());
 
-        harness.activateAbility(player1, indexOf(player1, attendants), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, attendants), null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, hydra.getId());
-        harness.activateAbility(player1, indexOf(player1, hydra), null, otherCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, hydra), null, otherCreature.getId());
         harness.passBothPriorities();
 
         assertThat(protectedCreature.getMarkedDamage()).isZero();
         assertThat(otherCreature.getMarkedDamage()).isEqualTo(1);
         assertThat(attendants.getMarkedDamage()).isZero();
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 
     @Test
@@ -261,7 +257,7 @@ class OraclesAttendantsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castSorcery(player1, 0);
 
-        harness.activateAbility(player1, indexOf(player1, attendants), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, attendants), null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, rupture.getId());
         harness.passBothPriorities();

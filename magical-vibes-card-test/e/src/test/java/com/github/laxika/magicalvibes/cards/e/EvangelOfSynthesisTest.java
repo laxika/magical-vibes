@@ -47,11 +47,11 @@ class EvangelOfSynthesisTest extends BaseCardTest {
         Permanent evangel = harness.addToBattlefieldAndReturn(player1, new EvangelOfSynthesis());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
 
-        drawCard();
+        drawCard(player1);
         assertThat(gqs.getEffectivePower(gd, evangel)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, evangel, Keyword.MENACE)).isFalse();
 
-        drawCard();
+        drawCard(player1);
         assertThat(gqs.getEffectivePower(gd, evangel)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, evangel, Keyword.MENACE)).isTrue();
     }
@@ -79,7 +79,7 @@ class EvangelOfSynthesisTest extends BaseCardTest {
         Forest second = new Forest();
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(first, second));
-        drawCard();
+        drawCard(player1);
 
         Permanent evangel = harness.enterBattlefieldAndReturn(player1, new EvangelOfSynthesis());
         harness.passBothPriorities();
@@ -120,9 +120,9 @@ class EvangelOfSynthesisTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
         harness.setLibrary(player2, List.of(new Forest()));
-        drawCard();
-        drawCard();
-        drawCard();
+        drawCard(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         assertThat(gqs.getEffectivePower(gd, evangel)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, evangel, Keyword.MENACE)).isTrue();
@@ -131,9 +131,5 @@ class EvangelOfSynthesisTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, evangel)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, evangel, Keyword.MENACE)).isFalse();
-    }
-
-    private void drawCard() {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
     }
 }

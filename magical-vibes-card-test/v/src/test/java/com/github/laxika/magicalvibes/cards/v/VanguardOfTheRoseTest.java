@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.v;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,8 +18,8 @@ class VanguardOfTheRoseTest extends BaseCardTest {
 
     @Test
     void sacrificingAnotherCreatureGrantsIndestructibleAndTaps() {
-        Permanent vanguard = addReady(new VanguardOfTheRose());
-        Permanent sacrificed = addReady(new GrizzlyBears());
+        Permanent vanguard = addCreatureReady(player1, new VanguardOfTheRose());
+        Permanent sacrificed = addCreatureReady(player1, new GrizzlyBears());
         addMana();
 
         harness.activateAbility(player1, battlefieldIndex(vanguard), null, null);
@@ -33,7 +32,7 @@ class VanguardOfTheRoseTest extends BaseCardTest {
 
     @Test
     void sacrificingAnotherArtifactGrantsIndestructibleAndTaps() {
-        Permanent vanguard = addReady(new VanguardOfTheRose());
+        Permanent vanguard = addCreatureReady(player1, new VanguardOfTheRose());
         Permanent sacrificed = harness.addToBattlefieldAndReturn(player1, new Spellbook());
         addMana();
 
@@ -47,7 +46,7 @@ class VanguardOfTheRoseTest extends BaseCardTest {
 
     @Test
     void cannotActivateWithoutAnotherCreatureOrArtifact() {
-        Permanent vanguard = addReady(new VanguardOfTheRose());
+        Permanent vanguard = addCreatureReady(player1, new VanguardOfTheRose());
         addMana();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(vanguard), null, null))
@@ -56,8 +55,8 @@ class VanguardOfTheRoseTest extends BaseCardTest {
 
     @Test
     void indestructibleWearsOffAtEndOfTurn() {
-        Permanent vanguard = addReady(new VanguardOfTheRose());
-        Permanent sacrificed = addReady(new GrizzlyBears());
+        Permanent vanguard = addCreatureReady(player1, new VanguardOfTheRose());
+        Permanent sacrificed = addCreatureReady(player1, new GrizzlyBears());
         addMana();
 
         harness.activateAbility(player1, battlefieldIndex(vanguard), null, null);
@@ -73,7 +72,7 @@ class VanguardOfTheRoseTest extends BaseCardTest {
 
     @Test
     void sacrificeIsPaidBeforeIndestructibleAndTappingResolve() {
-        Permanent vanguard = addReady(new VanguardOfTheRose());
+        Permanent vanguard = addCreatureReady(player1, new VanguardOfTheRose());
         Permanent sacrificed = harness.addToBattlefieldAndReturn(player1, new Spellbook());
         addMana();
 
@@ -108,7 +107,7 @@ class VanguardOfTheRoseTest extends BaseCardTest {
 
     @Test
     void cannotSacrificeOpponentsPermanent() {
-        Permanent vanguard = addReady(new VanguardOfTheRose());
+        Permanent vanguard = addCreatureReady(player1, new VanguardOfTheRose());
         Permanent opponentsArtifact = harness.addToBattlefieldAndReturn(player2, new Spellbook());
         addMana();
 
@@ -121,7 +120,7 @@ class VanguardOfTheRoseTest extends BaseCardTest {
 
     @Test
     void cannotActivateWithoutManaEvenWithSacrificeAvailable() {
-        Permanent vanguard = addReady(new VanguardOfTheRose());
+        Permanent vanguard = addCreatureReady(player1, new VanguardOfTheRose());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Spellbook());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(vanguard), null, null))
@@ -131,17 +130,8 @@ class VanguardOfTheRoseTest extends BaseCardTest {
         assertThat(vanguard.isTapped()).isFalse();
         assertThat(gqs.hasKeyword(gd, vanguard, Keyword.INDESTRUCTIBLE)).isFalse();
     }
-    private Permanent addReady(Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, card);
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
 
     private void addMana() {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

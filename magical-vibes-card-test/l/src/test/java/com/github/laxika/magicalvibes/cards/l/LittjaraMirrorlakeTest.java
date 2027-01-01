@@ -2,11 +2,9 @@ package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.g.GarruksPackleader;
 import com.github.laxika.magicalvibes.cards.i.IcehideTroll;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -34,7 +32,7 @@ class LittjaraMirrorlakeTest extends BaseCardTest {
     @Test
     @DisplayName("Tap ability adds one blue mana")
     void tapAddsBlueMana() {
-        Permanent mirrorlake = addReady(new LittjaraMirrorlake());
+        Permanent mirrorlake = addCreatureReady(player1, new LittjaraMirrorlake());
 
         harness.activateAbility(player1, 0, 0, null, null);
 
@@ -45,8 +43,8 @@ class LittjaraMirrorlakeTest extends BaseCardTest {
     @Test
     @DisplayName("Creates a token copy with an additional +1/+1 counter")
     void createsTokenCopyWithCounter() {
-        addReady(new LittjaraMirrorlake());
-        Permanent troll = addReady(new IcehideTroll());
+        addCreatureReady(player1, new LittjaraMirrorlake());
+        Permanent troll = addCreatureReady(player1, new IcehideTroll());
         addManaForAbility();
 
         harness.activateAbility(player1, 0, 1, null, troll.getId());
@@ -64,8 +62,8 @@ class LittjaraMirrorlakeTest extends BaseCardTest {
     @Test
     @DisplayName("Can target only a creature you control")
     void cannotTargetOpponentCreature() {
-        addReady(new LittjaraMirrorlake());
-        Permanent opponentCreature = addReady(player2, new IcehideTroll());
+        addCreatureReady(player1, new LittjaraMirrorlake());
+        Permanent opponentCreature = addCreatureReady(player2, new IcehideTroll());
         addManaForAbility();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, opponentCreature.getId()))
@@ -75,8 +73,8 @@ class LittjaraMirrorlakeTest extends BaseCardTest {
     @Test
     @DisplayName("Activation is sorcery speed only")
     void sorcerySpeedOnly() {
-        addReady(new LittjaraMirrorlake());
-        Permanent troll = addReady(new IcehideTroll());
+        addCreatureReady(player1, new LittjaraMirrorlake());
+        Permanent troll = addCreatureReady(player1, new IcehideTroll());
         addManaForAbility();
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -88,8 +86,8 @@ class LittjaraMirrorlakeTest extends BaseCardTest {
     @Test
     @DisplayName("The land is sacrificed and mana is paid before the ability resolves")
     void paysCostsImmediately() {
-        addReady(new LittjaraMirrorlake());
-        Permanent troll = addReady(new IcehideTroll());
+        addCreatureReady(player1, new LittjaraMirrorlake());
+        Permanent troll = addCreatureReady(player1, new IcehideTroll());
         addManaForAbility();
 
         harness.activateAbility(player1, 0, 1, null, troll.getId());
@@ -106,8 +104,8 @@ class LittjaraMirrorlakeTest extends BaseCardTest {
     @Test
     @DisplayName("Counters already on the original creature are not copied")
     void doesNotCopyOriginalCounters() {
-        addReady(new LittjaraMirrorlake());
-        Permanent troll = addReady(new IcehideTroll());
+        addCreatureReady(player1, new LittjaraMirrorlake());
+        Permanent troll = addCreatureReady(player1, new IcehideTroll());
         troll.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 4);
         addManaForAbility();
 
@@ -123,8 +121,8 @@ class LittjaraMirrorlakeTest extends BaseCardTest {
     @Test
     @DisplayName("No token is created if the target leaves before resolution")
     void targetLeavesBeforeResolution() {
-        addReady(new LittjaraMirrorlake());
-        Permanent troll = addReady(new IcehideTroll());
+        addCreatureReady(player1, new LittjaraMirrorlake());
+        Permanent troll = addCreatureReady(player1, new IcehideTroll());
         addManaForAbility();
 
         harness.activateAbility(player1, 0, 1, null, troll.getId());
@@ -139,8 +137,8 @@ class LittjaraMirrorlakeTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot activate during combat on your own turn")
     void cannotActivateDuringCombat() {
-        addReady(new LittjaraMirrorlake());
-        Permanent troll = addReady(new IcehideTroll());
+        addCreatureReady(player1, new LittjaraMirrorlake());
+        Permanent troll = addCreatureReady(player1, new IcehideTroll());
         addManaForAbility();
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
 
@@ -151,8 +149,8 @@ class LittjaraMirrorlakeTest extends BaseCardTest {
     @Test
     @DisplayName("The entering counter counts toward power-based enter triggers")
     void counterIsPresentForEnterTriggers() {
-        addReady(new LittjaraMirrorlake());
-        Permanent troll = addReady(new IcehideTroll());
+        addCreatureReady(player1, new LittjaraMirrorlake());
+        Permanent troll = addCreatureReady(player1, new IcehideTroll());
         harness.addToBattlefield(player1, new GarruksPackleader());
         addManaForAbility();
 
@@ -163,16 +161,6 @@ class LittjaraMirrorlakeTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.stack).isEmpty();
-    }
-
-    private Permanent addReady(Card card) {
-        return addReady(player1, card);
-    }
-
-    private Permanent addReady(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 
     private void addManaForAbility() {

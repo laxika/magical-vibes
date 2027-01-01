@@ -272,7 +272,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         Card exiled = new MatterReshaper();
         harness.setLibrary(player2, List.of(new Forest(), exiled));
         resolveEndStep(player1);
-        startMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 3);
 
         assertThatThrownBy(() -> harness.castFromExile(player1, exiled.getId()))
@@ -288,7 +288,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         Card exiled = new MatterReshaper();
         harness.setLibrary(player2, List.of(new Forest(), exiled));
         resolveEndStep(player1);
-        startMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -306,7 +306,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         Card exiled = new BonecrusherGiant();
         harness.setLibrary(player2, List.of(new Forest(), exiled));
         resolveEndStep(player1);
-        startMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 2);
 
         assertThatThrownBy(() -> harness.castAdventureFromExile(player1, exiled.getId(), player2.getId()))
@@ -322,7 +322,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         Card exiled = new BonecrusherGiant();
         harness.setLibrary(player2, List.of(new Forest(), exiled));
         resolveEndStep(player1);
-        startMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 3);
 
         harness.castFromExile(player1, exiled.getId());
@@ -341,12 +341,6 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.getCardsExiledByPermanent(arvinox.getId())).isEmpty();
-    }
-
-    private void startMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private Permanent createCreatureArvinox() {
@@ -397,7 +391,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         Card exiled = new ExtusOriqOverlord();
         harness.setLibrary(player2, List.of(new Forest(), exiled));
         resolveEndStep(player1);
-        startMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 8);
 
         assertThatThrownBy(() -> gs.playCardFromExile(gd, player1,
@@ -415,7 +409,7 @@ class ArvinoxTheMindFlailTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest(), exiled));
         resolveEndStep(player1);
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, arvinox));
-        startMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 2);
 
         assertThatThrownBy(() -> harness.castAdventureFromExile(player1, exiled.getId(), player2.getId()))

@@ -28,9 +28,9 @@ class MinnWilyIllusionistTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BlindPhantasm());
         addCardsToDeck(2);
 
-        draw();
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
-        draw();
+        drawCard(player1);
         resolveAllTriggers();
 
         List<Permanent> illusions = gd.playerBattlefields.get(player1.getId()).stream()
@@ -46,8 +46,8 @@ class MinnWilyIllusionistTest extends BaseCardTest {
     void dyingIllusionMayPutPermanentFromHandWithManaValueUpToItsPower() {
         harness.addToBattlefieldAndReturn(player1, new MinnWilyIllusionist());
         addCardsToDeck(2);
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
         resolveAllTriggers();
 
         Permanent illusion = gd.playerBattlefields.get(player1.getId()).stream()
@@ -75,10 +75,10 @@ class MinnWilyIllusionistTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         addCardsToDeck(3);
 
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
         resolveAllTriggers();
-        draw();
+        drawCard(player1);
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId()).stream()
@@ -175,8 +175,8 @@ class MinnWilyIllusionistTest extends BaseCardTest {
 
     private Permanent createIllusion() {
         addCardsToDeck(2);
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
         resolveAllTriggers();
         return gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().isToken())
@@ -187,10 +187,6 @@ class MinnWilyIllusionistTest extends BaseCardTest {
         for (int i = 0; i < count; i++) {
             gd.playerDecks.get(player1.getId()).add(new GrizzlyBears());
         }
-    }
-
-    private void draw() {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
     }
 
     private void killWithShock(Permanent target) {

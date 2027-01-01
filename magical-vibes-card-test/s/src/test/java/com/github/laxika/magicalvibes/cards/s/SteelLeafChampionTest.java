@@ -75,8 +75,7 @@ class SteelLeafChampionTest extends BaseCardTest {
     }
 
     private Permanent attackingChampion() {
-        Permanent champion = harness.addToBattlefieldAndReturn(player1, new SteelLeafChampion());
-        champion.setSummoningSick(false);
+        Permanent champion = addCreatureReady(player1, new SteelLeafChampion());
         champion.setAttacking(true);
         return champion;
     }

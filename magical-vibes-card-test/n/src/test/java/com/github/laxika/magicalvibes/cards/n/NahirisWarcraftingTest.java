@@ -37,7 +37,7 @@ class NahirisWarcraftingTest extends BaseCardTest {
         Card forest1 = new Forest();
         Card shock = new Shock();
         Card forest2 = new Forest();
-        setLibrary(List.of(forest1, shock, forest2));
+        harness.setLibrary(player1, List.of(forest1, shock, forest2));
         prepareSpell();
 
         harness.castSorcery(player1, 0, target.getId());
@@ -61,7 +61,7 @@ class NahirisWarcraftingTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SiegeMastodon());
         Card forest = new Forest();
         Card shock = new Shock();
-        setLibrary(List.of(forest, shock));
+        harness.setLibrary(player1, List.of(forest, shock));
         prepareSpell();
 
         harness.castSorcery(player1, 0, target.getId());
@@ -78,7 +78,7 @@ class NahirisWarcraftingTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         Card forest = new Forest();
         Card shock = new Shock();
-        setLibrary(List.of(forest, shock));
+        harness.setLibrary(player1, List.of(forest, shock));
         prepareSpell();
 
         harness.castSorcery(player1, 0, target.getId());
@@ -94,7 +94,7 @@ class NahirisWarcraftingTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot target a player")
     void cannotTargetPlayer() {
-        setLibrary(List.of(new Forest()));
+        harness.setLibrary(player1, List.of(new Forest()));
         prepareSpell();
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, player2.getId()))
@@ -106,7 +106,7 @@ class NahirisWarcraftingTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new InvasionOfRegatha());
         target.setCounterCount(CounterType.DEFENSE, 7);
         Card forest = new Forest();
-        setLibrary(List.of(forest));
+        harness.setLibrary(player1, List.of(forest));
         prepareSpell();
 
         harness.castSorcery(player1, 0, target.getId());
@@ -122,7 +122,7 @@ class NahirisWarcraftingTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ChandraHopesBeacon());
         target.setCounterCount(CounterType.LOYALTY, 7);
         Card forest = new Forest();
-        setLibrary(List.of(forest));
+        harness.setLibrary(player1, List.of(forest));
         prepareSpell();
 
         harness.castSorcery(player1, 0, target.getId());
@@ -140,7 +140,7 @@ class NahirisWarcraftingTest extends BaseCardTest {
         Card first = new Forest();
         Card second = new Forest();
         Card third = new Forest();
-        setLibrary(List.of(first, second, third));
+        harness.setLibrary(player1, List.of(first, second, third));
         prepareSpell();
 
         harness.castSorcery(player1, 0, target.getId());
@@ -160,7 +160,7 @@ class NahirisWarcraftingTest extends BaseCardTest {
         Card first = new Forest();
         Card second = new Forest();
         Card third = new Forest();
-        setLibrary(List.of(first, second, third));
+        harness.setLibrary(player1, List.of(first, second, third));
         prepareSpell();
 
         harness.castSorcery(player1, 0, target.getId());
@@ -180,7 +180,7 @@ class NahirisWarcraftingTest extends BaseCardTest {
         Card first = new Forest();
         Card second = new Forest();
         Card third = new Forest();
-        setLibrary(List.of(first, second, third));
+        harness.setLibrary(player1, List.of(first, second, third));
         prepareSpell();
 
         harness.castSorcery(player1, 0, target.getId());
@@ -197,7 +197,7 @@ class NahirisWarcraftingTest extends BaseCardTest {
     void looksAtOnlyAvailableCardsWhenLibraryIsShort() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         Card forest = new Forest();
-        setLibrary(List.of(forest));
+        harness.setLibrary(player1, List.of(forest));
         prepareSpell();
 
         harness.castSorcery(player1, 0, target.getId());
@@ -213,7 +213,7 @@ class NahirisWarcraftingTest extends BaseCardTest {
     @Test
     void emptyLibraryDoesNotPromptOrCauseADrawLoss() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
-        setLibrary(List.of());
+        harness.setLibrary(player1, List.of());
         prepareSpell();
 
         harness.castSorcery(player1, 0, target.getId());
@@ -228,7 +228,7 @@ class NahirisWarcraftingTest extends BaseCardTest {
     void illegalTargetOnResolutionDoesNotLookAtLibrary() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         Card forest = new Forest();
-        setLibrary(List.of(forest));
+        harness.setLibrary(player1, List.of(forest));
         prepareSpell();
 
         harness.castSorcery(player1, 0, target.getId());
@@ -244,7 +244,7 @@ class NahirisWarcraftingTest extends BaseCardTest {
     void exiledSpellRequiresItsNormalManaCost() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         Card shock = new Shock();
-        setLibrary(List.of(shock));
+        harness.setLibrary(player1, List.of(shock));
         prepareSpell();
         harness.setLife(player2, 20);
 
@@ -265,7 +265,7 @@ class NahirisWarcraftingTest extends BaseCardTest {
     void exiledLandCanBePlayedThisTurn() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         Card forest = new Forest();
-        setLibrary(List.of(forest));
+        harness.setLibrary(player1, List.of(forest));
         prepareSpell();
 
         harness.castSorcery(player1, 0, target.getId());
@@ -281,7 +281,7 @@ class NahirisWarcraftingTest extends BaseCardTest {
     void exiledLandDoesNotGrantAnAdditionalLandPlay() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         Card forest = new Forest();
-        setLibrary(List.of(forest));
+        harness.setLibrary(player1, List.of(forest));
         harness.setHand(player1, List.of(new Forest()));
         harness.playLand(player1, 0);
         prepareSpell();
@@ -299,7 +299,7 @@ class NahirisWarcraftingTest extends BaseCardTest {
     void permissionExpiresAtEndOfThisTurnAndCardRemainsExiled() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         Card shock = new Shock();
-        setLibrary(List.of(shock));
+        harness.setLibrary(player1, List.of(shock));
         prepareSpell();
 
         harness.castSorcery(player1, 0, target.getId());
@@ -319,9 +319,5 @@ class NahirisWarcraftingTest extends BaseCardTest {
     private void prepareSpell() {
         harness.setHand(player1, List.of(new NahirisWarcrafting()));
         harness.addMana(player1, ManaColor.RED, 3);
-    }
-
-    private void setLibrary(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 }

@@ -196,9 +196,7 @@ class DarettiRocketeerEngineerTest extends BaseCardTest {
     }
 
     private Permanent addReadyDaretti() {
-        Permanent daretti = harness.addToBattlefieldAndReturn(player1, new DarettiRocketeerEngineer());
-        daretti.setSummoningSick(false);
-        return daretti;
+        return addCreatureReady(player1, new DarettiRocketeerEngineer());
     }
 
     private void castDaretti() {

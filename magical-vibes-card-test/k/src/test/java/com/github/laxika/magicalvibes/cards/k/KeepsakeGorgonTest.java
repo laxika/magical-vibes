@@ -143,9 +143,7 @@ class KeepsakeGorgonTest extends BaseCardTest {
     }
 
     private Permanent addReadyKeepsakeGorgon() {
-        Permanent keepsakeGorgon = harness.addToBattlefieldAndReturn(player1, new KeepsakeGorgon());
-        keepsakeGorgon.setSummoningSick(false);
-        return keepsakeGorgon;
+        return addCreatureReady(player1, new KeepsakeGorgon());
     }
 
     private void addMonstrosityMana() {

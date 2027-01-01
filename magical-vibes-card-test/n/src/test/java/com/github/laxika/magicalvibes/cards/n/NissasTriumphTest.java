@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -23,7 +22,7 @@ class NissasTriumphTest extends BaseCardTest {
     @Test
     @DisplayName("Without a Nissa, offers up to two basic Forest cards")
     void withoutNissaOffersBasicForests() {
-        setLibrary(new Forest(), new Island(), new GatewayPlaza(), new Snarespinner());
+        harness.setLibrary(player1, new Forest(), new Island(), new GatewayPlaza(), new Snarespinner());
 
         castTriumph();
 
@@ -37,7 +36,7 @@ class NissasTriumphTest extends BaseCardTest {
     @DisplayName("With a Nissa, offers up to three land cards")
     void withNissaOffersThreeLands() {
         harness.enterBattlefieldAndReturn(player1, new NissaWhoShakesTheWorld());
-        setLibrary(new Forest(), new Island(), new GatewayPlaza(), new Snarespinner(), new Plains());
+        harness.setLibrary(player1, new Forest(), new Island(), new GatewayPlaza(), new Snarespinner(), new Plains());
 
         castTriumph();
 
@@ -53,7 +52,7 @@ class NissasTriumphTest extends BaseCardTest {
         Forest second = new Forest();
         Forest third = new Forest();
         Island island = new Island();
-        setLibrary(first, second, third, island);
+        harness.setLibrary(player1, first, second, third, island);
 
         castTriumph();
         harness.handleCardChosen(player1, 0);
@@ -74,7 +73,7 @@ class NissasTriumphTest extends BaseCardTest {
         GatewayPlaza plaza = new GatewayPlaza();
         Plains plains = new Plains();
         Snarespinner creature = new Snarespinner();
-        setLibrary(forest, island, plaza, plains, creature);
+        harness.setLibrary(player1, forest, island, plaza, plains, creature);
 
         castTriumph();
         harness.handleCardChosen(player1, 0);
@@ -92,7 +91,7 @@ class NissasTriumphTest extends BaseCardTest {
     void canChooseZeroEvenWhenForestsAreAvailable() {
         Forest forest = new Forest();
         Island island = new Island();
-        setLibrary(forest, island);
+        harness.setLibrary(player1, forest, island);
 
         castTriumph();
         harness.handleCardChosen(player1, -1);
@@ -107,7 +106,7 @@ class NissasTriumphTest extends BaseCardTest {
     void canStopAfterOneForest() {
         Forest first = new Forest();
         Forest second = new Forest();
-        setLibrary(first, second);
+        harness.setLibrary(player1, first, second);
 
         castTriumph();
         harness.handleCardChosen(player1, 0);
@@ -121,7 +120,7 @@ class NissasTriumphTest extends BaseCardTest {
     @Test
     void opponentsNissaDoesNotUpgradeSearch() {
         harness.enterBattlefieldAndReturn(player2, new NissaWhoShakesTheWorld());
-        setLibrary(new Forest(), new Island(), new GatewayPlaza());
+        harness.setLibrary(player1, new Forest(), new Island(), new GatewayPlaza());
 
         castTriumph();
 
@@ -132,7 +131,7 @@ class NissasTriumphTest extends BaseCardTest {
 
     @Test
     void nissaEnteringAfterCastingUpgradesSearchAtResolution() {
-        setLibrary(new Forest(), new Island(), new GatewayPlaza());
+        harness.setLibrary(player1, new Forest(), new Island(), new GatewayPlaza());
         harness.castFromHand(player1, new NissasTriumph(), "{G}{G}");
         harness.enterBattlefieldAndReturn(player1, new NissaWhoShakesTheWorld());
 
@@ -147,7 +146,7 @@ class NissasTriumphTest extends BaseCardTest {
     void resolvesWhenNoBasicForestsExist() {
         Island island = new Island();
         GatewayPlaza plaza = new GatewayPlaza();
-        setLibrary(island, plaza);
+        harness.setLibrary(player1, island, plaza);
 
         castTriumph();
 
@@ -160,10 +159,6 @@ class NissasTriumphTest extends BaseCardTest {
     private void castTriumph() {
         harness.castFromHand(player1, new NissasTriumph(), "{G}{G}");
         harness.passBothPriorities();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     private PendingInteraction.LibrarySearch librarySearch() {

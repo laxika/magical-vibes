@@ -161,14 +161,10 @@ class DruidsRepositoryTest extends BaseCardTest {
     }
 
     private Permanent addRepository() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new DruidsRepository());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player1, new DruidsRepository());
     }
 
     private Permanent addReadyBears() {
-        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        bears.setSummoningSick(false);
-        return bears;
+        return addCreatureReady(player1, new GrizzlyBears());
     }
 }

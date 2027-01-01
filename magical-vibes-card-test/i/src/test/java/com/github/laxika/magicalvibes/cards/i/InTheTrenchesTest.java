@@ -195,8 +195,7 @@ class InTheTrenchesTest extends BaseCardTest {
     }
 
     private Permanent addSource() {
-        Permanent source = harness.addToBattlefieldAndReturn(player1, new InTheTrenches());
-        source.setSummoningSick(false);
+        Permanent source = addCreatureReady(player1, new InTheTrenches());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

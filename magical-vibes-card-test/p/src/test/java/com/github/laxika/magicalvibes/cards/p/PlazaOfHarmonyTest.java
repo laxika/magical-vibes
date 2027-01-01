@@ -153,8 +153,6 @@ class PlazaOfHarmonyTest extends BaseCardTest {
     }
 
     private Permanent addPlazaReady(Player player) {
-        Permanent plaza = harness.addToBattlefieldAndReturn(player, new PlazaOfHarmony());
-        plaza.setSummoningSick(false);
-        return plaza;
+        return addCreatureReady(player, new PlazaOfHarmony());
     }
 }

@@ -165,24 +165,18 @@ class PuncturingLightTest extends BaseCardTest {
     }
 
     private Permanent addAttacker(Player owner, Card card) {
-        Permanent attacker = combatCreature(owner, card);
+        Permanent attacker = addCreatureReady(owner, card);
         attacker.setAttacking(true);
         attacker.setAttackTarget(owner.equals(player1) ? player2.getId() : player1.getId());
         return attacker;
     }
 
     private Permanent addBlocker(Player owner, Card card) {
-        Permanent blocker = combatCreature(owner, card);
+        Permanent blocker = addCreatureReady(owner, card);
         blocker.setBlocking(true);
         Player attackingPlayer = owner.equals(player1) ? player2 : player1;
         Permanent attacker = addAttacker(attackingPlayer, new QuilledWolf());
         blocker.addBlockingTargetId(attacker.getId());
         return blocker;
-    }
-
-    private Permanent combatCreature(Player owner, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(owner, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

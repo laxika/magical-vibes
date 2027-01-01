@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.r.RushOfAdrenaline;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.LastTurnFixtures;
@@ -28,7 +27,7 @@ class HermitOfTheNatterknollsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HermitOfTheNatterknolls());
         Permanent hermit = findPermanent(player1, "Hermit of the Natterknolls");
         harness.setLibrary(player1, List.of(new QuilledWolf(), new QuilledWolf(), new QuilledWolf()));
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.setHand(player2, List.of(new RushOfAdrenaline()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -44,7 +43,7 @@ class HermitOfTheNatterknollsTest extends BaseCardTest {
     void frontFaceDoesNotDrawOnOpponentTurn() {
         harness.addToBattlefield(player1, new HermitOfTheNatterknolls());
         harness.setLibrary(player1, List.of(new QuilledWolf(), new QuilledWolf(), new QuilledWolf()));
-        forceMainPhase(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new RushOfAdrenaline()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -63,7 +62,7 @@ class HermitOfTheNatterknollsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(
                 new QuilledWolf(), new QuilledWolf(), new QuilledWolf(), new QuilledWolf()));
         transformToBackFace(player1, hermit);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.setHand(player2, List.of(new RushOfAdrenaline()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -109,7 +108,7 @@ class HermitOfTheNatterknollsTest extends BaseCardTest {
         if (backFace) {
             transformToBackFace(player1, hermit);
         }
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.setLibrary(player1, List.of(new QuilledWolf(), new QuilledWolf(), new QuilledWolf()));
         harness.setHand(player1, List.of(new RushOfAdrenaline()));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -127,7 +126,7 @@ class HermitOfTheNatterknollsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HermitOfTheNatterknolls());
         Permanent hermit = findPermanent(player1, "Hermit of the Natterknolls");
         transformToBackFace(player1, hermit);
-        forceMainPhase(player2);
+        prepareMainPhase(player2);
         harness.setLibrary(player1, List.of(new QuilledWolf(), new QuilledWolf(), new QuilledWolf()));
         harness.setHand(player2, List.of(new RushOfAdrenaline()));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -193,7 +192,7 @@ class HermitOfTheNatterknollsTest extends BaseCardTest {
         if (backFace) {
             transformToBackFace(player1, hermit);
         }
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.setLibrary(player1, List.of(new QuilledWolf(), new QuilledWolf(), new QuilledWolf()));
         harness.setHand(player2, List.of(new RushOfAdrenaline()));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -241,11 +240,5 @@ class HermitOfTheNatterknollsTest extends BaseCardTest {
     private void advanceToUpkeepAndResolveTransform(Player activePlayer) {
         advanceToUpkeep(activePlayer);
         resolveAllTriggers();
-    }
-
-    private void forceMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

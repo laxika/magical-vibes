@@ -136,14 +136,10 @@ class CryptcallerChariotTest extends BaseCardTest {
     }
 
     private Permanent addReadyChariot(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new CryptcallerChariot());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new CryptcallerChariot());
     }
 
     private Permanent addReadyCreature(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 }

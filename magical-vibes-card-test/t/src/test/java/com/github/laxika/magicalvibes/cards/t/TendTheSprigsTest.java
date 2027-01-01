@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IronrootTreefolk;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -24,7 +23,7 @@ class TendTheSprigsTest extends BaseCardTest {
     @Test
     @DisplayName("Searches for a basic land and puts it onto the battlefield tapped")
     void searchesForBasicLandTapped() {
-        setupLibrary(new Forest(), new GrizzlyBears());
+        harness.setLibrary(player1, new Forest(), new GrizzlyBears());
         castTendTheSprigs();
 
         harness.passBothPriorities();
@@ -46,7 +45,7 @@ class TendTheSprigsTest extends BaseCardTest {
         for (int i = 0; i < 6; i++) {
             harness.addToBattlefield(player1, new Forest());
         }
-        setupLibrary(new Forest());
+        harness.setLibrary(player1, new Forest());
         castTendTheSprigs();
 
         harness.passBothPriorities();
@@ -65,7 +64,7 @@ class TendTheSprigsTest extends BaseCardTest {
         for (int i = 0; i < 5; i++) {
             harness.addToBattlefield(player1, new Forest());
         }
-        setupLibrary(new Forest());
+        harness.setLibrary(player1, new Forest());
         castTendTheSprigs();
 
         harness.passBothPriorities();
@@ -82,7 +81,7 @@ class TendTheSprigsTest extends BaseCardTest {
             harness.addToBattlefield(player1, new Forest());
         }
         harness.addToBattlefield(player1, new IronrootTreefolk());
-        setupLibrary(new Forest());
+        harness.setLibrary(player1, new Forest());
         castTendTheSprigs();
 
         harness.passBothPriorities();
@@ -103,7 +102,7 @@ class TendTheSprigsTest extends BaseCardTest {
         for (int i = 0; i < 7; i++) {
             harness.addToBattlefield(player1, new Forest());
         }
-        setupLibrary();
+        harness.setLibrary(player1, List.of());
         castTendTheSprigs();
 
         harness.passBothPriorities();
@@ -120,7 +119,7 @@ class TendTheSprigsTest extends BaseCardTest {
         for (int i = 0; i < 7; i++) {
             harness.addToBattlefield(player1, new Forest());
         }
-        setupLibrary(new Forest());
+        harness.setLibrary(player1, new Forest());
         castTendTheSprigs();
 
         harness.passBothPriorities();
@@ -143,7 +142,7 @@ class TendTheSprigsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new Forest());
         harness.addToBattlefield(player2, new IronrootTreefolk());
-        setupLibrary(new Forest());
+        harness.setLibrary(player1, new Forest());
         castTendTheSprigs();
 
         harness.passBothPriorities();
@@ -159,9 +158,5 @@ class TendTheSprigsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castSorcery(player1, 0, 0);
-    }
-
-    private void setupLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

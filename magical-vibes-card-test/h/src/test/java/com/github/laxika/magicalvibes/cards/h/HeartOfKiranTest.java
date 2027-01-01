@@ -176,14 +176,11 @@ class HeartOfKiranTest extends BaseCardTest {
     }
 
     private Permanent addReadyHeart(Player player) {
-        Permanent heart = harness.addToBattlefieldAndReturn(player, new HeartOfKiran());
-        heart.setSummoningSick(false);
-        return heart;
+        return addCreatureReady(player, new HeartOfKiran());
     }
 
     private Permanent addPlaneswalker(Player player, int loyalty) {
-        Permanent planeswalker = harness.addToBattlefieldAndReturn(player, new AjaniUnyielding());
-        planeswalker.setSummoningSick(false);
+        Permanent planeswalker = addCreatureReady(player, new AjaniUnyielding());
         planeswalker.setCounterCount(CounterType.LOYALTY, loyalty);
         return planeswalker;
     }

@@ -20,7 +20,7 @@ class RevekaWizardSavantTest extends BaseCardTest {
     void abilityDamagesPlayer() {
         Permanent reveka = setUpReveka();
 
-        harness.activateAbility(player1, indexOf(reveka), 0, null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(reveka), 0, null, player2.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
@@ -31,7 +31,7 @@ class RevekaWizardSavantTest extends BaseCardTest {
     void abilityKillsCreature() {
         Permanent reveka = setUpReveka();
         Permanent target = addCreatureReady(player2, new AnabaShaman());
-        harness.activateAbility(player1, indexOf(reveka), 0, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(reveka), 0, null, target.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
@@ -42,7 +42,7 @@ class RevekaWizardSavantTest extends BaseCardTest {
     void abilityLocksUntap() {
         Permanent reveka = setUpReveka();
 
-        harness.activateAbility(player1, indexOf(reveka), 0, null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(reveka), 0, null, player2.getId());
         assertThat(reveka.isTapped()).isTrue();
 
         harness.passBothPriorities();
@@ -69,7 +69,7 @@ class RevekaWizardSavantTest extends BaseCardTest {
     @DisplayName("Reveka untaps normally after skipping one untap step")
     void untapsAfterRestrictionExpires() {
         Permanent reveka = setUpReveka();
-        harness.activateAbility(player1, indexOf(reveka), 0, null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(reveka), 0, null, player2.getId());
         harness.passBothPriorities();
 
         advanceToUpkeep(player2);
@@ -85,7 +85,7 @@ class RevekaWizardSavantTest extends BaseCardTest {
     @DisplayName("Changing control does not prevent Reveka from untapping for its new controller")
     void newControllerCanUntapReveka() {
         Permanent reveka = setUpReveka();
-        harness.activateAbility(player1, indexOf(reveka), 0, null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(reveka), 0, null, player2.getId());
         harness.passBothPriorities();
 
         gd.playerBattlefields.get(player1.getId()).remove(reveka);
@@ -100,7 +100,7 @@ class RevekaWizardSavantTest extends BaseCardTest {
     void illegalTargetDoesNotLockUntap() {
         Permanent reveka = setUpReveka();
         Permanent target = addCreatureReady(player2, new AnabaShaman());
-        harness.activateAbility(player1, indexOf(reveka), 0, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(reveka), 0, null, target.getId());
         gd.playerBattlefields.get(player2.getId()).remove(target);
         gd.playerGraveyards.get(player2.getId()).add(target.getCard());
         harness.passBothPriorities();
@@ -113,7 +113,7 @@ class RevekaWizardSavantTest extends BaseCardTest {
     @DisplayName("The ability still deals damage after Reveka leaves the battlefield")
     void damageResolvesWithoutSource() {
         Permanent reveka = setUpReveka();
-        harness.activateAbility(player1, indexOf(reveka), 0, null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(reveka), 0, null, player2.getId());
         gd.playerBattlefields.get(player1.getId()).remove(reveka);
         gd.playerGraveyards.get(player1.getId()).add(reveka.getCard());
         harness.passBothPriorities();
@@ -125,9 +125,5 @@ class RevekaWizardSavantTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return addCreatureReady(player1, new RevekaWizardSavant());
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

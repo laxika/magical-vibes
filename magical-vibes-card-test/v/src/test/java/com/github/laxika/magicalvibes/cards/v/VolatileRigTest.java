@@ -40,7 +40,7 @@ class VolatileRigTest extends BaseCardTest {
     @DisplayName("When Volatile Rig is dealt damage, a lost flip sacrifices it")
     void dealtDamageFlipsForSacrifice() {
         Permanent rig = addReadyRig(player1);
-        Permanent blocker = addReadyCreature(player2, new GrizzlyBears());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         rig.setAttacking(true);
         blocker.setBlocking(true);
         blockAttackerAt(blocker, 0);
@@ -67,7 +67,7 @@ class VolatileRigTest extends BaseCardTest {
     @DisplayName("When Volatile Rig dies, a lost flip deals 4 damage to creatures and players")
     void deathFlipsForMassDamage() {
         Permanent rig = harness.addToBattlefieldAndReturn(player1, new VolatileRig());
-        Permanent bear = addReadyCreature(player2, new GrizzlyBears());
+        Permanent bear = addCreatureReady(player2, new GrizzlyBears());
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
         harness.setHand(player1, List.of(new Murder()));
@@ -167,13 +167,6 @@ class VolatileRigTest extends BaseCardTest {
     }
 
     private Permanent addReadyRig(com.github.laxika.magicalvibes.model.Player player) {
-        return addReadyCreature(player, new VolatileRig());
-    }
-
-    private Permanent addReadyCreature(com.github.laxika.magicalvibes.model.Player player,
-                                       com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new VolatileRig());
     }
 }

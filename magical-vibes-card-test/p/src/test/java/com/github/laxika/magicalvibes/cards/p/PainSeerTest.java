@@ -175,8 +175,7 @@ class PainSeerTest extends BaseCardTest {
     }
 
     private Permanent addTappedPainSeer(Player player) {
-        Permanent painSeer = harness.addToBattlefieldAndReturn(player, new PainSeer());
-        painSeer.setSummoningSick(false);
+        Permanent painSeer = addCreatureReady(player, new PainSeer());
         painSeer.tap();
         return painSeer;
     }

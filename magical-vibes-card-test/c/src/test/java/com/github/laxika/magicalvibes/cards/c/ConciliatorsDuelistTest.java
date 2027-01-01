@@ -25,9 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ConciliatorsDuelistTest extends BaseCardTest {
 
     private Permanent addReadyDuelist(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ConciliatorsDuelist());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ConciliatorsDuelist());
     }
 
 

@@ -154,8 +154,7 @@ class DiscipleOfDeceitTest extends BaseCardTest {
     }
 
     private void addTappedDisciple() {
-        Permanent disciple = harness.addToBattlefieldAndReturn(player1, new DiscipleOfDeceit());
-        disciple.setSummoningSick(false);
+        Permanent disciple = addCreatureReady(player1, new DiscipleOfDeceit());
         disciple.tap();
     }
 

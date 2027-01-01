@@ -126,8 +126,6 @@ class KarfellHarbingerTest extends BaseCardTest {
     }
 
     private Permanent addReadyHarbinger() {
-        Permanent harbinger = harness.addToBattlefieldAndReturn(player1, new KarfellHarbinger());
-        harbinger.setSummoningSick(false);
-        return harbinger;
+        return addCreatureReady(player1, new KarfellHarbinger());
     }
 }

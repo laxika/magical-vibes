@@ -125,8 +125,7 @@ class TatteredMummyTest extends BaseCardTest {
         mummyPerm.setSummoningSick(false);
         mummyPerm.setAttacking(true);
 
-        Permanent blockerPerm = harness.addToBattlefieldAndReturn(player2, new Colossapede());
-        blockerPerm.setSummoningSick(false);
+        Permanent blockerPerm = addCreatureReady(player2, new Colossapede());
         blockerPerm.setBlocking(true);
         blockAttackerAt(blockerPerm, 0);
 

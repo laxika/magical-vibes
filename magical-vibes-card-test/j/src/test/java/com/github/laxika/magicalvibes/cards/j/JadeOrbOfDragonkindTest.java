@@ -164,9 +164,7 @@ class JadeOrbOfDragonkindTest extends BaseCardTest {
     }
 
     private Permanent addReadyOrb() {
-        Permanent orb = harness.addToBattlefieldAndReturn(player1, new JadeOrbOfDragonkind());
-        orb.setSummoningSick(false);
-        return orb;
+        return addCreatureReady(player1, new JadeOrbOfDragonkind());
     }
 
     private ManaPool manaPool() {

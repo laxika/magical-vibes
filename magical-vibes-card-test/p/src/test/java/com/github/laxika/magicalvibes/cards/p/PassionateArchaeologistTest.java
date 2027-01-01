@@ -159,10 +159,4 @@ class PassionateArchaeologistTest extends BaseCardTest {
         resolveAllTriggers();
         harness.assertLife(player2, 20);
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

@@ -104,16 +104,14 @@ class WanderersInterventionTest extends BaseCardTest {
     }
 
     private Permanent addAttacker(Player owner, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent target = harness.addToBattlefieldAndReturn(owner, card);
-        target.setSummoningSick(false);
+        Permanent target = addCreatureReady(owner, card);
         target.setAttacking(true);
         target.setAttackTarget(player1.getId());
         return target;
     }
 
     private Permanent addBlocker(Player owner, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent target = harness.addToBattlefieldAndReturn(owner, card);
-        target.setSummoningSick(false);
+        Permanent target = addCreatureReady(owner, card);
         target.setBlocking(true);
         target.addBlockingTargetId(UUID.randomUUID());
         return target;

@@ -123,8 +123,6 @@ class ThrivingMoorTest extends BaseCardTest {
     }
 
     private Permanent addReadyMoor() {
-        Permanent moor = harness.addToBattlefieldAndReturn(player1, new ThrivingMoor());
-        moor.setSummoningSick(false);
-        return moor;
+        return addCreatureReady(player1, new ThrivingMoor());
     }
 }

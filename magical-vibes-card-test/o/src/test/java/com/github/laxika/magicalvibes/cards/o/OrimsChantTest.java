@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.f.ForsakenCity;
 import com.github.laxika.magicalvibes.cards.r.RiftBolt;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -88,7 +87,7 @@ class OrimsChantTest extends BaseCardTest {
 
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId()))
-                .contains(indexOf(player1, bear));
+                .contains(battlefieldIndex(player1, bear));
     }
 
     @Test
@@ -102,10 +101,10 @@ class OrimsChantTest extends BaseCardTest {
 
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId()))
-                .doesNotContain(indexOf(player1, existingBear));
+                .doesNotContain(battlefieldIndex(player1, existingBear));
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player2.getId()))
-                .doesNotContain(indexOf(player2, laterBear));
+                .doesNotContain(battlefieldIndex(player2, laterBear));
     }
 
     @Test
@@ -128,7 +127,7 @@ class OrimsChantTest extends BaseCardTest {
 
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player2.getId()))
-                .contains(indexOf(player2, bear));
+                .contains(battlefieldIndex(player2, bear));
     }
 
     @Test
@@ -215,7 +214,7 @@ class OrimsChantTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.WHITE, 2);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            declareAttackers(player1, List.of(indexOf(player1, spider)));
+            declareAttackers(player1, List.of(battlefieldIndex(player1, spider)));
             harness.castKickedInstant(player2, 0, player1.getId());
             harness.passBothPriorities();
             assertThat(spider.isAttacking()).isTrue();
@@ -243,9 +242,5 @@ class OrimsChantTest extends BaseCardTest {
     private void advanceTurn() {
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

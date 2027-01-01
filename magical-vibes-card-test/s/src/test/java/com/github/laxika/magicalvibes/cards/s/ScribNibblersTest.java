@@ -127,8 +127,6 @@ class ScribNibblersTest extends BaseCardTest {
     }
 
     private Permanent addReadyScribNibblers() {
-        Permanent scribNibblers = harness.addToBattlefieldAndReturn(player1, new ScribNibblers());
-        scribNibblers.setSummoningSick(false);
-        return scribNibblers;
+        return addCreatureReady(player1, new ScribNibblers());
     }
 }

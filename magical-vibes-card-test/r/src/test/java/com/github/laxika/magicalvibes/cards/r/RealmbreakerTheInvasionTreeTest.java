@@ -222,8 +222,6 @@ class RealmbreakerTheInvasionTreeTest extends BaseCardTest {
     }
 
     private Permanent addReadyRealmbreaker() {
-        Permanent realmbreaker = harness.addToBattlefieldAndReturn(player1, new RealmbreakerTheInvasionTree());
-        realmbreaker.setSummoningSick(false);
-        return realmbreaker;
+        return addCreatureReady(player1, new RealmbreakerTheInvasionTree());
     }
 }

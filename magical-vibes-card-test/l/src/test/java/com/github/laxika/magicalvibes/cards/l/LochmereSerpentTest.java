@@ -116,9 +116,7 @@ class LochmereSerpentTest extends BaseCardTest {
     }
 
     private Permanent addReadySerpent() {
-        Permanent serpent = harness.addToBattlefieldAndReturn(player1, new LochmereSerpent());
-        serpent.setSummoningSick(false);
-        return serpent;
+        return addCreatureReady(player1, new LochmereSerpent());
     }
 
     @Test

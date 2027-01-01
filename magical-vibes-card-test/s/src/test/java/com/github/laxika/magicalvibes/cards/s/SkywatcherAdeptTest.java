@@ -56,7 +56,7 @@ class SkywatcherAdeptTest extends BaseCardTest {
 
         harness.passBothPriorities();
         assertThat(adept.getCounterCount(CounterType.LEVEL)).isEqualTo(1);
-        assertStats(adept, 2, 2);
+        assertPowerToughness(adept, 2, 2);
         assertThat(adept.isTapped()).isTrue();
     }
 
@@ -98,13 +98,13 @@ class SkywatcherAdeptTest extends BaseCardTest {
     void statsFollowCurrentLevel() {
         Permanent adept = addCreatureReady(player1, new SkywatcherAdept());
         adept.setCounterCount(CounterType.LEVEL, 4);
-        assertStats(adept, 4, 2);
+        assertPowerToughness(adept, 4, 2);
 
         adept.setCounterCount(CounterType.LEVEL, 2);
-        assertStats(adept, 2, 2);
+        assertPowerToughness(adept, 2, 2);
 
         adept.setCounterCount(CounterType.LEVEL, 0);
-        assertStats(adept, 1, 1);
+        assertPowerToughness(adept, 1, 1);
     }
 
     @Test
@@ -116,17 +116,17 @@ class SkywatcherAdeptTest extends BaseCardTest {
         levelUp(player1);
 
         assertThat(adept.getCounterCount(CounterType.LEVEL)).isEqualTo(1);
-        assertStats(adept, 2, 2);
+        assertPowerToughness(adept, 2, 2);
 
         levelUp(player1);
 
         assertThat(adept.getCounterCount(CounterType.LEVEL)).isEqualTo(2);
-        assertStats(adept, 2, 2);
+        assertPowerToughness(adept, 2, 2);
 
         levelUp(player1);
 
         assertThat(adept.getCounterCount(CounterType.LEVEL)).isEqualTo(3);
-        assertStats(adept, 4, 2);
+        assertPowerToughness(adept, 4, 2);
     }
 
     @Test
@@ -155,10 +155,5 @@ class SkywatcherAdeptTest extends BaseCardTest {
     private void levelUp(Player player) {
         harness.activateAbility(player, 0, 0, null, null);
         harness.passBothPriorities();
-    }
-
-    private void assertStats(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
     }
 }

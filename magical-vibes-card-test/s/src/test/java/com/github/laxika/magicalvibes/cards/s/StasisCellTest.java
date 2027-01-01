@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.b.BorosRecruit;
 import com.github.laxika.magicalvibes.cards.b.BorosSignet;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -64,7 +63,7 @@ class StasisCellTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        harness.activateAbility(player1, indexOf(player1, aura), null, second.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, second.getId());
         harness.passBothPriorities();
 
         assertThat(aura.getAttachedTo()).isEqualTo(second.getId());
@@ -81,7 +80,7 @@ class StasisCellTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, aura), null, artifact.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, aura), null, artifact.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be a creature");
     }
@@ -95,7 +94,7 @@ class StasisCellTest extends BaseCardTest {
         aura.setAttachedTo(first.getId());
         harness.addMana(player1, ManaColor.BLUE, 4);
 
-        harness.activateAbility(player1, indexOf(player1, aura), null, second.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, second.getId());
         harness.passBothPriorities();
 
         assertThat(aura.getAttachedTo()).isEqualTo(second.getId());
@@ -113,14 +112,11 @@ class StasisCellTest extends BaseCardTest {
         aura.setAttachedTo(first.getId());
         harness.addMana(player1, ManaColor.BLUE, 4);
 
-        harness.activateAbility(player1, indexOf(player1, aura), null, second.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, second.getId());
         harness.passBothPriorities();
         harness.performUntapStep(player2);
 
         assertThat(first.isTapped()).isFalse();
         assertThat(second.isTapped()).isTrue();
-    }
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

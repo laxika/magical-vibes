@@ -216,8 +216,6 @@ class ExplodingBarrelTest extends BaseCardTest {
     }
 
     private Permanent addReadyBarrel() {
-        Permanent barrel = harness.addToBattlefieldAndReturn(player1, new ExplodingBarrel());
-        barrel.setSummoningSick(false);
-        return barrel;
+        return addCreatureReady(player1, new ExplodingBarrel());
     }
 }

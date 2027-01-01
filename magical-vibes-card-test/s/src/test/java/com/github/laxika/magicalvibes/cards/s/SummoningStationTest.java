@@ -168,9 +168,7 @@ class SummoningStationTest extends BaseCardTest {
     }
 
     private Permanent addReadyStation(Player player) {
-        Permanent station = harness.addToBattlefieldAndReturn(player, new SummoningStation());
-        station.setSummoningSick(false);
-        return station;
+        return addCreatureReady(player, new SummoningStation());
     }
 
     private void destroyArtifacts() {

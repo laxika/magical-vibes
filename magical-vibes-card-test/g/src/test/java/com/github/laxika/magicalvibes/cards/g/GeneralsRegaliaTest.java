@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.t.ThermalGlider;
 import com.github.laxika.magicalvibes.cards.v.Vendetta;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -32,18 +31,18 @@ class GeneralsRegaliaTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.BLUE, 2);
-        harness.activateAbility(player1, indexOf(player1, regalia), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, regalia), null, creature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, barrier.getId());
 
-        harness.activateAbility(player1, indexOf(player1, barrier), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, barrier), null, player1.getId());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore);
         assertThat(creature.getMarkedDamage()).isEqualTo(1);
 
         barrier.untap();
-        harness.activateAbility(player1, indexOf(player1, barrier), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, barrier), null, player1.getId());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore - 1);
@@ -59,11 +58,11 @@ class GeneralsRegaliaTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.BLUE, 1);
-        harness.activateAbility(player1, indexOf(player1, regalia), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, regalia), null, creature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, otherSource.getId());
 
-        harness.activateAbility(player1, indexOf(player1, barrier), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, barrier), null, player1.getId());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore - 1);
@@ -80,11 +79,11 @@ class GeneralsRegaliaTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.BLUE, 1);
-        harness.activateAbility(player1, indexOf(player1, regalia), null, redirectCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, regalia), null, redirectCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, barrier.getId());
 
-        harness.activateAbility(player1, indexOf(player1, barrier), null, damagedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, barrier), null, damagedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore);
@@ -100,7 +99,7 @@ class GeneralsRegaliaTest extends BaseCardTest {
         int lifeBefore = gd.getLife(player1.getId());
 
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(player1, regalia), null, redirectCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, regalia), null, redirectCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, attacker.getId());
 
@@ -118,7 +117,7 @@ class GeneralsRegaliaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, regalia), null, opponentCreature.getId()))
+                player1, battlefieldIndex(player1, regalia), null, opponentCreature.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -137,7 +136,7 @@ class GeneralsRegaliaTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
             harness.castSorcery(player2, 0);
-            harness.activateAbility(player1, indexOf(player1, regalia), null, creature.getId());
+            harness.activateAbility(player1, battlefieldIndex(player1, regalia), null, creature.getId());
             harness.passBothPriorities();
             harness.handlePermanentChosen(player1, sizzle.getId());
             harness.passBothPriorities();
@@ -162,7 +161,7 @@ class GeneralsRegaliaTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
             harness.castSorcery(player2, 0);
-            harness.activateAbility(player1, indexOf(player1, regalia), null, creature.getId());
+            harness.activateAbility(player1, battlefieldIndex(player1, regalia), null, creature.getId());
             harness.passBothPriorities();
             harness.handlePermanentChosen(player1, sizzle.getId());
             harness.passBothPriorities();
@@ -184,12 +183,12 @@ class GeneralsRegaliaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.withAutoStop(gd.currentStep, () -> {
-            harness.activateAbility(player1, indexOf(player1, barrier), null, player1.getId());
+            harness.activateAbility(player1, battlefieldIndex(player1, barrier), null, player1.getId());
             harness.castAndResolveInstant(player1, 0, barrier.getId());
             harness.assertInGraveyard(player1, "Stinging Barrier");
             int lifeBefore = gd.getLife(player1.getId());
 
-            harness.activateAbility(player1, indexOf(player1, regalia), null, creature.getId());
+            harness.activateAbility(player1, battlefieldIndex(player1, regalia), null, creature.getId());
             harness.passBothPriorities();
             PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(
                     PendingInteraction.PermanentChoice.class);
@@ -212,14 +211,14 @@ class GeneralsRegaliaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.activateAbility(player1, indexOf(player1, regalia), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, regalia), null, creature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, barrier.getId());
 
         harness.castAndResolveInstant(player1, 0, creature.getId());
         harness.assertInGraveyard(player1, "Henge Guardian");
         int lifeBefore = gd.getLife(player1.getId());
-        harness.activateAbility(player1, indexOf(player1, barrier), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, barrier), null, player1.getId());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore - 1);
@@ -231,7 +230,7 @@ class GeneralsRegaliaTest extends BaseCardTest {
         Permanent barrier = addCreatureReady(player1, new StingingBarrier());
         Permanent creature = addCreatureReady(player1, new HengeGuardian());
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(player1, regalia), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, regalia), null, creature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, barrier.getId());
 
@@ -239,14 +238,10 @@ class GeneralsRegaliaTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.UPKEEP);
         harness.addMana(player1, ManaColor.BLUE, 1);
         int lifeBefore = gd.getLife(player1.getId());
-        harness.activateAbility(player1, indexOf(player1, barrier), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, barrier), null, player1.getId());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore - 1);
         assertThat(creature.getMarkedDamage()).isZero();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

@@ -193,8 +193,4 @@ class DawnsireSunstarDreadnoughtTest extends BaseCardTest {
         assertThat(creature.isTapped()).isFalse();
         assertThat(dreadnought.getCounterCount(CounterType.CHARGE)).isZero();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

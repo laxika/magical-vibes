@@ -167,8 +167,6 @@ class UnrulyCatapultTest extends BaseCardTest {
     }
 
     private Permanent addCatapultReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new UnrulyCatapult());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new UnrulyCatapult());
     }
 }

@@ -38,13 +38,13 @@ class AncientOozeTest extends BaseCardTest {
         Permanent brigand = harness.addToBattlefieldAndReturn(player1, new GoblinBrigand());
         Permanent ooze = harness.addToBattlefieldAndReturn(player1, new AncientOoze());
 
-        assertStats(ooze, 2, 2);
+        assertPowerToughness(ooze, 2, 2);
 
         Permanent symbiote = harness.addToBattlefieldAndReturn(player1, new WirewoodSymbiote());
-        assertStats(ooze, 3, 3);
+        assertPowerToughness(ooze, 3, 3);
 
         gd.playerBattlefields.get(player1.getId()).remove(symbiote);
-        assertStats(ooze, 2, 2);
+        assertPowerToughness(ooze, 2, 2);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(brigand, ooze);
     }
 
@@ -55,7 +55,7 @@ class AncientOozeTest extends BaseCardTest {
         faceDown.setFaceDown(2, 2, Set.of(CardType.CREATURE));
         Permanent ooze = harness.addToBattlefieldAndReturn(player1, new AncientOoze());
 
-        assertStats(ooze, 0, 0);
+        assertPowerToughness(ooze, 0, 0);
     }
 
     @Test
@@ -64,8 +64,8 @@ class AncientOozeTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new AncientOoze());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new AncientOoze());
 
-        assertStats(first, 7, 7);
-        assertStats(second, 7, 7);
+        assertPowerToughness(first, 7, 7);
+        assertPowerToughness(second, 7, 7);
     }
 
     @Test
@@ -74,7 +74,7 @@ class AncientOozeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ScornfulEgotist());
         Permanent ooze = harness.addToBattlefieldAndReturn(player1, new AncientOoze());
 
-        assertStats(ooze, 8, 8);
+        assertPowerToughness(ooze, 8, 8);
     }
 
     @Test
@@ -84,7 +84,7 @@ class AncientOozeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ArkOfBlight());
         Permanent ooze = harness.addToBattlefieldAndReturn(player1, new AncientOoze());
 
-        assertStats(ooze, 0, 0);
+        assertPowerToughness(ooze, 0, 0);
         harness.runStateBasedActions();
 
         harness.assertNotOnBattlefield(player1, "Ancient Ooze");
@@ -100,11 +100,6 @@ class AncientOozeTest extends BaseCardTest {
         Permanent ooze = harness.addToBattlefieldAndReturn(player1, new AncientOoze());
 
         assertThat(gqs.isCreature(gd, ark)).isTrue();
-        assertStats(ooze, 2, 2);
-    }
-
-    private void assertStats(Permanent ooze, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, ooze)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, ooze)).isEqualTo(toughness);
+        assertPowerToughness(ooze, 2, 2);
     }
 }

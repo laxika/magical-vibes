@@ -177,8 +177,4 @@ class TrapRunnerTest extends BaseCardTest {
                 .hasMessageContaining("Target must be an unblocked attacking creature");
         assertThat(trapRunner.isTapped()).isFalse();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

@@ -85,10 +85,6 @@ class HearthhullTheWorldseedTest extends BaseCardTest {
                 .hasMessageContaining("charge counters");
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("Sacrificing a land makes opponents lose life only at eight or more charge counters")
     void sacrificedLandTriggerNeedsEightCounters() {

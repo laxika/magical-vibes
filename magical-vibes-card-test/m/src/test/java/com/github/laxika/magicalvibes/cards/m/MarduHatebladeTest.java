@@ -116,8 +116,6 @@ class MarduHatebladeTest extends BaseCardTest {
     }
 
     private Permanent addHatebladeReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new MarduHateblade());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new MarduHateblade());
     }
 }

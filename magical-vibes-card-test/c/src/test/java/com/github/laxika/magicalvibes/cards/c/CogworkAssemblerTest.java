@@ -123,8 +123,6 @@ class CogworkAssemblerTest extends BaseCardTest {
     }
 
     private Permanent addReadyAssembler() {
-        Permanent assembler = harness.addToBattlefieldAndReturn(player1, new CogworkAssembler());
-        assembler.setSummoningSick(false);
-        return assembler;
+        return addCreatureReady(player1, new CogworkAssembler());
     }
 }

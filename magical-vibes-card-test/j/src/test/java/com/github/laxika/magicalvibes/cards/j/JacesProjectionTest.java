@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +26,7 @@ class JacesProjectionTest extends BaseCardTest {
         Permanent projection = harness.addToBattlefieldAndReturn(player1, new JacesProjection());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        draw(player1);
+        drawCard(player1);
         harness.passBothPriorities();
 
         assertThat(projection.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -63,24 +62,10 @@ class JacesProjectionTest extends BaseCardTest {
                 .hasMessageContaining("Jace planeswalker");
     }
 
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
-    }
-
     private Permanent addPlaneswalker(Player player, Card card, int loyalty) {
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player, card);
         planeswalker.setCounterCount(CounterType.LOYALTY, loyalty);
         planeswalker.setSummoningSick(false);
         return planeswalker;
-    }
-
-    private void prepareMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

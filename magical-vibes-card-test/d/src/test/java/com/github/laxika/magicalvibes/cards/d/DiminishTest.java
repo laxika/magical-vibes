@@ -278,9 +278,7 @@ class DiminishTest extends BaseCardTest {
     }
 
     private Permanent addVillageReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new TreetopVillage());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new TreetopVillage());
     }
 
     @Test

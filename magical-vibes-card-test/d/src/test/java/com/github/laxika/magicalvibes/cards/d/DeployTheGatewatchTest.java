@@ -29,7 +29,7 @@ class DeployTheGatewatchTest extends BaseCardTest {
         Card nissa = new NissaGenesisMage();
         Card chandra = new ChandraNalaar();
         Card shock = new Shock();
-        setLibrary(jace, nissa, chandra, shock);
+        harness.setLibrary(player1, jace, nissa, chandra, shock);
 
         castDeployTheGatewatch();
 
@@ -54,7 +54,7 @@ class DeployTheGatewatchTest extends BaseCardTest {
     void mayDeclineAndBottomsNonPlaneswalkers() {
         Card jace = new JaceBeleren();
         Card shock = new Shock();
-        setLibrary(jace, shock);
+        harness.setLibrary(player1, jace, shock);
 
         castDeployTheGatewatch();
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -69,7 +69,7 @@ class DeployTheGatewatchTest extends BaseCardTest {
     void mayChooseOnlyOnePlaneswalker() {
         Card jace = new JaceBeleren();
         Card nissa = new NissaGenesisMage();
-        setLibrary(jace, nissa);
+        harness.setLibrary(player1, jace, nissa);
 
         castDeployTheGatewatch();
         harness.handleMultipleCardsChosen(player1, List.of(nissa.getId()));
@@ -144,9 +144,5 @@ class DeployTheGatewatchTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.castAndResolveSorcery(player1, 0, 0);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

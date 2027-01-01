@@ -151,9 +151,7 @@ class OminousAsylumTest extends BaseCardTest {
     }
 
     private Permanent addLandReady() {
-        Permanent land = harness.addToBattlefieldAndReturn(player1, new OminousAsylum());
-        land.setSummoningSick(false);
-        return land;
+        return addCreatureReady(player1, new OminousAsylum());
     }
 
     private void addsMana(ManaColor color) {

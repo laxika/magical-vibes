@@ -293,12 +293,6 @@ class ConduitOfWorldsTest extends BaseCardTest {
                 .isEqualTo(3);
     }
 
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @CardUsed({TeferiTimeRaveler.class})
     @DisplayName("An opponent's Teferi, Time Raveler stops the cast during resolution, and the card stays in the graveyard")

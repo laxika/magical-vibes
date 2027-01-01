@@ -76,7 +76,7 @@ class AcademicProbationTest extends BaseCardTest {
         harness.castModalSorcery(player1, 0, 1, List.of(target.getId()));
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.tapPermanent(player2, indexOf(player2, target)))
+        assertThatThrownBy(() -> harness.tapPermanent(player2, battlefieldIndex(player2, target)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be activated");
         assertThatThrownBy(() -> declareAttack(target))
@@ -103,7 +103,7 @@ class AcademicProbationTest extends BaseCardTest {
         prepareDeclareBlockers(player1);
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, blocker), indexOf(player1, attacker)))))
+                List.of(new BlockerAssignment(battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't block");
     }
@@ -179,10 +179,10 @@ class AcademicProbationTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, artifact), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, artifact), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be activated");
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, artifact), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, artifact), 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be activated");
         assertThat(artifact.isTapped()).isFalse();
@@ -194,7 +194,7 @@ class AcademicProbationTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.UPKEEP);
         harness.setLibrary(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, artifact), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, artifact), 1, null, null);
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Letter of Acceptance");
         assertThat(gd.playerHands.get(player1.getId())).anyMatch(card -> card instanceof Shock);
@@ -216,7 +216,7 @@ class AcademicProbationTest extends BaseCardTest {
         attacker.setAttacking(true);
         prepareDeclareBlockers(player1);
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, artifact), indexOf(player1, attacker)))))
+                List.of(new BlockerAssignment(battlefieldIndex(player2, artifact), battlefieldIndex(player1, attacker)))))
                 .isInstanceOf(IllegalStateException.class);
         attacker.setAttacking(false);
 
@@ -256,13 +256,9 @@ class AcademicProbationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
     }
 
-    private int indexOf(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
     private void declareAttack(Permanent creature) {
         creature.setSummoningSick(false);
-        declareAttackers(player2, List.of(indexOf(player2, creature)));
+        declareAttackers(player2, List.of(battlefieldIndex(player2, creature)));
     }
 
     private List<String> lockedNames(com.github.laxika.magicalvibes.model.Player opponent) {

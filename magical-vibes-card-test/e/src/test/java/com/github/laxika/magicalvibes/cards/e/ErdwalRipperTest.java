@@ -20,9 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ErdwalRipperTest extends BaseCardTest {
 
     private Permanent addReadyRipper() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new ErdwalRipper());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player1, new ErdwalRipper());
     }
 
     @Test

@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -46,7 +45,7 @@ class GolgariGraveTrollTest extends BaseCardTest {
     void removesCounterAndRegenerates() {
         Permanent troll = addReadyTroll(player1, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        prepareTurn();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -60,7 +59,7 @@ class GolgariGraveTrollTest extends BaseCardTest {
     void cannotActivateWithoutCounter() {
         addReadyTroll(player1, 0);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        prepareTurn();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -76,7 +75,7 @@ class GolgariGraveTrollTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(troll));
         harness.setLibrary(player1, milled);
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
         harness.handleGraveyardCardChosen(player1, 0);
@@ -97,7 +96,7 @@ class GolgariGraveTrollTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(troll));
         harness.setLibrary(player1, library);
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
         harness.handleGraveyardCardChosen(player1, -1);
@@ -116,7 +115,7 @@ class GolgariGraveTrollTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(troll));
         harness.setLibrary(player1, library);
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).contains(library.getFirst());
@@ -143,7 +142,7 @@ class GolgariGraveTrollTest extends BaseCardTest {
     void diesWhenLastCounterIsRemoved() {
         Permanent troll = addReadyTroll(player1, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        prepareTurn();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -157,7 +156,7 @@ class GolgariGraveTrollTest extends BaseCardTest {
     void regeneratesAfterLethalDamage() {
         Permanent troll = addReadyTroll(player1, 3);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        prepareTurn();
+        prepareMainPhase();
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
@@ -175,7 +174,7 @@ class GolgariGraveTrollTest extends BaseCardTest {
     @DisplayName("Removing a counter can make existing damage lethal before regeneration resolves")
     void diesFromExistingDamageWhenCounterIsRemoved() {
         Permanent troll = addReadyTroll(player1, 3);
-        prepareTurn();
+        prepareMainPhase();
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, troll.getId());
@@ -199,16 +198,6 @@ class GolgariGraveTrollTest extends BaseCardTest {
         Permanent troll = addCreatureReady(player, new GolgariGraveTroll());
         troll.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, counters);
         return troll;
-    }
-
-    private void prepareTurn() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private void resolveDraw() {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
     }
 
     @Test

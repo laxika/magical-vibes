@@ -191,9 +191,7 @@ class GnathosaurTest extends BaseCardTest {
     }
 
     private Permanent addReadyGnathosaur(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new Gnathosaur());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new Gnathosaur());
     }
 
 }

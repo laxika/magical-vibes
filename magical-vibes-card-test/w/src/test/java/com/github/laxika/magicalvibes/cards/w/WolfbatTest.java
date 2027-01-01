@@ -139,8 +139,4 @@ class WolfbatTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Wolfbat");
         harness.assertInGraveyard(player1, "Wolfbat");
     }
-
-    private void drawCard(com.github.laxika.magicalvibes.model.Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
-    }
 }

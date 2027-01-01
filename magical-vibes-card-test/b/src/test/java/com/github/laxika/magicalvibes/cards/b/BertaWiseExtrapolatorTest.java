@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -25,14 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class BertaWiseExtrapolatorTest extends BaseCardTest {
 
     private Permanent addBerta(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new BertaWiseExtrapolator());
-        perm.setSummoningSick(false);
-        return perm;
-    }
-
-    private void setUpMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        return addCreatureReady(player, new BertaWiseExtrapolator());
     }
 
     @Nested
@@ -44,7 +36,7 @@ class BertaWiseExtrapolatorTest extends BaseCardTest {
         @DisplayName("Increment putting a +1/+1 counter triggers the mana-producing ability")
         void incrementAddsCounterAndTriggersMana() {
             Permanent berta = addBerta(player1);
-            setUpMainPhase(player1);
+            prepareMainPhase(player1);
 
             harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
             harness.passBothPriorities(); // Increment resolves and puts a counter on Berta
@@ -63,7 +55,7 @@ class BertaWiseExtrapolatorTest extends BaseCardTest {
         void equalManaSpentDoesNotIncrement() {
             Permanent berta = addBerta(player1);
             berta.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-            setUpMainPhase(player1);
+            prepareMainPhase(player1);
 
             harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
             resolveAllTriggers();
@@ -75,7 +67,7 @@ class BertaWiseExtrapolatorTest extends BaseCardTest {
         @Test
         void opponentsSpellDoesNotIncrement() {
             Permanent berta = addBerta(player1);
-            setUpMainPhase(player2);
+            prepareMainPhase(player2);
 
             harness.castFromHand(player2, new GrizzlyBears(), "{1}{G}");
             resolveAllTriggers();
@@ -87,7 +79,7 @@ class BertaWiseExtrapolatorTest extends BaseCardTest {
         @Test
         void incrementRechecksPowerAndToughnessOnResolution() {
             Permanent berta = addBerta(player1);
-            setUpMainPhase(player1);
+            prepareMainPhase(player1);
             harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
 
             harness.setHand(player2, List.of(new LumaretsFavor()));
@@ -104,7 +96,7 @@ class BertaWiseExtrapolatorTest extends BaseCardTest {
         void multipleCountersFromOneEventProduceOnlyOneMana() {
             Permanent berta = addBerta(player1);
             harness.addToBattlefield(player1, new DoublingSeason());
-            setUpMainPhase(player1);
+            prepareMainPhase(player1);
 
             harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
             harness.passBothPriorities();
@@ -127,7 +119,7 @@ class BertaWiseExtrapolatorTest extends BaseCardTest {
         @DisplayName("Paying X=3 creates a 3/3 Fractal token")
         void createsFractalWithXCounters() {
             addBerta(player1);
-            setUpMainPhase(player1);
+            prepareMainPhase(player1);
             harness.addMana(player1, ManaColor.COLORLESS, 3);
 
             harness.activateAbility(player1, 0, 3, null);
@@ -147,7 +139,7 @@ class BertaWiseExtrapolatorTest extends BaseCardTest {
         void doublingSeasonPutsCountersOnEveryCreatedFractal() {
             addBerta(player1);
             harness.addToBattlefield(player1, new DoublingSeason());
-            setUpMainPhase(player1);
+            prepareMainPhase(player1);
             harness.addMana(player1, ManaColor.COLORLESS, 3);
 
             harness.activateAbility(player1, 0, 3, null);
@@ -165,7 +157,7 @@ class BertaWiseExtrapolatorTest extends BaseCardTest {
         @DisplayName("Paying X=0 creates a 0/0 Fractal token that dies to state-based actions")
         void xZeroCreatesZeroZeroFractal() {
             addBerta(player1);
-            setUpMainPhase(player1);
+            prepareMainPhase(player1);
 
             harness.activateAbility(player1, 0, 0, null);
             harness.passBothPriorities();

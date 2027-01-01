@@ -24,7 +24,7 @@ class SahaginTest extends BaseCardTest {
     void cheapNoncreatureSpellDoesNotTrigger() {
         Permanent sahagin = addCreatureReady(player1, new Sahagin());
 
-        setUpMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
         harness.castInstant(player1, 0, player2.getId());
@@ -39,7 +39,7 @@ class SahaginTest extends BaseCardTest {
     void expensiveNoncreatureSpellTriggers() {
         Permanent sahagin = addCreatureReady(player1, new Sahagin());
 
-        setUpMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.setHand(player1, List.of(new Hurricane()));
         harness.castSorcery(player1, 0, 3);
@@ -61,7 +61,7 @@ class SahaginTest extends BaseCardTest {
     void creatureSpellDoesNotTrigger() {
         Permanent sahagin = addCreatureReady(player1, new Sahagin());
 
-        setUpMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.castCreature(player1, 0);
@@ -74,7 +74,7 @@ class SahaginTest extends BaseCardTest {
     @Test
     void threeManaSpentDoesNotTrigger() {
         Permanent sahagin = addCreatureReady(player1, new Sahagin());
-        setUpMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.setHand(player1, List.of(new Hurricane()));
         harness.castSorcery(player1, 0, 2);
@@ -87,7 +87,7 @@ class SahaginTest extends BaseCardTest {
     @Test
     void eachQualifyingSpellAddsAnotherCounter() {
         Permanent sahagin = addCreatureReady(player1, new Sahagin());
-        setUpMainPhase();
+        prepareMainPhase();
         harness.setHand(player1, List.of(new Hurricane(), new Hurricane()));
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.castSorcery(player1, 0, 3);
@@ -117,7 +117,7 @@ class SahaginTest extends BaseCardTest {
     @Test
     void creatureSpellWithSixManaSpentDoesNotTrigger() {
         Permanent sahagin = addCreatureReady(player1, new Sahagin());
-        setUpMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 6);
         harness.setHand(player1, List.of(new HillGigas()));
         harness.castCreature(player1, 0);
@@ -125,10 +125,5 @@ class SahaginTest extends BaseCardTest {
 
         assertThat(sahagin.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gqs.hasCantBeBlocked(gd, sahagin)).isFalse();
-    }
-
-    private void setUpMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
     }
 }

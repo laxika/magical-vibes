@@ -97,8 +97,6 @@ class BloodBurglarTest extends BaseCardTest {
     }
 
     private Permanent addBurglarReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new BloodBurglar());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new BloodBurglar());
     }
 }

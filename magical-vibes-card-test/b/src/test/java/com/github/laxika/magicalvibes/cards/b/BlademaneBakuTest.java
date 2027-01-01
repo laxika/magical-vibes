@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.n.NourishingShoal;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -192,15 +191,5 @@ class BlademaneBakuTest extends BaseCardTest {
 
     private Permanent addBaku() {
         return harness.addToBattlefieldAndReturn(player1, new BlademaneBaku());
-    }
-
-    private void prepareMainPhase() {
-        prepareMainPhase(player1);
-    }
-
-    private void prepareMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

@@ -165,7 +165,7 @@ class RangerClassTest extends BaseCardTest {
     @Test
     void cannotSkipLevelTwoOrActivateLevelTwoAgain() {
         Permanent rangerClass = harness.addToBattlefieldAndReturn(player1, new RangerClass());
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 6);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(rangerClass), 1, null, null))
@@ -220,7 +220,7 @@ class RangerClassTest extends BaseCardTest {
     }
 
     private void levelUpToTwo(Permanent rangerClass) {
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.activateAbility(player1, battlefieldIndex(rangerClass), 0, null, null);
         harness.passBothPriorities();
@@ -228,19 +228,9 @@ class RangerClassTest extends BaseCardTest {
 
     private void levelUpToThree(Permanent rangerClass) {
         levelUpToTwo(rangerClass);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.activateAbility(player1, battlefieldIndex(rangerClass), 1, null, null);
         harness.passBothPriorities();
-    }
-
-    private void prepareForSorcery() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

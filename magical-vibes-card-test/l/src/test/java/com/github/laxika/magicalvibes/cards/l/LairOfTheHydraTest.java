@@ -175,9 +175,7 @@ class LairOfTheHydraTest extends BaseCardTest {
     }
 
     private Permanent addLairReady(Player player) {
-        Permanent lair = harness.addToBattlefieldAndReturn(player, new LairOfTheHydra());
-        lair.setSummoningSick(false);
-        return lair;
+        return addCreatureReady(player, new LairOfTheHydra());
     }
 
     private Permanent findLair() {

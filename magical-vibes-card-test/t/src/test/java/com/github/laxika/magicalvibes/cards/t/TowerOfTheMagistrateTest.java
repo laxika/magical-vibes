@@ -2,10 +2,8 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.h.HengeGuardian;
 import com.github.laxika.magicalvibes.cards.w.WildJhovall;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -24,7 +22,7 @@ class TowerOfTheMagistrateTest extends BaseCardTest {
     @Test
     @DisplayName("Can tap for colorless mana")
     void tapsForColorlessMana() {
-        Permanent tower = addReady(new TowerOfTheMagistrate());
+        Permanent tower = addCreatureReady(player1, new TowerOfTheMagistrate());
 
         harness.activateAbility(player1, 0, 0, null, null);
 
@@ -36,7 +34,7 @@ class TowerOfTheMagistrateTest extends BaseCardTest {
     @Test
     @DisplayName("Target creature gains protection from artifacts until end of turn")
     void grantsProtectionFromArtifacts() {
-        addReady(new TowerOfTheMagistrate());
+        addCreatureReady(player1, new TowerOfTheMagistrate());
         Permanent target = addCreatureReady(player1, new WildJhovall());
         Permanent artifactCreature = addCreatureReady(player2, new HengeGuardian());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -50,7 +48,7 @@ class TowerOfTheMagistrateTest extends BaseCardTest {
     @Test
     @DisplayName("Can target an opponent's creature")
     void grantsProtectionToOpponentsCreature() {
-        addReady(new TowerOfTheMagistrate());
+        addCreatureReady(player1, new TowerOfTheMagistrate());
         Permanent target = addCreatureReady(player2, new WildJhovall());
         Permanent artifactCreature = addCreatureReady(player1, new HengeGuardian());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -64,8 +62,8 @@ class TowerOfTheMagistrateTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot target a noncreature permanent")
     void cannotTargetNoncreaturePermanent() {
-        addReady(new TowerOfTheMagistrate());
-        Permanent land = addReady(player2, new TowerOfTheMagistrate());
+        addCreatureReady(player1, new TowerOfTheMagistrate());
+        Permanent land = addCreatureReady(player2, new TowerOfTheMagistrate());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, land.getId()))
@@ -75,7 +73,7 @@ class TowerOfTheMagistrateTest extends BaseCardTest {
     @Test
     @DisplayName("Protection from artifacts wears off at cleanup")
     void protectionWearsOffAtCleanup() {
-        addReady(new TowerOfTheMagistrate());
+        addCreatureReady(player1, new TowerOfTheMagistrate());
         Permanent target = addCreatureReady(player1, new WildJhovall());
         Permanent artifactCreature = addCreatureReady(player2, new HengeGuardian());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -93,7 +91,7 @@ class TowerOfTheMagistrateTest extends BaseCardTest {
 
     @Test
     void protectionAbilityPaysManaAndTapsTowerBeforeResolving() {
-        Permanent tower = addReady(new TowerOfTheMagistrate());
+        Permanent tower = addCreatureReady(player1, new TowerOfTheMagistrate());
         Permanent target = addCreatureReady(player1, new WildJhovall());
         Permanent artifact = addCreatureReady(player2, new HengeGuardian());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -112,7 +110,7 @@ class TowerOfTheMagistrateTest extends BaseCardTest {
 
     @Test
     void cannotActivateProtectionWithoutMana() {
-        Permanent tower = addReady(new TowerOfTheMagistrate());
+        Permanent tower = addCreatureReady(player1, new TowerOfTheMagistrate());
         Permanent target = addCreatureReady(player1, new WildJhovall());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, target.getId()))
@@ -124,7 +122,7 @@ class TowerOfTheMagistrateTest extends BaseCardTest {
 
     @Test
     void artifactCreatureCannotBlockProtectedAttacker() {
-        addReady(new TowerOfTheMagistrate());
+        addCreatureReady(player1, new TowerOfTheMagistrate());
         Permanent attacker = addCreatureReady(player1, new WildJhovall());
         addCreatureReady(player2, new HengeGuardian());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -140,7 +138,7 @@ class TowerOfTheMagistrateTest extends BaseCardTest {
 
     @Test
     void protectedCreatureCanBlockArtifactAndPreventsItsDamage() {
-        addReady(new TowerOfTheMagistrate());
+        addCreatureReady(player1, new TowerOfTheMagistrate());
         Permanent blocker = addCreatureReady(player1, new WildJhovall());
         Permanent attacker = addCreatureReady(player2, new HengeGuardian());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -155,13 +153,5 @@ class TowerOfTheMagistrateTest extends BaseCardTest {
         assertThat(blocker.getMarkedDamage()).isZero();
         assertThat(attacker.getMarkedDamage()).isEqualTo(3);
         harness.assertLife(player1, 20);
-    }
-
-    private Permanent addReady(Card card) {
-        return addReady(player1, card);
-    }
-
-    private Permanent addReady(Player player, Card card) {
-        return addCreatureReady(player, card);
     }
 }

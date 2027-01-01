@@ -222,8 +222,6 @@ class SkullclampTest extends BaseCardTest {
     }
 
     private Permanent addSkullclampReady(Player player) {
-        Permanent skullclamp = harness.addToBattlefieldAndReturn(player, new Skullclamp());
-        skullclamp.setSummoningSick(false);
-        return skullclamp;
+        return addCreatureReady(player, new Skullclamp());
     }
 }

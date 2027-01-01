@@ -38,13 +38,13 @@ class MerseineTest extends BaseCardTest {
         Permanent aura = castMerseine(creature);
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(aura), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(aura), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana");
         assertThat(aura.getCounterCount(CounterType.NET)).isEqualTo(3);
 
         harness.addMana(player1, ManaColor.BLUE, 2);
-        harness.activateAbility(player1, indexOf(aura), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(aura), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(aura.getCounterCount(CounterType.NET)).isEqualTo(2);
@@ -58,13 +58,13 @@ class MerseineTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 6);
 
         for (int i = 0; i < 3; i++) {
-            harness.activateAbility(player1, indexOf(aura), 0, null, null);
+            harness.activateAbility(player1, battlefieldIndex(aura), 0, null, null);
             harness.passBothPriorities();
         }
 
         assertThat(aura.getCounterCount(CounterType.NET)).isZero();
         harness.addMana(player1, ManaColor.BLUE, 2);
-        harness.activateAbility(player1, indexOf(aura), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(aura), 0, null, null);
         harness.passBothPriorities();
         assertThat(aura.getCounterCount(CounterType.NET)).isZero();
 
@@ -82,13 +82,13 @@ class MerseineTest extends BaseCardTest {
         Permanent aura = castMerseine(creature);
 
         harness.addMana(player1, ManaColor.BLUE, 2);
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(aura), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(aura), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("enchanted permanent's controller");
         assertThat(aura.getCounterCount(CounterType.NET)).isEqualTo(3);
 
         harness.addMana(player2, ManaColor.BLUE, 2);
-        harness.activateAbility(player2, indexOf(aura), 0, null, null);
+        harness.activateAbility(player2, battlefieldIndex(aura), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(aura.getCounterCount(CounterType.NET)).isEqualTo(2);
@@ -101,7 +101,7 @@ class MerseineTest extends BaseCardTest {
         Permanent aura = castMerseine(creature);
         harness.addMana(player1, ManaColor.BLUE, 2);
 
-        harness.activateAbility(player1, indexOf(aura), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(aura), 0, null, null);
 
         assertThat(aura.getCounterCount(CounterType.NET)).isEqualTo(3);
         assertThat(gd.stack).hasSize(1);
@@ -135,10 +135,6 @@ class MerseineTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, creature.getId());
         harness.passBothPriorities();
         return findPermanent(player1, "Merseine");
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 
 }

@@ -124,9 +124,7 @@ class SplitUpTest extends BaseCardTest {
     }
 
     private Permanent addCreature(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        creature.setSummoningSick(false);
-        return creature;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 
     private boolean battlefieldContains(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {

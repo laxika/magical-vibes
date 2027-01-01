@@ -257,9 +257,7 @@ class GlamerSpinnersTest extends BaseCardTest {
     }
 
     private Permanent addCreature(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 
     private Permanent addLand(Player player, Card landCard) {

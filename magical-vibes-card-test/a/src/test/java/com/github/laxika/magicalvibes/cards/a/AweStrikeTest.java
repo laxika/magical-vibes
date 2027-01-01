@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.t.Triskelion;
 import com.github.laxika.magicalvibes.cards.y.YotianSoldier;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -34,7 +33,7 @@ class AweStrikeTest extends BaseCardTest {
 
         harness.forceActivePlayer(player2);
         harness.addMana(player2, ManaColor.RED, 1);
-        harness.activateAbility(player2, indexOf(player2, spikeshotGoblin), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, spikeshotGoblin), null, player1.getId());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(21);
@@ -64,7 +63,7 @@ class AweStrikeTest extends BaseCardTest {
         castAweStrike(source.getId());
 
         harness.addMana(player2, ManaColor.RED, 1);
-        harness.activateAbility(player2, indexOf(player2, source), null, recipient.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, source), null, recipient.getId());
         harness.passBothPriorities();
 
         assertThat(recipient.getMarkedDamage()).isZero();
@@ -124,12 +123,12 @@ class AweStrikeTest extends BaseCardTest {
         castAweStrike(source.getId());
 
         harness.addMana(player2, ManaColor.RED, 2);
-        harness.activateAbility(player2, indexOf(player2, source), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, source), null, player1.getId());
         harness.passBothPriorities();
         harness.assertLife(player1, 21);
 
         source.untap();
-        harness.activateAbility(player2, indexOf(player2, source), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, source), null, player1.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
@@ -144,7 +143,7 @@ class AweStrikeTest extends BaseCardTest {
         castAweStrike(source.getId());
 
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.activateAbility(player1, indexOf(player1, source), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), null, player2.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 21);
@@ -158,7 +157,7 @@ class AweStrikeTest extends BaseCardTest {
         Permanent source = harness.enterBattlefieldAndReturn(player2, new Triskelion());
         castAweStrike(source.getId());
 
-        harness.activateAbility(player2, indexOf(player2, source), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, source), null, player1.getId());
         harness.setHand(player1, List.of(new Shatter()));
         harness.addMana(player1, ManaColor.RED, 2);
         harness.castAndResolveInstant(player1, 0, source.getId());
@@ -178,7 +177,7 @@ class AweStrikeTest extends BaseCardTest {
         castAweStrike(wumpus.getId());
 
         harness.addMana(player2, ManaColor.BLACK, 1);
-        harness.activateAbility(player2, indexOf(player2, wumpus), null, null);
+        harness.activateAbility(player2, battlefieldIndex(player2, wumpus), null, null);
         harness.passBothPriorities();
 
         assertThat(wumpus.getMarkedDamage()).isZero();
@@ -224,9 +223,5 @@ class AweStrikeTest extends BaseCardTest {
         YotianSoldier card = new YotianSoldier();
         card.setPower(power);
         return card;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

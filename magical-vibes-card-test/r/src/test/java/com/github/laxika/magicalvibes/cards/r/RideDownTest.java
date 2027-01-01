@@ -30,7 +30,7 @@ class RideDownTest extends BaseCardTest {
     void destroysBlockerAndGrantsTrample() {
         Permanent attacker = addCreatureReady(player1, new AlpineGrizzly());
         Permanent blocker = addCreatureReady(player2, new AlpineGrizzly());
-        declareBlock(attacker, blocker);
+        attackAndBlock(attacker, blocker);
 
         castRideDown(blocker);
 
@@ -69,7 +69,7 @@ class RideDownTest extends BaseCardTest {
     void nonBlockingCreatureCannotBeTargeted() {
         Permanent attacker = addCreatureReady(player1, new AlpineGrizzly());
         Permanent blocker = addCreatureReady(player2, new AlpineGrizzly());
-        declareBlock(attacker, blocker);
+        attackAndBlock(attacker, blocker);
         Permanent bystander = addCreatureReady(player2, new AlpineGrizzly());
 
         harness.addMana(player1, ManaColor.RED, 1);
@@ -85,7 +85,7 @@ class RideDownTest extends BaseCardTest {
     void tramplesOverDestroyedBlocker() {
         Permanent attacker = addCreatureReady(player1, new AlpineGrizzly());
         Permanent blocker = addCreatureReady(player2, new AlpineGrizzly());
-        declareBlock(attacker, blocker);
+        attackAndBlock(attacker, blocker);
         harness.setLife(player2, 20);
 
         castRideDown(blocker);
@@ -101,7 +101,7 @@ class RideDownTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new AlpineGrizzly());
         Permanent blocker = addCreatureReady(player2, new AlpineGrizzly());
         PermanentGrants.keywordUntilEndOfTurn(gd, blocker, Keyword.INDESTRUCTIBLE);
-        declareBlock(attacker, blocker);
+        attackAndBlock(attacker, blocker);
 
         castRideDown(blocker);
 
@@ -115,7 +115,7 @@ class RideDownTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new AlpineGrizzly());
         Permanent blocker = addCreatureReady(player2, new AlpineGrizzly());
         WaitingEffects.addRegenerationShields(gd, blocker.getId(), 1);
-        declareBlock(attacker, blocker);
+        attackAndBlock(attacker, blocker);
 
         castRideDown(blocker);
 
@@ -131,7 +131,7 @@ class RideDownTest extends BaseCardTest {
     void targetNoLongerBlockingMakesSpellFizzle() {
         Permanent attacker = addCreatureReady(player1, new AlpineGrizzly());
         Permanent blocker = addCreatureReady(player2, new AlpineGrizzly());
-        declareBlock(attacker, blocker);
+        attackAndBlock(attacker, blocker);
         harness.setHand(player1, List.of(new RideDown()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -153,7 +153,7 @@ class RideDownTest extends BaseCardTest {
     void enteringBlockingDoesNotGrantTrample() {
         Permanent attacker = addCreatureReady(player1, new AlpineGrizzly());
         Permanent declaredBlocker = addCreatureReady(player2, new AlpineGrizzly());
-        declareBlock(attacker, declaredBlocker);
+        attackAndBlock(attacker, declaredBlocker);
         harness.setHand(player2, List.of(new FlashFoliage()));
         harness.setLibrary(player2, List.of(new AlpineGrizzly()));
         harness.addMana(player2, ManaColor.GREEN, 3);
@@ -193,7 +193,7 @@ class RideDownTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, blocker.getId());
     }
 
-    private void declareBlock(Permanent attacker, Permanent blocker) {
+    private void attackAndBlock(Permanent attacker, Permanent blocker) {
         declareAttackersAndPrepareBlockers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(attacker)));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
                 gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
@@ -206,7 +206,7 @@ class RideDownTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new AlpineGrizzly());
         Permanent blocker = addCreatureReady(player2, new AlpineGrizzly());
         Permanent archetype = addCreatureReady(player2, new ArchetypeOfAggression());
-        declareBlock(attacker, blocker);
+        attackAndBlock(attacker, blocker);
 
         castRideDown(blocker);
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(blocker);

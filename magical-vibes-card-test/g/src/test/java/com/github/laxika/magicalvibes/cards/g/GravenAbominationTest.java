@@ -22,9 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class GravenAbominationTest extends BaseCardTest {
 
     private Permanent addReadyAttacker() {
-        Permanent abomination = harness.addToBattlefieldAndReturn(player1, new GravenAbomination());
-        abomination.setSummoningSick(false);
-        return abomination;
+        return addCreatureReady(player1, new GravenAbomination());
     }
 
     private void declareAttack() {

@@ -131,9 +131,7 @@ class SoddenVerdureTest extends BaseCardTest {
     }
 
     private Permanent addReadyVerdure(Player player) {
-        Permanent verdure = harness.addToBattlefieldAndReturn(player, new SoddenVerdure());
-        verdure.setSummoningSick(false);
-        return verdure;
+        return addCreatureReady(player, new SoddenVerdure());
     }
 
     private void addBasicLand(Player player) {

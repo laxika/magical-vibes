@@ -27,7 +27,7 @@ class ForgingTheAnchorTest extends BaseCardTest {
     void offersEveryArtifactAmongTopFive() {
         EnergyRefractor refractor = new EnergyRefractor();
         ReconstructedThopter thopter = new ReconstructedThopter();
-        setupTopFive(List.of(refractor, new RocHunter(), thopter, new GiantGrowth(), new Island()));
+        harness.setLibrary(player1, List.of(refractor, new RocHunter(), thopter, new GiantGrowth(), new Island()));
         cast();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -41,7 +41,7 @@ class ForgingTheAnchorTest extends BaseCardTest {
     void choosesMultipleArtifactsAndBottomsRest() {
         EnergyRefractor refractor = new EnergyRefractor();
         ReconstructedThopter thopter = new ReconstructedThopter();
-        setupTopFive(List.of(refractor, new RocHunter(), thopter, new GiantGrowth(), new Island()));
+        harness.setLibrary(player1, List.of(refractor, new RocHunter(), thopter, new GiantGrowth(), new Island()));
         cast();
 
         GameData gd = harness.getGameData();
@@ -57,7 +57,7 @@ class ForgingTheAnchorTest extends BaseCardTest {
     @Test
     @DisplayName("May choose no artifacts and bottom all five cards")
     void mayChooseNoArtifacts() {
-        setupTopFive(List.of(new EnergyRefractor(), new RocHunter(), new ReconstructedThopter(), new GiantGrowth(), new Island()));
+        harness.setLibrary(player1, List.of(new EnergyRefractor(), new RocHunter(), new ReconstructedThopter(), new GiantGrowth(), new Island()));
         cast();
 
         GameData gd = harness.getGameData();
@@ -76,7 +76,7 @@ class ForgingTheAnchorTest extends BaseCardTest {
         EnergyRefractor kept = new EnergyRefractor();
         ReconstructedThopter declined = new ReconstructedThopter();
         Island untouched = new Island();
-        setupTopFive(List.of(kept, declined, new RocHunter(), new GiantGrowth(), new Island(), untouched));
+        harness.setLibrary(player1, List.of(kept, declined, new RocHunter(), new GiantGrowth(), new Island(), untouched));
         cast();
 
         harness.handleMultipleCardsChosen(player1, List.of(kept.getId()));
@@ -94,7 +94,7 @@ class ForgingTheAnchorTest extends BaseCardTest {
     void handlesShortLibrary() {
         EnergyRefractor artifact = new EnergyRefractor();
         Island land = new Island();
-        setupTopFive(List.of(artifact, land));
+        harness.setLibrary(player1, List.of(artifact, land));
         cast();
 
         harness.handleMultipleCardsChosen(player1, List.of(artifact.getId()));
@@ -123,7 +123,7 @@ class ForgingTheAnchorTest extends BaseCardTest {
     @Test
     @DisplayName("Resolves with an empty library without requesting a choice")
     void handlesEmptyLibrary() {
-        setupTopFive(List.of());
+        harness.setLibrary(player1, List.of());
         cast();
 
         assertThat(harness.getGameData().playerDecks.get(player1.getId())).isEmpty();
@@ -175,9 +175,5 @@ class ForgingTheAnchorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-    }
-
-    private void setupTopFive(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 }

@@ -103,7 +103,7 @@ class VodalianSerpentTest extends BaseCardTest {
         Player player3 = harness.addOpponent("Player3");
         harness.addToBattlefield(player3, new Island());
         addCreatureReady(player1, new VodalianSerpent());
-        prepareAttackDeclaration(player1);
+        prepareDeclareAttackers(player1);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> gs.declareAttackers(gd, player1, List.of(0), Map.of(0, player3.getId())));
@@ -117,7 +117,7 @@ class VodalianSerpentTest extends BaseCardTest {
         Player player3 = harness.addOpponent("Player3");
         harness.addToBattlefield(player3, new Island());
         addCreatureReady(player1, new VodalianSerpent());
-        prepareAttackDeclaration(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), Map.of(0, player2.getId())))
                 .isInstanceOf(IllegalStateException.class);
@@ -150,12 +150,5 @@ class VodalianSerpentTest extends BaseCardTest {
 
         assertThatThrownBy(() -> declareAttackers(List.of(0)))
                 .isInstanceOf(IllegalStateException.class);
-    }
-
-    private void prepareAttackDeclaration(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 }

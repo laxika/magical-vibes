@@ -33,6 +33,7 @@ import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
 import com.github.laxika.magicalvibes.service.combat.attack.AttackLegalityService;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.service.GameService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,6 +43,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -219,11 +221,32 @@ public abstract class BaseCardTest {
         return BlockFixtures.blockedPositions(gd, blocker);
     }
 
+    /** {@code card} on {@code player}'s battlefield, controlled since before this turn: it may attack and use {T} abilities. */
     protected Permanent addCreatureReady(Player player, Card card) {
-        Permanent perm = new Permanent(card);
+        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
         perm.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(perm);
         return perm;
+    }
+
+    /** Where {@code permanent} is on {@link #player1}'s battlefield, as the activation and attack messages name it. */
+    protected int battlefieldIndex(Permanent permanent) {
+        return battlefieldIndex(player1, permanent);
+    }
+
+    /** Where {@code permanent} is on {@code player}'s battlefield; -1 if that player doesn't control it. */
+    protected int battlefieldIndex(Player player, Permanent permanent) {
+        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
+    }
+
+    /** The power and toughness {@code permanent} has now, with everything that applies to it. */
+    protected void assertPowerToughness(Permanent permanent, int power, int toughness) {
+        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
+        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
+    }
+
+    /** {@code player} draws a card as an effect has them draw; what that triggers waits for the next priority pass. */
+    protected void drawCard(Player player) {
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 
     /** {@code card} on {@code player}'s battlefield, ready, face down as a 2/2 creature with no name (CR 708.2). */
@@ -336,11 +359,6 @@ public abstract class BaseCardTest {
         return findPermanents(player, name).size();
     }
 
-    /**
-     * Forces {@code activePlayer} to be the active player and advances to their upkeep, resolving
-     * anything that triggers on the way. Starts from {@link TurnStep#UNTAP} because untap and upkeep
-     * are reached by a single priority round-trip.
-     */
     /** The cards that were granted {@code ability} for a while and still have it. */
     protected Set<UUID> grantedCards(GrantedCardAbilityEffect.Ability ability) {
         Set<UUID> cards = new LinkedHashSet<>();
@@ -408,6 +426,26 @@ public abstract class BaseCardTest {
                 && (spellName == null || entry.getTriggeringCardSnapshot().getName().equals(spellName));
     }
 
+    /** Makes it {@link #player1}'s precombat main phase; see {@link #prepareMainPhase(Player)}. */
+    protected void prepareMainPhase() {
+        prepareMainPhase(player1);
+    }
+
+    /**
+     * Makes it {@code activePlayer}'s precombat main phase and gives them priority, without playing the steps before it:
+     * nothing untaps, triggers or is drawn.
+     */
+    protected void prepareMainPhase(Player activePlayer) {
+        harness.forceActivePlayer(activePlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+    }
+
+    /**
+     * Forces {@code activePlayer} to be the active player and advances to their upkeep, resolving
+     * anything that triggers on the way. Starts from {@link TurnStep#UNTAP} because untap and upkeep
+     * are reached by a single priority round-trip.
+     */
     protected void advanceToUpkeep(Player activePlayer) {
         if (!activePlayer.getId().equals(gd.activePlayerId)) {
             harness.beginLaterTurn();
@@ -424,11 +462,32 @@ public abstract class BaseCardTest {
      * {@code player} sends it when another player does ({@link GameTestHarness#senderFor}).
      */
     protected void declareAttackers(Player player, List<Integer> attackerIndices) {
-        harness.forceActivePlayer(player);
+        declareAttackers(player, attackerIndices, null);
+    }
+
+    /**
+     * As {@link #declareAttackers(Player, List)}, with what each attacker attacks: {@code attackTargets} gives the id of
+     * a player or permanent by the attacker's index, and may be {@code null}.
+     */
+    protected void declareAttackers(Player player, List<Integer> attackerIndices, Map<Integer, UUID> attackTargets) {
+        prepareDeclareAttackers(player);
+        gs.declareAttackers(gd, harness.senderFor(player), attackerIndices, attackTargets, null);
+    }
+
+    /**
+     * Puts the game in {@link #player1}'s declare-attackers step with attacker input open, so a test can call
+     * {@code gs.declareAttackers(...)} directly.
+     */
+    protected void prepareDeclareAttackers() {
+        prepareDeclareAttackers(player1);
+    }
+
+    /** As {@link #prepareDeclareAttackers()}, for a combat where {@code activePlayer} attacks. */
+    protected void prepareDeclareAttackers(Player activePlayer) {
+        harness.forceActivePlayer(activePlayer);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, harness.senderFor(player), attackerIndices, null, null);
     }
 
     /** Declares attackers for {@link #player1}, the usual attacker in card tests. */
@@ -497,6 +556,15 @@ public abstract class BaseCardTest {
      */
     protected void prepareDeclareBlockers() {
         prepareDeclareBlockers(player1);
+    }
+
+    /**
+     * {@link #player2} blocks {@link #player1}'s {@code attacker} with {@code blocker}. Blocker input must be open
+     * ({@link #prepareDeclareBlockers()}); combat then goes on through the damage unless something stops it.
+     */
+    protected void declareBlock(Permanent blocker, Permanent attacker) {
+        gs.declareBlockers(gd, player2, List.of(
+                new BlockerAssignment(battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker))));
     }
 
     /** As {@link #prepareDeclareBlockers()}, for combats where {@code activePlayer} is the attacker. */

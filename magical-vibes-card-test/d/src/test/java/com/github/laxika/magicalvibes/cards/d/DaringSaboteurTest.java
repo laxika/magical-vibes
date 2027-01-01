@@ -202,8 +202,6 @@ class DaringSaboteurTest extends BaseCardTest {
     }
 
     private Permanent addSaboteurReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new DaringSaboteur());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new DaringSaboteur());
     }
 }

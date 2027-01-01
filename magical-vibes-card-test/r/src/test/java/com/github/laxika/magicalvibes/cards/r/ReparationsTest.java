@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.d.Disenchant;
 import com.github.laxika.magicalvibes.cards.g.GiantMantis;
 import com.github.laxika.magicalvibes.cards.i.Incinerate;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +22,7 @@ class ReparationsTest extends BaseCardTest {
     @DisplayName("Opponent spell targeting you triggers the may ability and drawing adds a card")
     void opponentSpellTargetingYouDraws() {
         harness.addToBattlefield(player1, new Reparations());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.setHand(player2, List.of(new Incinerate()));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -46,7 +45,7 @@ class ReparationsTest extends BaseCardTest {
     void opponentSpellTargetingYourCreatureDraws() {
         harness.addToBattlefield(player1, new Reparations());
         harness.addToBattlefield(player1, new GiantMantis());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.setHand(player2, List.of(new Incinerate()));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -69,7 +68,7 @@ class ReparationsTest extends BaseCardTest {
     @DisplayName("Declining the may ability draws nothing")
     void decliningDrawsNothing() {
         harness.addToBattlefield(player1, new Reparations());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.setHand(player2, List.of(new Incinerate()));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -92,7 +91,7 @@ class ReparationsTest extends BaseCardTest {
     void opponentSpellTargetingOwnCreatureDoesNotTrigger() {
         harness.addToBattlefield(player1, new Reparations());
         harness.addToBattlefield(player2, new GiantMantis());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.setHand(player2, List.of(new Incinerate()));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -122,7 +121,7 @@ class ReparationsTest extends BaseCardTest {
     @DisplayName("Opponent spell targeting a noncreature permanent you control does not trigger")
     void opponentSpellTargetingYourNoncreaturePermanentDoesNotTrigger() {
         harness.addToBattlefield(player1, new Reparations());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.setHand(player2, List.of(new Disenchant()));
         harness.addMana(player2, ManaColor.WHITE, 1);
@@ -140,7 +139,7 @@ class ReparationsTest extends BaseCardTest {
     @DisplayName("Opponent spell with no targets does not trigger")
     void opponentNonTargetingSpellDoesNotTrigger() {
         harness.addToBattlefield(player1, new Reparations());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new DarkRitual(), "{B}");
 
@@ -153,7 +152,7 @@ class ReparationsTest extends BaseCardTest {
     void twoCopiesEachTrigger() {
         harness.addToBattlefield(player1, new Reparations());
         harness.addToBattlefield(player1, new Reparations());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Incinerate()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -188,11 +187,5 @@ class ReparationsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
-    }
-
-    private void setUpOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

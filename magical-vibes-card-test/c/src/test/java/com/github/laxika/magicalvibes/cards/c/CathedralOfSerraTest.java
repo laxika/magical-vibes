@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.t.TetsuoUmezawa;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -43,7 +42,7 @@ class CathedralOfSerraTest extends BaseCardTest {
         addCreatureReady(player1, new AdunOakenshield());
         addCreatureReady(player1, new TetsuoUmezawa());
 
-        beginAttackDeclaration(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> gs.declareAttackers(
                 gd, player1, List.of(1, 2), null, List.of(List.of(1, 2))))
@@ -58,7 +57,7 @@ class CathedralOfSerraTest extends BaseCardTest {
         addCreatureReady(player2, new Johan());
         addCreatureReady(player2, new AdunOakenshield());
 
-        beginAttackDeclaration(player2);
+        prepareDeclareAttackers(player2);
 
         assertThatThrownBy(() -> gs.declareAttackers(
                 gd, player2, List.of(0, 1), null, List.of(List.of(0, 1))))
@@ -82,7 +81,7 @@ class CathedralOfSerraTest extends BaseCardTest {
         addCreatureReady(player1, new Johan());
         addCreatureReady(player1, new ElvenRiders());
 
-        beginAttackDeclaration(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> gs.declareAttackers(
                 gd, player1, List.of(1, 2), null, List.of(List.of(1, 2))))
@@ -176,15 +175,8 @@ class CathedralOfSerraTest extends BaseCardTest {
         assertThat(blocker.getBlockingTargetIds()).contains(whiteLegend.getId(), otherLegend.getId());
     }
 
-    private void beginAttackDeclaration(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-    }
-
     private void declareBand(Player player, List<Integer> attackers) {
-        beginAttackDeclaration(player);
+        prepareDeclareAttackers(player);
         harness.inMutationScope(() -> harness.getCombatAttackService()
                 .declareAttackers(gd, player, attackers, null, List.of(attackers)));
     }

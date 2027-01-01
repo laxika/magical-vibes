@@ -159,7 +159,4 @@ class WedgelightRammerTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(bears.isTapped()).isFalse();
     }
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

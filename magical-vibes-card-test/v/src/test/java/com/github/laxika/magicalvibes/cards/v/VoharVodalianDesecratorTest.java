@@ -31,7 +31,7 @@ class VoharVodalianDesecratorTest extends BaseCardTest {
         harness.setLife(player1, 10);
         harness.setLife(player2, 20);
 
-        harness.activateAbility(player1, indexOfVohar(vohar), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(vohar), 0, null, null);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
@@ -51,7 +51,7 @@ class VoharVodalianDesecratorTest extends BaseCardTest {
         harness.setLife(player1, 10);
         harness.setLife(player2, 20);
 
-        harness.activateAbility(player1, indexOfVohar(vohar), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(vohar), 0, null, null);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
@@ -69,7 +69,7 @@ class VoharVodalianDesecratorTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(counsel));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOfVohar(vohar), 1, null, counsel.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(vohar), 1, null, counsel.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(vohar);
@@ -93,7 +93,7 @@ class VoharVodalianDesecratorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOfVohar(vohar), 1, null, creature.getId(), Zone.GRAVEYARD))
+                player1, battlefieldIndex(vohar), 1, null, creature.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -108,7 +108,7 @@ class VoharVodalianDesecratorTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOfVohar(vohar), 1, null, counsel.getId(), Zone.GRAVEYARD))
+                player1, battlefieldIndex(vohar), 1, null, counsel.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -122,7 +122,7 @@ class VoharVodalianDesecratorTest extends BaseCardTest {
         harness.setLife(player1, 10);
         harness.setLife(player2, 20);
 
-        harness.activateAbility(player1, indexOfVohar(vohar), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(vohar), 0, null, null);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
@@ -142,7 +142,7 @@ class VoharVodalianDesecratorTest extends BaseCardTest {
         harness.setLife(player1, 10);
         harness.setLife(player2, 20);
 
-        harness.activateAbility(player1, indexOfVohar(vohar), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(vohar), 0, null, null);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
@@ -163,7 +163,7 @@ class VoharVodalianDesecratorTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(counsel));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOfVohar(vohar), 1, null, counsel.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(vohar), 1, null, counsel.getId(), Zone.GRAVEYARD);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(vohar);
         harness.assertInGraveyard(player1, "Vohar, Vodalian Desecrator");
@@ -180,7 +180,7 @@ class VoharVodalianDesecratorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOfVohar(vohar), 1, null, counsel.getId(), Zone.GRAVEYARD))
+                player1, battlefieldIndex(vohar), 1, null, counsel.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -191,7 +191,7 @@ class VoharVodalianDesecratorTest extends BaseCardTest {
         CounselOfTheSoratami counsel = new CounselOfTheSoratami();
         harness.setGraveyard(player1, List.of(counsel));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOfVohar(vohar), 1, null, counsel.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(vohar), 1, null, counsel.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, counsel.getId()))
@@ -206,7 +206,7 @@ class VoharVodalianDesecratorTest extends BaseCardTest {
         CounselOfTheSoratami counsel = new CounselOfTheSoratami();
         harness.setGraveyard(player1, List.of(counsel));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOfVohar(vohar), 1, null, counsel.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(vohar), 1, null, counsel.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -223,7 +223,7 @@ class VoharVodalianDesecratorTest extends BaseCardTest {
         Shock shock = new Shock();
         harness.setGraveyard(player1, List.of(shock));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOfVohar(vohar), 1, null, shock.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(vohar), 1, null, shock.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.addMana(player1, ManaColor.RED, 1);
@@ -245,7 +245,7 @@ class VoharVodalianDesecratorTest extends BaseCardTest {
         Shock shock = new Shock();
         harness.setGraveyard(player1, List.of(shock));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOfVohar(vohar), 1, null, shock.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(vohar), 1, null, shock.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.UPKEEP);
@@ -259,9 +259,5 @@ class VoharVodalianDesecratorTest extends BaseCardTest {
     }
     private Permanent addReadyVohar() {
         return addCreatureReady(player1, new VoharVodalianDesecrator());
-    }
-
-    private int indexOfVohar(Permanent vohar) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(vohar);
     }
 }

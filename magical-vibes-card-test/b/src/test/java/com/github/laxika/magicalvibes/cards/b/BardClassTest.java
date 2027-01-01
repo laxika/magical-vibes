@@ -353,7 +353,7 @@ class BardClassTest extends BaseCardTest {
     }
 
     private void levelUpToTwo(Permanent bard) {
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.activateAbility(player1, battlefieldIndex(bard), 0, null, null);
@@ -362,21 +362,11 @@ class BardClassTest extends BaseCardTest {
 
     private void levelUpToThree(Permanent bard) {
         levelUpToTwo(bard);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.activateAbility(player1, battlefieldIndex(bard), 1, null, null);
         harness.passBothPriorities();
-    }
-
-    private void prepareForSorcery() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

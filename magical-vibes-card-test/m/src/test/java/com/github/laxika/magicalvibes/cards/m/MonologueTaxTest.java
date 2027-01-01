@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -21,7 +20,7 @@ class MonologueTaxTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MonologueTax());
         harness.setHand(player2, List.of(new LightningBolt(), new LightningBolt()));
         harness.addMana(player2, ManaColor.RED, 2);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.castAndResolveInstant(player2, 0, player1.getId());
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
@@ -49,7 +48,7 @@ class MonologueTaxTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MonologueTax());
         harness.setHand(player2, List.of(new LightningBolt(), new LightningBolt(), new LightningBolt()));
         harness.addMana(player2, ManaColor.RED, 3);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.castAndResolveInstant(player2, 0, player1.getId());
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
@@ -82,7 +81,7 @@ class MonologueTaxTest extends BaseCardTest {
     void countsFirstSpellCastBeforeMonologueTaxEntered() {
         harness.setHand(player2, List.of(new LightningBolt(), new LightningBolt()));
         harness.addMana(player2, ManaColor.RED, 2);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.castAndResolveInstant(player2, 0, player1.getId());
         harness.addToBattlefield(player1, new MonologueTax());
@@ -97,18 +96,12 @@ class MonologueTaxTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MonologueTax());
         harness.setHand(player2, List.of(new LightningBolt(), new LightningBolt()));
         harness.addMana(player2, ManaColor.RED, 2);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.castAndResolveInstant(player2, 0, player1.getId());
         harness.castAndResolveInstant(player2, 0, player1.getId());
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(2);
-    }
-
-    private void prepareOpponentMainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

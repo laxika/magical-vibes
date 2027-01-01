@@ -31,12 +31,12 @@ class MirrorwoodTreefolkTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.RED, 3);
         harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.activateAbility(player1, indexOf(player1, treefolk), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, treefolk), null, destination.getId());
         harness.passBothPriorities();
 
         attacker.setAttacking(true);
         prepareDeclareBlockers(player2);
-        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(indexOf(player1, treefolk), 0)));
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(battlefieldIndex(player1, treefolk), 0)));
         harness.passBothPriorities();
 
         assertThat(treefolk.getMarkedDamage()).isZero();
@@ -57,7 +57,7 @@ class MirrorwoodTreefolkTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.RED, 3);
         harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.activateAbility(player1, indexOf(player1, treefolk), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, treefolk), null, player2.getId());
         harness.passBothPriorities();
 
         harness.setHand(player1, List.of(new Singe()));
@@ -76,7 +76,7 @@ class MirrorwoodTreefolkTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 3);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, treefolk), null,
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, treefolk), null,
                 enchantment.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -88,7 +88,7 @@ class MirrorwoodTreefolkTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.RED, 3);
         harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.activateAbility(player1, indexOf(player1, treefolk), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, treefolk), null, player2.getId());
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.END_STEP);
@@ -112,7 +112,7 @@ class MirrorwoodTreefolkTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.RED, 3);
         harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.activateAbility(player1, indexOf(player1, treefolk), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, treefolk), null, player2.getId());
         harness.passBothPriorities();
 
         declareAttackersAndPrepareBlockers(List.of(0));
@@ -133,7 +133,7 @@ class MirrorwoodTreefolkTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.RED, 3);
         harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.activateAbility(player1, indexOf(player1, treefolk), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, treefolk), null, destination.getId());
         harness.passBothPriorities();
 
         harness.setHand(player1, List.of(new Singe(), new Singe(), new Singe()));
@@ -155,9 +155,9 @@ class MirrorwoodTreefolkTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.RED, 6);
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(player1, firstTreefolk), null, secondTreefolk.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, firstTreefolk), null, secondTreefolk.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, secondTreefolk), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, secondTreefolk), null, player2.getId());
         harness.passBothPriorities();
 
         harness.setHand(player1, List.of(new Singe()));
@@ -178,7 +178,7 @@ class MirrorwoodTreefolkTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.RED, 3);
         harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.activateAbility(player1, indexOf(player1, treefolk), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, treefolk), null, player2.getId());
         harness.passBothPriorities();
 
         harness.setHand(player1, List.of(new Singe()));
@@ -200,7 +200,7 @@ class MirrorwoodTreefolkTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.RED, 3);
         harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.activateAbility(player1, indexOf(player1, treefolk), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, treefolk), null, player2.getId());
         harness.passBothPriorities();
 
         declareAttackersAndPrepareBlockers(List.of(0));
@@ -219,9 +219,5 @@ class MirrorwoodTreefolkTest extends BaseCardTest {
         card.setPower(power);
         card.setToughness(toughness);
         return addCreatureReady(player, card);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

@@ -46,7 +46,7 @@ class DistrictMascotTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
 
         UUID targetId = harness.getPermanentId(player2, "Camera Launcher");
-        harness.activateAbility(player1, indexOf(player1, mascot), null, targetId);
+        harness.activateAbility(player1, battlefieldIndex(player1, mascot), null, targetId);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Camera Launcher");
@@ -64,7 +64,7 @@ class DistrictMascotTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, mascot), null, forest.getId()))
+                player1, battlefieldIndex(player1, mascot), null, forest.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -80,7 +80,7 @@ class DistrictMascotTest extends BaseCardTest {
 
         UUID targetId = harness.getPermanentId(player2, "Camera Launcher");
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, mascot), null, targetId))
+                player1, battlefieldIndex(player1, mascot), null, targetId))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -92,13 +92,13 @@ class DistrictMascotTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.activateAbility(player1, indexOf(player1, mascot), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, mascot), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(CrewHistory.isSaddled(gd.turnHistory(), mascot.getId())).isTrue();
         assertThat(helper.isTapped()).isTrue();
 
-        declareAttackers(player1, List.of(indexOf(player1, mascot)));
+        declareAttackers(player1, List.of(battlefieldIndex(player1, mascot)));
         resolveAllTriggers();
 
         assertThat(mascot.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -109,7 +109,7 @@ class DistrictMascotTest extends BaseCardTest {
     void attackWhileNotSaddledDoesNotPutCounter() {
         Permanent mascot = addReadyMascot(player1, 1);
 
-        declareAttackers(player1, List.of(indexOf(player1, mascot)));
+        declareAttackers(player1, List.of(battlefieldIndex(player1, mascot)));
         resolveAllTriggers();
 
         assertThat(mascot.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -126,7 +126,7 @@ class DistrictMascotTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, mascot), null, artifact.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, mascot), null, artifact.getId());
 
         assertThat(mascot.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         harness.assertInGraveyard(player1, "District Mascot");
@@ -143,7 +143,7 @@ class DistrictMascotTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, mascot), 1, null, null))
+                player1, battlefieldIndex(player1, mascot), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(mascot.isTapped()).isFalse();
         assertThat(CrewHistory.isSaddled(gd.turnHistory(), mascot.getId())).isFalse();
@@ -157,7 +157,7 @@ class DistrictMascotTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.activateAbility(player1, indexOf(player1, mascot), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, mascot), 1, null, null);
 
         assertThat(helper.isTapped()).isTrue();
         assertThat(CrewHistory.isSaddled(gd.turnHistory(), mascot.getId())).isFalse();
@@ -173,7 +173,7 @@ class DistrictMascotTest extends BaseCardTest {
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, mascot), 1, null, null))
+                player1, battlefieldIndex(player1, mascot), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(helper.isTapped()).isFalse();
     }
@@ -182,9 +182,5 @@ class DistrictMascotTest extends BaseCardTest {
         Permanent mascot = addCreatureReady(player, new DistrictMascot());
         mascot.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, counters);
         return mascot;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

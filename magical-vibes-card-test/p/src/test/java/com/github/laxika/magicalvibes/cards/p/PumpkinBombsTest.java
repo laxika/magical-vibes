@@ -165,8 +165,6 @@ class PumpkinBombsTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        Permanent bombs = harness.addToBattlefieldAndReturn(player1, new PumpkinBombs());
-        bombs.setSummoningSick(false);
-        return bombs;
+        return addCreatureReady(player1, new PumpkinBombs());
     }
 }

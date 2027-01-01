@@ -230,8 +230,6 @@ class SoulConduitTest extends BaseCardTest {
     }
 
     private Permanent addConduitReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SoulConduit());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SoulConduit());
     }
 }

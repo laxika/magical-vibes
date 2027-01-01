@@ -18,8 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class EternalOfHarshTruthsTest extends BaseCardTest {
 
     private void addAttacker() {
-        Permanent atk = harness.addToBattlefieldAndReturn(player1, new EternalOfHarshTruths());
-        atk.setSummoningSick(false);
+        Permanent atk = addCreatureReady(player1, new EternalOfHarshTruths());
         atk.setAttacking(true);
     }
 

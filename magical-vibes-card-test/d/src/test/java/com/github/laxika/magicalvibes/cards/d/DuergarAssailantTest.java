@@ -123,16 +123,14 @@ class DuergarAssailantTest extends BaseCardTest {
     }
 
     private Permanent addAttacker(Player owner) {
-        Permanent attacker = harness.addToBattlefieldAndReturn(owner, new LlanowarElves());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(owner, new LlanowarElves());
         attacker.setAttacking(true);
         attacker.setAttackTarget(player1.getId());
         return attacker;
     }
 
     private Permanent addBlocker(Player owner) {
-        Permanent blocker = harness.addToBattlefieldAndReturn(owner, new LlanowarElves());
-        blocker.setSummoningSick(false);
+        Permanent blocker = addCreatureReady(owner, new LlanowarElves());
         blocker.setBlocking(true);
         blocker.addBlockingTargetId(UUID.randomUUID());
         return blocker;

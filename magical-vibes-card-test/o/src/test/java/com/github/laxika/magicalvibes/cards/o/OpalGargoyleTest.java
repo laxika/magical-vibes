@@ -22,12 +22,6 @@ class OpalGargoyleTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player1, new OpalGargoyle());
     }
 
-    private void prepareOpponentCast() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void castOpponentCreature() {
         harness.castFromHand(player2, new WildDogs(), "{G}");
     }
@@ -40,7 +34,7 @@ class OpalGargoyleTest extends BaseCardTest {
     @DisplayName("An opponent's creature spell makes Opal Gargoyle a 2/2 Gargoyle creature with flying")
     void becomesGargoyleCreatureWhenOpponentCastsCreature() {
         Permanent opal = addOpalGargoyle();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentCreature();
         harness.passBothPriorities();
@@ -57,7 +51,7 @@ class OpalGargoyleTest extends BaseCardTest {
     @DisplayName("The trigger does not fire after Opal Gargoyle has become a creature")
     void doesNotTriggerWhenAlreadyCreature() {
         Permanent opal = addOpalGargoyle();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentCreature();
         resolveAllTriggers();
@@ -72,7 +66,7 @@ class OpalGargoyleTest extends BaseCardTest {
     @DisplayName("A noncreature spell does not trigger Opal Gargoyle")
     void doesNotTriggerForNoncreatureSpell() {
         Permanent opal = addOpalGargoyle();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new WornPowerstone(), "{3}");
 
@@ -97,7 +91,7 @@ class OpalGargoyleTest extends BaseCardTest {
     @DisplayName("A queued trigger does nothing once Opal Gargoyle is no longer an enchantment")
     void queuedTriggerChecksEnchantmentAgainAtResolution() {
         Permanent opal = addOpalGargoyle();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentCreature();
         castOpponentFlashCreature();
@@ -128,7 +122,7 @@ class OpalGargoyleTest extends BaseCardTest {
     @DisplayName("The animation resolves before the triggering creature spell")
     void animatesBeforeCreatureSpellResolves() {
         Permanent opal = addOpalGargoyle();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentCreature();
         assertThat(gd.stack).hasSize(2);
@@ -144,7 +138,7 @@ class OpalGargoyleTest extends BaseCardTest {
     @DisplayName("The animation persists into the next turn")
     void animationPersistsIntoNextTurn() {
         Permanent opal = addOpalGargoyle();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         castOpponentCreature();
         resolveAllTriggers();
 
@@ -162,7 +156,7 @@ class OpalGargoyleTest extends BaseCardTest {
     @DisplayName("Copying an animated Opal Gargoyle copies its enchantment form")
     void copyDoesNotInheritAnimation() {
         Permanent opal = addOpalGargoyle();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         castOpponentCreature();
         resolveAllTriggers();
 

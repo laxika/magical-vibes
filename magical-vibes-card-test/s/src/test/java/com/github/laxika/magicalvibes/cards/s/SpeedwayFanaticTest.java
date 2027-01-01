@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.w.WeldingSparks;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -27,7 +26,7 @@ class SpeedwayFanaticTest extends BaseCardTest {
         Permanent fanatic = addCreatureReady(player1, new SpeedwayFanatic());
         Permanent freighter = addCreatureReady(player1, new RenegadeFreighter());
 
-        harness.activateAbility(player1, indexOf(player1, freighter), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, freighter), null, null);
 
         assertThat(gqs.hasKeyword(gd, freighter, Keyword.HASTE)).isFalse();
 
@@ -47,7 +46,7 @@ class SpeedwayFanaticTest extends BaseCardTest {
         Permanent freighter = addCreatureReady(player1, new RenegadeFreighter());
         Permanent mastodon = addCreatureReady(player1, new BastionMastodon());
 
-        harness.activateAbility(player1, indexOf(player1, freighter), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, freighter), null, null);
         harness.handlePermanentChosen(player1, mastodon.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -61,7 +60,7 @@ class SpeedwayFanaticTest extends BaseCardTest {
         addCreatureReady(player1, new SpeedwayFanatic());
         Permanent freighter = addCreatureReady(player1, new RenegadeFreighter());
 
-        harness.activateAbility(player1, indexOf(player1, freighter), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, freighter), null, null);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -79,7 +78,7 @@ class SpeedwayFanaticTest extends BaseCardTest {
         Permanent freighter = harness.addToBattlefieldAndReturn(player1, new RenegadeFreighter());
         freighter.setSummoningSick(true);
 
-        harness.activateAbility(player1, indexOf(player1, freighter), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, freighter), null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, freighter, Keyword.HASTE)).isTrue();
@@ -89,7 +88,7 @@ class SpeedwayFanaticTest extends BaseCardTest {
 
         assertThat(gqs.isCreature(gd, freighter)).isTrue();
         assertThat(als.canAttack(gd, freighter, player1.getId())).isTrue();
-        declareAttackers(List.of(indexOf(player1, freighter)));
+        declareAttackers(List.of(battlefieldIndex(player1, freighter)));
         assertThat(freighter.isTapped()).isTrue();
     }
 
@@ -101,7 +100,7 @@ class SpeedwayFanaticTest extends BaseCardTest {
         harness.setHand(player2, List.of(new WeldingSparks()));
         harness.addMana(player2, ManaColor.RED, 3);
 
-        harness.activateAbility(player1, indexOf(player1, freighter), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, freighter), null, null);
         harness.castInstant(player2, 0, fanatic.getId());
         harness.passBothPriorities();
 
@@ -114,9 +113,5 @@ class SpeedwayFanaticTest extends BaseCardTest {
 
         harness.passBothPriorities();
         assertThat(gqs.isCreature(gd, freighter)).isTrue();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

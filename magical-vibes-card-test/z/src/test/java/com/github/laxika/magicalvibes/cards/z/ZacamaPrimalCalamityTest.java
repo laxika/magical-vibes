@@ -191,8 +191,6 @@ class ZacamaPrimalCalamityTest extends BaseCardTest {
     }
 
     private Permanent addReadyZacama() {
-        Permanent zacama = harness.addToBattlefieldAndReturn(player1, new ZacamaPrimalCalamity());
-        zacama.setSummoningSick(false);
-        return zacama;
+        return addCreatureReady(player1, new ZacamaPrimalCalamity());
     }
 }

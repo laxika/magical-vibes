@@ -2,11 +2,9 @@ package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -22,8 +20,8 @@ class ParagonOfGatheringMistsTest extends BaseCardTest {
     @Test
     @DisplayName("Other blue creatures you control get +1/+1")
     void buffsOtherBlueCreaturesYouControl() {
-        Permanent paragon = addReady(player1, new ParagonOfGatheringMists());
-        Permanent wizard = addReady(player1, new FugitiveWizard());
+        Permanent paragon = addCreatureReady(player1, new ParagonOfGatheringMists());
+        Permanent wizard = addCreatureReady(player1, new FugitiveWizard());
 
         assertThat(gqs.getEffectivePower(gd, paragon)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, paragon)).isEqualTo(2);
@@ -34,9 +32,9 @@ class ParagonOfGatheringMistsTest extends BaseCardTest {
     @Test
     @DisplayName("Does not buff nonblue or opponent creatures")
     void onlyBuffsOwnBlueCreatures() {
-        addReady(player1, new ParagonOfGatheringMists());
-        Permanent bears = addReady(player1, new RuneclawBear());
-        Permanent opponentWizard = addReady(player2, new FugitiveWizard());
+        addCreatureReady(player1, new ParagonOfGatheringMists());
+        Permanent bears = addCreatureReady(player1, new RuneclawBear());
+        Permanent opponentWizard = addCreatureReady(player2, new FugitiveWizard());
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(2);
@@ -47,11 +45,11 @@ class ParagonOfGatheringMistsTest extends BaseCardTest {
     @Test
     @DisplayName("Activating grants flying to another blue creature you control")
     void grantsFlyingToAnotherBlueCreature() {
-        Permanent paragon = addReady(player1, new ParagonOfGatheringMists());
-        Permanent wizard = addReady(player1, new FugitiveWizard());
+        Permanent paragon = addCreatureReady(player1, new ParagonOfGatheringMists());
+        Permanent wizard = addCreatureReady(player1, new FugitiveWizard());
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, paragon), 0, wizard.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, wizard.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, wizard, Keyword.FLYING)).isTrue();
@@ -61,11 +59,11 @@ class ParagonOfGatheringMistsTest extends BaseCardTest {
     @Test
     @DisplayName("Flying wears off at end of turn")
     void flyingWearsOffAtEndOfTurn() {
-        Permanent paragon = addReady(player1, new ParagonOfGatheringMists());
-        Permanent wizard = addReady(player1, new FugitiveWizard());
+        Permanent paragon = addCreatureReady(player1, new ParagonOfGatheringMists());
+        Permanent wizard = addCreatureReady(player1, new FugitiveWizard());
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, paragon), 0, wizard.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, wizard.getId());
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, wizard, Keyword.FLYING)).isTrue();
 
@@ -79,18 +77,18 @@ class ParagonOfGatheringMistsTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot target itself, a nonblue creature, or an opponent's creature")
     void restrictsActivationTarget() {
-        Permanent paragon = addReady(player1, new ParagonOfGatheringMists());
-        Permanent bears = addReady(player1, new RuneclawBear());
-        Permanent opponentWizard = addReady(player2, new FugitiveWizard());
+        Permanent paragon = addCreatureReady(player1, new ParagonOfGatheringMists());
+        Permanent bears = addCreatureReady(player1, new RuneclawBear());
+        Permanent opponentWizard = addCreatureReady(player2, new FugitiveWizard());
         harness.addMana(player1, ManaColor.BLUE, 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, paragon), 0, paragon.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, paragon.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("another blue creature");
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, paragon), 0, bears.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, bears.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("another blue creature");
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, paragon), 0, opponentWizard.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, opponentWizard.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("another blue creature");
     }
@@ -98,9 +96,9 @@ class ParagonOfGatheringMistsTest extends BaseCardTest {
     @Test
     @DisplayName("Multiple Paragons boost each other and their bonuses stack")
     void multipleParagonsBoostEachOther() {
-        Permanent first = addReady(player1, new ParagonOfGatheringMists());
-        Permanent second = addReady(player1, new ParagonOfGatheringMists());
-        Permanent wizard = addReady(player1, new FugitiveWizard());
+        Permanent first = addCreatureReady(player1, new ParagonOfGatheringMists());
+        Permanent second = addCreatureReady(player1, new ParagonOfGatheringMists());
+        Permanent wizard = addCreatureReady(player1, new FugitiveWizard());
 
         assertThat(gqs.getEffectivePower(gd, first)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, first)).isEqualTo(3);
@@ -120,11 +118,11 @@ class ParagonOfGatheringMistsTest extends BaseCardTest {
     @Test
     @DisplayName("Flying ability resolves independently of its source")
     void grantsFlyingAfterSourceLeavesBattlefield() {
-        Permanent paragon = addReady(player1, new ParagonOfGatheringMists());
-        Permanent wizard = addReady(player1, new FugitiveWizard());
+        Permanent paragon = addCreatureReady(player1, new ParagonOfGatheringMists());
+        Permanent wizard = addCreatureReady(player1, new FugitiveWizard());
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, paragon), 0, wizard.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, wizard.getId());
         gd.playerBattlefields.get(player1.getId()).remove(paragon);
         harness.passBothPriorities();
 
@@ -136,11 +134,11 @@ class ParagonOfGatheringMistsTest extends BaseCardTest {
     @Test
     @DisplayName("A target controlled by an opponent at resolution does not gain flying")
     void rechecksTargetControllerOnResolution() {
-        Permanent paragon = addReady(player1, new ParagonOfGatheringMists());
-        Permanent wizard = addReady(player1, new FugitiveWizard());
+        Permanent paragon = addCreatureReady(player1, new ParagonOfGatheringMists());
+        Permanent wizard = addCreatureReady(player1, new FugitiveWizard());
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, paragon), 0, wizard.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, wizard.getId());
         gd.playerBattlefields.get(player1.getId()).remove(wizard);
         gd.playerBattlefields.get(player2.getId()).add(wizard);
         harness.passBothPriorities();
@@ -152,11 +150,11 @@ class ParagonOfGatheringMistsTest extends BaseCardTest {
     @Test
     @DisplayName("The ability requires blue mana")
     void cannotActivateWithOnlyColorlessMana() {
-        Permanent paragon = addReady(player1, new ParagonOfGatheringMists());
-        Permanent wizard = addReady(player1, new FugitiveWizard());
+        Permanent paragon = addCreatureReady(player1, new ParagonOfGatheringMists());
+        Permanent wizard = addCreatureReady(player1, new FugitiveWizard());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, paragon), 0, wizard.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, wizard.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana");
 
@@ -168,30 +166,20 @@ class ParagonOfGatheringMistsTest extends BaseCardTest {
     @DisplayName("The tap cost cannot be paid while summoning sick or tapped")
     void cannotActivateWhileSummoningSickOrTapped() {
         Permanent paragon = harness.addToBattlefieldAndReturn(player1, new ParagonOfGatheringMists());
-        Permanent wizard = addReady(player1, new FugitiveWizard());
+        Permanent wizard = addCreatureReady(player1, new FugitiveWizard());
         paragon.setSummoningSick(true);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, paragon), 0, wizard.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, wizard.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("summoning sickness");
 
         paragon.setSummoningSick(false);
         paragon.tap();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, paragon), 0, wizard.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, wizard.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("already tapped");
         assertThat(gqs.hasKeyword(gd, wizard, Keyword.FLYING)).isFalse();
-    }
-
-    private Permanent addReady(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

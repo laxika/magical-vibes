@@ -26,7 +26,7 @@ class CacheGrabTest extends BaseCardTest {
     @DisplayName("Mills four cards and may return a permanent card to hand")
     void returnsSelectedPermanent() {
         Card returned = new BakersbaneDuo();
-        setLibrary(returned, new Forest(), new Forest(), new Forest());
+        harness.setLibrary(player1, returned, new Forest(), new Forest(), new Forest());
 
         castCacheGrab();
         chooseOfferedCards(player1, 0);
@@ -40,7 +40,7 @@ class CacheGrabTest extends BaseCardTest {
     @DisplayName("Creates a Food token when a Squirrel is controlled")
     void createsFoodForControlledSquirrel() {
         harness.addToBattlefield(player1, new BakersbaneDuo());
-        setLibrary(new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale());
+        harness.setLibrary(player1, new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale());
 
         castCacheGrab();
 
@@ -51,7 +51,7 @@ class CacheGrabTest extends BaseCardTest {
     @DisplayName("Creates Food when returning another permanent while controlling a Squirrel")
     void createsFoodForControlledSquirrelAfterReturningOtherPermanent() {
         harness.addToBattlefield(player1, new BakersbaneDuo());
-        setLibrary(new Forest(), new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale());
+        harness.setLibrary(player1, new Forest(), new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale());
 
         castCacheGrab();
         chooseOfferedCards(player1, 0);
@@ -62,7 +62,7 @@ class CacheGrabTest extends BaseCardTest {
     @Test
     @DisplayName("Does not create Food without a Squirrel")
     void doesNotCreateFoodWithoutSquirrel() {
-        setLibrary(new BakersbaneDuo(), new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale());
+        harness.setLibrary(player1, new BakersbaneDuo(), new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale());
 
         castCacheGrab();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
@@ -74,7 +74,7 @@ class CacheGrabTest extends BaseCardTest {
     @Test
     void returnsLandWithoutCreatingFood() {
         Card land = new Forest();
-        setLibrary(land, new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale());
+        harness.setLibrary(player1, land, new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale());
 
         castCacheGrab();
         chooseOfferedCards(player1, 0);
@@ -88,7 +88,7 @@ class CacheGrabTest extends BaseCardTest {
     void canDeclineFirstPermanentAndReturnSecond() {
         Card first = new Forest();
         Card second = new BakersbaneDuo();
-        setLibrary(first, second, new ScalesOfShale(), new ScalesOfShale());
+        harness.setLibrary(player1, first, second, new ScalesOfShale(), new ScalesOfShale());
 
         castCacheGrab();
         chooseOfferedCards(player1, 1);
@@ -103,7 +103,7 @@ class CacheGrabTest extends BaseCardTest {
     void returningOnePermanentEndsTheChoice() {
         Card first = new Forest();
         Card second = new BakersbaneDuo();
-        setLibrary(first, second, new Forest(), new Forest());
+        harness.setLibrary(player1, first, second, new Forest(), new Forest());
 
         castCacheGrab();
         chooseOfferedCards(player1, 0);
@@ -117,7 +117,7 @@ class CacheGrabTest extends BaseCardTest {
     @Test
     void decliningAllPermanentsStillCreatesFoodForControlledSquirrel() {
         harness.addToBattlefield(player1, new BakersbaneDuo());
-        setLibrary(new Forest(), new Forest(), new ScalesOfShale(), new ScalesOfShale());
+        harness.setLibrary(player1, new Forest(), new Forest(), new ScalesOfShale(), new ScalesOfShale());
 
         castCacheGrab();
         harness.assertNotOnBattlefield(player1, "Food");
@@ -134,7 +134,7 @@ class CacheGrabTest extends BaseCardTest {
         harness.addToBattlefield(player2, new BakersbaneDuo());
         Card opponentCard = new Forest();
         harness.setLibrary(player2, List.of(opponentCard));
-        setLibrary(new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale());
+        harness.setLibrary(player1, new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale());
 
         castCacheGrab();
 
@@ -150,7 +150,7 @@ class CacheGrabTest extends BaseCardTest {
         Card oldSquirrel = new BakersbaneDuo();
         Card fifthCard = new Forest();
         harness.setGraveyard(player1, List.of(oldSquirrel));
-        setLibrary(new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale(), fifthCard);
+        harness.setLibrary(player1, new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale(), fifthCard);
 
         castCacheGrab();
 
@@ -164,7 +164,7 @@ class CacheGrabTest extends BaseCardTest {
     @Test
     void canReturnSquirrelFromShortLibrary() {
         Card squirrel = new BakersbaneDuo();
-        setLibrary(squirrel);
+        harness.setLibrary(player1, squirrel);
 
         castCacheGrab();
         chooseOfferedCards(player1, 0);
@@ -179,7 +179,7 @@ class CacheGrabTest extends BaseCardTest {
     void satisfyingBothSquirrelConditionsCreatesOnlyOneFood() {
         harness.addToBattlefield(player1, new BakersbaneDuo());
         Card returned = new BakersbaneDuo();
-        setLibrary(returned, new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale());
+        harness.setLibrary(player1, returned, new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale());
 
         castCacheGrab();
         chooseOfferedCards(player1, 0);
@@ -192,7 +192,7 @@ class CacheGrabTest extends BaseCardTest {
     @Test
     void emptyLibraryStillCreatesOneFoodWhichCanBeSacrificedForLife() {
         harness.addToBattlefield(player1, new BakersbaneDuo());
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         harness.setLife(player1, 10);
 
         castCacheGrab();
@@ -212,16 +212,12 @@ class CacheGrabTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
-    }
-
     @Test
     @DisplayName("A milled card a replacement exiled can be put into the hand")
     void milledCardExiledInsteadCanBePutIntoHand() {
         harness.addToBattlefield(player1, new RestInPeace());
         Forest land = new Forest();
-        setLibrary(land, new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale());
+        harness.setLibrary(player1, land, new ScalesOfShale(), new ScalesOfShale(), new ScalesOfShale());
 
         castCacheGrab();
         assertThat(gd.findExiledCard(land.getId())).isNotNull();
@@ -237,7 +233,7 @@ class CacheGrabTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player2, new WheelOfSunAndMoon()).setAttachedTo(player1.getId());
         Forest exiled = new Forest();
         Forest bottomed = new Forest();
-        setLibrary(exiled, bottomed, new ScalesOfShale(), new ScalesOfShale());
+        harness.setLibrary(player1, exiled, bottomed, new ScalesOfShale(), new ScalesOfShale());
 
         castCacheGrab();
         harness.handleListChoice(player1, "Exile it");

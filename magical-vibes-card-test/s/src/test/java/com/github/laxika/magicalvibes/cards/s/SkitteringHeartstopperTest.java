@@ -151,8 +151,6 @@ class SkitteringHeartstopperTest extends BaseCardTest {
     }
 
     private Permanent addHeartstopperReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SkitteringHeartstopper());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SkitteringHeartstopper());
     }
 }

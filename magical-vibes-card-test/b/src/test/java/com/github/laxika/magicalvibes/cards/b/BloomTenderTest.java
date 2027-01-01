@@ -28,8 +28,7 @@ class BloomTenderTest extends BaseCardTest {
 
     /** Adds Bloom Tender at battlefield index 0 with summoning sickness cleared so it can tap. */
     private void addReadyBloomTender() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new BloomTender());
-        perm.setSummoningSick(false);
+        addCreatureReady(player1, new BloomTender());
     }
 
     @Test

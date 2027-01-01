@@ -164,9 +164,7 @@ class KoskunKeepTest extends BaseCardTest {
     }
 
     private Permanent addKoskunKeep() {
-        Permanent keep = harness.addToBattlefieldAndReturn(player1, new KoskunKeep());
-        keep.setSummoningSick(false);
-        return keep;
+        return addCreatureReady(player1, new KoskunKeep());
     }
 
     private int mana(ManaColor color) {

@@ -108,9 +108,7 @@ class GatewayPlazaTest extends BaseCardTest {
     }
 
     private Permanent addPlazaReady(Player player) {
-        Permanent plaza = harness.addToBattlefieldAndReturn(player, new GatewayPlaza());
-        plaza.setSummoningSick(false);
-        return plaza;
+        return addCreatureReady(player, new GatewayPlaza());
     }
 
     private Permanent findPlaza(Player player) {

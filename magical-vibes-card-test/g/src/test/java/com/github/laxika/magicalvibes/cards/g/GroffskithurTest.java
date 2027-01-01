@@ -25,7 +25,8 @@ class GroffskithurTest extends BaseCardTest {
         Card graveyardCopy = new Groffskithur();
         harness.setGraveyard(player1, List.of(graveyardCopy));
 
-        declareBlock(attacker, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, attacker);
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -50,7 +51,8 @@ class GroffskithurTest extends BaseCardTest {
         Card graveyardCopy = new Groffskithur();
         harness.setGraveyard(player1, List.of(graveyardCopy));
 
-        declareBlock(attacker, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, attacker);
         harness.handleMultipleCardsChosen(player1, List.of(graveyardCopy.getId()));
         harness.passBothPriorities();
 
@@ -70,7 +72,8 @@ class GroffskithurTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new AlphaMyr()));
         harness.setGraveyard(player2, List.of(new Groffskithur()));
 
-        declareBlock(attacker, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, attacker);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
     }
@@ -99,7 +102,8 @@ class GroffskithurTest extends BaseCardTest {
         Card graveyardCopy = new Groffskithur();
         harness.setGraveyard(player1, List.of(graveyardCopy));
 
-        declareBlock(attacker, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, attacker);
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -121,7 +125,8 @@ class GroffskithurTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(firstCopy, unrelatedCard, secondCopy));
         harness.setGraveyard(player2, List.of(opponentsCopy));
 
-        declareBlock(attacker, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, attacker);
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -146,7 +151,8 @@ class GroffskithurTest extends BaseCardTest {
         Card otherCopy = new Groffskithur();
         harness.setGraveyard(player1, List.of(target, otherCopy));
 
-        declareBlock(attacker, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, attacker);
         harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
         harness.setGraveyard(player1, List.of(otherCopy));
         harness.setExile(player1, List.of(target));
@@ -188,12 +194,5 @@ class GroffskithurTest extends BaseCardTest {
 
     private Permanent addBlocker() {
         return addCreatureReady(player2, new AlphaMyr());
-    }
-
-    private void declareBlock(Permanent attacker, Permanent blocker) {
-        prepareDeclareBlockers();
-        int blockerIdx = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
-        int attackerIdx = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIdx, attackerIdx)));
     }
 }

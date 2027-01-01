@@ -278,12 +278,6 @@ class TaiiWakeenPerfectShotTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, target.getId());
     }
 
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void chooseReplacement(String optionPrefix) {
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice).isNotNull();

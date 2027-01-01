@@ -65,7 +65,7 @@ class RuthlessTechnomancerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(target, new SerraAngel()));
         addReanimationMana();
 
-        harness.activateAbility(player1, indexOf(technomancer), 0, 2, target.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(technomancer), 0, 2, target.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Grizzly Bears")).hasSize(1);
@@ -85,10 +85,10 @@ class RuthlessTechnomancerTest extends BaseCardTest {
         addReanimationMana();
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(technomancer), 0, 2, target.getId(), Zone.GRAVEYARD))
+                player1, battlefieldIndex(technomancer), 0, 2, target.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(technomancer), 0, 0, target.getId(), Zone.GRAVEYARD))
+                player1, battlefieldIndex(technomancer), 0, 0, target.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(findPermanents(player1, "Spellbook")).hasSize(1);
         assertThat(findPermanents(player1, "Leonin Scimitar")).hasSize(1);
@@ -142,7 +142,7 @@ class RuthlessTechnomancerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(target));
         addReanimationMana();
 
-        harness.activateAbility(player1, indexOf(technomancer), 0, 3, target.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(technomancer), 0, 3, target.getId(), Zone.GRAVEYARD);
         harness.assertNotOnBattlefield(player1, "Spellbook");
         harness.assertNotOnBattlefield(player1, "Leonin Scimitar");
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -165,10 +165,10 @@ class RuthlessTechnomancerTest extends BaseCardTest {
         addReanimationMana();
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(technomancer), 0, 2, opponentTarget.getId(), Zone.GRAVEYARD))
+                player1, battlefieldIndex(technomancer), 0, 2, opponentTarget.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(technomancer), 0, 2, noncreature.getId(), Zone.GRAVEYARD))
+                player1, battlefieldIndex(technomancer), 0, 2, noncreature.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertOnBattlefield(player1, "Spellbook");
@@ -188,7 +188,7 @@ class RuthlessTechnomancerTest extends BaseCardTest {
         addReanimationMana();
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(technomancer), 0, 2, target.getId(), Zone.GRAVEYARD))
+                player1, battlefieldIndex(technomancer), 0, 2, target.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertOnBattlefield(player1, "Spellbook");
@@ -219,10 +219,10 @@ class RuthlessTechnomancerTest extends BaseCardTest {
         addReanimationMana();
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(technomancer), 0, 0, target.getId(), Zone.GRAVEYARD))
+                player1, battlefieldIndex(technomancer), 0, 0, target.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player1, "Spellbook");
-        harness.activateAbility(player1, indexOf(technomancer), 0, 1, target.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(technomancer), 0, 1, target.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Ornithopter");
@@ -236,9 +236,5 @@ class RuthlessTechnomancerTest extends BaseCardTest {
     private void addReanimationMana() {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

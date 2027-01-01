@@ -220,9 +220,7 @@ class SplinterfrightTest extends BaseCardTest {
     }
 
     private Permanent addSplinterfrightReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new Splinterfright());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new Splinterfright());
     }
 
     private List<Card> createCreatureCards(int count) {

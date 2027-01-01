@@ -88,9 +88,7 @@ class TawnossCoffinTest extends BaseCardTest {
     }
 
     private Permanent addReadyCoffin() {
-        Permanent coffin = harness.addToBattlefieldAndReturn(player1, new TawnossCoffin());
-        coffin.setSummoningSick(false);
-        return coffin;
+        return addCreatureReady(player1, new TawnossCoffin());
     }
 
     private void activate(Permanent coffin, Permanent target) {
@@ -344,10 +342,6 @@ class TawnossCoffinTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.activateAbility(player1, battlefieldIndex(coffin), null, targetId);
         harness.passBothPriorities();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 
     private Permanent findPermanent(Player player, UUID cardId) {

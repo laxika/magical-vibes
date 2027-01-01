@@ -186,8 +186,6 @@ class MythRealizedTest extends BaseCardTest {
     }
 
     private Permanent addMythReady() {
-        Permanent myth = harness.addToBattlefieldAndReturn(player1, new MythRealized());
-        myth.setSummoningSick(false);
-        return myth;
+        return addCreatureReady(player1, new MythRealized());
     }
 }

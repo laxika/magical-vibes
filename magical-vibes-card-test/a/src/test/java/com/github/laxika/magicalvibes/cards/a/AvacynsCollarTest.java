@@ -120,21 +120,15 @@ class AvacynsCollarTest extends BaseCardTest {
 
 
     private Permanent addCollarReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new AvacynsCollar());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new AvacynsCollar());
     }
 
     private Permanent addHumanCreature(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new EliteVanguard());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new EliteVanguard());
     }
 
     private Permanent addNonHumanCreature(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 
     @Test

@@ -24,7 +24,7 @@ class WanderingMindTest extends BaseCardTest {
     void etbOffersOnlyNoncreatureNonlands() {
         Card shock = new Shock();
         Card divination = new Divination();
-        setupTopCards(List.of(shock, new GrizzlyBears(), new Plains(), divination, new Plains(), new GrizzlyBears()));
+        harness.setLibrary(player1, List.of(shock, new GrizzlyBears(), new Plains(), divination, new Plains(), new GrizzlyBears()));
         castAndResolveEtb();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -38,7 +38,7 @@ class WanderingMindTest extends BaseCardTest {
     @DisplayName("Revealing a card puts it into hand and bottoms the rest without a reorder prompt")
     void revealingPutsCardIntoHand() {
         Card shock = new Shock();
-        setupTopCards(List.of(shock, new GrizzlyBears(), new Plains(), new Plains(), new GrizzlyBears(), new Plains()));
+        harness.setLibrary(player1, List.of(shock, new GrizzlyBears(), new Plains(), new Plains(), new GrizzlyBears(), new Plains()));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
@@ -52,7 +52,7 @@ class WanderingMindTest extends BaseCardTest {
     @DisplayName("Declining puts nothing into hand and bottoms all six")
     void decliningBottomsEverything() {
         Card shock = new Shock();
-        setupTopCards(List.of(shock, new GrizzlyBears(), new Plains(), new Plains(), new GrizzlyBears(), new Plains()));
+        harness.setLibrary(player1, List.of(shock, new GrizzlyBears(), new Plains(), new Plains(), new GrizzlyBears(), new Plains()));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -65,7 +65,7 @@ class WanderingMindTest extends BaseCardTest {
     @Test
     @DisplayName("With no eligible card among the top six they go straight to the bottom")
     void noEligibleCardNeedsNoChoice() {
-        setupTopCards(List.of(new GrizzlyBears(), new Plains(), new GrizzlyBears(),
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new Plains(), new GrizzlyBears(),
                 new Plains(), new GrizzlyBears(), new Plains()));
         castAndResolveEtb();
 
@@ -78,7 +78,7 @@ class WanderingMindTest extends BaseCardTest {
     void shortLibraryLooksAtAvailableCards() {
         Card shock = new Shock();
         Card plains = new Plains();
-        setupTopCards(List.of(plains, shock));
+        harness.setLibrary(player1, List.of(plains, shock));
         castAndResolveEtb();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -94,7 +94,7 @@ class WanderingMindTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library finishes the trigger without a choice or a draw")
     void emptyLibraryFinishesWithoutChoice() {
-        setupTopCards(List.of());
+        harness.setLibrary(player1, List.of());
         castAndResolveEtb();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -114,7 +114,7 @@ class WanderingMindTest extends BaseCardTest {
         Card plains4 = new Plains();
         Card seventh = new Divination();
         Card eighth = new Plains();
-        setupTopCards(List.of(shock, bear, plains1, plains2, plains3, plains4, seventh, eighth));
+        harness.setLibrary(player1, List.of(shock, bear, plains1, plains2, plains3, plains4, seventh, eighth));
         castAndResolveEtb();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -128,10 +128,6 @@ class WanderingMindTest extends BaseCardTest {
         assertThat(deck.subList(0, 2)).containsExactly(seventh, eighth);
         assertThat(deck.subList(2, deck.size())).containsExactlyInAnyOrder(bear, plains1, plains2, plains3, plains4);
         assertThat(gd.interaction.activeInteraction()).isNull();
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private void castAndResolveEtb() {

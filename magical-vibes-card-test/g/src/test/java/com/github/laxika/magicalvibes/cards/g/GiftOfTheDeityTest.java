@@ -145,8 +145,7 @@ class GiftOfTheDeityTest extends BaseCardTest {
     }
 
     private Permanent attach(com.github.laxika.magicalvibes.model.Card creature) {
-        Permanent creaturePerm = harness.addToBattlefieldAndReturn(player1, creature);
-        creaturePerm.setSummoningSick(false);
+        Permanent creaturePerm = addCreatureReady(player1, creature);
         Permanent gift = harness.addToBattlefieldAndReturn(player1, new GiftOfTheDeity());
         gift.setAttachedTo(creaturePerm.getId());
         return creaturePerm;

@@ -208,12 +208,6 @@ class UchbenbakTheGreatMistakeTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Uchbenbak, the Great Mistake");
     }
 
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void addActivationMana() {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);

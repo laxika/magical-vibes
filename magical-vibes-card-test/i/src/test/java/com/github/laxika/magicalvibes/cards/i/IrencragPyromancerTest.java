@@ -24,17 +24,17 @@ class IrencragPyromancerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Gingerbrute(), new Gingerbrute(), new Gingerbrute()));
         harness.setLife(player2, 20);
 
-        draw(player1.getId());
+        drawCard(player1);
         assertThat(gd.interaction.activeInteraction()).isNull();
 
-        draw(player1.getId());
+        drawCard(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 17);
 
-        draw(player1.getId());
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
@@ -46,8 +46,8 @@ class IrencragPyromancerTest extends BaseCardTest {
         UUID targetId = harness.addToBattlefieldAndReturn(player2, new Gingerbrute()).getId();
         harness.setLibrary(player1, List.of(new Gingerbrute(), new Gingerbrute()));
 
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, targetId);
         harness.passBothPriorities();
@@ -58,10 +58,10 @@ class IrencragPyromancerTest extends BaseCardTest {
     @Test
     void countsDrawsBeforeEnteringTheBattlefield() {
         harness.setLibrary(player1, List.of(new Gingerbrute(), new Gingerbrute()));
-        draw(player1.getId());
+        drawCard(player1);
         harness.addToBattlefield(player1, new IrencragPyromancer());
 
-        draw(player1.getId());
+        drawCard(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
@@ -72,11 +72,11 @@ class IrencragPyromancerTest extends BaseCardTest {
     @Test
     void doesNotTriggerWhenEnteringAfterTheSecondDraw() {
         harness.setLibrary(player1, List.of(new Gingerbrute(), new Gingerbrute(), new Gingerbrute()));
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         harness.addToBattlefield(player1, new IrencragPyromancer());
 
-        draw(player1.getId());
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -88,8 +88,8 @@ class IrencragPyromancerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new IrencragPyromancer());
         harness.setLibrary(player2, List.of(new Gingerbrute(), new Gingerbrute()));
 
-        draw(player2.getId());
-        draw(player2.getId());
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -102,17 +102,17 @@ class IrencragPyromancerTest extends BaseCardTest {
                 new Gingerbrute(), new Gingerbrute()));
         harness.setLibrary(player2, List.of(new Gingerbrute()));
         harness.setHand(player1, List.of());
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         harness.assertLife(player2, 17);
 
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
-        draw(player1.getId());
+        drawCard(player1);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        draw(player1.getId());
+        drawCard(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
@@ -127,8 +127,8 @@ class IrencragPyromancerTest extends BaseCardTest {
         BakeIntoAPie removal = new BakeIntoAPie();
         harness.setHand(player2, List.of(removal));
         harness.addMana(player2, ManaColor.BLACK, 4);
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
 
@@ -138,9 +138,5 @@ class IrencragPyromancerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 17);
-    }
-
-    private void draw(UUID playerId) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, playerId));
     }
 }

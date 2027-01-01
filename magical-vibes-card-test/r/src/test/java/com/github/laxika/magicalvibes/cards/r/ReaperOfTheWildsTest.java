@@ -29,7 +29,7 @@ class ReaperOfTheWildsTest extends BaseCardTest {
         addReaper(player1);
         harness.addToBattlefield(player1, new TravelingPhilosopher());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new LightningStrike()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -53,7 +53,7 @@ class ReaperOfTheWildsTest extends BaseCardTest {
     void ownDeathDoesNotTrigger() {
         addReaper(player1);
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new HerosDownfall()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -135,7 +135,7 @@ class ReaperOfTheWildsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TravelingPhilosopher());
         TravelingPhilosopher top = new TravelingPhilosopher();
         harness.setLibrary(player1, List.of(top));
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new LightningStrike(), new HerosDownfall()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.BLACK, 2);
@@ -162,7 +162,7 @@ class ReaperOfTheWildsTest extends BaseCardTest {
     @DisplayName("Hexproof activated in response makes opposing removal's target illegal")
     void hexproofInResponseStopsOpposingRemoval() {
         Permanent reaper = addReaper(player1);
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new HerosDownfall()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -182,12 +182,6 @@ class ReaperOfTheWildsTest extends BaseCardTest {
 
     private Permanent addReaper(Player player) {
         return addCreatureReady(player, new ReaperOfTheWilds());
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void forceEndStep() {

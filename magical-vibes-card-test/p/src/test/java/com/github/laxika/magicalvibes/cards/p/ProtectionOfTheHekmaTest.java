@@ -173,8 +173,7 @@ class ProtectionOfTheHekmaTest extends BaseCardTest {
     }
 
     private void addReadyAttacker(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, card);
         perm.setAttacking(true);
     }
 }

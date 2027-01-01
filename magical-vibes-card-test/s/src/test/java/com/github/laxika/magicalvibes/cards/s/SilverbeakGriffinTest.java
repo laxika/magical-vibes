@@ -4,13 +4,11 @@ import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.cards.h.HorizonScholar;
 import com.github.laxika.magicalvibes.cards.o.OreskosSwiftclaw;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -27,7 +25,7 @@ class SilverbeakGriffinTest extends BaseCardTest {
 
         prepareDeclareBlockers();
 
-        assertThatThrownBy(() -> declareBlocker(blocker, attacker))
+        assertThatThrownBy(() -> declareBlock(blocker, attacker))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -40,7 +38,7 @@ class SilverbeakGriffinTest extends BaseCardTest {
 
         prepareDeclareBlockers();
 
-        declareBlocker(blocker, attacker);
+        declareBlock(blocker, attacker);
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -53,7 +51,7 @@ class SilverbeakGriffinTest extends BaseCardTest {
         attacker.setAttacking(true);
 
         prepareDeclareBlockers();
-        declareBlocker(blocker, attacker);
+        declareBlock(blocker, attacker);
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -66,7 +64,7 @@ class SilverbeakGriffinTest extends BaseCardTest {
         attacker.setAttacking(true);
 
         prepareDeclareBlockers();
-        declareBlocker(blocker, attacker);
+        declareBlock(blocker, attacker);
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -79,14 +77,8 @@ class SilverbeakGriffinTest extends BaseCardTest {
         attacker.setAttacking(true);
 
         prepareDeclareBlockers();
-        declareBlocker(blocker, attacker);
+        declareBlock(blocker, attacker);
 
         assertThat(blocker.isBlocking()).isTrue();
-    }
-
-    private void declareBlocker(Permanent blocker, Permanent attacker) {
-        int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
-        int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIndex, attackerIndex)));
     }
 }

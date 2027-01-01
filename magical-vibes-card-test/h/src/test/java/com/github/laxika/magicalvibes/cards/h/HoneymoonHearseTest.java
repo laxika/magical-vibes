@@ -32,7 +32,7 @@ class HoneymoonHearseTest extends BaseCardTest {
         Permanent bearsA = addCreatureReady(player1, new DawnhartDisciple());
         Permanent bearsB = addCreatureReady(player1, new DawnhartDisciple());
 
-        harness.activateAbility(player1, indexOf(player1, hearse), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, hearse), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.animatedByFloatingEffect(hearse.getId())).isTrue();
@@ -52,7 +52,7 @@ class HoneymoonHearseTest extends BaseCardTest {
         addCreatureReady(player1, new DawnhartDisciple());
         Permanent spare = addCreatureReady(player1, new DawnhartDisciple());
 
-        harness.activateAbility(player1, indexOf(player1, hearse), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, hearse), null, null);
         tapCreatures(player1, 2);
         harness.passBothPriorities();
 
@@ -77,7 +77,7 @@ class HoneymoonHearseTest extends BaseCardTest {
         addCreatureReady(player1, new DawnhartDisciple());
         addCreatureReady(player1, new DawnhartDisciple());
 
-        harness.activateAbility(player1, indexOf(player1, hearse), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, hearse), null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, hearse)).isTrue();
@@ -96,7 +96,7 @@ class HoneymoonHearseTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new DawnhartDisciple());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new DawnhartDisciple());
 
-        harness.activateAbility(player1, indexOf(player1, hearse), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, hearse), null, null);
 
         assertThat(first.isTapped()).isTrue();
         assertThat(second.isTapped()).isTrue();
@@ -113,7 +113,7 @@ class HoneymoonHearseTest extends BaseCardTest {
         Permanent tapped = addCreatureReady(player1, new DawnhartDisciple());
         tapped.tap();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, hearse), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, hearse), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gqs.isCreature(gd, hearse)).isFalse();
     }
@@ -124,7 +124,7 @@ class HoneymoonHearseTest extends BaseCardTest {
         addCreatureReady(player1, new DawnhartDisciple());
         Permanent opponentCreature = addCreatureReady(player2, new DawnhartDisciple());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, hearse), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, hearse), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(opponentCreature.isTapped()).isFalse();
     }
@@ -134,11 +134,11 @@ class HoneymoonHearseTest extends BaseCardTest {
         Permanent hearse = addHearseReady(player1);
         addCreatureReady(player1, new DawnhartDisciple());
         addCreatureReady(player1, new DawnhartDisciple());
-        harness.activateAbility(player1, indexOf(player1, hearse), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, hearse), null, null);
         harness.passBothPriorities();
         Permanent freshCreature = harness.addToBattlefieldAndReturn(player1, new DawnhartDisciple());
 
-        harness.activateAbility(player1, indexOf(player1, hearse), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, hearse), null, null);
         assertThat(hearse.isTapped()).isTrue();
         assertThat(freshCreature.isTapped()).isTrue();
         harness.passBothPriorities();
@@ -147,10 +147,6 @@ class HoneymoonHearseTest extends BaseCardTest {
 
     private Permanent addHearseReady(Player player) {
         return addCreatureReady(player, new HoneymoonHearse());
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     private void tapCreatures(Player player, int count) {

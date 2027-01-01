@@ -41,7 +41,7 @@ class SandstormSalvagerTest extends BaseCardTest {
         salvager.setSummoningSick(false);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(salvager), null, null);
+        harness.activateAbility(player1, battlefieldIndex(salvager), null, null);
         harness.passBothPriorities();
 
         assertThat(golem.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -67,7 +67,7 @@ class SandstormSalvagerTest extends BaseCardTest {
         Permanent tokenSalvager = addCreatureReady(player1, tokenCard);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(tokenSalvager), null, null);
+        harness.activateAbility(player1, battlefieldIndex(tokenSalvager), null, null);
         assertThat(tokenSalvager.isTapped()).isTrue();
         harness.passBothPriorities();
 
@@ -89,7 +89,7 @@ class SandstormSalvagerTest extends BaseCardTest {
         salvager.setSummoningSick(false);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(salvager), null, null);
+        harness.activateAbility(player1, battlefieldIndex(salvager), null, null);
         harness.passBothPriorities();
 
         for (Permanent token : List.of(golem, ownToken)) {
@@ -106,7 +106,7 @@ class SandstormSalvagerTest extends BaseCardTest {
         Permanent salvager = castSalvager();
         salvager.setSummoningSick(false);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(salvager), null, null);
+        harness.activateAbility(player1, battlefieldIndex(salvager), null, null);
 
         SandstormSalvager earlyTokenCard = new SandstormSalvager();
         earlyTokenCard.setToken(true);
@@ -128,9 +128,5 @@ class SandstormSalvagerTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         resolveAllTriggers();
         return findPermanent(player1, "Sandstorm Salvager");
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

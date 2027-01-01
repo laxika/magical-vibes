@@ -131,8 +131,6 @@ class JungleDelverTest extends BaseCardTest {
     }
 
     private Permanent addReadyDelver(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new JungleDelver());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new JungleDelver());
     }
 }

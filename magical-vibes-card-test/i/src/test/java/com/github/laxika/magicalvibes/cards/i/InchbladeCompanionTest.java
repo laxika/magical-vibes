@@ -131,8 +131,4 @@ class InchbladeCompanionTest extends BaseCardTest {
     private Permanent addReadyCompanion() {
         return addCreatureReady(player1, new InchbladeCompanion());
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

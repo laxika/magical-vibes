@@ -39,7 +39,7 @@ class GnarlbarkElmTest extends BaseCardTest {
     void removesCountersAndDebuffsTargetCreature() {
         Permanent elm = addReadyElm();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GnarlbarkElm());
-        forceMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -56,7 +56,7 @@ class GnarlbarkElmTest extends BaseCardTest {
     void debuffWearsOffAtCleanup() {
         addReadyElm();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GnarlbarkElm());
-        forceMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -75,7 +75,7 @@ class GnarlbarkElmTest extends BaseCardTest {
     void cannotActivateWithoutTwoCounters() {
         Permanent elm = addReadyElm();
         elm.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 1);
-        forceMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -88,7 +88,7 @@ class GnarlbarkElmTest extends BaseCardTest {
     void cannotTargetNoncreature() {
         addReadyElm();
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
-        forceMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -121,7 +121,7 @@ class GnarlbarkElmTest extends BaseCardTest {
         Permanent elm = addReadyElm();
         elm.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 0);
         elm.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
-        forceMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.activateAbility(player1, 0, 0, null, elm.getId());
@@ -139,7 +139,7 @@ class GnarlbarkElmTest extends BaseCardTest {
         Permanent elm = addReadyElm();
         elm.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 1);
         elm.setCounterCount(CounterType.STUN, 1);
-        forceMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.activateAbility(player1, 0, 0, null, elm.getId());
@@ -155,7 +155,7 @@ class GnarlbarkElmTest extends BaseCardTest {
     @DisplayName("Counters are paid immediately and summoning sickness does not prevent activation")
     void canActivateWhileSummoningSickAndTargetItself() {
         Permanent elm = harness.enterBattlefieldAndReturn(player1, new GnarlbarkElm());
-        forceMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.activateAbility(player1, 0, 0, null, elm.getId());
@@ -172,7 +172,7 @@ class GnarlbarkElmTest extends BaseCardTest {
     @DisplayName("Cannot activate outside a main phase")
     void cannotActivateDuringCombat() {
         Permanent elm = addReadyElm();
-        forceMainPhase();
+        prepareMainPhase();
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.addMana(player1, ManaColor.BLACK, 3);
 
@@ -187,18 +187,12 @@ class GnarlbarkElmTest extends BaseCardTest {
         addReadyElm();
         Permanent elm = addReadyElm();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GnarlbarkElm());
-        forceMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 6);
         harness.activateAbility(player1, 0, 0, null, target.getId());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(elm.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
-    }
-
-    private void forceMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

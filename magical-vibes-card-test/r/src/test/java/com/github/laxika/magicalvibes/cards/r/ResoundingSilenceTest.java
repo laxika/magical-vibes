@@ -21,8 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ResoundingSilenceTest extends BaseCardTest {
 
     private Permanent addAttacker(Player owner) {
-        Permanent attacker = harness.addToBattlefieldAndReturn(owner, new CylianElf());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(owner, new CylianElf());
         attacker.setAttacking(true);
         return attacker;
     }

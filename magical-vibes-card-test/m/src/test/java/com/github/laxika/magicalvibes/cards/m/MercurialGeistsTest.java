@@ -20,9 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MercurialGeistsTest extends BaseCardTest {
 
     private Permanent addGeists(Player player) {
-        Permanent geists = harness.addToBattlefieldAndReturn(player, new MercurialGeists());
-        geists.setSummoningSick(false);
-        return geists;
+        return addCreatureReady(player, new MercurialGeists());
     }
 
     @Test

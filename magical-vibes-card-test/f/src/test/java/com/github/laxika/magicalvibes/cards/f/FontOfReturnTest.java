@@ -166,10 +166,6 @@ class FontOfReturnTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
     }
 
-    private int battlefieldIndex(Permanent font) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(font);
-    }
-
     private List<java.util.UUID> handIds(Player player) {
         return gd.playerHands.get(player.getId()).stream().map(Card::getId).toList();
     }

@@ -114,20 +114,14 @@ class RecklessRevelerTest extends BaseCardTest {
     }
 
     private Permanent addReadyReveler(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new RecklessReveler());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new RecklessReveler());
     }
 
     private Permanent addReadyArtifact(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new LeoninScimitar());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new LeoninScimitar());
     }
 
     private Permanent addReadyCreature(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 }

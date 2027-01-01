@@ -28,7 +28,7 @@ class SerraTheBenevolentTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposingAngel = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
 
-        harness.activateAbility(player1, indexOf(serra), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(serra), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(serra.getCounterCount(CounterType.LOYALTY)).isEqualTo(6);
@@ -51,7 +51,7 @@ class SerraTheBenevolentTest extends BaseCardTest {
     void minusThreeCreatesAngelToken() {
         Permanent serra = addReadySerra(4);
 
-        harness.activateAbility(player1, indexOf(serra), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(serra), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(serra.getCounterCount(CounterType.LOYALTY)).isEqualTo(1);
@@ -74,7 +74,7 @@ class SerraTheBenevolentTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.setLife(player1, 1);
 
-        harness.activateAbility(player1, indexOf(serra), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(serra), 2, null, null);
         harness.passBothPriorities();
 
         harness.setHand(player2, List.of(new Shock()));
@@ -94,7 +94,7 @@ class SerraTheBenevolentTest extends BaseCardTest {
         Permanent serra = addReadySerra(6);
         harness.setLife(player1, 1);
 
-        harness.activateAbility(player1, indexOf(serra), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(serra), 2, null, null);
         harness.passBothPriorities();
 
         harness.setHand(player2, List.of(new Shock()));
@@ -112,7 +112,7 @@ class SerraTheBenevolentTest extends BaseCardTest {
     @DisplayName("+2 includes flyers entering before resolution, but not afterward")
     void plusTwoDeterminesAffectedCreaturesAtResolution() {
         Permanent serra = addReadySerra(4);
-        harness.activateAbility(player1, indexOf(serra), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(serra), 0, null, null);
         Permanent earlyAngel = harness.addToBattlefieldAndReturn(player1, new SerraAngel());
         harness.passBothPriorities();
         Permanent lateAngel = harness.addToBattlefieldAndReturn(player1, new SerraAngel());
@@ -128,7 +128,7 @@ class SerraTheBenevolentTest extends BaseCardTest {
     void minusThreeResolvesAfterSerraLeavesBattlefield() {
         Permanent serra = addReadySerra(3);
 
-        harness.activateAbility(player1, indexOf(serra), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(serra), 1, null, null);
         harness.assertNotOnBattlefield(player1, "Serra the Benevolent");
         harness.assertInGraveyard(player1, "Serra the Benevolent");
         harness.passBothPriorities();
@@ -149,7 +149,7 @@ class SerraTheBenevolentTest extends BaseCardTest {
         Permanent serra = addReadySerra(6);
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.setLife(player1, 2);
-        harness.activateAbility(player1, indexOf(serra), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(serra), 2, null, null);
         harness.passBothPriorities();
 
         harness.setHand(player2, List.of(new Shock()));
@@ -167,7 +167,7 @@ class SerraTheBenevolentTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new SerraAngel());
         harness.setLife(player1, 1);
-        harness.activateAbility(player1, indexOf(serra), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(serra), 2, null, null);
         harness.passBothPriorities();
 
         harness.setHand(player2, List.of(new Shock(), new Shock()));
@@ -187,9 +187,5 @@ class SerraTheBenevolentTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return serra;
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

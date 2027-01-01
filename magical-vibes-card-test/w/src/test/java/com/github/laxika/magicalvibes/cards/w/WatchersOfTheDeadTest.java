@@ -147,8 +147,6 @@ class WatchersOfTheDeadTest extends BaseCardTest {
     }
 
     private Permanent addReadyWatchers(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new WatchersOfTheDead());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new WatchersOfTheDead());
     }
 }

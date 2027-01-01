@@ -43,7 +43,7 @@ class DarkBargainTest extends BaseCardTest {
     @Test
     @DisplayName("Resolving enters library reveal choice state")
     void resolvingEntersRevealChoiceState() {
-        setupTopCards(List.of(new PrimordialWurm(), new Opt(), new PrimordialWurm()));
+        harness.setLibrary(player1, List.of(new PrimordialWurm(), new Opt(), new PrimordialWurm()));
 
         harness.setHand(player1, List.of(new DarkBargain()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -60,7 +60,7 @@ class DarkBargainTest extends BaseCardTest {
     void goesToGraveyardAfterResolving() {
         Card card0 = new PrimordialWurm();
         Card card1 = new Opt();
-        setupTopCards(List.of(card0, card1, new PrimordialWurm()));
+        harness.setLibrary(player1, List.of(card0, card1, new PrimordialWurm()));
 
         harness.setHand(player1, List.of(new DarkBargain()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -82,7 +82,7 @@ class DarkBargainTest extends BaseCardTest {
         Card card0 = new PrimordialWurm();
         Card card1 = new Opt();
         Card card2 = new PrimordialWurm();
-        setupTopCards(List.of(card0, card1, card2));
+        harness.setLibrary(player1, List.of(card0, card1, card2));
 
         harness.setHand(player1, List.of(new DarkBargain()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -110,7 +110,7 @@ class DarkBargainTest extends BaseCardTest {
         Card card0 = new PrimordialWurm();
         Card card1 = new Opt();
         Card card2 = new PrimordialWurm();
-        setupTopCards(List.of(card0, card1, card2));
+        harness.setLibrary(player1, List.of(card0, card1, card2));
 
         harness.setHand(player1, List.of(new DarkBargain()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -133,7 +133,7 @@ class DarkBargainTest extends BaseCardTest {
         Card card0 = new PrimordialWurm();
         Card card1 = new PrimordialWurm();
         Card card2 = new PrimordialWurm();
-        setupTopCards(List.of(card0, card1, card2));
+        harness.setLibrary(player1, List.of(card0, card1, card2));
 
         harness.setHand(player1, List.of(new DarkBargain()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -153,7 +153,7 @@ class DarkBargainTest extends BaseCardTest {
         Card card0 = new PrimordialWurm();
         Card card1 = new Opt();
         Card card2 = new PrimordialWurm();
-        setupTopCards(List.of(card0, card1, card2));
+        harness.setLibrary(player1, List.of(card0, card1, card2));
 
         harness.setHand(player1, List.of(new DarkBargain()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -173,7 +173,7 @@ class DarkBargainTest extends BaseCardTest {
         Card card0 = new PrimordialWurm();
         Card card1 = new Opt();
         Card card2 = new PrimordialWurm();
-        setupTopCards(List.of(card0, card1, card2));
+        harness.setLibrary(player1, List.of(card0, card1, card2));
 
         harness.setHand(player1, List.of(new DarkBargain()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -258,7 +258,7 @@ class DarkBargainTest extends BaseCardTest {
     @Test
     @DisplayName("Game log records looking at cards")
     void gameLogRecordsLooking() {
-        setupTopCards(List.of(new PrimordialWurm(), new Opt(), new PrimordialWurm()));
+        harness.setLibrary(player1, List.of(new PrimordialWurm(), new Opt(), new PrimordialWurm()));
 
         harness.setHand(player1, List.of(new DarkBargain()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -276,7 +276,7 @@ class DarkBargainTest extends BaseCardTest {
         Card card0 = new PrimordialWurm();
         Card card1 = new Opt();
         Card card2 = new PrimordialWurm();
-        setupTopCards(List.of(card0, card1, card2));
+        harness.setLibrary(player1, List.of(card0, card1, card2));
 
         harness.setHand(player1, List.of(new DarkBargain()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -362,9 +362,5 @@ class DarkBargainTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(opponentCard);
         harness.assertLife(player2, 18);
         harness.assertLife(player1, 20);
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 }

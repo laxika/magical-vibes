@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -29,13 +28,13 @@ class SamiteBlessingTest extends BaseCardTest {
         Permanent protectedCreature = addCreatureReady(player1, new GrizzlyBears());
         Permanent source = addCreatureReady(player2, new ProdigalPyromancer());
 
-        harness.activateAbility(player1, indexOf(player1, enchanted), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, enchanted), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
         harness.handlePermanentChosen(player1, source.getId());
 
-        harness.activateAbility(player2, indexOf(player2, source), null, protectedCreature.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, source), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(protectedCreature.getMarkedDamage()).isZero();
@@ -51,18 +50,18 @@ class SamiteBlessingTest extends BaseCardTest {
         Permanent otherCreature = addCreatureReady(player1, new GrizzlyBears());
         Permanent source = addCreatureReady(player2, new ProdigalPyromancer());
 
-        harness.activateAbility(player1, indexOf(player1, enchanted), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, enchanted), null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
 
-        harness.activateAbility(player2, indexOf(player2, source), null, otherCreature.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, source), null, otherCreature.getId());
         harness.passBothPriorities();
 
         assertThat(otherCreature.getMarkedDamage()).isEqualTo(1);
         assertThat(Prevention.nextTime(gd)).hasSize(1);
 
         source.untap();
-        harness.activateAbility(player2, indexOf(player2, source), null, protectedCreature.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, source), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(protectedCreature.getMarkedDamage()).isZero();
@@ -78,11 +77,11 @@ class SamiteBlessingTest extends BaseCardTest {
         Permanent chosenSource = addCreatureReady(player2, new ProdigalPyromancer());
         Permanent otherSource = addCreatureReady(player2, new ProdigalPyromancer());
 
-        harness.activateAbility(player1, indexOf(player1, enchanted), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, enchanted), null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, chosenSource.getId());
 
-        harness.activateAbility(player2, indexOf(player2, otherSource), null, protectedCreature.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, otherSource), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(protectedCreature.getMarkedDamage()).isEqualTo(1);
@@ -95,7 +94,7 @@ class SamiteBlessingTest extends BaseCardTest {
         Permanent enchanted = addCreatureReady(player1, new GrizzlyBears());
         attachBlessing(enchanted);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, enchanted), null, player2.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, enchanted), null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -107,7 +106,7 @@ class SamiteBlessingTest extends BaseCardTest {
         Permanent protectedCreature = addCreatureReady(player1, new GrizzlyBears());
         Permanent source = addCreatureReady(player2, new ProdigalPyromancer());
 
-        harness.activateAbility(player1, indexOf(player1, enchanted), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, enchanted), null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
 
@@ -128,17 +127,17 @@ class SamiteBlessingTest extends BaseCardTest {
         attachBlessing(enchanted);
         Permanent source = addCreatureReady(player2, new ProdigalPyromancer());
 
-        harness.activateAbility(player1, indexOf(player1, enchanted), null, enchanted.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, enchanted), null, enchanted.getId());
         assertThat(enchanted.isTapped()).isTrue();
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
 
-        harness.activateAbility(player2, indexOf(player2, source), null, enchanted.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, source), null, enchanted.getId());
         harness.passBothPriorities();
         assertThat(enchanted.getMarkedDamage()).isZero();
 
         source.untap();
-        harness.activateAbility(player2, indexOf(player2, source), null, enchanted.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, source), null, enchanted.getId());
         harness.passBothPriorities();
         assertThat(enchanted.getMarkedDamage()).isEqualTo(1);
     }
@@ -150,7 +149,7 @@ class SamiteBlessingTest extends BaseCardTest {
         enchanted.setSummoningSick(true);
         attachBlessing(enchanted);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, enchanted), null, enchanted.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, enchanted), null, enchanted.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(enchanted.isTapped()).isFalse();
     }
@@ -163,11 +162,11 @@ class SamiteBlessingTest extends BaseCardTest {
         Permanent protectedCreature = addCreatureReady(player1, new GrizzlyBears());
         Permanent source = addCreatureReady(player1, new ProdigalPyromancer());
 
-        harness.activateAbility(player2, indexOf(player2, enchanted), null, protectedCreature.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, enchanted), null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player2, source.getId());
 
-        harness.activateAbility(player1, indexOf(player1, source), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), null, protectedCreature.getId());
         harness.passBothPriorities();
         assertThat(protectedCreature.getMarkedDamage()).isZero();
         assertThat(enchanted.isTapped()).isTrue();
@@ -183,19 +182,15 @@ class SamiteBlessingTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, enchanted.getId());
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, enchanted), null, enchanted.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, enchanted), null, enchanted.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
-        harness.activateAbility(player2, indexOf(player2, source), null, enchanted.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, source), null, enchanted.getId());
         harness.passBothPriorities();
         assertThat(enchanted.getMarkedDamage()).isZero();
     }
     private void attachBlessing(Permanent enchanted) {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new SamiteBlessing());
         aura.setAttachedTo(enchanted.getId());
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

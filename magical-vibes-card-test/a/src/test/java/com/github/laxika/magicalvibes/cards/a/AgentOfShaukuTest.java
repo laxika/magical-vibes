@@ -24,7 +24,7 @@ class AgentOfShaukuTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AgentOfShauku());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new WintermoonMesa());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new ZerapaMinotaur());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -45,7 +45,7 @@ class AgentOfShaukuTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AgentOfShauku());
         harness.addToBattlefield(player1, new WintermoonMesa());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new ZerapaMinotaur());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -63,7 +63,7 @@ class AgentOfShaukuTest extends BaseCardTest {
     void cannotActivateWithoutLand() {
         harness.addToBattlefield(player1, new AgentOfShauku());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new ZerapaMinotaur());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -77,7 +77,7 @@ class AgentOfShaukuTest extends BaseCardTest {
     void cannotTargetNoncreaturePermanent() {
         harness.addToBattlefield(player1, new AgentOfShauku());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new WintermoonMesa());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -93,7 +93,7 @@ class AgentOfShaukuTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AgentOfShauku());
         harness.addToBattlefield(player1, new WintermoonMesa());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ZerapaMinotaur());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -109,7 +109,7 @@ class AgentOfShaukuTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AgentOfShauku());
         harness.addToBattlefield(player2, new WintermoonMesa());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new ZerapaMinotaur());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -126,7 +126,7 @@ class AgentOfShaukuTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AgentOfShauku());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new WintermoonMesa());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new ZerapaMinotaur());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
@@ -141,7 +141,7 @@ class AgentOfShaukuTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AgentOfShauku());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new WintermoonMesa());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ZerapaMinotaur());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -165,7 +165,7 @@ class AgentOfShaukuTest extends BaseCardTest {
             agent.setSummoningSick(true);
         });
         harness.addToBattlefield(player1, new WintermoonMesa());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -183,7 +183,7 @@ class AgentOfShaukuTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AgentOfShauku());
         harness.addToBattlefield(player1, new WintermoonMesa());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new ZerapaMinotaur());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLACK, 2);
 
@@ -208,7 +208,7 @@ class AgentOfShaukuTest extends BaseCardTest {
         Permanent agent = harness.addToBattlefieldAndReturn(player1, new AgentOfShauku());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new WintermoonMesa());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new ZerapaMinotaur());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -231,7 +231,7 @@ class AgentOfShaukuTest extends BaseCardTest {
         Permanent keptLand = harness.addToBattlefieldAndReturn(player1, new WintermoonMesa());
         Permanent chosenLand = harness.addToBattlefieldAndReturn(player1, new WintermoonMesa());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new ZerapaMinotaur());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -243,10 +243,5 @@ class AgentOfShaukuTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(chosenLand.getCard());
         assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(2);
         assertThat(PermanentGrants.toughnessBoostOf(gd, target)).isEqualTo(0);
-    }
-
-    private void prepareForActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
     }
 }

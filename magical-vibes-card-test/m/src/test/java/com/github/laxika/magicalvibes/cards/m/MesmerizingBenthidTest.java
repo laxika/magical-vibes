@@ -159,8 +159,7 @@ class MesmerizingBenthidTest extends BaseCardTest {
     }
 
     private Permanent addAttackingCreature(Player player) {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player, new SauroformHybrid());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player, new SauroformHybrid());
         attacker.setAttacking(true);
         return attacker;
     }

@@ -148,8 +148,7 @@ class RamunapRuinsTest extends BaseCardTest {
     }
 
     private Permanent addReadyRuins(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new RamunapRuins());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new RamunapRuins());
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

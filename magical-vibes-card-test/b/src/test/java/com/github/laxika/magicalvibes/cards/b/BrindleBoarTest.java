@@ -138,8 +138,6 @@ class BrindleBoarTest extends BaseCardTest {
     }
 
     private Permanent addBrindleBoarReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new BrindleBoar());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new BrindleBoar());
     }
 }

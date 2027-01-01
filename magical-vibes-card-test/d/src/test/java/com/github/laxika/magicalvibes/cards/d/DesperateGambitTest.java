@@ -86,7 +86,7 @@ class DesperateGambitTest extends BaseCardTest {
         Permanent creature = addReadyBerserker(player1);
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new FireWhip());
         aura.setAttachedTo(creature.getId());
-        harness.activateAbility(player1, indexOf(player1, aura), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, player2.getId());
         harness.assertNotOnBattlefield(player1, "Fire Whip");
         castGambit(player1);
 
@@ -129,7 +129,7 @@ class DesperateGambitTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, source.getId());
         int multiplier = multiplier();
 
-        harness.activateAbility(player1, indexOf(player1, source), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), null, player2.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20 - multiplier);
@@ -147,10 +147,10 @@ class DesperateGambitTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, source.getId());
         int multiplier = multiplier();
 
-        harness.activateAbility(player1, indexOf(player1, source), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), null, player2.getId());
         harness.passBothPriorities();
         source.untap();
-        harness.activateAbility(player1, indexOf(player1, source), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), null, player2.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20 - multiplier - 1);
@@ -168,7 +168,7 @@ class DesperateGambitTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, decoy.getId());
 
-        harness.activateAbility(player1, indexOf(player1, source), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), null, player2.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 19);
@@ -258,10 +258,6 @@ class DesperateGambitTest extends BaseCardTest {
 
     private Permanent addReadyBallista(Player player) {
         return addCreatureReady(player, new HeavyBallista());
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 
     /** The sources whose next damage is doubled or prevented. */

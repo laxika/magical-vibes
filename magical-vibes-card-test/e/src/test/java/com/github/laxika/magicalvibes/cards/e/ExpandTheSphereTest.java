@@ -26,7 +26,7 @@ class ExpandTheSphereTest extends BaseCardTest {
         Permanent bears = addCounteredBears();
         Card forest1 = new Forest();
         Card forest2 = new Forest();
-        setLibrary(forest1, new HexgoldSlash(), forest2, new HexgoldSlash(), new HexgoldSlash(), new HexgoldSlash());
+        harness.setLibrary(player1, forest1, new HexgoldSlash(), forest2, new HexgoldSlash(), new HexgoldSlash(), new HexgoldSlash());
 
         castAndResolve();
 
@@ -47,7 +47,7 @@ class ExpandTheSphereTest extends BaseCardTest {
     void proliferatesOnceForOneLand() {
         Permanent bears = addCounteredBears();
         Card forest = new Forest();
-        setLibrary(forest, new HexgoldSlash(), new HexgoldSlash(), new HexgoldSlash(), new HexgoldSlash(), new HexgoldSlash());
+        harness.setLibrary(player1, forest, new HexgoldSlash(), new HexgoldSlash(), new HexgoldSlash(), new HexgoldSlash(), new HexgoldSlash());
 
         castAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
@@ -67,7 +67,7 @@ class ExpandTheSphereTest extends BaseCardTest {
         Permanent bears = addCounteredBears();
         List<Card> topCards = List.of(new HexgoldSlash(), new HexgoldSlash(), new HexgoldSlash(),
                 new HexgoldSlash(), new HexgoldSlash(), new HexgoldSlash());
-        setLibrary(topCards.toArray(Card[]::new));
+        harness.setLibrary(player1, topCards.toArray(Card[]::new));
 
         castAndResolve();
 
@@ -91,7 +91,7 @@ class ExpandTheSphereTest extends BaseCardTest {
         Card untouched = new HexgoldSlash();
         List<Card> lookedAt = List.of(forest1, forest2, new HexgoldSlash(),
                 new HexgoldSlash(), new HexgoldSlash(), new HexgoldSlash());
-        setLibrary(lookedAt.get(0), lookedAt.get(1), lookedAt.get(2), lookedAt.get(3),
+        harness.setLibrary(player1, lookedAt.get(0), lookedAt.get(1), lookedAt.get(2), lookedAt.get(3),
                 lookedAt.get(4), lookedAt.get(5), untouched);
 
         castAndResolve();
@@ -114,7 +114,7 @@ class ExpandTheSphereTest extends BaseCardTest {
         Permanent creature = addCounteredBears();
         Card forest = new Forest();
         Card other = new HexgoldSlash();
-        setLibrary(forest, other);
+        harness.setLibrary(player1, forest, other);
 
         castAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
@@ -130,7 +130,7 @@ class ExpandTheSphereTest extends BaseCardTest {
     @DisplayName("An empty library still proliferates twice and each choice may be empty")
     void emptyLibraryStillProliferatesTwice() {
         Permanent creature = addCounteredBears();
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         castAndResolve();
         harness.handleMultiplePermanentsChosen(player1, List.of());
@@ -145,7 +145,7 @@ class ExpandTheSphereTest extends BaseCardTest {
     @Test
     @DisplayName("A player with only energy counters can be chosen in both proliferations")
     void proliferatesEnergyCountersTwice() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         gd.setPlayerEnergyCounters(player1.getId(), 1);
 
         castAndResolve();
@@ -161,7 +161,7 @@ class ExpandTheSphereTest extends BaseCardTest {
     @Test
     @DisplayName("A player with only experience counters can be chosen in both proliferations")
     void proliferatesExperienceCountersTwice() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         gd.playerExperienceCounters.put(player1.getId(), 1);
 
         castAndResolve();
@@ -185,10 +185,6 @@ class ExpandTheSphereTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().getId().equals(card.getId()))
                 .findFirst()
                 .orElseThrow();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     private void castAndResolve() {

@@ -23,9 +23,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 class StromkirkNobleTest extends BaseCardTest {
 
     private Permanent addReadyNoble() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new StromkirkNoble());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player1, new StromkirkNoble());
     }
 
     @Test

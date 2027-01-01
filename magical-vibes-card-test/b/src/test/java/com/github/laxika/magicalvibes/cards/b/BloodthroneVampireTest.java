@@ -274,9 +274,7 @@ class BloodthroneVampireTest extends BaseCardTest {
     }
 
     private Permanent addBloodthroneVampireReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new BloodthroneVampire());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new BloodthroneVampire());
     }
 
     private Card createTokenCreature(String name) {

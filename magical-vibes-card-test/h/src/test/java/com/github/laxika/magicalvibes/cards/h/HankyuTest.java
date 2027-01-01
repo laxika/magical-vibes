@@ -221,8 +221,6 @@ class HankyuTest extends BaseCardTest {
     }
 
     private Permanent addHankyuReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new Hankyu());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new Hankyu());
     }
 }

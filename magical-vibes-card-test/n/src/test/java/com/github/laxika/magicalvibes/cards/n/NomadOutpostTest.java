@@ -110,9 +110,7 @@ class NomadOutpostTest extends BaseCardTest {
         assertThat(outpost.isTapped()).isTrue();
     }
     private Permanent addOutpostReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new NomadOutpost());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new NomadOutpost());
     }
 
     private Permanent findOutpost(Player player) {

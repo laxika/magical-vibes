@@ -70,9 +70,7 @@ class SubterraneanCavernTest extends BaseCardTest {
     }
 
     private Permanent addReadyCavern(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SubterraneanCavern());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SubterraneanCavern());
     }
 
     @Test

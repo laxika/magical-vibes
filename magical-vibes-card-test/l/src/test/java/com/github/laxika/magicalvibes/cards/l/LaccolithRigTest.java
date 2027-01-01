@@ -29,7 +29,7 @@ class LaccolithRigTest extends BaseCardTest {
         Permanent victim = addCreatureReady(player2, new DefenderEnVec());
         attacker.setAttacking(true);
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, victim.getId());
@@ -52,7 +52,7 @@ class LaccolithRigTest extends BaseCardTest {
         Permanent victim = addCreatureReady(player2, new DefenderEnVec());
         attacker.setAttacking(true);
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
 
         harness.handlePermanentChosen(player1, victim.getId());
         harness.passBothPriorities();
@@ -74,7 +74,7 @@ class LaccolithRigTest extends BaseCardTest {
         Permanent newEnchantedCreature = addCreatureReady(player2, new DefenderEnVec());
         attacker.setAttacking(true);
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
 
         harness.handlePermanentChosen(player1, victim.getId());
         rig.setAttachedTo(newEnchantedCreature.getId());
@@ -95,7 +95,7 @@ class LaccolithRigTest extends BaseCardTest {
         Permanent victim = addCreatureReady(player2, new DefenderEnVec());
         attacker.setAttacking(true);
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
 
         harness.handlePermanentChosen(player1, victim.getId());
         harness.passBothPriorities();
@@ -116,7 +116,7 @@ class LaccolithRigTest extends BaseCardTest {
         Permanent victim = addCreatureReady(player2, new DefenderEnVec());
         attacker.setAttacking(true);
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
 
         harness.handlePermanentChosen(player1, victim.getId());
         PermanentGrants.setPowerBoost(gd, attacker, -1);
@@ -174,7 +174,7 @@ class LaccolithRigTest extends BaseCardTest {
         Permanent victim = addCreatureReady(player2, new DefenderEnVec());
         attacker.setAttacking(true);
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, victim.getId());
         PermanentGrants.setPowerBoost(gd, attacker, 1);
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(seal),
@@ -199,7 +199,7 @@ class LaccolithRigTest extends BaseCardTest {
         harness.passBothPriorities();
         attacker.setAttacking(true);
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, victim.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -219,7 +219,7 @@ class LaccolithRigTest extends BaseCardTest {
         Permanent victim = addCreatureReady(player2, new DefenderEnVec());
         attacker.setAttacking(true);
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, victim.getId());
         PermanentGrants.setPowerBoost(gd, attacker, -2);
         harness.passBothPriorities();
@@ -239,7 +239,7 @@ class LaccolithRigTest extends BaseCardTest {
         Permanent victim = addCreatureReady(player2, new DefenderEnVec());
         attacker.setAttacking(true);
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, victim.getId());
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(seal),
                 null, victim.getId());
@@ -281,10 +281,6 @@ class LaccolithRigTest extends BaseCardTest {
         Permanent rig = harness.addToBattlefieldAndReturn(player1, new LaccolithRig());
         rig.setAttachedTo(creature.getId());
         return rig;
-    }
-
-    private void declareBlock(Permanent attacker, Permanent blocker) {
-        declareBlocks(attacker, List.of(blocker));
     }
 
     private void declareBlocks(Permanent attacker, List<Permanent> blockers) {

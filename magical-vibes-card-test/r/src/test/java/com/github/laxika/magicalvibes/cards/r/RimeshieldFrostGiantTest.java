@@ -19,7 +19,7 @@ class RimeshieldFrostGiantTest extends BaseCardTest {
     @Test
     void wardCountersOpponentSpellWhenTheyDoNotPay() {
         Permanent giant = addReadyGiant();
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -33,7 +33,7 @@ class RimeshieldFrostGiantTest extends BaseCardTest {
     @Test
     void wardAllowsOpponentSpellWhenTheyPayThreeMana() {
         Permanent giant = addReadyGiant();
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GiantGrowth()));
         harness.addMana(player2, ManaColor.GREEN, 4);
 
@@ -49,7 +49,7 @@ class RimeshieldFrostGiantTest extends BaseCardTest {
     @Test
     void wardCountersSpellWhenOpponentDeclinesAffordablePayment() {
         Permanent giant = addReadyGiant();
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GiantGrowth()));
         harness.addMana(player2, ManaColor.GREEN, 4);
 
@@ -84,7 +84,7 @@ class RimeshieldFrostGiantTest extends BaseCardTest {
     void wardCountersOpponentActivatedAbilityWithoutPayment() {
         Permanent giant = addReadyGiant();
         harness.addToBattlefield(player2, new RodOfRuin());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
 
         harness.activateAbility(player2, 0, null, giant.getId());
@@ -96,14 +96,6 @@ class RimeshieldFrostGiantTest extends BaseCardTest {
     }
 
     private Permanent addReadyGiant() {
-        Permanent giant = harness.addToBattlefieldAndReturn(player1, new RimeshieldFrostGiant());
-        giant.setSummoningSick(false);
-        return giant;
-    }
-
-    private void prepareOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
+        return addCreatureReady(player1, new RimeshieldFrostGiant());
     }
 }

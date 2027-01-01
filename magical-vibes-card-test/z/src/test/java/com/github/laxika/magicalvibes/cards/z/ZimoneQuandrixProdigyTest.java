@@ -215,8 +215,7 @@ class ZimoneQuandrixProdigyTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Island");
     }
     private Permanent addReadyZimone(Player player) {
-        Permanent zimone = harness.addToBattlefieldAndReturn(player, new ZimoneQuandrixProdigy());
-        zimone.setSummoningSick(false);
+        Permanent zimone = addCreatureReady(player, new ZimoneQuandrixProdigy());
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return zimone;

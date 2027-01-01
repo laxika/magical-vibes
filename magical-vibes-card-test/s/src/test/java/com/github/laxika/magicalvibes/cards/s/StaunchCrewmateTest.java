@@ -25,7 +25,7 @@ class StaunchCrewmateTest extends BaseCardTest {
     void etbOffersArtifactAndPirate() {
         Card artifact = new Ornithopter();
         Card pirate = new FathomFleetBoarder();
-        setupTopCards(List.of(artifact, new GrizzlyBears(), pirate, new Island()));
+        harness.setLibrary(player1, List.of(artifact, new GrizzlyBears(), pirate, new Island()));
 
         castAndResolveEtb();
 
@@ -42,7 +42,7 @@ class StaunchCrewmateTest extends BaseCardTest {
         Card pirate = new FathomFleetBoarder();
         Card artifact = new Ornithopter();
         List<Card> topCards = List.of(new GrizzlyBears(), pirate, artifact, new Island());
-        setupTopCards(topCards);
+        harness.setLibrary(player1, topCards);
 
         castAndResolveEtb();
         harness.handleMultipleCardsChosen(player1, List.of(pirate.getId()));
@@ -58,7 +58,7 @@ class StaunchCrewmateTest extends BaseCardTest {
     void mayDecline() {
         List<Card> topCards = List.of(new GrizzlyBears(), new Island(), new Ornithopter(),
                 new FathomFleetBoarder());
-        setupTopCards(topCards);
+        harness.setLibrary(player1, topCards);
 
         castAndResolveEtb();
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -72,7 +72,7 @@ class StaunchCrewmateTest extends BaseCardTest {
     @DisplayName("With no artifact or Pirate among the top four, all cards go to the library bottom")
     void noMatchingCardReordersDirectly() {
         List<Card> topCards = List.of(new GrizzlyBears(), new Island(), new GrizzlyBears(), new Island());
-        setupTopCards(topCards);
+        harness.setLibrary(player1, topCards);
 
         castAndResolveEtb();
 
@@ -141,10 +141,6 @@ class StaunchCrewmateTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore);
         assertThat(gd.interaction.activeInteraction()).isNull();
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private void castAndResolveEtb() {

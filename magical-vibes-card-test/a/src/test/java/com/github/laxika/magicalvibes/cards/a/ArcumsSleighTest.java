@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.s.SnowCoveredIsland;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -34,7 +33,7 @@ class ArcumsSleighTest extends BaseCardTest {
 
         enterCombat();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, sleigh), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sleigh), 0, null, bears.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.VIGILANCE)).isTrue();
@@ -50,7 +49,7 @@ class ArcumsSleighTest extends BaseCardTest {
 
         enterCombat();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, sleigh), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sleigh), 0, null, bears.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.VIGILANCE)).isTrue();
@@ -69,7 +68,7 @@ class ArcumsSleighTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, sleigh), 0, null, bears.getId()))
+                player1, battlefieldIndex(player1, sleigh), 0, null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -84,7 +83,7 @@ class ArcumsSleighTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, sleigh), 0, null, bears.getId()))
+                player1, battlefieldIndex(player1, sleigh), 0, null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -97,7 +96,7 @@ class ArcumsSleighTest extends BaseCardTest {
 
         enterCombat();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, sleigh), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sleigh), 0, null, bears.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.VIGILANCE)).isTrue();
@@ -119,7 +118,7 @@ class ArcumsSleighTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, sleigh), 0, null, island.getId()))
+                player1, battlefieldIndex(player1, sleigh), 0, null, island.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -132,7 +131,7 @@ class ArcumsSleighTest extends BaseCardTest {
 
         enterOpponentCombat();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, sleigh), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sleigh), 0, null, bears.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.VIGILANCE)).isTrue();
@@ -149,7 +148,7 @@ class ArcumsSleighTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, sleigh), 0, null, bears.getId()))
+                player1, battlefieldIndex(player1, sleigh), 0, null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -162,7 +161,7 @@ class ArcumsSleighTest extends BaseCardTest {
 
         enterCombat();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, sleigh), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sleigh), 0, null, bears.getId());
         harness.inMutationScope(() -> gd.playerBattlefields.get(player2.getId()).remove(snowLand));
         harness.passBothPriorities();
 
@@ -180,7 +179,7 @@ class ArcumsSleighTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, sleigh), 0, null, bears.getId()))
+                player1, battlefieldIndex(player1, sleigh), 0, null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(sleigh.isTapped()).isFalse();
         assertThat(gqs.hasKeyword(gd, bears, Keyword.VIGILANCE)).isFalse();
@@ -198,7 +197,7 @@ class ArcumsSleighTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, sleigh), 0, null, bears.getId()))
+                player1, battlefieldIndex(player1, sleigh), 0, null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gqs.hasKeyword(gd, bears, Keyword.VIGILANCE)).isFalse();
     }
@@ -216,7 +215,7 @@ class ArcumsSleighTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, sleigh), 0, null, bears.getId()))
+                player1, battlefieldIndex(player1, sleigh), 0, null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(sleigh.isTapped()).isFalse();
     }
@@ -232,12 +231,12 @@ class ArcumsSleighTest extends BaseCardTest {
 
         enterCombat();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, weathervane), 1, null, island.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, weathervane), 1, null, island.getId());
         harness.passBothPriorities();
 
         enterCombat();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, sleigh), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sleigh), 0, null, bears.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.VIGILANCE)).isTrue();
@@ -252,9 +251,9 @@ class ArcumsSleighTest extends BaseCardTest {
 
         enterCombat();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, sleigh), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sleigh), 0, null, bears.getId());
         harness.passBothPriorities();
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, bears)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, bears)));
 
         assertThat(bears.isAttacking()).isTrue();
         assertThat(bears.isTapped()).isFalse();
@@ -271,7 +270,7 @@ class ArcumsSleighTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_OF_COMBAT);
         harness.clearPriorityPassed();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, sleigh), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sleigh), 0, null, bears.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.VIGILANCE)).isTrue();
@@ -287,9 +286,5 @@ class ArcumsSleighTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.clearPriorityPassed();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

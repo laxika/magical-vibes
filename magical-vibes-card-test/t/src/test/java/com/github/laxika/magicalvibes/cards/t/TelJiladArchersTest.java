@@ -34,7 +34,7 @@ class TelJiladArchersTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, archer), indexOf(player1, flyer))));
+                battlefieldIndex(player2, archer), battlefieldIndex(player1, flyer))));
 
         assertThat(archer.isBlocking()).isTrue();
     }
@@ -48,7 +48,7 @@ class TelJiladArchersTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, artifactCreature), indexOf(player1, archer)))))
+                battlefieldIndex(player2, artifactCreature), battlefieldIndex(player1, archer)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
     }
@@ -62,7 +62,7 @@ class TelJiladArchersTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, creature), indexOf(player1, archer))));
+                battlefieldIndex(player2, creature), battlefieldIndex(player1, archer))));
 
         assertThat(creature.isBlocking()).isTrue();
     }
@@ -76,7 +76,7 @@ class TelJiladArchersTest extends BaseCardTest {
         prepareDeclareBlockers(player2);
 
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, archer), indexOf(player2, artifactAttacker))));
+                battlefieldIndex(player1, archer), battlefieldIndex(player2, artifactAttacker))));
         harness.passBothPriorities();
 
         assertThat(archer.getMarkedDamage()).isZero();
@@ -94,7 +94,7 @@ class TelJiladArchersTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, equipment), null, archer.getId()))
+                player1, battlefieldIndex(player1, equipment), null, archer.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
     }
@@ -108,7 +108,7 @@ class TelJiladArchersTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, archer), indexOf(player1, flyer))));
+                battlefieldIndex(player2, archer), battlefieldIndex(player1, flyer))));
 
         assertThat(archer.isBlocking()).isTrue();
     }
@@ -121,7 +121,7 @@ class TelJiladArchersTest extends BaseCardTest {
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, archer), indexOf(player1, flyer))));
+                battlefieldIndex(player2, archer), battlefieldIndex(player1, flyer))));
         harness.passBothPriorities();
 
         assertThat(archer.getMarkedDamage()).isEqualTo(2);
@@ -146,9 +146,5 @@ class TelJiladArchersTest extends BaseCardTest {
         Permanent permanent = addCreatureReady(player, card);
         permanent.setAttacking(attacking);
         return permanent;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

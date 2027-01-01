@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.i.Ichthyomorphosis;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +25,7 @@ class EidolonOfObstructionTest extends BaseCardTest {
     void taxesOpponentsPlaneswalkerLoyaltyAbility() {
         harness.addToBattlefield(player1, new EidolonOfObstruction());
         Permanent ajani = addReadyAjani(player2);
-        prepareTurn(player2);
+        prepareMainPhase(player2);
 
         assertThatThrownBy(() -> harness.activateAbility(player2, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -44,7 +43,7 @@ class EidolonOfObstructionTest extends BaseCardTest {
     void doesNotTaxControllersPlaneswalkerOrNonloyaltyAbility() {
         harness.addToBattlefield(player1, new EidolonOfObstruction());
         Permanent ajani = addReadyAjani(player1);
-        prepareTurn(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 1, 0, null, null);
         harness.passBothPriorities();
@@ -53,7 +52,7 @@ class EidolonOfObstructionTest extends BaseCardTest {
         assertThat(gd.getLife(player1.getId())).isEqualTo(22);
 
         harness.addToBattlefield(player2, new AdantoVanguard());
-        prepareTurn(player2);
+        prepareMainPhase(player2);
         harness.activateAbility(player2, 0, null, null);
         harness.passBothPriorities();
 
@@ -74,7 +73,7 @@ class EidolonOfObstructionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new EidolonOfObstruction());
         Permanent elspeth = harness.addToBattlefieldAndReturn(player2, new ElspethSunsNemesis());
         elspeth.setCounterCount(CounterType.LOYALTY, 5);
-        prepareTurn(player2);
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player2, 0, 2, null, null))
@@ -95,7 +94,7 @@ class EidolonOfObstructionTest extends BaseCardTest {
         Permanent eidolon = harness.addToBattlefieldAndReturn(player1, new EidolonOfObstruction());
         Permanent elspeth = harness.addToBattlefieldAndReturn(player2, new ElspethSunsNemesis());
         elspeth.setCounterCount(CounterType.LOYALTY, 5);
-        prepareTurn(player2);
+        prepareMainPhase(player2);
 
         assertThatThrownBy(() -> harness.activateAbility(player2, 0, 2, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -114,7 +113,7 @@ class EidolonOfObstructionTest extends BaseCardTest {
         Permanent eidolon = harness.addToBattlefieldAndReturn(player1, new EidolonOfObstruction());
         Permanent elspeth = harness.addToBattlefieldAndReturn(player2, new ElspethSunsNemesis());
         elspeth.setCounterCount(CounterType.LOYALTY, 5);
-        prepareTurn(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Ichthyomorphosis()));
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
@@ -127,11 +126,5 @@ class EidolonOfObstructionTest extends BaseCardTest {
 
         assertThat(elspeth.getCounterCount(CounterType.LOYALTY)).isEqualTo(2);
         assertThat(gd.getLife(player2.getId())).isEqualTo(25);
-    }
-
-    private void prepareTurn(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

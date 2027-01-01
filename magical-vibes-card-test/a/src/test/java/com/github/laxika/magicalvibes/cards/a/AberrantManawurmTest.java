@@ -29,14 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AberrantManawurmTest extends BaseCardTest {
 
     private Permanent addManawurm(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new AberrantManawurm());
-        perm.setSummoningSick(false);
-        return perm;
-    }
-
-    private void setUpMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        return addCreatureReady(player, new AberrantManawurm());
     }
 
     
@@ -45,7 +38,7 @@ class AberrantManawurmTest extends BaseCardTest {
     @DisplayName("Casting a one-mana instant gives +1/+0 until end of turn")
     void castingOneManaInstantGivesPlusOne() {
         Permanent manawurm = addManawurm(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
@@ -59,7 +52,7 @@ class AberrantManawurmTest extends BaseCardTest {
     @DisplayName("Mana spent from a creature source counts once, not double")
     void castingWithCreatureManaCountsOnce() {
         Permanent manawurm = addManawurm(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addCreatureMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
@@ -73,7 +66,7 @@ class AberrantManawurmTest extends BaseCardTest {
     @DisplayName("Casting a three-mana sorcery gives +3/+0 until end of turn")
     void castingThreeManaSorceryGivesPlusThree() {
         Permanent manawurm = addManawurm(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.setHand(player1, List.of(new Divination()));
@@ -87,7 +80,7 @@ class AberrantManawurmTest extends BaseCardTest {
     @DisplayName("Casting an X spell gives boost equal to total mana spent, not just X")
     void castingXSpellUsesTotalManaSpent() {
         Permanent manawurm = addManawurm(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -101,7 +94,7 @@ class AberrantManawurmTest extends BaseCardTest {
     @DisplayName("Casting a creature spell does not boost Aberrant Manawurm")
     void castingCreatureDoesNotBoost() {
         Permanent manawurm = addManawurm(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.setHand(player1, List.of(new GrizzlyBears()));
@@ -116,7 +109,7 @@ class AberrantManawurmTest extends BaseCardTest {
     @DisplayName("Multiple instant casts stack the power boost")
     void multipleCastsStackBoost() {
         Permanent manawurm = addManawurm(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
@@ -137,7 +130,7 @@ class AberrantManawurmTest extends BaseCardTest {
     @DisplayName("Opponent's instant does not boost Aberrant Manawurm")
     void opponentInstantDoesNotBoost() {
         Permanent manawurm = addManawurm(player1);
-        setUpMainPhase(player2);
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.RED, 1);
         harness.setHand(player2, List.of(new Shock()));
 
@@ -151,7 +144,7 @@ class AberrantManawurmTest extends BaseCardTest {
     @DisplayName("Power boost expires at end of turn")
     void powerBoostExpiresAtEndOfTurn() {
         Permanent manawurm = addManawurm(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
         harness.castAndResolveInstant(player1, 0, player2.getId());
@@ -167,7 +160,7 @@ class AberrantManawurmTest extends BaseCardTest {
     @DisplayName("An X spell cast with X zero still counts its colored mana cost")
     void zeroXStillCountsColoredMana() {
         Permanent manawurm = addManawurm(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.setHand(player1, List.of(new Hurricane()));
 
@@ -181,7 +174,7 @@ class AberrantManawurmTest extends BaseCardTest {
     @DisplayName("A spell cast with flashback boosts by the flashback cost paid, not its mana value")
     void flashbackBoostsByFlashbackCostPaid() {
         Permanent manawurm = addManawurm(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.setGraveyard(player1, List.of(new DuelTactics()));
         harness.addMana(player1, ManaColor.RED, 2);
 
@@ -196,7 +189,7 @@ class AberrantManawurmTest extends BaseCardTest {
     void convokeDoesNotCountAsManaSpent() {
         Permanent manawurm = addManawurm(player1);
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new StokeTheFlames()));
         harness.addMana(player1, ManaColor.RED, 2);
 
@@ -212,7 +205,7 @@ class AberrantManawurmTest extends BaseCardTest {
     @DisplayName("Casting a prepared creature's sorcery copy boosts by the mana spent on that copy")
     void preparedSpellCopyBoostsByManaSpent() {
         Permanent manawurm = addManawurm(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.castFromHand(player1, new StudiousFirstYearRampantGrowth(), "{G}");
         harness.passBothPriorities();
         Permanent student = findPermanent(player1, "Studious First-Year");
@@ -230,7 +223,7 @@ class AberrantManawurmTest extends BaseCardTest {
     @DisplayName("A spell countered before the ability resolves still boosts by the mana spent to cast it")
     void counteredSpellStillBoostsByTheManaSpentToCastIt() {
         Permanent manawurm = addManawurm(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         Divination divination = new Divination();
         harness.setHand(player1, List.of(divination));
         harness.addMana(player1, ManaColor.BLUE, 3);

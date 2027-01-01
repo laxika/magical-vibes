@@ -103,9 +103,7 @@ class VernalFenTest extends BaseCardTest {
     }
 
     private Permanent addReadyVernalFen(Player player) {
-        Permanent fen = harness.addToBattlefieldAndReturn(player, new VernalFen());
-        fen.setSummoningSick(false);
-        return fen;
+        return addCreatureReady(player, new VernalFen());
     }
 
     private Permanent findVernalFen(Player player) {

@@ -66,8 +66,7 @@ class BasiliskGateTest extends BaseCardTest {
     }
 
     private Permanent addReadyBasiliskGate(Player player) {
-        Permanent gate = harness.addToBattlefieldAndReturn(player, new BasiliskGate());
-        gate.setSummoningSick(false);
+        Permanent gate = addCreatureReady(player, new BasiliskGate());
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return gate;

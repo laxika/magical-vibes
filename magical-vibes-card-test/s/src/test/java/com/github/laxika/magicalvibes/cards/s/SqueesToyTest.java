@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.c.CanopySpider;
 import com.github.laxika.magicalvibes.cards.r.RootwaterHunter;
 import com.github.laxika.magicalvibes.cards.w.WindDrake;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -21,10 +20,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({SqueesToy.class, CanopySpider.class, RootwaterHunter.class, WindDrake.class})
 class SqueesToyTest extends BaseCardTest {
 
-    private int indexOf(Player controller, Permanent permanent) {
-        return gd.playerBattlefields.get(controller.getId()).indexOf(permanent);
-    }
-
     private Permanent addToy() {
         return harness.addToBattlefieldAndReturn(player1, new SqueesToy());
     }
@@ -35,7 +30,7 @@ class SqueesToyTest extends BaseCardTest {
         Permanent toy = addToy();
         Permanent spider = harness.addToBattlefieldAndReturn(player2, new CanopySpider());
 
-        harness.activateAbility(player1, indexOf(player1, toy), null, spider.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, toy), null, spider.getId());
         harness.passBothPriorities();
 
         assertThat(Prevention.next(gd, spider.getId())).isEqualTo(1);
@@ -49,11 +44,11 @@ class SqueesToyTest extends BaseCardTest {
         Permanent spider = harness.addToBattlefieldAndReturn(player1, new CanopySpider());
         Permanent attacker = addCreatureReady(player2, new WindDrake());
 
-        harness.activateAbility(player1, indexOf(player1, toy), null, spider.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, toy), null, spider.getId());
         harness.passBothPriorities();
 
-        declareAttackersAndPrepareBlockers(player2, List.of(indexOf(player2, attacker)));
-        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(indexOf(player1, spider), 0)));
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, attacker)));
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(battlefieldIndex(player1, spider), 0)));
         harness.passBothPriorities();
 
         assertThat(spider.getMarkedDamage()).isEqualTo(1);
@@ -67,10 +62,10 @@ class SqueesToyTest extends BaseCardTest {
         Permanent spider = harness.addToBattlefieldAndReturn(player1, new CanopySpider());
         Permanent hunter = addCreatureReady(player2, new RootwaterHunter());
 
-        harness.activateAbility(player1, indexOf(player1, toy), null, spider.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, toy), null, spider.getId());
         harness.passBothPriorities();
 
-        harness.activateAbility(player2, indexOf(player2, hunter), null, spider.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, hunter), null, spider.getId());
         harness.passBothPriorities();
 
         assertThat(spider.getMarkedDamage()).isEqualTo(0);
@@ -82,7 +77,7 @@ class SqueesToyTest extends BaseCardTest {
     void cannotTargetPlayer() {
         Permanent toy = addToy();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, toy), null, player2.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, toy), null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -91,7 +86,7 @@ class SqueesToyTest extends BaseCardTest {
     void cannotTargetNoncreaturePermanent() {
         Permanent toy = addToy();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, toy), null, toy.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, toy), null, toy.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -101,7 +96,7 @@ class SqueesToyTest extends BaseCardTest {
         Permanent toy = addToy();
         Permanent spider = harness.addToBattlefieldAndReturn(player2, new CanopySpider());
 
-        harness.activateAbility(player1, indexOf(player1, toy), null, spider.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, toy), null, spider.getId());
         harness.passBothPriorities();
         assertThat(Prevention.next(gd, spider.getId())).isEqualTo(1);
 
@@ -120,13 +115,13 @@ class SqueesToyTest extends BaseCardTest {
         Permanent firstHunter = addCreatureReady(player2, new RootwaterHunter());
         Permanent secondHunter = addCreatureReady(player2, new RootwaterHunter());
 
-        harness.activateAbility(player1, indexOf(player1, toy), null, spider.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, toy), null, spider.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player2, indexOf(player2, firstHunter), null, spider.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, firstHunter), null, spider.getId());
         harness.passBothPriorities();
         assertThat(spider.getMarkedDamage()).isZero();
 
-        harness.activateAbility(player2, indexOf(player2, secondHunter), null, spider.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, secondHunter), null, spider.getId());
         harness.passBothPriorities();
         assertThat(spider.getMarkedDamage()).isEqualTo(1);
         harness.assertOnBattlefield(player1, "Canopy Spider");
@@ -142,18 +137,18 @@ class SqueesToyTest extends BaseCardTest {
         Permanent secondHunter = addCreatureReady(player2, new RootwaterHunter());
         Permanent thirdHunter = addCreatureReady(player2, new RootwaterHunter());
 
-        harness.activateAbility(player1, indexOf(player1, firstToy), null, spider.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, firstToy), null, spider.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, secondToy), null, spider.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, secondToy), null, spider.getId());
         harness.passBothPriorities();
 
-        harness.activateAbility(player2, indexOf(player2, firstHunter), null, spider.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, firstHunter), null, spider.getId());
         harness.passBothPriorities();
         assertThat(spider.getMarkedDamage()).isZero();
-        harness.activateAbility(player2, indexOf(player2, secondHunter), null, spider.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, secondHunter), null, spider.getId());
         harness.passBothPriorities();
         assertThat(spider.getMarkedDamage()).isZero();
-        harness.activateAbility(player2, indexOf(player2, thirdHunter), null, spider.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, thirdHunter), null, spider.getId());
         harness.passBothPriorities();
         assertThat(spider.getMarkedDamage()).isEqualTo(1);
         harness.assertOnBattlefield(player1, "Canopy Spider");
@@ -165,10 +160,10 @@ class SqueesToyTest extends BaseCardTest {
         Permanent toy = addToy();
         Permanent spider = harness.addToBattlefieldAndReturn(player1, new CanopySpider());
 
-        harness.activateAbility(player1, indexOf(player1, toy), null, spider.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, toy), null, spider.getId());
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, toy), null, spider.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, toy), null, spider.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(Prevention.next(gd, spider.getId())).isEqualTo(1);
     }

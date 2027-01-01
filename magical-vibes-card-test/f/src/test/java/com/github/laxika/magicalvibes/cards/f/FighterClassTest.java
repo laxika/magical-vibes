@@ -53,7 +53,7 @@ class FighterClassTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         levelUpToTwo(fighterClass);
 
-        prepareForSorcery();
+        prepareMainPhase();
         harness.activateAbility(player1, battlefieldIndex(equipment), null, creature.getId());
         harness.passBothPriorities();
 
@@ -82,7 +82,7 @@ class FighterClassTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of()))
                 .isInstanceOf(IllegalStateException.class);
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                battlefieldIndex(blocker, player2), battlefieldIndex(attacker))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(attacker))));
     }
 
     @Test
@@ -130,7 +130,7 @@ class FighterClassTest extends BaseCardTest {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new DuelingRapier());
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         levelUpToThree(fighterClass);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, battlefieldIndex(equipment), null, creature.getId());
@@ -160,7 +160,7 @@ class FighterClassTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FighterClass());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new Bonesplitter());
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
-        prepareForSorcery();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(equipment), null, creature.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -175,7 +175,7 @@ class FighterClassTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         levelUpToTwo(first);
         levelUpToTwo(second);
-        prepareForSorcery();
+        prepareMainPhase();
 
         harness.activateAbility(player1, battlefieldIndex(equipment), null, creature.getId());
         harness.passBothPriorities();
@@ -186,7 +186,7 @@ class FighterClassTest extends BaseCardTest {
     @Test
     void cannotSkipLevelTwo() {
         Permanent fighterClass = harness.addToBattlefieldAndReturn(player1, new FighterClass());
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -235,7 +235,7 @@ class FighterClassTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of(blocker.getId()));
         resolveAllTriggers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                battlefieldIndex(blocker, player2), battlefieldIndex(attacker))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(attacker))));
 
         harness.forceStep(TurnStep.END_OF_COMBAT);
         harness.clearPriorityPassed();
@@ -258,7 +258,7 @@ class FighterClassTest extends BaseCardTest {
         levelUpToTwo(fighterClass);
         harness.addToBattlefield(player2, new SuppressionField());
 
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, battlefieldIndex(equipment), null, creature.getId());
         harness.passBothPriorities();
@@ -268,7 +268,7 @@ class FighterClassTest extends BaseCardTest {
     }
 
     private void levelUpToTwo(Permanent fighterClass) {
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -278,25 +278,11 @@ class FighterClassTest extends BaseCardTest {
 
     private void levelUpToThree(Permanent fighterClass) {
         levelUpToTwo(fighterClass);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.activateAbility(player1, battlefieldIndex(fighterClass), 1, null, null);
         harness.passBothPriorities();
-    }
-
-    private void prepareForSorcery() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return battlefieldIndex(permanent, player1);
-    }
-
-    private int battlefieldIndex(Permanent permanent, com.github.laxika.magicalvibes.model.Player player) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

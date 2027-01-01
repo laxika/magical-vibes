@@ -63,7 +63,7 @@ class PlateArmorTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1);
         Permanent armor = harness.addToBattlefieldAndReturn(player1, new PlateArmor());
         armor.setAttachedTo(creature.getId());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GiantGrowth()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -82,7 +82,7 @@ class PlateArmorTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1);
         Permanent armor = harness.addToBattlefieldAndReturn(player1, new PlateArmor());
         armor.setAttachedTo(creature.getId());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GiantGrowth()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -176,7 +176,7 @@ class PlateArmorTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, replacement)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, replacement)).isEqualTo(5);
 
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GiantGrowth(), new GiantGrowth()));
         harness.addMana(player2, ManaColor.GREEN, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -197,7 +197,7 @@ class PlateArmorTest extends BaseCardTest {
         armor.setAttachedTo(creature.getId());
         Permanent pyromancer = harness.addToBattlefieldAndReturn(player2, new ProdigalPyromancer());
         pyromancer.setSummoningSick(false);
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player2, 0, null, creature.getId());
@@ -209,14 +209,6 @@ class PlateArmorTest extends BaseCardTest {
     }
 
     private Permanent addCreatureReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
-    private void prepareOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
+        return addCreatureReady(player, new GrizzlyBears());
     }
 }

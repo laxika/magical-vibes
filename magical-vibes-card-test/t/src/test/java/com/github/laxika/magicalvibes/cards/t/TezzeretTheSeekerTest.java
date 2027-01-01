@@ -62,7 +62,7 @@ class TezzeretTheSeekerTest extends BaseCardTest {
     @DisplayName("-X puts an artifact with mana value X or less onto the battlefield")
     void minusXPutsArtifactOntoBattlefield() {
         Permanent tezzeret = addReadyTezzeret(player1, 5);
-        setLibrary(new RodOfRuin(), new MindStone(), new Forest());
+        harness.setLibrary(player1, new RodOfRuin(), new MindStone(), new Forest());
 
         harness.activateAbility(player1, 0, 1, 2, null);
         harness.passBothPriorities();
@@ -83,7 +83,7 @@ class TezzeretTheSeekerTest extends BaseCardTest {
     @DisplayName("-X offers no artifact whose mana value exceeds X")
     void minusXExcludesHigherManaValue() {
         addReadyTezzeret(player1, 5);
-        setLibrary(new RodOfRuin(), new GildedLotus()); // MV 4 and MV 5
+        harness.setLibrary(player1, new RodOfRuin(), new GildedLotus()); // MV 4 and MV 5
 
         harness.activateAbility(player1, 0, 1, 1, null);
         harness.passBothPriorities();
@@ -170,7 +170,7 @@ class TezzeretTheSeekerTest extends BaseCardTest {
     @Test
     void minusZeroFindsZeroManaArtifactWithoutRemovingLoyalty() {
         Permanent tezzeret = addReadyTezzeret(player1, 4);
-        setLibrary(new Ornithopter(), new MindStone());
+        harness.setLibrary(player1, new Ornithopter(), new MindStone());
 
         harness.activateAbility(player1, 0, 1, 0, null);
         harness.passBothPriorities();
@@ -185,7 +185,7 @@ class TezzeretTheSeekerTest extends BaseCardTest {
     @Test
     void minusXCanFindArtifactBelowXAfterTezzeretDiesFromLoyaltyCost() {
         addReadyTezzeret(player1, 4);
-        setLibrary(new MindStone());
+        harness.setLibrary(player1, new MindStone());
 
         harness.activateAbility(player1, 0, 1, 4, null);
         harness.passBothPriorities();
@@ -199,7 +199,7 @@ class TezzeretTheSeekerTest extends BaseCardTest {
     @Test
     void minusXCanFailToFindDespiteMatchingArtifact() {
         addReadyTezzeret(player1, 4);
-        setLibrary(new MindStone());
+        harness.setLibrary(player1, new MindStone());
 
         harness.activateAbility(player1, 0, 1, 2, null);
         harness.passBothPriorities();
@@ -268,9 +268,5 @@ class TezzeretTheSeekerTest extends BaseCardTest {
 
     private Permanent addPermanent(Player player, Card card) {
         return harness.addToBattlefieldAndReturn(player, card);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

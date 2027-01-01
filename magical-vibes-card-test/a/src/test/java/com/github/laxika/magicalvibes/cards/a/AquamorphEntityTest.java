@@ -40,11 +40,6 @@ class AquamorphEntityTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, target.getId());
     }
 
-    private void assertSize(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
-    }
-
     @Test
     @DisplayName("When an opponent's spell turns it face up, its controller chooses its size")
     void controllerChoosesWhenOpponentTurnsItFaceUp() {
@@ -57,7 +52,7 @@ class AquamorphEntityTest extends BaseCardTest {
         harness.handleListChoice(player2, "1/5");
 
         assertThat(entity.isFaceDown()).isFalse();
-        assertSize(entity, 1, 5);
+        assertPowerToughness(entity, 1, 5);
         harness.assertOnBattlefield(player2, "Aquamorph Entity");
         harness.assertInGraveyard(player1, "Break Open");
     }
@@ -72,7 +67,7 @@ class AquamorphEntityTest extends BaseCardTest {
 
         assertThat(entity.isFaceDown()).isFalse();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
-        assertSize(entity, 1, 1);
+        assertPowerToughness(entity, 1, 1);
     }
 
     @Test
@@ -82,7 +77,7 @@ class AquamorphEntityTest extends BaseCardTest {
 
         castAndResolveOn(entity, new Backslide(), ManaColor.BLUE);
         assertThat(entity.isFaceDown()).isTrue();
-        assertSize(entity, 2, 2);
+        assertPowerToughness(entity, 2, 2);
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -90,7 +85,7 @@ class AquamorphEntityTest extends BaseCardTest {
         harness.handleListChoice(player1, "1/5");
 
         assertThat(entity.isFaceDown()).isFalse();
-        assertSize(entity, 1, 5);
+        assertPowerToughness(entity, 1, 5);
     }
 
     @Test
@@ -107,8 +102,8 @@ class AquamorphEntityTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, entity.getId());
         harness.handleListChoice(player1, "1/5");
 
-        assertSize(findPermanent(player1, "Aquamorph Entity"), 1, 5);
-        assertSize(entity, 5, 1);
+        assertPowerToughness(findPermanent(player1, "Aquamorph Entity"), 1, 5);
+        assertPowerToughness(entity, 5, 1);
     }
 
     @Test
@@ -126,8 +121,8 @@ class AquamorphEntityTest extends BaseCardTest {
 
         assertThat(shapeshifter.isFaceDown()).isFalse();
         assertThat(shapeshifter.getCard().getName()).isEqualTo("Aquamorph Entity");
-        assertSize(shapeshifter, 1, 5);
-        assertSize(entity, 5, 1);
+        assertPowerToughness(shapeshifter, 1, 5);
+        assertPowerToughness(entity, 5, 1);
     }
 
     @Test
@@ -142,7 +137,7 @@ class AquamorphEntityTest extends BaseCardTest {
                 gd.playerBattlefields.get(player1.getId()).indexOf(shapesharer), 0,
                 List.of(entity.getId(), shapesharer.getId()));
         harness.passBothPriorities();
-        assertSize(entity, 1, 1);
+        assertPowerToughness(entity, 1, 1);
 
         harness.setHand(player2, List.of());
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
@@ -150,7 +145,7 @@ class AquamorphEntityTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(entity.getCard().getName()).isEqualTo("Aquamorph Entity");
-        assertSize(entity, 5, 1);
+        assertPowerToughness(entity, 5, 1);
     }
 
     @Test

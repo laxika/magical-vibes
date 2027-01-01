@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.b.BeholdTheMultiverse;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -115,8 +114,7 @@ class PilferingHawkTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        Permanent hawk = harness.addToBattlefieldAndReturn(player1, new PilferingHawk());
-        hawk.setSummoningSick(false);
+        addCreatureReady(player1, new PilferingHawk());
     }
 
     private void addSnowMana() {

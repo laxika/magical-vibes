@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -34,7 +33,7 @@ class PilgrimOfVirtueTest extends BaseCardTest {
         Permanent pilgrim = addCreatureReady(player1, new PilgrimOfVirtue());
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, pilgrim), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pilgrim), null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isZero();
         harness.assertNotOnBattlefield(player1, "Pilgrim of Virtue");
@@ -48,7 +47,7 @@ class PilgrimOfVirtueTest extends BaseCardTest {
     void requiresWhiteManaToActivate() {
         Permanent pilgrim = addCreatureReady(player1, new PilgrimOfVirtue());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, pilgrim), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, pilgrim), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Not enough mana to activate ability");
     }
@@ -61,7 +60,7 @@ class PilgrimOfVirtueTest extends BaseCardTest {
         addCreatureReady(player2, new DwarvenGrunt());
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, pilgrim), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pilgrim), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
@@ -79,7 +78,7 @@ class PilgrimOfVirtueTest extends BaseCardTest {
         Permanent blackSource = addCreatureReady(player2, new DuskImp());
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, pilgrim), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pilgrim), null, null);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, blackSource.getId());
 
@@ -97,7 +96,7 @@ class PilgrimOfVirtueTest extends BaseCardTest {
         addCreatureReady(player2, new DwarvenGrunt());
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, pilgrim), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pilgrim), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
@@ -133,7 +132,7 @@ class PilgrimOfVirtueTest extends BaseCardTest {
         harness.passPriority(player2);
 
         harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.activateAbility(player1, indexOf(player1, pilgrim), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pilgrim), null, null);
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice choice =
@@ -152,7 +151,7 @@ class PilgrimOfVirtueTest extends BaseCardTest {
         Permanent pilgrim = addCreatureReady(player1, new PilgrimOfVirtue());
         Permanent attacker = addCreatureReady(player1, new DuskImp());
         harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.activateAbility(player1, indexOf(player1, pilgrim), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pilgrim), null, null);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, attacker.getId());
 
@@ -169,7 +168,7 @@ class PilgrimOfVirtueTest extends BaseCardTest {
         Permanent pilgrim = addCreatureReady(player1, new PilgrimOfVirtue());
         Permanent attacker = addCreatureReady(player2, new DuskImp());
         harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.activateAbility(player1, indexOf(player1, pilgrim), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pilgrim), null, null);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, attacker.getId());
 
@@ -233,7 +232,7 @@ class PilgrimOfVirtueTest extends BaseCardTest {
         harness.castSorcery(player2, 0, victim.getId());
         harness.passPriority(player2);
         harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.activateAbility(player1, indexOf(player1, pilgrim), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pilgrim), null, null);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, hunger.getId());
         harness.passBothPriorities();
@@ -241,9 +240,5 @@ class PilgrimOfVirtueTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Dwarven Grunt");
         assertThat(victim.getMarkedDamage()).isZero();
         harness.assertLife(player2, 23);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

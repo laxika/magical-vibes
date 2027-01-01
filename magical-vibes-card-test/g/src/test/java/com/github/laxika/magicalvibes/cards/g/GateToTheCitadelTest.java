@@ -136,9 +136,7 @@ class GateToTheCitadelTest extends BaseCardTest {
     }
 
     private Permanent addReadyGate() {
-        Permanent gate = harness.addToBattlefieldAndReturn(player1, new GateToTheCitadel());
-        gate.setSummoningSick(false);
-        return gate;
+        return addCreatureReady(player1, new GateToTheCitadel());
     }
 
     private void addSeekMana() {

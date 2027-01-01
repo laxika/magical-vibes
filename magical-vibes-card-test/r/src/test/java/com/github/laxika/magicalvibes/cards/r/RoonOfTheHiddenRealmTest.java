@@ -20,9 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class RoonOfTheHiddenRealmTest extends BaseCardTest {
 
     private Permanent addReadyRoon(Player player) {
-        Permanent roon = harness.addToBattlefieldAndReturn(player, new RoonOfTheHiddenRealm());
-        roon.setSummoningSick(false);
-        return roon;
+        return addCreatureReady(player, new RoonOfTheHiddenRealm());
     }
 
     private void addRoonMana(Player player) {

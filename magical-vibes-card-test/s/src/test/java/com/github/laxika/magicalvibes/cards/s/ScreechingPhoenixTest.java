@@ -120,9 +120,7 @@ class ScreechingPhoenixTest extends BaseCardTest {
     }
 
     private Permanent addPhoenix(Player player) {
-        Permanent phoenix = harness.addToBattlefieldAndReturn(player, new ScreechingPhoenix());
-        phoenix.setSummoningSick(false);
-        return phoenix;
+        return addCreatureReady(player, new ScreechingPhoenix());
     }
 
     private void activateAbility(Player player) {

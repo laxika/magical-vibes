@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -57,7 +56,7 @@ class AdventurersGuildhouseTest extends BaseCardTest {
         addCreatureReady(player1, new AdunOakenshield());
         addCreatureReady(player1, new ElvenRiders());
 
-        beginAttackDeclaration(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> harness.getGameService().declareAttackers(
                 gd, player1, List.of(1, 2), null, List.of(List.of(1, 2))))
@@ -72,7 +71,7 @@ class AdventurersGuildhouseTest extends BaseCardTest {
         addCreatureReady(player1, new LadyEvangela());
         addCreatureReady(player1, new TetsuoUmezawa());
 
-        beginAttackDeclaration(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> harness.getGameService().declareAttackers(
                 gd, player1, List.of(1, 2), null, List.of(List.of(1, 2))))
@@ -87,7 +86,7 @@ class AdventurersGuildhouseTest extends BaseCardTest {
         addCreatureReady(player2, new AdunOakenshield());
         addCreatureReady(player2, new TetsuoUmezawa());
 
-        beginAttackDeclaration(player2);
+        prepareDeclareAttackers(player2);
 
         assertThatThrownBy(() -> harness.getGameService().declareAttackers(
                 gd, player2, List.of(0, 1), null, List.of(List.of(0, 1))))
@@ -196,7 +195,7 @@ class AdventurersGuildhouseTest extends BaseCardTest {
         addGuildhouse(player1);
         addCreatureReady(player1, new ElvenRiders());
 
-        beginAttackDeclaration(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> harness.getGameService().declareAttackers(
                 gd, player1, List.of(1), null, List.of(List.of(1))))
@@ -227,15 +226,8 @@ class AdventurersGuildhouseTest extends BaseCardTest {
         harness.addToBattlefield(player, new AdventurersGuildhouse());
     }
 
-    private void beginAttackDeclaration(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-    }
-
     private void declareBand(Player activePlayer, List<Integer> attackerIndices) {
-        beginAttackDeclaration(activePlayer);
+        prepareDeclareAttackers(activePlayer);
         harness.inMutationScope(() -> harness.getCombatAttackService().declareAttackers(
                 gd,
                 activePlayer,

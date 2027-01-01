@@ -202,9 +202,7 @@ class BribersPurseTest extends BaseCardTest {
     }
 
     private Permanent addReadyPurse(Player player) {
-        Permanent purse = harness.addToBattlefieldAndReturn(player, new BribersPurse());
-        purse.setSummoningSick(false);
-        return purse;
+        return addCreatureReady(player, new BribersPurse());
     }
 
     private void declareAttack(Permanent creature) {

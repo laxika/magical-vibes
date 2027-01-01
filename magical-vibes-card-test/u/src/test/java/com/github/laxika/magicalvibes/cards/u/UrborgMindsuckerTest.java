@@ -24,7 +24,7 @@ class UrborgMindsuckerTest extends BaseCardTest {
     @DisplayName("Activating sacrifices Urborg Mindsucker and targets the opponent")
     void activatingSacrificesAndTargetsOpponent() {
         addCreatureReady(player1, new UrborgMindsucker());
-        readyForSorcerySpeed();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 0, null, player2.getId());
@@ -43,7 +43,7 @@ class UrborgMindsuckerTest extends BaseCardTest {
     void discardsOneAtRandom() {
         addCreatureReady(player1, new UrborgMindsucker());
         harness.setHand(player2, List.of(new KingCheetah(), new BullElephant(), new WickedReward()));
-        readyForSorcerySpeed();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 0, null, player2.getId());
@@ -59,7 +59,7 @@ class UrborgMindsuckerTest extends BaseCardTest {
     void emptyHandDoesNothing() {
         addCreatureReady(player1, new UrborgMindsucker());
         harness.setHand(player2, List.of());
-        readyForSorcerySpeed();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         harness.activateAbility(player1, 0, null, player2.getId());
@@ -75,7 +75,7 @@ class UrborgMindsuckerTest extends BaseCardTest {
     @DisplayName("Cannot target yourself")
     void cannotTargetSelf() {
         addCreatureReady(player1, new UrborgMindsucker());
-        readyForSorcerySpeed();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player1.getId()))
@@ -114,7 +114,7 @@ class UrborgMindsuckerTest extends BaseCardTest {
     @DisplayName("Cannot activate while the stack is not empty")
     void cannotActivateWithNonEmptyStack() {
         addCreatureReady(player1, new UrborgMindsucker());
-        readyForSorcerySpeed();
+        prepareMainPhase();
         harness.castFromHand(player1, new KingCheetah(), "{3}{G}");
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -129,7 +129,7 @@ class UrborgMindsuckerTest extends BaseCardTest {
     @DisplayName("Cannot activate without black mana")
     void cannotActivateWithoutBlackMana() {
         addCreatureReady(player1, new UrborgMindsucker());
-        readyForSorcerySpeed();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -147,7 +147,7 @@ class UrborgMindsuckerTest extends BaseCardTest {
         mindsucker.tap();
         harness.setHand(player1, List.of(new BullElephant()));
         harness.setHand(player2, List.of(new KingCheetah()));
-        readyForSorcerySpeed();
+        prepareMainPhase();
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
@@ -161,11 +161,5 @@ class UrborgMindsuckerTest extends BaseCardTest {
         harness.assertNotInHand(player2, "King Cheetah");
         harness.assertInHand(player1, "Bull Elephant");
         assertThat(gd.interaction.activeInteraction()).isNull();
-    }
-
-    private void readyForSorcerySpeed() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

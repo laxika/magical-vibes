@@ -28,7 +28,7 @@ class HostileHostelTest extends BaseCardTest {
     void tapsForColorlessMana() {
         Permanent hostel = addReadyHostel(player1);
 
-        harness.activateAbility(player1, indexOf(player1, hostel), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, hostel), 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(hostel.isTapped()).isTrue();
@@ -41,7 +41,7 @@ class HostileHostelTest extends BaseCardTest {
         addCreatureReady(player1, new UnrulyMob());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, hostel), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, hostel), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(hostel.getCounterCount(CounterType.SOUL)).isOne();
@@ -57,7 +57,7 @@ class HostileHostelTest extends BaseCardTest {
         addCreatureReady(player1, new UnrulyMob());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, hostel), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, hostel), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(hostel.getCard().getName()).isEqualTo("Creeping Inn");
@@ -74,7 +74,7 @@ class HostileHostelTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.forceStep(TurnStep.UPKEEP);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, hostel), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, hostel), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -106,7 +106,7 @@ class HostileHostelTest extends BaseCardTest {
         Permanent inn = addTransformedInn(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.activateAbility(player1, indexOf(player1, inn), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, inn), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(inn);
@@ -188,7 +188,7 @@ class HostileHostelTest extends BaseCardTest {
         exileAndResolveDrain(first);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            harness.activateAbility(player1, indexOf(player1, inn), 0, null, null);
+            harness.activateAbility(player1, battlefieldIndex(player1, inn), 0, null, null);
             harness.passBothPriorities();
         });
 
@@ -214,7 +214,7 @@ class HostileHostelTest extends BaseCardTest {
         Permanent hostel = addReadyHostel(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, hostel), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, hostel), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(hostel.isTapped()).isFalse();
@@ -235,7 +235,7 @@ class HostileHostelTest extends BaseCardTest {
 
     private void attack(Permanent inn) {
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            declareAttackers(player1, List.of(indexOf(player1, inn)));
+            declareAttackers(player1, List.of(battlefieldIndex(player1, inn)));
             harness.passBothPriorities();
         });
     }
@@ -249,9 +249,5 @@ class HostileHostelTest extends BaseCardTest {
             }
             resolveAllTriggers();
         });
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

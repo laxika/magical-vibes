@@ -29,8 +29,8 @@ class IllusionistsBracersTest extends BaseCardTest {
     @DisplayName("Equipped creature's non-mana ability is copied for free — target takes damage twice")
     void copiesEquippedCreatureAbility() {
         harness.setLife(player2, 20);
-        Permanent pyromancer = addReady(player1, new ProdigalPyromancer());
-        Permanent bracers = addReady(player1, new IllusionistsBracers());
+        Permanent pyromancer = addCreatureReady(player1, new ProdigalPyromancer());
+        Permanent bracers = addCreatureReady(player1, new IllusionistsBracers());
         bracers.setAttachedTo(pyromancer.getId());
 
         activate(player1, pyromancer, player2.getId());
@@ -51,8 +51,8 @@ class IllusionistsBracersTest extends BaseCardTest {
     @DisplayName("The copy may be given a new target")
     void copyMayChooseNewTarget() {
         harness.setLife(player2, 20);
-        Permanent pyromancer = addReady(player1, new ProdigalPyromancer());
-        Permanent bracers = addReady(player1, new IllusionistsBracers());
+        Permanent pyromancer = addCreatureReady(player1, new ProdigalPyromancer());
+        Permanent bracers = addCreatureReady(player1, new IllusionistsBracers());
         bracers.setAttachedTo(pyromancer.getId());
         harness.addToBattlefield(player2, new LlanowarElves());
         UUID elvesId = harness.getPermanentId(player2, "Llanowar Elves");
@@ -76,8 +76,8 @@ class IllusionistsBracersTest extends BaseCardTest {
     @DisplayName("An unattached Bracers copies nothing")
     void unattachedBracersDoesNotTrigger() {
         harness.setLife(player2, 20);
-        Permanent pyromancer = addReady(player1, new ProdigalPyromancer());
-        addReady(player1, new IllusionistsBracers());
+        Permanent pyromancer = addCreatureReady(player1, new ProdigalPyromancer());
+        addCreatureReady(player1, new IllusionistsBracers());
 
         activate(player1, pyromancer, player2.getId());
         harness.passBothPriorities();
@@ -91,9 +91,9 @@ class IllusionistsBracersTest extends BaseCardTest {
     @DisplayName("An ability of a creature the Bracers is not attached to isn't copied")
     void otherCreaturesAbilityNotCopied() {
         harness.setLife(player2, 20);
-        Permanent equipped = addReady(player1, new ProdigalPyromancer());
-        Permanent other = addReady(player1, new ProdigalPyromancer());
-        Permanent bracers = addReady(player1, new IllusionistsBracers());
+        Permanent equipped = addCreatureReady(player1, new ProdigalPyromancer());
+        Permanent other = addCreatureReady(player1, new ProdigalPyromancer());
+        Permanent bracers = addCreatureReady(player1, new IllusionistsBracers());
         bracers.setAttachedTo(equipped.getId());
 
         activate(player1, other, player2.getId());
@@ -107,8 +107,8 @@ class IllusionistsBracersTest extends BaseCardTest {
     @Test
     @DisplayName("Mana abilities of the equipped creature are not copied")
     void manaAbilityNotCopied() {
-        Permanent elves = addReady(player1, new LlanowarElves());
-        Permanent bracers = addReady(player1, new IllusionistsBracers());
+        Permanent elves = addCreatureReady(player1, new LlanowarElves());
+        Permanent bracers = addCreatureReady(player1, new IllusionistsBracers());
         bracers.setAttachedTo(elves.getId());
 
         int elvesIndex = harness.getGameData().playerBattlefields.get(player1.getId()).indexOf(elves);
@@ -123,8 +123,8 @@ class IllusionistsBracersTest extends BaseCardTest {
     @Test
     @DisplayName("Equip {3} attaches the Bracers to a creature you control")
     void equipAttachesToCreature() {
-        Permanent creature = addReady(player1, new LlanowarElves());
-        Permanent bracers = addReady(player1, new IllusionistsBracers());
+        Permanent creature = addCreatureReady(player1, new LlanowarElves());
+        Permanent bracers = addCreatureReady(player1, new IllusionistsBracers());
         harness.addMana(player1, ManaColor.WHITE, 3);
 
         int bracersIndex = harness.getGameData().playerBattlefields.get(player1.getId()).indexOf(bracers);
@@ -136,8 +136,8 @@ class IllusionistsBracersTest extends BaseCardTest {
 
     @Test
     void copiesUntargetedAbilityWithoutPayingItsManaCostAgain() {
-        Permanent guildmage = addReady(player1, new ZameckGuildmage());
-        Permanent bracers = addReady(player1, new IllusionistsBracers());
+        Permanent guildmage = addCreatureReady(player1, new ZameckGuildmage());
+        Permanent bracers = addCreatureReady(player1, new IllusionistsBracers());
         bracers.setAttachedTo(guildmage.getId());
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -154,8 +154,8 @@ class IllusionistsBracersTest extends BaseCardTest {
 
     @Test
     void bracersControllerControlsCopyOfOpponentsCreatureAbility() {
-        Permanent guildmage = addReady(player2, new ZameckGuildmage());
-        Permanent bracers = addReady(player1, new IllusionistsBracers());
+        Permanent guildmage = addCreatureReady(player2, new ZameckGuildmage());
+        Permanent bracers = addCreatureReady(player1, new IllusionistsBracers());
         bracers.setAttachedTo(guildmage.getId());
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.BLUE, 1);
@@ -175,8 +175,8 @@ class IllusionistsBracersTest extends BaseCardTest {
 
     @Test
     void copyCanChooseAnotherCreatureCardInGraveyard() {
-        Permanent shaman = addReady(player1, new DeathriteShaman());
-        Permanent bracers = addReady(player1, new IllusionistsBracers());
+        Permanent shaman = addCreatureReady(player1, new DeathriteShaman());
+        Permanent bracers = addCreatureReady(player1, new IllusionistsBracers());
         bracers.setAttachedTo(shaman.getId());
         Card originalTarget = new LlanowarElves();
         Card newTarget = new LlanowarElves();
@@ -200,11 +200,5 @@ class IllusionistsBracersTest extends BaseCardTest {
     private void activate(Player player, Permanent permanent, UUID targetId) {
         int index = harness.getGameData().playerBattlefields.get(player.getId()).indexOf(permanent);
         harness.activateAbility(player, index, null, targetId);
-    }
-
-    private Permanent addReady(Player player, Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
-        return perm;
     }
 }

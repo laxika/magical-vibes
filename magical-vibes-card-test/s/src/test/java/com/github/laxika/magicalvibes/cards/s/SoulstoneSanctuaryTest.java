@@ -145,8 +145,6 @@ class SoulstoneSanctuaryTest extends BaseCardTest {
     }
 
     private Permanent addSanctuaryReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new SoulstoneSanctuary());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new SoulstoneSanctuary());
     }
 }

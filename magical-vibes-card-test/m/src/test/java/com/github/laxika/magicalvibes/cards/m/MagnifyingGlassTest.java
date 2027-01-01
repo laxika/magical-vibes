@@ -119,8 +119,6 @@ class MagnifyingGlassTest extends BaseCardTest {
     }
 
     private Permanent addReadyGlass() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new MagnifyingGlass());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new MagnifyingGlass());
     }
 }

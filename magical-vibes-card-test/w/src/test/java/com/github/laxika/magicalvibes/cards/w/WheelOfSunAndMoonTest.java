@@ -260,9 +260,7 @@ class WheelOfSunAndMoonTest extends BaseCardTest {
     }
 
     private Permanent addReadyMillstone(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new Millstone());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new Millstone());
     }
 
     @Test

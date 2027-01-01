@@ -42,7 +42,7 @@ class CurseOfSilenceTest extends BaseCardTest {
         castCurseOfSilence();
         harness.handleListChoice(player1, "Grizzly Bears");
 
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 2);
 
@@ -63,14 +63,14 @@ class CurseOfSilenceTest extends BaseCardTest {
         castCurseOfSilence();
         harness.handleListChoice(player1, "Grizzly Bears");
 
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castInstant(player2, 0, player1.getId());
         assertThat(gd.stack).hasSize(1);
 
         harness.passBothPriorities();
-        preparePlayer1MainPhase();
+        prepareMainPhase();
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castCreature(player1, 0);
@@ -84,7 +84,7 @@ class CurseOfSilenceTest extends BaseCardTest {
         harness.handleListChoice(player1, "Grizzly Bears");
         harness.setLibrary(player1, List.of(new Shock()));
 
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 4);
         harness.castCreature(player2, 0);
@@ -105,7 +105,7 @@ class CurseOfSilenceTest extends BaseCardTest {
         harness.handleListChoice(player1, "Grizzly Bears");
         harness.setLibrary(player1, List.of(new Shock()));
 
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 4);
         harness.castCreature(player2, 0);
@@ -143,7 +143,7 @@ class CurseOfSilenceTest extends BaseCardTest {
         harness.handleListChoice(player1, "Grizzly Bears");
         harness.setLibrary(player1, List.of(new Shock()));
 
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 4);
         harness.castCreature(player2, 0);
@@ -164,7 +164,7 @@ class CurseOfSilenceTest extends BaseCardTest {
         harness.handleListChoice(player1, "Shock");
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
 
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock(), new Shock()));
         harness.addMana(player2, ManaColor.RED, 6);
         harness.castInstant(player2, 0, player1.getId());
@@ -187,7 +187,7 @@ class CurseOfSilenceTest extends BaseCardTest {
         castCurseOfSilence();
         harness.handleListChoice(player1, "Fire");
 
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.RED, 2);
         assertThatThrownBy(() -> castFireAtPlayer1())
                 .isInstanceOf(IllegalStateException.class);
@@ -220,7 +220,7 @@ class CurseOfSilenceTest extends BaseCardTest {
         curse.setChosenName("Baleful Mastery");
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new BalefulMastery()));
         harness.addMana(player2, ManaColor.BLACK, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -233,17 +233,5 @@ class CurseOfSilenceTest extends BaseCardTest {
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Baleful Mastery"));
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
-    }
-
-    private void preparePlayer2MainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private void preparePlayer1MainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

@@ -217,9 +217,7 @@ class ArmMountedAnchorTest extends BaseCardTest {
     }
 
     private Permanent addAnchorReady(Player player) {
-        Permanent anchor = harness.addToBattlefieldAndReturn(player, new ArmMountedAnchor());
-        anchor.setSummoningSick(false);
-        return anchor;
+        return addCreatureReady(player, new ArmMountedAnchor());
     }
 
     private Permanent addCreatureReady(Player player) {

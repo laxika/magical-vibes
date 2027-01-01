@@ -131,8 +131,7 @@ class HickoryWoodlotTest extends BaseCardTest {
     }
 
     private Permanent addWoodlot(int counters) {
-        Permanent woodlot = harness.addToBattlefieldAndReturn(player1, new HickoryWoodlot());
-        woodlot.setSummoningSick(false);
+        Permanent woodlot = addCreatureReady(player1, new HickoryWoodlot());
         woodlot.setCounterCount(CounterType.DEPLETION, counters);
         return woodlot;
     }

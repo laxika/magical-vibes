@@ -20,12 +20,8 @@ class DauthiMindripperTest extends BaseCardTest {
         return addCreatureReady(player1, new DauthiMindripper());
     }
 
-    private int attackerIndex(Permanent attacker) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
-    }
-
     private void declareUnblockedAttack(Permanent attacker) {
-        declareAttackers(List.of(attackerIndex(attacker)));
+        declareAttackers(List.of(battlefieldIndex(attacker)));
         resolveAllTriggers();
     }
 
@@ -96,10 +92,10 @@ class DauthiMindripperTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new SoltariFootSoldier());
         Permanent attacker = addAttacker();
 
-        declareAttackersAndPrepareBlockers(List.of(attackerIndex(attacker)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(attacker)));
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                gd.playerBattlefields.get(player2.getId()).indexOf(blocker), attackerIndex(attacker))));
+                gd.playerBattlefields.get(player2.getId()).indexOf(blocker), battlefieldIndex(attacker))));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertOnBattlefield(player1, "Dauthi Mindripper");
@@ -114,7 +110,7 @@ class DauthiMindripperTest extends BaseCardTest {
         addCreatureReady(player2, new SoltariFootSoldier());
         Permanent attacker = addAttacker();
 
-        declareAttackersAndPrepareBlockers(List.of(attackerIndex(attacker)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(attacker)));
         gs.declareBlockers(gd, player2, List.of());
         resolveAllTriggers();
 

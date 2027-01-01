@@ -288,8 +288,6 @@ class WrennAndRealmbreakerTest extends BaseCardTest {
     }
 
     private Permanent addLand(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new Forest());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new Forest());
     }
 }

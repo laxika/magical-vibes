@@ -33,17 +33,12 @@ class ElementalMascotTest extends BaseCardTest {
         harness.setLibrary(player, IntStream.range(0, islands).mapToObj(i -> new Island()).toList());
     }
 
-    private void setUpMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-    }
-
     @Test
     @DisplayName("Casting a cheap instant gives +1/+0 and exiles nothing")
     void cheapSpellBoostsWithoutExile() {
         Permanent mascot = addMascot(player1);
         setDeck(player1, 5);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
@@ -60,7 +55,7 @@ class ElementalMascotTest extends BaseCardTest {
     void fiveManaSpellBoostsAndExiles() {
         Permanent mascot = addMascot(player1);
         setDeck(player1, 5);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         Card topCard = gd.playerDecks.get(player1.getId()).getFirst();
 
         harness.addMana(player1, ManaColor.GREEN, 5);
@@ -79,7 +74,7 @@ class ElementalMascotTest extends BaseCardTest {
     void creatureSpellDoesNotTrigger() {
         Permanent mascot = addMascot(player1);
         setDeck(player1, 5);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.setHand(player1, List.of(new GrizzlyBears()));
@@ -94,7 +89,7 @@ class ElementalMascotTest extends BaseCardTest {
     void fourManaSorceryBoostsWithoutExiling() {
         Permanent mascot = addMascot(player1);
         setDeck(player1, 5);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.setHand(player1, List.of(new Hurricane()));
 
@@ -109,7 +104,7 @@ class ElementalMascotTest extends BaseCardTest {
     void opponentsInstantDoesNotTrigger() {
         Permanent mascot = addMascot(player1);
         setDeck(player1, 5);
-        setUpMainPhase(player2);
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.RED, 1);
         harness.setHand(player2, List.of(new Shock()));
 
@@ -125,7 +120,7 @@ class ElementalMascotTest extends BaseCardTest {
         Permanent mascot = addMascot(player1);
         setDeck(player1, 5);
         setDeck(player2, 5);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.RED, 2);
         harness.setHand(player1, List.of(new Shock(), new Shock()));
 
@@ -144,7 +139,7 @@ class ElementalMascotTest extends BaseCardTest {
     void emptyLibraryStillAllowsBoost() {
         Permanent mascot = addMascot(player1);
         setDeck(player1, 0);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
 
@@ -159,7 +154,7 @@ class ElementalMascotTest extends BaseCardTest {
     void removingMascotInResponseDoesNotPreventExile() {
         Permanent mascot = addMascot(player1);
         setDeck(player1, 5);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         Card topCard = gd.playerDecks.get(player1.getId()).getFirst();
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -183,7 +178,7 @@ class ElementalMascotTest extends BaseCardTest {
         addMascot(player1);
         setDeck(player1, 5);
         setDeck(player2, 5);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         Card topCard = gd.playerDecks.get(player1.getId()).getFirst();
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -206,7 +201,7 @@ class ElementalMascotTest extends BaseCardTest {
         addMascot(player1);
         setDeck(player1, 5);
         setDeck(player2, 5);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         Card topCard = gd.playerDecks.get(player1.getId()).getFirst();
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -228,7 +223,7 @@ class ElementalMascotTest extends BaseCardTest {
         addMascot(player1);
         Shock topCard = new Shock();
         harness.setLibrary(player1, List.of(topCard, new Island()));
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
 

@@ -153,8 +153,7 @@ class GhastlordOfFugueTest extends BaseCardTest {
     }
 
     private Permanent addAttackingGhastlord(Player player) {
-        Permanent ghastlord = harness.addToBattlefieldAndReturn(player, new GhastlordOfFugue());
-        ghastlord.setSummoningSick(false);
+        Permanent ghastlord = addCreatureReady(player, new GhastlordOfFugue());
         ghastlord.setAttacking(true);
         return ghastlord;
     }

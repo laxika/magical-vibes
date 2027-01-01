@@ -111,8 +111,6 @@ class RecklessAmplimancerTest extends BaseCardTest {
     }
 
     private Permanent addAmplimancerReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new RecklessAmplimancer());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new RecklessAmplimancer());
     }
 }

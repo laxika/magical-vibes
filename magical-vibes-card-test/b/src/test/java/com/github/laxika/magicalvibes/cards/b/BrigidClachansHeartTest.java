@@ -71,7 +71,7 @@ class BrigidClachansHeartTest extends BaseCardTest {
         addCreatureReady(player1);
         addCreatureReady(player1);
 
-        harness.activateAbility(player1, indexOf(player1, brigid), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, brigid), 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
     }
@@ -84,7 +84,7 @@ class BrigidClachansHeartTest extends BaseCardTest {
         addCreatureReady(player1);
         addCreatureReady(player1);
 
-        harness.activateAbility(player1, indexOf(player1, brigid), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, brigid), 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(3);
     }
@@ -205,7 +205,7 @@ class BrigidClachansHeartTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Island());
         addCreatureReady(player2);
 
-        harness.activateAbility(player1, indexOf(player1, brigid), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, brigid), 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
         assertThat(brigid.isTapped()).isTrue();
@@ -220,13 +220,13 @@ class BrigidClachansHeartTest extends BaseCardTest {
         addCreatureReady(player2);
         addCreatureReady(player2);
 
-        harness.activateAbility(player1, indexOf(player1, brigid), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, brigid), 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
         assertThat(brigid.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, brigid), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, brigid), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -241,7 +241,7 @@ class BrigidClachansHeartTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(brigid.isTransformed()).isTrue();
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, brigid), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, brigid), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
     }
@@ -273,9 +273,5 @@ class BrigidClachansHeartTest extends BaseCardTest {
         harness.forceStep(TurnStep.DRAW);
         harness.clearPriorityPassed();
         harness.passUntil(player, TurnStep.PRECOMBAT_MAIN);
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

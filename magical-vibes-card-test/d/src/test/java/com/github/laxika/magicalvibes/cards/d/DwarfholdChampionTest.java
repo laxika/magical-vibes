@@ -43,9 +43,7 @@ class DwarfholdChampionTest extends BaseCardTest {
     }
 
     private Permanent addChampionReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new DwarfholdChampion());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new DwarfholdChampion());
     }
 
     private Permanent addEquipmentReady(Player player) {

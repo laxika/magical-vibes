@@ -324,14 +324,10 @@ class WakerOfTheWildsTest extends BaseCardTest {
     }
 
     private Permanent addWaker(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new WakerOfTheWilds());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new WakerOfTheWilds());
     }
 
     private Permanent addLand(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new Forest());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new Forest());
     }
 }

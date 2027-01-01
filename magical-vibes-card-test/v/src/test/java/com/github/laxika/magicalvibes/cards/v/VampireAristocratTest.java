@@ -233,8 +233,6 @@ class VampireAristocratTest extends BaseCardTest {
     }
 
     private Permanent addVampireAristocratReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new VampireAristocrat());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new VampireAristocrat());
     }
 }

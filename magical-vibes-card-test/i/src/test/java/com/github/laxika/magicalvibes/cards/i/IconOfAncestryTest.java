@@ -177,12 +177,6 @@ class IconOfAncestryTest extends BaseCardTest {
     }
 
     private Permanent addReadyIcon() {
-        Permanent icon = harness.addToBattlefieldAndReturn(player1, new IconOfAncestry());
-        icon.setSummoningSick(false);
-        return icon;
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
+        return addCreatureReady(player1, new IconOfAncestry());
     }
 }

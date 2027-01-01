@@ -211,9 +211,7 @@ class MerfolkSovereignTest extends BaseCardTest {
     }
 
     private Permanent addSovereignReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new MerfolkSovereign());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new MerfolkSovereign());
     }
 }
 

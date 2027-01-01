@@ -47,7 +47,7 @@ class GoblinSpymasterTest extends BaseCardTest {
                 .orElseThrow();
         token.setSummoningSick(false);
 
-        beginDeclareAttackers(player2);
+        prepareDeclareAttackers(player2);
 
         int bearsIndex = gd.playerBattlefields.get(player2.getId()).indexOf(bears);
         assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(bearsIndex), null, null))
@@ -61,7 +61,7 @@ class GoblinSpymasterTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
         advanceToEndStep(player2);
-        beginDeclareAttackers(player1);
+        prepareDeclareAttackers(player1);
 
         gs.declareAttackers(gd, player1, List.of(), null, null);
 
@@ -80,12 +80,5 @@ class GoblinSpymasterTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(activePlayer, TurnStep.END_STEP);
         harness.passBothPriorities();
-    }
-
-    private void beginDeclareAttackers(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 }

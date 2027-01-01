@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -24,16 +23,11 @@ class TackleArtistTest extends BaseCardTest {
         return addCreatureReady(player, new TackleArtist());
     }
 
-    private void setUpMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-    }
-
     @Test
     @DisplayName("Casting a cheap instant adds one +1/+1 counter")
     void cheapSpellAddsOneCounter() {
         Permanent artist = addArtist(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
@@ -47,7 +41,7 @@ class TackleArtistTest extends BaseCardTest {
     @DisplayName("Casting a four-mana spell adds one +1/+1 counter (below threshold)")
     void fourManaSpellAddsOneCounter() {
         Permanent artist = addArtist(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -61,7 +55,7 @@ class TackleArtistTest extends BaseCardTest {
     @DisplayName("Casting a five-mana spell adds two +1/+1 counters instead")
     void fiveManaSpellAddsTwoCounters() {
         Permanent artist = addArtist(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -75,7 +69,7 @@ class TackleArtistTest extends BaseCardTest {
     @DisplayName("Casting a creature spell does not trigger the ability")
     void creatureSpellDoesNotTrigger() {
         Permanent artist = addArtist(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.setHand(player1, List.of(new GrizzlyBears()));
@@ -89,7 +83,7 @@ class TackleArtistTest extends BaseCardTest {
     @DisplayName("An opponent's instant does not trigger Opus")
     void opponentSpellDoesNotTrigger() {
         Permanent artist = addArtist(player1);
-        setUpMainPhase(player2);
+        prepareMainPhase(player2);
 
         harness.addMana(player2, ManaColor.RED, 1);
         harness.setHand(player2, List.of(new Shock()));
@@ -104,7 +98,7 @@ class TackleArtistTest extends BaseCardTest {
     @DisplayName("The counter trigger resolves before the instant deals damage")
     void countersArePlacedBeforeSpellResolves() {
         Permanent artist = addArtist(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
@@ -123,7 +117,7 @@ class TackleArtistTest extends BaseCardTest {
     @DisplayName("Spending more than five mana still adds exactly two counters")
     void sixManaSpellAddsTwoCounters() {
         Permanent artist = addArtist(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 6);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -137,7 +131,7 @@ class TackleArtistTest extends BaseCardTest {
     @DisplayName("Opus counts mana spent on each spell, not the total spent that turn")
     void successiveSpellsUseTheirOwnManaSpent() {
         Permanent artist = addArtist(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));

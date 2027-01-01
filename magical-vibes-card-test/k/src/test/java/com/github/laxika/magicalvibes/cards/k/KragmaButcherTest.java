@@ -86,8 +86,7 @@ class KragmaButcherTest extends BaseCardTest {
     }
 
     private Permanent addTappedButcher(Player player) {
-        Permanent butcher = harness.addToBattlefieldAndReturn(player, new KragmaButcher());
-        butcher.setSummoningSick(false);
+        Permanent butcher = addCreatureReady(player, new KragmaButcher());
         butcher.tap();
         return butcher;
     }

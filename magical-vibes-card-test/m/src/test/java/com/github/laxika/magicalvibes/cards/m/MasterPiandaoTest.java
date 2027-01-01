@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.g.GliderStaff;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -33,7 +32,7 @@ class MasterPiandaoTest extends BaseCardTest {
         AangTheLastAirbender ally = new AangTheLastAirbender();
         GliderStaff equipment = new GliderStaff();
         AirbendingLesson lesson = new AirbendingLesson();
-        setLibrary(List.of(nonEligible, ally, equipment, lesson));
+        harness.setLibrary(player1, List.of(nonEligible, ally, equipment, lesson));
         addReadyPiandao();
 
         declarePiandaoAttacking();
@@ -56,7 +55,7 @@ class MasterPiandaoTest extends BaseCardTest {
     @DisplayName("With no eligible card, attacking puts the top four on the bottom")
     void noEligibleCardIsPutOnBottom() {
         List<Card> topCards = List.of(new Forest(), new Forest(), new Forest(), new Forest());
-        setLibrary(topCards);
+        harness.setLibrary(player1, topCards);
         addReadyPiandao();
 
         declarePiandaoAttacking();
@@ -148,13 +147,8 @@ class MasterPiandaoTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
-    private void setLibrary(List<Card> cards) {
-        harness.setLibrary(player1, cards);
-    }
-
     private void addReadyPiandao() {
-        Permanent piandao = harness.addToBattlefieldAndReturn(player1, new MasterPiandao());
-        piandao.setSummoningSick(false);
+        addCreatureReady(player1, new MasterPiandao());
     }
 
     private void declarePiandaoAttacking() {

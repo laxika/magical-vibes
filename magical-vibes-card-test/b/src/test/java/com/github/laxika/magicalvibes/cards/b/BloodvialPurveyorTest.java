@@ -143,8 +143,6 @@ class BloodvialPurveyorTest extends BaseCardTest {
                 List.of(new DiscardCardTypeCost(null, null), new SacrificeSelfCost(), new DrawCardEffect()),
                 "{1}, {T}, Discard a card, Sacrifice this token: Draw a card."
         ));
-        Permanent blood = new Permanent(bloodCard);
-        blood.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(blood);
+        addCreatureReady(player, bloodCard);
     }
 }

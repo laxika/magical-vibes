@@ -45,7 +45,7 @@ class BalthierAndFranTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId())
                 .removeIf(permanent -> permanent.getCard() instanceof BalthierAndFran);
 
-        declareAttackers(player1, List.of(indexOf(player1, vehicle)), 1);
+        declareAttackers(player1, List.of(battlefieldIndex(player1, vehicle)), 1);
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Balthier and Fran"));
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -72,7 +72,7 @@ class BalthierAndFranTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        declareAttackers(player1, List.of(indexOf(player1, vehicle)), 1);
+        declareAttackers(player1, List.of(battlefieldIndex(player1, vehicle)), 1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -85,7 +85,7 @@ class BalthierAndFranTest extends BaseCardTest {
     void doesNotTriggerInLaterCombat() {
         Permanent vehicle = crewVehicle();
 
-        declareAttackers(player1, List.of(indexOf(player1, vehicle)), 2);
+        declareAttackers(player1, List.of(battlefieldIndex(player1, vehicle)), 2);
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Balthier and Fran"));
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -98,7 +98,7 @@ class BalthierAndFranTest extends BaseCardTest {
         Permanent vehicle = crewVehicle();
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
 
-        declareAttackers(player1, List.of(indexOf(player1, bear)), 1);
+        declareAttackers(player1, List.of(battlefieldIndex(player1, bear)), 1);
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Balthier and Fran"));
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -112,7 +112,7 @@ class BalthierAndFranTest extends BaseCardTest {
         addCreatureReady(player1, new BalthierAndFran());
         Permanent vehicle = addCreatureReady(player1, new MagitekArmor());
 
-        harness.activateAbility(player1, indexOf(player1, vehicle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vehicle), null, null);
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Balthier and Fran"));
     }
@@ -145,7 +145,7 @@ class BalthierAndFranTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        declareAttackers(player1, List.of(indexOf(player1, vehicle)), 1);
+        declareAttackers(player1, List.of(battlefieldIndex(player1, vehicle)), 1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -158,7 +158,7 @@ class BalthierAndFranTest extends BaseCardTest {
         Permanent vehicle = addCreatureReady(player1, new DuskLegionDreadnought());
 
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
-            harness.activateAbility(player1, indexOf(player1, vehicle), null, null);
+            harness.activateAbility(player1, battlefieldIndex(player1, vehicle), null, null);
             harness.passBothPriorities();
         });
         vehicle.untap();
@@ -170,10 +170,6 @@ class BalthierAndFranTest extends BaseCardTest {
         declareAttackers(player, attackerIndices);
     }
 
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("A Vehicle crewed by another creature does not trigger the ability")
     void vehicleCrewedByAnotherCreatureDoesNotTrigger() {
@@ -182,12 +178,12 @@ class BalthierAndFranTest extends BaseCardTest {
         addCreatureReady(player1, new GrizzlyBears());
         Permanent vehicle = addCreatureReady(player1, new DuskLegionDreadnought());
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
-            harness.activateAbility(player1, indexOf(player1, vehicle), null, null);
+            harness.activateAbility(player1, battlefieldIndex(player1, vehicle), null, null);
             harness.passBothPriorities();
         });
         vehicle.untap();
 
-        declareAttackers(player1, List.of(indexOf(player1, vehicle)), 1);
+        declareAttackers(player1, List.of(battlefieldIndex(player1, vehicle)), 1);
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Balthier and Fran"));
         assertThat(gd.interaction.activeInteraction()).isNull();

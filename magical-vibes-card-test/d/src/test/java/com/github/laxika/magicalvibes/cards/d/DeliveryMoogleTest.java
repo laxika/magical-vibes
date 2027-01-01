@@ -25,7 +25,7 @@ class DeliveryMoogleTest extends BaseCardTest {
         Card graveyardArtifact = new AstrologiansPlanisphere();
         Card expensiveArtifact = new BusterSword();
         Card nonArtifact = new DeliveryMoogle();
-        setLibrary(libraryArtifact, expensiveArtifact, nonArtifact);
+        harness.setLibrary(player1, libraryArtifact, expensiveArtifact, nonArtifact);
         harness.setGraveyard(player1, List.of(graveyardArtifact));
         castMoogle();
 
@@ -50,7 +50,7 @@ class DeliveryMoogleTest extends BaseCardTest {
     void doesNotFindIneligibleCards() {
         Card expensiveArtifact = new BusterSword();
         Card nonArtifact = new DeliveryMoogle();
-        setLibrary(expensiveArtifact, nonArtifact);
+        harness.setLibrary(player1, expensiveArtifact, nonArtifact);
         castMoogle();
 
         resolveEnterTheBattlefieldTrigger();
@@ -68,7 +68,7 @@ class DeliveryMoogleTest extends BaseCardTest {
         Card artifact = new AstrologiansPlanisphere();
         Card remaining = new BusterSword();
         Card opposingArtifact = new WorldMap();
-        setLibrary(artifact, remaining);
+        harness.setLibrary(player1, artifact, remaining);
         harness.setGraveyard(player2, List.of(opposingArtifact));
         castMoogle();
 
@@ -91,7 +91,7 @@ class DeliveryMoogleTest extends BaseCardTest {
     @DisplayName("A search of the library may fail to find an eligible artifact")
     void canFailToFindLibraryArtifact() {
         Card artifact = new WorldMap();
-        setLibrary(artifact);
+        harness.setLibrary(player1, artifact);
         castMoogle();
 
         resolveEnterTheBattlefieldTrigger();
@@ -108,7 +108,7 @@ class DeliveryMoogleTest extends BaseCardTest {
     @DisplayName("Taking an artifact into hand does not cause its battlefield entry ability to trigger")
     void returningArtifactDoesNotTriggerItsEntryAbility() {
         Card artifact = new AstrologiansPlanisphere();
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         harness.setGraveyard(player1, List.of(artifact));
         castMoogle();
 
@@ -129,9 +129,5 @@ class DeliveryMoogleTest extends BaseCardTest {
     private void resolveEnterTheBattlefieldTrigger() {
         harness.passBothPriorities();
         harness.passBothPriorities();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

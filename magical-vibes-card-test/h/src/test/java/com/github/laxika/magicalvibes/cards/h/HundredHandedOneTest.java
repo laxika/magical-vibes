@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -50,7 +49,7 @@ class HundredHandedOneTest extends BaseCardTest {
         addAttacker(player1);
         int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(hundredHandedOne);
 
-        prepareBlockers();
+        prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(blockerIndex, 0),
@@ -94,7 +93,7 @@ class HundredHandedOneTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, creature, Keyword.REACH)).isFalse();
         addAttacker(player1);
         addAttacker(player1);
-        prepareBlockers();
+        prepareDeclareBlockers();
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0), new BlockerAssignment(0, 1))))
                 .isInstanceOf(IllegalStateException.class);
@@ -107,7 +106,7 @@ class HundredHandedOneTest extends BaseCardTest {
         for (int i = 0; i < 100; i++) {
             addAttacker(player1);
         }
-        prepareBlockers();
+        prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, IntStream.range(0, 100)
                 .mapToObj(i -> new BlockerAssignment(0, i)).toList());
         assertThat(blockedPositions(creature)).hasSize(100);
@@ -120,17 +119,10 @@ class HundredHandedOneTest extends BaseCardTest {
         for (int i = 0; i < 101; i++) {
             addAttacker(player1);
         }
-        prepareBlockers();
+        prepareDeclareBlockers();
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, IntStream.range(0, 101)
                 .mapToObj(i -> new BlockerAssignment(0, i)).toList()))
                 .isInstanceOf(IllegalStateException.class);
-    }
-
-    private void prepareBlockers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
     }
 
     @Test
@@ -140,7 +132,7 @@ class HundredHandedOneTest extends BaseCardTest {
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, new Vaporkin());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
-        prepareBlockers();
+        prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
         assertThat(blockedPositions(creature)).containsExactly(0);
     }
@@ -151,16 +143,14 @@ class HundredHandedOneTest extends BaseCardTest {
         Permanent attacker = harness.addToBattlefieldAndReturn(player1, new Vaporkin());
         attacker.setSummoningSick(false);
         attacker.setAttacking(true);
-        prepareBlockers();
+        prepareDeclareBlockers();
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
                 List.of(new BlockerAssignment(0, 0))))
                 .isInstanceOf(IllegalStateException.class);
     }
 
     private Permanent addReadyHundredHandedOne(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new HundredHandedOne());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new HundredHandedOne());
     }
 
     private void activateMonstrosity(Permanent hundredHandedOne) {
@@ -173,8 +163,7 @@ class HundredHandedOneTest extends BaseCardTest {
     }
 
     private void addAttacker(Player player) {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player, new BronzeSable());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player, new BronzeSable());
         attacker.setAttacking(true);
     }
 }

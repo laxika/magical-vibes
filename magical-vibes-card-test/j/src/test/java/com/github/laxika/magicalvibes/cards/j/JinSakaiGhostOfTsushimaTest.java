@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -20,7 +19,7 @@ class JinSakaiGhostOfTsushimaTest extends BaseCardTest {
     void standoffModeGrantsDoubleStrikeToTheAttacker() {
         Permanent jin = addCreatureReady(player1, new JinSakaiGhostOfTsushima());
 
-        declareAttackers(player1, List.of(indexOf(player1, jin)));
+        declareAttackers(player1, List.of(battlefieldIndex(player1, jin)));
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
 
         harness.handleListChoice(player1, "Standoff — It gains double strike until end of turn");
@@ -34,7 +33,7 @@ class JinSakaiGhostOfTsushimaTest extends BaseCardTest {
         addCreatureReady(player1, new JinSakaiGhostOfTsushima());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
 
-        declareAttackers(player1, List.of(indexOf(player1, attacker)));
+        declareAttackers(player1, List.of(battlefieldIndex(player1, attacker)));
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, "Ghost — It can't be blocked this turn");
         harness.passBothPriorities();
@@ -74,7 +73,7 @@ class JinSakaiGhostOfTsushimaTest extends BaseCardTest {
         addCreatureReady(player1, new JinSakaiGhostOfTsushima());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
 
-        declareAttackers(player1, List.of(indexOf(player1, attacker)));
+        declareAttackers(player1, List.of(battlefieldIndex(player1, attacker)));
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, "Ghost — It can't be blocked this turn");
 
@@ -113,9 +112,5 @@ class JinSakaiGhostOfTsushimaTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

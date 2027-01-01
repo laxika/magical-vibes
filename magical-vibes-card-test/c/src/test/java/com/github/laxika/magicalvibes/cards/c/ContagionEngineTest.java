@@ -297,8 +297,6 @@ class ContagionEngineTest extends BaseCardTest {
     }
 
     private Permanent addReadyEngine(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ContagionEngine());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ContagionEngine());
     }
 }

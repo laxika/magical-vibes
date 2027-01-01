@@ -145,8 +145,7 @@ class ThadaAdelAcquisitorTest extends BaseCardTest {
     }
 
     private Permanent addAttacker(Player player) {
-        Permanent thada = harness.addToBattlefieldAndReturn(player, new ThadaAdelAcquisitor());
-        thada.setSummoningSick(false);
+        Permanent thada = addCreatureReady(player, new ThadaAdelAcquisitor());
         thada.setAttacking(true);
         return thada;
     }

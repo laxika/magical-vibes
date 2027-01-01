@@ -105,8 +105,6 @@ class GoblinFireslingerTest extends BaseCardTest {
     }
 
     private Permanent addReadyFireslinger(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new GoblinFireslinger());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new GoblinFireslinger());
     }
 }

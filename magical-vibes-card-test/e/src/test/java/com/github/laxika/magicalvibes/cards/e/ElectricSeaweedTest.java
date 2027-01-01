@@ -174,8 +174,6 @@ class ElectricSeaweedTest extends BaseCardTest {
     }
 
     private Permanent addReadySeaweed(Player player) {
-        Permanent seaweed = harness.addToBattlefieldAndReturn(player, new ElectricSeaweed());
-        seaweed.setSummoningSick(false);
-        return seaweed;
+        return addCreatureReady(player, new ElectricSeaweed());
     }
 }

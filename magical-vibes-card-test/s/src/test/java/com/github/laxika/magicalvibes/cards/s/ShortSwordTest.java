@@ -191,8 +191,6 @@ class ShortSwordTest extends BaseCardTest {
     }
 
     private Permanent addSwordReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ShortSword());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ShortSword());
     }
 }

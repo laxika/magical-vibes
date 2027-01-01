@@ -149,8 +149,7 @@ class NardoleResourcefulCyborgTest extends BaseCardTest {
                 .getRestrictedMana(ManaRestriction.NoncreatureSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
     private Permanent addReadyNardole() {
-        Permanent nardole = harness.addToBattlefieldAndReturn(player1, new NardoleResourcefulCyborg());
-        nardole.setSummoningSick(false);
+        Permanent nardole = addCreatureReady(player1, new NardoleResourcefulCyborg());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

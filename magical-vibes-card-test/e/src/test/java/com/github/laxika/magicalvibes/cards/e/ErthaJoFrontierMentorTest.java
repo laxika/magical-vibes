@@ -4,10 +4,8 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KrenkoMobBoss;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -36,7 +34,7 @@ class ErthaJoFrontierMentorTest extends BaseCardTest {
     void copiesAbilityTargetingPlayer() {
         harness.setLife(player2, 20);
         harness.addToBattlefield(player1, new ErthaJoFrontierMentor());
-        Permanent pyromancer = addReady(player1, new ProdigalPyromancer());
+        Permanent pyromancer = addCreatureReady(player1, new ProdigalPyromancer());
 
         harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, player2.getId());
         harness.passBothPriorities();
@@ -70,7 +68,7 @@ class ErthaJoFrontierMentorTest extends BaseCardTest {
     @DisplayName("Does not copy an activated ability without a creature or player target")
     void doesNotCopyNonTargetedAbility() {
         harness.addToBattlefield(player1, new ErthaJoFrontierMentor());
-        Permanent krenko = addReady(player1, new KrenkoMobBoss());
+        Permanent krenko = addCreatureReady(player1, new KrenkoMobBoss());
 
         harness.activateAbility(player1, battlefieldIndex(player1, krenko), null, null);
 
@@ -85,7 +83,7 @@ class ErthaJoFrontierMentorTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
         harness.addToBattlefield(player1, new ErthaJoFrontierMentor());
-        Permanent pyromancer = addReady(player1, new ProdigalPyromancer());
+        Permanent pyromancer = addCreatureReady(player1, new ProdigalPyromancer());
 
         harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, player2.getId());
         harness.passBothPriorities();
@@ -104,7 +102,7 @@ class ErthaJoFrontierMentorTest extends BaseCardTest {
     void doesNotCopyOpponentsAbility() {
         harness.setLife(player1, 20);
         harness.addToBattlefield(player1, new ErthaJoFrontierMentor());
-        Permanent pyromancer = addReady(player2, new ProdigalPyromancer());
+        Permanent pyromancer = addCreatureReady(player2, new ProdigalPyromancer());
 
         harness.activateAbility(player2, battlefieldIndex(player2, pyromancer), null, player1.getId());
         harness.passBothPriorities();
@@ -181,15 +179,5 @@ class ErthaJoFrontierMentorTest extends BaseCardTest {
         harness.castFromHand(player1, new ErthaJoFrontierMentor(), "{2}{R}{W}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-    }
-
-    private Permanent addReady(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return harness.getGameData().playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

@@ -26,7 +26,7 @@ class ArcaneInfusionTest extends BaseCardTest {
     void offersOnlyInstantsAndSorceries() {
         Card instant = new Consider();
         Card sorcery = new SeizeTheStorm();
-        setupTopCards(List.of(instant, new ComponentCollector(), sorcery, new Island()));
+        harness.setLibrary(player1, List.of(instant, new ComponentCollector(), sorcery, new Island()));
         cast();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -40,7 +40,7 @@ class ArcaneInfusionTest extends BaseCardTest {
     @DisplayName("The chosen spell goes to hand and the rest go to the bottom")
     void chosenSpellGoesToHandAndRestToBottom() {
         Card instant = new Consider();
-        setupTopCards(List.of(instant, new ComponentCollector(), new SeizeTheStorm(), new Island()));
+        harness.setLibrary(player1, List.of(instant, new ComponentCollector(), new SeizeTheStorm(), new Island()));
         cast();
 
         harness.handleMultipleCardsChosen(player1, List.of(instant.getId()));
@@ -54,7 +54,7 @@ class ArcaneInfusionTest extends BaseCardTest {
     @Test
     @DisplayName("Declining the reveal puts all four cards on the bottom")
     void mayDecline() {
-        setupTopCards(List.of(new Consider(), new ComponentCollector(), new SeizeTheStorm(), new Island()));
+        harness.setLibrary(player1, List.of(new Consider(), new ComponentCollector(), new SeizeTheStorm(), new Island()));
         cast();
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -68,7 +68,7 @@ class ArcaneInfusionTest extends BaseCardTest {
     @DisplayName("Flashback exiles Arcane Infusion after it resolves")
     void flashbackExilesAfterResolving() {
         Card spell = new ArcaneInfusion();
-        setupTopCards(List.of(new ComponentCollector(), new Island(), new Swamp(), new ComponentCollector()));
+        harness.setLibrary(player1, List.of(new ComponentCollector(), new Island(), new Swamp(), new ComponentCollector()));
         harness.setGraveyard(player1, List.of(spell));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.RED, 1);
@@ -89,7 +89,7 @@ class ArcaneInfusionTest extends BaseCardTest {
         Card land = new Island();
         Card fifth = new Swamp();
         Card sixth = new Consider();
-        setupTopCards(List.of(sorcery, instant, creature, land, fifth, sixth));
+        harness.setLibrary(player1, List.of(sorcery, instant, creature, land, fifth, sixth));
         cast();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -110,7 +110,7 @@ class ArcaneInfusionTest extends BaseCardTest {
     void shortLibraryStillAllowsChoosingASpell() {
         Card instant = new Consider();
         Card land = new Island();
-        setupTopCards(List.of(instant, land));
+        harness.setLibrary(player1, List.of(instant, land));
         cast();
 
         harness.handleMultipleCardsChosen(player1, List.of(instant.getId()));
@@ -124,7 +124,7 @@ class ArcaneInfusionTest extends BaseCardTest {
     @Test
     @DisplayName("With an empty library it resolves without a choice")
     void emptyLibraryResolvesWithoutAChoice() {
-        setupTopCards(List.of());
+        harness.setLibrary(player1, List.of());
         cast();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -136,7 +136,7 @@ class ArcaneInfusionTest extends BaseCardTest {
     @Test
     @DisplayName("With no instant or sorcery among them, the four cards are shown to their controller only")
     void nonmatchingCardsAreShownToControllerOnly() {
-        setupTopCards(List.of(new ComponentCollector(), new Island(), new Swamp(), new ComponentCollector()));
+        harness.setLibrary(player1, List.of(new ComponentCollector(), new Island(), new Swamp(), new ComponentCollector()));
         harness.clearMessages();
         cast();
 
@@ -151,7 +151,7 @@ class ArcaneInfusionTest extends BaseCardTest {
     void counteredFlashbackIsExiled() {
         Card infusion = new ArcaneInfusion();
         Card top = new Consider();
-        setupTopCards(List.of(top));
+        harness.setLibrary(player1, List.of(top));
         harness.setGraveyard(player1, List.of(infusion));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.RED, 1);
@@ -178,7 +178,7 @@ class ArcaneInfusionTest extends BaseCardTest {
         Card swamp = new Swamp();
         Card otherCreature = new ComponentCollector();
         Card fifth = new Consider();
-        setupTopCards(List.of(creature, island, swamp, otherCreature, fifth));
+        harness.setLibrary(player1, List.of(creature, island, swamp, otherCreature, fifth));
         cast();
 
         List<Card> library = gd.playerDecks.get(player1.getId());
@@ -195,7 +195,7 @@ class ArcaneInfusionTest extends BaseCardTest {
     void flashbackSelectionPutsSpellInHandAndExilesInfusion() {
         Card infusion = new ArcaneInfusion();
         Card sorcery = new SeizeTheStorm();
-        setupTopCards(List.of(sorcery));
+        harness.setLibrary(player1, List.of(sorcery));
         harness.setHand(player1, List.of());
         harness.setGraveyard(player1, List.of(infusion));
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -218,9 +218,5 @@ class ArcaneInfusionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castAndResolveInstant(player1, 0);
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 }

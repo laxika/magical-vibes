@@ -24,17 +24,11 @@ class FluxchargerTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player, new Fluxcharger());
     }
 
-    private void setUpMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Accepting the trigger after an instant switches power and toughness")
     void acceptingSwitchesPowerAndToughness() {
         Permanent fluxcharger = addFluxcharger(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         assertThat(gqs.getEffectivePower(gd, fluxcharger)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, fluxcharger)).isEqualTo(5);
@@ -56,7 +50,7 @@ class FluxchargerTest extends BaseCardTest {
     @DisplayName("Declining the trigger leaves power and toughness unchanged")
     void decliningLeavesStatsUnchanged() {
         Permanent fluxcharger = addFluxcharger(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
@@ -78,7 +72,7 @@ class FluxchargerTest extends BaseCardTest {
     @DisplayName("Casting a creature spell does not trigger Fluxcharger")
     void creatureSpellDoesNotTrigger() {
         Permanent fluxcharger = addFluxcharger(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.setHand(player1, List.of(new GrizzlyBears()));
@@ -93,7 +87,7 @@ class FluxchargerTest extends BaseCardTest {
     @DisplayName("The switch wears off at end of turn")
     void switchWearsOffAtEndOfTurn() {
         Permanent fluxcharger = addFluxcharger(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
@@ -116,7 +110,7 @@ class FluxchargerTest extends BaseCardTest {
     @DisplayName("An opponent's instant does not trigger Fluxcharger")
     void opponentsInstantDoesNotTrigger() {
         Permanent fluxcharger = addFluxcharger(player1);
-        setUpMainPhase(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -132,7 +126,7 @@ class FluxchargerTest extends BaseCardTest {
     @DisplayName("Accepting two switches in one turn restores the original stats")
     void twoSwitchesCancelEachOther() {
         Permanent fluxcharger = addFluxcharger(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Shock(), new Shock()));
         harness.addMana(player1, ManaColor.RED, 2);
 
@@ -155,7 +149,7 @@ class FluxchargerTest extends BaseCardTest {
     @DisplayName("A sorcery triggers the switch before the spell resolves")
     void sorceryTriggersBeforeResolving() {
         Permanent fluxcharger = addFluxcharger(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new UncoveredClues()));
         harness.addMana(player1, ManaColor.BLUE, 3);
 

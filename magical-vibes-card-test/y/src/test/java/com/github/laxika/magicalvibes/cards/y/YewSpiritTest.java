@@ -124,8 +124,6 @@ class YewSpiritTest extends BaseCardTest {
     }
 
     private Permanent addSpiritReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new YewSpirit());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new YewSpirit());
     }
 }

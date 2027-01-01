@@ -37,8 +37,8 @@ class QuaketuskBoarTest extends BaseCardTest {
     @Test
     @DisplayName("Reach allows Quaketusk Boar to block a creature with flying")
     void reachCanBlockFlyer() {
-        Permanent flyer = addReadyPermanent(player1, new SuntailHawk());
-        Permanent boar = addReadyPermanent(player2, new QuaketuskBoar());
+        Permanent flyer = addCreatureReady(player1, new SuntailHawk());
+        Permanent boar = addCreatureReady(player2, new QuaketuskBoar());
 
         declareAttackersAndPrepareBlockers(List.of(0));
 
@@ -52,8 +52,8 @@ class QuaketuskBoarTest extends BaseCardTest {
     @Test
     @DisplayName("Trample deals excess combat damage to the defending player")
     void trampleDealsExcessCombatDamage() {
-        Permanent boar = addReadyPermanent(player1, new QuaketuskBoar());
-        Permanent blocker = addReadyPermanent(player2, new GrizzlyBears());
+        Permanent boar = addCreatureReady(player1, new QuaketuskBoar());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackersAndPrepareBlockers(List.of(0));
 
@@ -71,8 +71,8 @@ class QuaketuskBoarTest extends BaseCardTest {
     @Test
     @DisplayName("Trample requires lethal damage to the blocker before assigning excess damage")
     void trampleRequiresLethalDamageBeforeOverflow() {
-        addReadyPermanent(player1, new QuaketuskBoar());
-        Permanent blocker = addReadyPermanent(player2, new GrizzlyBears());
+        addCreatureReady(player1, new QuaketuskBoar());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackersAndPrepareBlockers(List.of(0));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
@@ -94,8 +94,8 @@ class QuaketuskBoarTest extends BaseCardTest {
     @CardUsed({QuaketuskBoar.class})
     @DisplayName("Trample deals no damage to the defending player when the blocker absorbs all damage")
     void noOverflowWhenBlockerRequiresAllDamage() {
-        addReadyPermanent(player1, new QuaketuskBoar());
-        Permanent blocker = addReadyPermanent(player2, new QuaketuskBoar());
+        addCreatureReady(player1, new QuaketuskBoar());
+        Permanent blocker = addCreatureReady(player2, new QuaketuskBoar());
 
         declareAttackersAndPrepareBlockers(List.of(0));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
@@ -105,12 +105,5 @@ class QuaketuskBoarTest extends BaseCardTest {
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
-    }
-
-    private Permanent addReadyPermanent(com.github.laxika.magicalvibes.model.Player player,
-                                         com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

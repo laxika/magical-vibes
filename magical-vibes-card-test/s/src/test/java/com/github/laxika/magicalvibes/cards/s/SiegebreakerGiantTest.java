@@ -121,15 +121,11 @@ class SiegebreakerGiantTest extends BaseCardTest {
         assertThat(giant.isTapped()).isTrue();
     }
     private Permanent addReadyGiant(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new SiegebreakerGiant());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new SiegebreakerGiant());
     }
 
     private Permanent addReadyCreature(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 
     private void addAbilityMana() {

@@ -129,9 +129,7 @@ class VividMarshTest extends BaseCardTest {
     }
 
     private Permanent addReadyMarsh(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new VividMarsh());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new VividMarsh());
     }
 
     private Permanent marsh(com.github.laxika.magicalvibes.model.Player player) {

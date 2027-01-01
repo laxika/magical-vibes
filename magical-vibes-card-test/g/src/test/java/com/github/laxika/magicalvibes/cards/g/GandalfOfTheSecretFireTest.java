@@ -22,7 +22,7 @@ class GandalfOfTheSecretFireTest extends BaseCardTest {
     @DisplayName("Exiles a hand-cast instant with three time counters after it resolves")
     void exilesHandCastInstantWithSuspendCountersAfterResolution() {
         harness.addToBattlefield(player1, new GandalfOfTheSecretFire());
-        enterOpponentTurn();
+        prepareMainPhase(player2);
 
         Shock shock = new Shock();
         harness.setHand(player1, List.of(shock));
@@ -55,11 +55,5 @@ class GandalfOfTheSecretFireTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Shock");
         assertThat(gd.findExiledCard(shock.getId())).isNull();
         assertThat(ExiledCards.withCounter(gd, CounterType.TIME)).isEmpty();
-    }
-
-    private void enterOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

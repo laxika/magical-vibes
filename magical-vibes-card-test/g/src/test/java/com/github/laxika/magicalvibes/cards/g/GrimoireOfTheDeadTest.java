@@ -307,8 +307,6 @@ class GrimoireOfTheDeadTest extends BaseCardTest {
     }
 
     private Permanent addReadyGrimoire() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new GrimoireOfTheDead());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player1, new GrimoireOfTheDead());
     }
 }

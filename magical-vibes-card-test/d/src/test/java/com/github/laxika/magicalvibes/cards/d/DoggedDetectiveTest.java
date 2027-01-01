@@ -157,8 +157,4 @@ class DoggedDetectiveTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(onlyCard);
     }
-
-    private void drawCard(com.github.laxika.magicalvibes.model.Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
-    }
 }

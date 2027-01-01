@@ -24,7 +24,7 @@ class SmeltWardIgnusTest extends BaseCardTest {
         addCreatureReady(player1, new SmeltWardIgnus());
         Permanent target = addCreatureReady(player2, new RubblebeltRunner());
         target.tap();
-        prepareForSorcerySpeedActivation();
+        prepareMainPhase();
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, target.getId());
@@ -43,7 +43,7 @@ class SmeltWardIgnusTest extends BaseCardTest {
     void controlAndHasteExpireAtEndOfTurn() {
         addCreatureReady(player1, new SmeltWardIgnus());
         Permanent target = addCreatureReady(player2, new RubblebeltRunner());
-        prepareForSorcerySpeedActivation();
+        prepareMainPhase();
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, target.getId());
@@ -64,7 +64,7 @@ class SmeltWardIgnusTest extends BaseCardTest {
     void cannotTargetCreatureWithPowerGreaterThanThree() {
         addCreatureReady(player1, new SmeltWardIgnus());
         Permanent target = addCreatureReady(player2, new RampagingRendhorn());
-        prepareForSorcerySpeedActivation();
+        prepareMainPhase();
         addActivationMana();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
@@ -93,7 +93,7 @@ class SmeltWardIgnusTest extends BaseCardTest {
         addCreatureReady(player1, new SmeltWardIgnus());
         Permanent target = addCreatureReady(player1, new RubblebeltRunner());
         target.tap();
-        prepareForSorcerySpeedActivation();
+        prepareMainPhase();
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, target.getId());
@@ -111,7 +111,7 @@ class SmeltWardIgnusTest extends BaseCardTest {
         addCreatureReady(player1, new SmeltWardIgnus());
         Permanent target = addCreatureReady(player2, new RubblebeltRunner());
         target.tap();
-        prepareForSorcerySpeedActivation();
+        prepareMainPhase();
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, target.getId());
@@ -133,7 +133,7 @@ class SmeltWardIgnusTest extends BaseCardTest {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new SmeltWardIgnus());
         source.setSummoningSick(true);
         source.tap();
-        prepareForSorcerySpeedActivation();
+        prepareMainPhase();
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, source.getId());
@@ -154,7 +154,7 @@ class SmeltWardIgnusTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new RampagingRendhorn());
         PermanentGrants.setPowerBoost(gd, target, -1);
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);
-        prepareForSorcerySpeedActivation();
+        prepareMainPhase();
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, target.getId());
@@ -168,11 +168,5 @@ class SmeltWardIgnusTest extends BaseCardTest {
     private void addActivationMana() {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 1);
-    }
-
-    private void prepareForSorcerySpeedActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

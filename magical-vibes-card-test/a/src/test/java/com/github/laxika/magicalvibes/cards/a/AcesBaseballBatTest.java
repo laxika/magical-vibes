@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.c.CybermanPatrol;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -307,9 +306,5 @@ class AcesBaseballBatTest extends BaseCardTest {
 
         assertThat(firstDalek.isBlocking()).isTrue();
         assertThat(secondDalek.isBlocking()).isTrue();
-    }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

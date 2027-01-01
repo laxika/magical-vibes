@@ -154,9 +154,7 @@ class KyodaiSoulOfKamigawaTest extends BaseCardTest {
     }
 
     private Permanent addReadyKyodai(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new KyodaiSoulOfKamigawa());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new KyodaiSoulOfKamigawa());
     }
 
     private void castKyodai(Player player, UUID targetId) {

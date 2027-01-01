@@ -51,7 +51,7 @@ class SteelburrChampionTest extends BaseCardTest {
     @Test
     void opponentCastingNoncreatureSpellAddsCounter() {
         Permanent champion = harness.addToBattlefieldAndReturn(player1, new SteelburrChampion());
-        preparePlayerTwoMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -65,7 +65,7 @@ class SteelburrChampionTest extends BaseCardTest {
     void creatureSpellAndOwnNoncreatureSpellDoNotAddCounter() {
         Permanent champion = harness.addToBattlefieldAndReturn(player1, new SteelburrChampion());
 
-        preparePlayerTwoMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 2);
         harness.castCreature(player2, 0);
@@ -81,11 +81,5 @@ class SteelburrChampionTest extends BaseCardTest {
         harness.castInstant(player1, 0, player2.getId());
 
         assertThat(champion.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-    }
-
-    private void preparePlayerTwoMainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

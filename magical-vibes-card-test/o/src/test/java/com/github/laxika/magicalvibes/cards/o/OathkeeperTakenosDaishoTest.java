@@ -160,7 +160,7 @@ class OathkeeperTakenosDaishoTest extends BaseCardTest {
         oathkeeper.setAttachedTo(creature.getId());
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        harness.activateAbility(player1, indexOf(sensei), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(sensei), null, creature.getId());
         harness.passBothPriorities();
         killCreature(creature);
 
@@ -202,9 +202,5 @@ class OathkeeperTakenosDaishoTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 5);
         harness.castAndResolveInstant(player2, 0, creature.getId());
         harness.passBothPriorities(); // resolve death trigger (if any)
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

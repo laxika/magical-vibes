@@ -29,7 +29,7 @@ class TurntimberSymbiosisTest extends BaseCardTest {
     void putsLowManaValueCreatureOntoBattlefieldWithCounters() {
         Card chosen = new GrizzlyBears();
         Card expensive = new ColossalDreadmaw();
-        setLibrary(chosen, new Shock(), expensive, new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, chosen, new Shock(), expensive, new Shock(), new Shock(), new Shock(), new Shock());
         castSymbiosis();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -44,7 +44,7 @@ class TurntimberSymbiosisTest extends BaseCardTest {
     @Test
     void putsHighManaValueCreatureOntoBattlefieldWithoutCounters() {
         Card chosen = new ColossalDreadmaw();
-        setLibrary(chosen, new Shock(), new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, chosen, new Shock(), new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
         castSymbiosis();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -91,7 +91,7 @@ class TurntimberSymbiosisTest extends BaseCardTest {
     @Test
     void creatureWithManaValueExactlyThreeEntersOnItsFrontFaceWithCounters() {
         Card chosen = new KazanduMammoth();
-        setLibrary(chosen);
+        harness.setLibrary(player1, chosen);
         castSymbiosis();
 
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
@@ -106,7 +106,7 @@ class TurntimberSymbiosisTest extends BaseCardTest {
     void mayDeclineCreatureAndBottomAllLookedAtCards() {
         Card creature = new GrizzlyBears();
         Card other = new TurntimberSymbiosis();
-        setLibrary(creature, other);
+        harness.setLibrary(player1, creature, other);
         castSymbiosis();
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -124,7 +124,7 @@ class TurntimberSymbiosisTest extends BaseCardTest {
                 new TurntimberSymbiosis(), new TurntimberSymbiosis());
         Card eighth = new GrizzlyBears();
         Card ninth = new TurntimberSymbiosis();
-        setLibrary(chosen, rest.get(0), rest.get(1), rest.get(2), rest.get(3),
+        harness.setLibrary(player1, chosen, rest.get(0), rest.get(1), rest.get(2), rest.get(3),
                 rest.get(4), rest.get(5), eighth, ninth);
         castSymbiosis();
 
@@ -146,7 +146,7 @@ class TurntimberSymbiosisTest extends BaseCardTest {
     void resolvesWithFewerThanSevenCardsAndNoCreature() {
         Card first = new TurntimberSymbiosis();
         Card second = new TurntimberSymbiosis();
-        setLibrary(first, second);
+        harness.setLibrary(player1, first, second);
         castSymbiosis();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(first, second);
@@ -156,7 +156,7 @@ class TurntimberSymbiosisTest extends BaseCardTest {
 
     @Test
     void resolvesWithAnEmptyLibrary() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         castSymbiosis();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -186,16 +186,12 @@ class TurntimberSymbiosisTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
-    }
-
     @Test
     @DisplayName("The counters go by the chosen card's mana value in the library, not by what it enters as a copy of")
     void copyingCreatureIsJudgedAsItIsInTheLibrary() {
         Permanent dreadmaw = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
         Card image = new PhantasmalImage();
-        setLibrary(image);
+        harness.setLibrary(player1, image);
         castSymbiosis();
 
         harness.handleMultipleCardsChosen(player1, List.of(image.getId()));

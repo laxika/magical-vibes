@@ -64,7 +64,7 @@ class ArboriaTest extends BaseCardTest {
         addCreatureReady(player1, new DurkwoodBoars());
         Permanent planeswalker = addPlaneswalker(player2, 4);
 
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
 
         gs.declareAttackers(gd, player1, List.of(0), Map.of(0, planeswalker.getId()));
     }
@@ -233,13 +233,6 @@ class ArboriaTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private void beginAttack(Player attacker) {
-        harness.forceActivePlayer(attacker);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-    }
-
     private Permanent addPlaneswalker(Player player, int loyalty) {
         Card card = new Card();
         card.setName("Test Planeswalker");
@@ -273,7 +266,7 @@ class ArboriaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Arboria());
         addCreatureReady(player1, new DurkwoodBoars());
         Permanent edgar = addCreatureReady(player2, new EdgarCharmedGroom());
-        startPlayer2sMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new WordOfSeizing(), new Murder()));
         harness.addMana(player1, ManaColor.RED, 5);
         harness.addMana(player1, ManaColor.BLACK, 3);
@@ -295,19 +288,13 @@ class ArboriaTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, exiled.getId());
         resolveAllTriggers();
         harness.assertNotOnBattlefield(player2, "Durkwood Boars");
-        startPlayer2sMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, priest.getId());
         harness.assertOnBattlefield(player2, "Durkwood Boars");
 
         assertPlayer2CannotBeAttackedByPermanentAt(1);
-    }
-
-    private void startPlayer2sMainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void assertPlayer2CannotBeAttackedByPermanentAt(int attackerIndex) {

@@ -29,7 +29,7 @@ class CarrionBeetlesTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(first, second, third, untouched));
         harness.addMana(player1, ManaColor.BLACK, 3);
 
-        harness.activateAbilityWithGraveyardTargets(player1, index(beetles), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(beetles), 0,
                 List.of(first.getId(), second.getId(), third.getId()));
         harness.passBothPriorities();
 
@@ -48,7 +48,7 @@ class CarrionBeetlesTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(target, untouched));
         harness.addMana(player1, ManaColor.BLACK, 3);
 
-        harness.activateAbilityWithGraveyardTargets(player1, index(beetles), 0, List.of(target.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(beetles), 0, List.of(target.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(untouched);
@@ -66,7 +66,7 @@ class CarrionBeetlesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, index(beetles), 0, List.of(ownCard.getId(), opposingCard.getId())))
+                player1, battlefieldIndex(beetles), 0, List.of(ownCard.getId(), opposingCard.getId())))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(ownCard);
@@ -82,7 +82,7 @@ class CarrionBeetlesTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(untouched));
         harness.addMana(player1, ManaColor.BLACK, 3);
 
-        harness.activateAbilityWithGraveyardTargets(player1, index(beetles), 0, List.of());
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(beetles), 0, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(untouched);
@@ -102,7 +102,7 @@ class CarrionBeetlesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, index(beetles), 0,
+                player1, battlefieldIndex(beetles), 0,
                 List.of(first.getId(), second.getId(), third.getId(), fourth.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("4 > 3");
@@ -121,7 +121,7 @@ class CarrionBeetlesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, index(beetles), 0, List.of(target.getId())))
+                player1, battlefieldIndex(beetles), 0, List.of(target.getId())))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(target);
@@ -135,7 +135,7 @@ class CarrionBeetlesTest extends BaseCardTest {
         Card target = new Forest();
         harness.setGraveyard(player2, List.of(target));
 
-        var response = harness.getValidTargetService().computeValidTargetsForAbility(gd, beetles.getCard(), beetles.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(), player1.getId(), index(beetles), List.of(), null);
+        var response = harness.getValidTargetService().computeValidTargetsForAbility(gd, beetles.getCard(), beetles.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(), player1.getId(), battlefieldIndex(beetles), List.of(), null);
 
         assertThat(response.validGraveyardCardIds()).containsExactly(target.getId());
         assertThat(response.minTargets()).isZero();
@@ -151,7 +151,7 @@ class CarrionBeetlesTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(removed, remaining));
         harness.addMana(player1, ManaColor.BLACK, 3);
 
-        harness.activateAbilityWithGraveyardTargets(player1, index(beetles), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(beetles), 0,
                 List.of(removed.getId(), remaining.getId()));
         harness.setGraveyard(player2, List.of(remaining));
         harness.setExile(player2, List.of(removed));
@@ -171,7 +171,7 @@ class CarrionBeetlesTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(removed, untouched));
         harness.addMana(player1, ManaColor.BLACK, 3);
 
-        harness.activateAbilityWithGraveyardTargets(player1, index(beetles), 0, List.of(removed.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(beetles), 0, List.of(removed.getId()));
         harness.setGraveyard(player2, List.of(untouched));
         harness.setExile(player2, List.of(removed));
         harness.passBothPriorities();
@@ -187,7 +187,7 @@ class CarrionBeetlesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 3);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, index(beetles), 0, List.of()))
+                player1, battlefieldIndex(beetles), 0, List.of()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(beetles.isTapped()).isFalse();
@@ -202,7 +202,7 @@ class CarrionBeetlesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, index(beetles), 0, List.of()))
+                player1, battlefieldIndex(beetles), 0, List.of()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(beetles.isTapped()).isFalse();
@@ -211,9 +211,5 @@ class CarrionBeetlesTest extends BaseCardTest {
 
     private Permanent addReadyBeetles() {
         return addCreatureReady(player1, new CarrionBeetles());
-    }
-
-    private int index(Permanent beetles) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(beetles);
     }
 }

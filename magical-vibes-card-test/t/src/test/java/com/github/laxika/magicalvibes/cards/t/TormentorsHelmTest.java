@@ -54,7 +54,8 @@ class TormentorsHelmTest extends BaseCardTest {
         creature.setAttackTarget(player2.getId());
         setLifeTotals(20, 20);
 
-        declareBlock(creature, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, creature);
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
@@ -93,7 +94,8 @@ class TormentorsHelmTest extends BaseCardTest {
         creature.setAttackTarget(player2.getId());
         setLifeTotals(20, 20);
 
-        declareBlock(creature, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, creature);
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
@@ -110,7 +112,8 @@ class TormentorsHelmTest extends BaseCardTest {
         creature.setAttackTarget(player2.getId());
         setLifeTotals(20, 20);
 
-        declareBlock(creature, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, creature);
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToHand(gd, creature));
         resolveAllTriggers();
@@ -131,7 +134,8 @@ class TormentorsHelmTest extends BaseCardTest {
         creature.setAttackTarget(planeswalker.getId());
         setLifeTotals(20, 20);
 
-        declareBlock(creature, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, creature);
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToHand(gd, planeswalker));
         resolveAllTriggers();
@@ -150,7 +154,8 @@ class TormentorsHelmTest extends BaseCardTest {
         creature.setAttackTarget(player2.getId());
         setLifeTotals(20, 20);
 
-        declareBlock(creature, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, creature);
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToHand(gd, helm));
         resolveAllTriggers();
@@ -197,13 +202,6 @@ class TormentorsHelmTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, first)).isEqualTo(2);
         assertThat(gqs.getEffectivePower(gd, second)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, second)).isEqualTo(3);
-    }
-
-    private void declareBlock(Permanent attacker, Permanent blocker) {
-        prepareDeclareBlockers();
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
-                gd.playerBattlefields.get(player1.getId()).indexOf(attacker))));
     }
 
     private void setLifeTotals(int player1Life, int player2Life) {

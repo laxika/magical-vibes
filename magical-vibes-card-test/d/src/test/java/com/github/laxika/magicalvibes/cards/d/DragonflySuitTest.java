@@ -143,8 +143,6 @@ class DragonflySuitTest extends BaseCardTest {
     }
 
     private Permanent addSuitReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new DragonflySuit());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new DragonflySuit());
     }
 }

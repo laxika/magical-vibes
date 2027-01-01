@@ -367,8 +367,7 @@ class AcolytesRewardTest extends BaseCardTest {
     }
 
     private Permanent addAttacker(Card card) {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player2, card);
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player2, card);
         attacker.setAttacking(true);
         harness.forceActivePlayer(player2);
         return attacker;

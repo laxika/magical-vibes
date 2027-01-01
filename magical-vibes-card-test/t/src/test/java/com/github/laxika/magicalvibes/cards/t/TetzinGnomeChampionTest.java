@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -49,9 +48,9 @@ class TetzinGnomeChampionTest extends BaseCardTest {
     @Test
     @DisplayName("Crafting Tetzin with six artifacts returns it transformed")
     void craftReturnsTransformed() {
-        Permanent tetzin = addReady(player1, new TetzinGnomeChampion());
+        Permanent tetzin = addCreatureReady(player1, new TetzinGnomeChampion());
         for (int i = 0; i < 6; i++) {
-            addReady(player1, new DarksteelRelic());
+            addCreatureReady(player1, new DarksteelRelic());
         }
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
@@ -68,8 +67,8 @@ class TetzinGnomeChampionTest extends BaseCardTest {
     @DisplayName("The Golden-Gear Colossus transforms another double-faced artifact and creates Gnomes when it attacks")
     void backFaceAttackTransformsOtherDoubleFacedArtifactAndCreatesGnomes() {
         Permanent colossus = addTransformedColossus();
-        Permanent doubleFacedArtifact = addReady(player1, new DireFlail());
-        Permanent ordinaryArtifact = addReady(player1, new DarksteelRelic());
+        Permanent doubleFacedArtifact = addCreatureReady(player1, new DireFlail());
+        Permanent ordinaryArtifact = addCreatureReady(player1, new DarksteelRelic());
 
         declareAttackers(player1, List.of(0));
         harness.passBothPriorities();
@@ -120,7 +119,7 @@ class TetzinGnomeChampionTest extends BaseCardTest {
 
     @Test
     void otherDoubleFacedArtifactEntryMillsThree() {
-        addReady(player1, new TetzinGnomeChampion());
+        addCreatureReady(player1, new TetzinGnomeChampion());
         harness.setLibrary(player1, List.of(new Forest(), new Plains(), new Forest(), new Plains()));
 
         harness.enterBattlefieldAndReturn(player1, new DireFlail());
@@ -132,7 +131,7 @@ class TetzinGnomeChampionTest extends BaseCardTest {
 
     @Test
     void modalDoubleFacedArtifactEntryAlsoTriggersMill() {
-        addReady(player1, new TetzinGnomeChampion());
+        addCreatureReady(player1, new TetzinGnomeChampion());
         harness.setLibrary(player1, List.of(new Forest(), new Plains(), new Forest()));
 
         harness.enterBattlefieldAndReturn(player1, new PestilentCauldron());
@@ -144,7 +143,7 @@ class TetzinGnomeChampionTest extends BaseCardTest {
     @Test
     @DisplayName("A meld artifact entering doesn't trigger Tetzin: a meld card isn't a double-faced card (CR 712.1)")
     void meldArtifactEntryDoesNotTriggerMill() {
-        addReady(player1, new TetzinGnomeChampion());
+        addCreatureReady(player1, new TetzinGnomeChampion());
         harness.setLibrary(player1, List.of(new Forest(), new Plains(), new Forest(),
                 new Plains(), new Forest(), new Plains(), new Forest(), new Plains()));
         harness.setHand(player1, List.of(new TheMightstoneAndWeakstone()));
@@ -176,7 +175,7 @@ class TetzinGnomeChampionTest extends BaseCardTest {
 
     @Test
     void ordinaryArtifactAndOpponentsDoubleFacedArtifactDoNotTriggerMill() {
-        addReady(player1, new TetzinGnomeChampion());
+        addCreatureReady(player1, new TetzinGnomeChampion());
         harness.setLibrary(player1, List.of(new Forest(), new Plains(), new Forest()));
 
         harness.enterBattlefieldAndReturn(player1, new DarksteelRelic());
@@ -189,9 +188,9 @@ class TetzinGnomeChampionTest extends BaseCardTest {
 
     @Test
     void craftAcceptsMixedBattlefieldAndGraveyardMaterialsAndCreatesGnomes() {
-        Permanent tetzin = addReady(player1, new TetzinGnomeChampion());
+        Permanent tetzin = addCreatureReady(player1, new TetzinGnomeChampion());
         for (int i = 0; i < 3; i++) {
-            addReady(player1, new DireFlail());
+            addCreatureReady(player1, new DireFlail());
         }
         List<Card> graveyardArtifacts = List.of(new DireFlail(), new DireFlail(), new DireFlail());
         harness.setGraveyard(player1, graveyardArtifacts);
@@ -215,9 +214,9 @@ class TetzinGnomeChampionTest extends BaseCardTest {
 
     @Test
     void craftRequiresSixOtherArtifacts() {
-        Permanent tetzin = addReady(player1, new TetzinGnomeChampion());
+        Permanent tetzin = addCreatureReady(player1, new TetzinGnomeChampion());
         for (int i = 0; i < 5; i++) {
-            addReady(player1, new DireFlail());
+            addCreatureReady(player1, new DireFlail());
         }
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
@@ -230,8 +229,8 @@ class TetzinGnomeChampionTest extends BaseCardTest {
 
     @Test
     void craftedColossusTransformsAnotherArtifactOnEntry() {
-        addReady(player1, new TetzinGnomeChampion());
-        Permanent artifact = addReady(player1, new DireFlail());
+        addCreatureReady(player1, new TetzinGnomeChampion());
+        Permanent artifact = addCreatureReady(player1, new DireFlail());
         List<Card> materials = List.of(new DireFlail(), new DireFlail(), new DireFlail(),
                 new DireFlail(), new DireFlail(), new DireFlail());
         harness.setGraveyard(player1, materials);
@@ -250,7 +249,7 @@ class TetzinGnomeChampionTest extends BaseCardTest {
 
     @Test
     void craftCannotBeActivatedOnOpponentsTurn() {
-        addReady(player1, new TetzinGnomeChampion());
+        addCreatureReady(player1, new TetzinGnomeChampion());
         harness.setGraveyard(player1, List.of(new DireFlail(), new DireFlail(), new DireFlail(),
                 new DireFlail(), new DireFlail(), new DireFlail()));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
@@ -266,7 +265,7 @@ class TetzinGnomeChampionTest extends BaseCardTest {
     @Test
     void attackMayChooseNoTargetAndStillCreatesGnomes() {
         Permanent colossus = addTransformedColossus();
-        Permanent artifact = addReady(player1, new DireFlail());
+        Permanent artifact = addCreatureReady(player1, new DireFlail());
 
         declareAttackers(player1, List.of(0));
         harness.handleMultiplePermanentsChosen(player1, List.of());
@@ -281,10 +280,10 @@ class TetzinGnomeChampionTest extends BaseCardTest {
     void attackCanTransformAnArtifactBackToItsFrontFace() {
         Permanent colossus = addTransformedColossus();
         DireFlail front = new DireFlail();
-        Permanent artifact = addReady(player1, front);
+        Permanent artifact = addCreatureReady(player1, front);
         artifact.setCard(front.getBackFaceCard());
         artifact.setTransformed(true);
-        Permanent opponentArtifact = addReady(player2, new DireFlail());
+        Permanent opponentArtifact = addCreatureReady(player2, new DireFlail());
 
         declareAttackers(player1, List.of(0));
         PendingInteraction.MultiPermanentChoice choice =
@@ -302,7 +301,7 @@ class TetzinGnomeChampionTest extends BaseCardTest {
     @Test
     void modalDoubleFacedArtifactIsLegalTargetButCannotTransform() {
         addTransformedColossus();
-        Permanent cauldron = addReady(player1, new PestilentCauldron());
+        Permanent cauldron = addCreatureReady(player1, new PestilentCauldron());
 
         declareAttackers(player1, List.of(0));
         PendingInteraction.MultiPermanentChoice choice =
@@ -320,8 +319,8 @@ class TetzinGnomeChampionTest extends BaseCardTest {
     @DisplayName("A meld artifact isn't a double-faced artifact, so it can't be the attack trigger's target (CR 712.1)")
     void meldArtifactIsNotALegalTarget() {
         addTransformedColossus();
-        Permanent meldArtifact = addReady(player1, new TheMightstoneAndWeakstone());
-        Permanent flail = addReady(player1, new DireFlail());
+        Permanent meldArtifact = addCreatureReady(player1, new TheMightstoneAndWeakstone());
+        Permanent flail = addCreatureReady(player1, new DireFlail());
 
         declareAttackers(player1, List.of(0));
         PendingInteraction.MultiPermanentChoice choice =
@@ -353,11 +352,5 @@ class TetzinGnomeChampionTest extends BaseCardTest {
         colossus.setTransformed(true);
         colossus.setSummoningSick(false);
         return colossus;
-    }
-
-    private Permanent addReady(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

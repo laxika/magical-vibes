@@ -137,9 +137,7 @@ class TapestryOfTheAgesTest extends BaseCardTest {
     }
 
     private Permanent addReadyTapestry(Player player) {
-        Permanent tapestry = harness.addToBattlefieldAndReturn(player, new TapestryOfTheAges());
-        tapestry.setSummoningSick(false);
-        return tapestry;
+        return addCreatureReady(player, new TapestryOfTheAges());
     }
 
     private void addActivationMana() {

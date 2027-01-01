@@ -52,7 +52,7 @@ class RestoreThePeaceTest extends BaseCardTest {
         Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
-        harness.activateAbility(player2, indexOf(player2, sorcerer), null, bears.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, sorcerer), null, bears.getId());
         harness.passBothPriorities();
 
         cast();
@@ -87,7 +87,7 @@ class RestoreThePeaceTest extends BaseCardTest {
     void returnsDamageDealerToOwner() {
         Permanent sorcerer = addCreatureReady(player1, new ProdigalSorcerer());
         setOwnerAndController(sorcerer, player2, player1);
-        harness.activateAbility(player1, indexOf(player1, sorcerer), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sorcerer), null, player2.getId());
         harness.passBothPriorities();
 
         cast();
@@ -102,7 +102,7 @@ class RestoreThePeaceTest extends BaseCardTest {
     void leavesCreatureWhoseDamageWasPrevented() {
         Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
         Prevention.add(gd, PreventDamageEffect.dealtBy(new PermanentIsCreaturePredicate()));
-        harness.activateAbility(player2, indexOf(player2, sorcerer), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, sorcerer), null, player1.getId());
         harness.passBothPriorities();
 
         cast();
@@ -119,9 +119,5 @@ class RestoreThePeaceTest extends BaseCardTest {
 
         harness.castInstant(player1, 0);
         harness.passBothPriorities();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

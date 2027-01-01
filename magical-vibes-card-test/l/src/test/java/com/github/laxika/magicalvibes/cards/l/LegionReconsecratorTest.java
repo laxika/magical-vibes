@@ -192,8 +192,7 @@ class LegionReconsecratorTest extends BaseCardTest {
     }
 
     private void addReadyLegion() {
-        Permanent legion = harness.addToBattlefieldAndReturn(player1, new LegionReconsecrator());
-        legion.setSummoningSick(false);
+        addCreatureReady(player1, new LegionReconsecrator());
     }
 
     @Test

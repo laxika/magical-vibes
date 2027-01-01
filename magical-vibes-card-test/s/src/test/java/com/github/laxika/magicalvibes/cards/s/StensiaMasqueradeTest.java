@@ -26,8 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class StensiaMasqueradeTest extends BaseCardTest {
 
     private Permanent addAttackingCreature(Player controller, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(controller, card);
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(controller, card);
         permanent.setAttacking(true);
         return permanent;
     }

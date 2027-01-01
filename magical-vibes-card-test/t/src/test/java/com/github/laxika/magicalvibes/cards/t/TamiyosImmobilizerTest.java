@@ -166,8 +166,7 @@ class TamiyosImmobilizerTest extends BaseCardTest {
     }
 
     private Permanent addReadyImmobilizer(Player player, int counters) {
-        Permanent immobilizer = harness.addToBattlefieldAndReturn(player, new TamiyosImmobilizer());
-        immobilizer.setSummoningSick(false);
+        Permanent immobilizer = addCreatureReady(player, new TamiyosImmobilizer());
         immobilizer.setCounterCount(CounterType.OIL, counters);
         return immobilizer;
     }
@@ -177,9 +176,7 @@ class TamiyosImmobilizerTest extends BaseCardTest {
     }
 
     private Permanent addReadyCreature(Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new CopperLonglegs());
-        creature.setSummoningSick(false);
-        return creature;
+        return addCreatureReady(player, new CopperLonglegs());
     }
 
     private Permanent addReadyEnchantment(Player player) {

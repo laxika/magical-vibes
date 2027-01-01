@@ -75,9 +75,7 @@ class TyrantOfKherRidgesTest extends BaseCardTest {
     }
 
     private Permanent addReadyTyrant() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new TyrantOfKherRidges());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new TyrantOfKherRidges());
     }
 
     @Test

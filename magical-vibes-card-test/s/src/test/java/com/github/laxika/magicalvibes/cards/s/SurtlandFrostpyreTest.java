@@ -152,8 +152,7 @@ class SurtlandFrostpyreTest extends BaseCardTest {
     }
 
     private Permanent addReadyLand(Player player) {
-        Permanent land = harness.addToBattlefieldAndReturn(player, new SurtlandFrostpyre());
-        land.setSummoningSick(false);
+        Permanent land = addCreatureReady(player, new SurtlandFrostpyre());
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return land;

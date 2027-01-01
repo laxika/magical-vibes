@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.cards.n.NecromancersMagemark;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -30,8 +29,8 @@ class KrenkosBuzzcrusherTest extends BaseCardTest {
         Permanent ownChosen = harness.addToBattlefieldAndReturn(player1, new EscapeTunnel());
         Permanent ownSurvivor = harness.addToBattlefieldAndReturn(player1, new EscapeTunnel());
         Permanent opponentLand = harness.addToBattlefieldAndReturn(player2, new EscapeTunnel());
-        setLibrary(player1, new Forest());
-        setLibrary(player2, new Island());
+        harness.setLibrary(player1, new Forest());
+        harness.setLibrary(player2, new Island());
 
         cast();
 
@@ -95,7 +94,7 @@ class KrenkosBuzzcrusherTest extends BaseCardTest {
     void decliningOptionalSearchDoesNotShuffle() {
         harness.addToBattlefield(player1, new CosisTrickster());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new EscapeTunnel());
-        setLibrary(player2, new Island());
+        harness.setLibrary(player2, new Island());
 
         cast();
         harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
@@ -110,7 +109,7 @@ class KrenkosBuzzcrusherTest extends BaseCardTest {
     @Test
     void playerCanDeclineSearchEvenWithoutBasicLandsInLibrary() {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new EscapeTunnel());
-        setLibrary(player2, new EscapeTunnel());
+        harness.setLibrary(player2, new EscapeTunnel());
 
         cast();
         harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
@@ -125,8 +124,8 @@ class KrenkosBuzzcrusherTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AvenMindcensor());
         Permanent ownLand = harness.addToBattlefieldAndReturn(player1, new EscapeTunnel());
         Permanent opponentLand = harness.addToBattlefieldAndReturn(player2, new EscapeTunnel());
-        setLibrary(player1, new Forest());
-        setLibrary(player2, new EscapeTunnel(), new EscapeTunnel(), new EscapeTunnel(),
+        harness.setLibrary(player1, new Forest());
+        harness.setLibrary(player2, new EscapeTunnel(), new EscapeTunnel(), new EscapeTunnel(),
                 new EscapeTunnel(), new Island());
 
         cast();
@@ -154,7 +153,7 @@ class KrenkosBuzzcrusherTest extends BaseCardTest {
         Permanent tunnel = harness.addToBattlefieldAndReturn(player1, new EscapeTunnel());
         Permanent arbor = harness.addToBattlefieldAndReturn(player2, new DryadArbor());
         harness.addToBattlefieldAndReturn(player2, new NecromancersMagemark()).setAttachedTo(arbor.getId());
-        setLibrary(player1, new Forest());
+        harness.setLibrary(player1, new Forest());
 
         cast();
         harness.handleMultiplePermanentsChosen(player1, List.of(tunnel.getId()));
@@ -183,10 +182,6 @@ class KrenkosBuzzcrusherTest extends BaseCardTest {
         harness.castFromHand(player1, new KrenkosBuzzcrusher(), "{2}{R}{R}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-    }
-
-    private void setLibrary(Player player, Card... cards) {
-        harness.setLibrary(player, List.of(cards));
     }
 
     @Test
@@ -222,8 +217,8 @@ class KrenkosBuzzcrusherTest extends BaseCardTest {
     void foundLandsEnterTogether() {
         Permanent ownLand = harness.addToBattlefieldAndReturn(player1, new EscapeTunnel());
         Permanent opponentLand = harness.addToBattlefieldAndReturn(player2, new EscapeTunnel());
-        setLibrary(player1, new Forest());
-        setLibrary(player2, new Island());
+        harness.setLibrary(player1, new Forest());
+        harness.setLibrary(player2, new Island());
 
         cast();
         harness.handleMultiplePermanentsChosen(player1, List.of(ownLand.getId()));

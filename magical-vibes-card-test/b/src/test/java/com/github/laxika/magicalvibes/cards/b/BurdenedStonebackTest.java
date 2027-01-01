@@ -269,8 +269,7 @@ class BurdenedStonebackTest extends BaseCardTest {
     }
 
     private Permanent addReadyStoneback(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new BurdenedStoneback());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new BurdenedStoneback());
         perm.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 2);
         return perm;
     }

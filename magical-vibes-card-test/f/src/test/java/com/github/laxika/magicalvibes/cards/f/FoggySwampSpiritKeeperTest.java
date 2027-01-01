@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.h.HeiBaiSpiritOfBalance;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -23,15 +22,15 @@ class FoggySwampSpiritKeeperTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FoggySwampSpiritKeeper());
         harness.setLibrary(player1, List.of(new FoggySwampSpiritKeeper(), new FoggySwampSpiritKeeper(), new FoggySwampSpiritKeeper()));
 
-        draw(player1);
+        drawCard(player1);
         assertThat(findPermanents(player1, "Spirit")).isEmpty();
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         resolveTopOfStack();
         assertThat(findPermanents(player1, "Spirit")).hasSize(1);
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Spirit")).hasSize(1);
     }
@@ -46,7 +45,7 @@ class FoggySwampSpiritKeeperTest extends BaseCardTest {
 
         prepareDeclareBlockers();
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, token)))))
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, token)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("cannot block");
     }
@@ -61,7 +60,7 @@ class FoggySwampSpiritKeeperTest extends BaseCardTest {
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, token))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, token))));
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -75,7 +74,7 @@ class FoggySwampSpiritKeeperTest extends BaseCardTest {
 
         prepareDeclareBlockers(player2);
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, token), indexOf(player2, attacker))));
+                battlefieldIndex(player1, token), battlefieldIndex(player2, attacker))));
 
         assertThat(token.isBlocking()).isTrue();
     }
@@ -89,7 +88,7 @@ class FoggySwampSpiritKeeperTest extends BaseCardTest {
 
         prepareDeclareBlockers(player2);
         assertThatThrownBy(() -> gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, token), indexOf(player2, attacker)))))
+                battlefieldIndex(player1, token), battlefieldIndex(player2, attacker)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can only block Spirit creatures");
     }
@@ -100,8 +99,8 @@ class FoggySwampSpiritKeeperTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FoggySwampSpiritKeeper());
         harness.setLibrary(player2, List.of(new FoggySwampSpiritKeeper(), new FoggySwampSpiritKeeper()));
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Spirit")).isEmpty();
@@ -120,9 +119,9 @@ class FoggySwampSpiritKeeperTest extends BaseCardTest {
     @DisplayName("A draw before the keeper entered counts toward the second draw")
     void earlierDrawCounts() {
         harness.setLibrary(player1, List.of(new FoggySwampSpiritKeeper(), new FoggySwampSpiritKeeper()));
-        draw(player1);
+        drawCard(player1);
         harness.addToBattlefield(player1, new FoggySwampSpiritKeeper());
-        draw(player1);
+        drawCard(player1);
         resolveTopOfStack();
 
         assertThat(findPermanents(player1, "Spirit")).hasSize(1);
@@ -134,8 +133,8 @@ class FoggySwampSpiritKeeperTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FoggySwampSpiritKeeper());
         harness.addToBattlefield(player1, new FoggySwampSpiritKeeper());
         harness.setLibrary(player1, List.of(new FoggySwampSpiritKeeper(), new FoggySwampSpiritKeeper()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         assertThat(gd.stack).hasSize(2);
         resolveTopOfStack();
@@ -177,8 +176,8 @@ class FoggySwampSpiritKeeperTest extends BaseCardTest {
     void triggerSurvivesKeeperLeaving() {
         Permanent keeper = harness.addToBattlefieldAndReturn(player1, new FoggySwampSpiritKeeper());
         harness.setLibrary(player1, List.of(new FoggySwampSpiritKeeper(), new FoggySwampSpiritKeeper()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         gd.playerBattlefields.get(player1.getId()).remove(keeper);
         resolveTopOfStack();
 
@@ -188,21 +187,13 @@ class FoggySwampSpiritKeeperTest extends BaseCardTest {
     private Permanent createSpiritToken() {
         harness.addToBattlefield(player1, new FoggySwampSpiritKeeper());
         harness.setLibrary(player1, List.of(new FoggySwampSpiritKeeper(), new FoggySwampSpiritKeeper()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         resolveTopOfStack();
         return findPermanent(player1, "Spirit");
     }
 
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
-    }
-
     private void resolveTopOfStack() {
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

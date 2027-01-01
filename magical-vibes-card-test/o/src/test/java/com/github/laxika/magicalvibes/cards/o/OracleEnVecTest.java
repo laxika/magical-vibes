@@ -42,13 +42,6 @@ class OracleEnVecTest extends BaseCardTest {
                 () -> GameTestEngineContext.get().getBean(StepTriggerService.class).handleEndStepTriggers(gd));
     }
 
-    private void beginDeclareAttackersFor(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-    }
-
     @Test
     @DisplayName("Activating asks the targeted opponent to choose; the chosen creatures are registered for their next turn")
     void chosenCreaturesRegisteredForNextTurn() {
@@ -107,7 +100,7 @@ class OracleEnVecTest extends BaseCardTest {
         Permanent unchosen = addCreatureReady(player2, new TrainedArmodon());
         FloatingCombatRules.chosenAttackers(gd, player1.getId(), player2.getId(), Set.of(chosen.getId()));
 
-        beginDeclareAttackersFor(player2);
+        prepareDeclareAttackers(player2);
 
         List<Integer> attackable = harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player2.getId());
@@ -123,7 +116,7 @@ class OracleEnVecTest extends BaseCardTest {
         addCreatureReady(player2, new TrainedArmodon());
         FloatingCombatRules.chosenAttackers(gd, player1.getId(), player2.getId(), Set.of());
 
-        beginDeclareAttackersFor(player2);
+        prepareDeclareAttackers(player2);
 
         assertThat(harness.getCombatAttackService().getAttackableCreatureIndices(gd, player2.getId())).isEmpty();
     }
@@ -272,7 +265,7 @@ class OracleEnVecTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player2, List.of(chosen.getId()));
         advanceTurn();
         chosen.tap();
-        beginDeclareAttackersFor(player2);
+        prepareDeclareAttackers(player2);
         assertThat(harness.getCombatAttackService().getAttackableCreatureIndices(gd, player2.getId())).isEmpty();
         declareAttackers(player2, List.of());
         runEndStep();

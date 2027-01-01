@@ -325,8 +325,6 @@ class ShrineOfBoundlessGrowthTest extends BaseCardTest {
     }
 
     private Permanent addReadyShrine(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ShrineOfBoundlessGrowth());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ShrineOfBoundlessGrowth());
     }
 }

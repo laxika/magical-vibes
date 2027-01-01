@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -29,7 +28,7 @@ class TitheTakerTest extends BaseCardTest {
     @DisplayName("Taxes an opponent's spell during the controller's turn")
     void taxesOpponentsSpellDuringControllersTurn() {
         harness.addToBattlefield(player1, new TitheTaker());
-        prepareTurn(player1);
+        prepareMainPhase(player1);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -47,7 +46,7 @@ class TitheTakerTest extends BaseCardTest {
     @DisplayName("Does not tax an opponent's spell during that opponent's turn")
     void doesNotTaxOpponentsSpellDuringOpponentsTurn() {
         harness.addToBattlefield(player1, new TitheTaker());
-        prepareTurn(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -61,7 +60,7 @@ class TitheTakerTest extends BaseCardTest {
     void taxesOpponentsNonManaAbility() {
         harness.addToBattlefield(player1, new TitheTaker());
         harness.addToBattlefield(player2, new AdantoVanguard());
-        prepareTurn(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player2, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -78,7 +77,7 @@ class TitheTakerTest extends BaseCardTest {
     void doesNotTaxOpponentsManaAbility() {
         harness.addToBattlefield(player1, new TitheTaker());
         harness.addToBattlefield(player2, new YavimayaCoast());
-        prepareTurn(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player2, 0, 0, null, null);
 
@@ -89,7 +88,7 @@ class TitheTakerTest extends BaseCardTest {
     @DisplayName("Afterlife creates a Spirit token when Tithe Taker dies")
     void afterlifeCreatesSpiritWhenItDies() {
         Permanent titheTaker = harness.addToBattlefieldAndReturn(player1, new TitheTaker());
-        prepareTurn(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -104,7 +103,7 @@ class TitheTakerTest extends BaseCardTest {
     @DisplayName("Does not tax its controller's spells during their turn")
     void doesNotTaxControllersSpell() {
         harness.addToBattlefield(player1, new TitheTaker());
-        prepareTurn(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -118,7 +117,7 @@ class TitheTakerTest extends BaseCardTest {
     void doesNotTaxControllersAbility() {
         harness.addToBattlefield(player1, new TitheTaker());
         harness.addToBattlefield(player1, new AdantoVanguard());
-        prepareTurn(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
@@ -131,7 +130,7 @@ class TitheTakerTest extends BaseCardTest {
     void doesNotTaxOpponentsAbilityOnOpponentsTurn() {
         harness.addToBattlefield(player1, new TitheTaker());
         harness.addToBattlefield(player2, new AdantoVanguard());
-        prepareTurn(player2);
+        prepareMainPhase(player2);
 
         harness.activateAbility(player2, 0, null, null);
         harness.passBothPriorities();
@@ -144,7 +143,7 @@ class TitheTakerTest extends BaseCardTest {
     void spellTaxesAreCumulative() {
         harness.addToBattlefield(player1, new TitheTaker());
         harness.addToBattlefield(player1, new TitheTaker());
-        prepareTurn(player1);
+        prepareMainPhase(player1);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -165,7 +164,7 @@ class TitheTakerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TitheTaker());
         harness.addToBattlefield(player1, new TitheTaker());
         harness.addToBattlefield(player2, new AdantoVanguard());
-        prepareTurn(player1);
+        prepareMainPhase(player1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player2, 0, null, null))
@@ -182,7 +181,7 @@ class TitheTakerTest extends BaseCardTest {
     @DisplayName("Afterlife creates an untapped white and black flying Spirit for its controller")
     void afterlifeCreatesCorrectTokenOnOpponentsTurn() {
         Permanent titheTaker = harness.addToBattlefieldAndReturn(player1, new TitheTaker());
-        prepareTurn(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -208,7 +207,7 @@ class TitheTakerTest extends BaseCardTest {
     @DisplayName("Taxes an opponent's activation of an ability on a spell on the stack")
     void taxesOpponentsStackAbility() {
         harness.addToBattlefield(player1, new TitheTaker());
-        prepareTurn(player1);
+        prepareMainPhase(player1);
         LightningStorm storm = new LightningStorm();
         harness.setHand(player1, List.of(storm));
         harness.setHand(player2, List.of(new Forest()));
@@ -232,11 +231,5 @@ class TitheTakerTest extends BaseCardTest {
         harness.assertLife(player2, 15);
         harness.assertInGraveyard(player2, "Forest");
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.COLORLESS)).isZero();
-    }
-
-    private void prepareTurn(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

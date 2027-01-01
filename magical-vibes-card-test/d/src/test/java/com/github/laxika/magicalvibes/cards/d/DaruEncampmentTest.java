@@ -185,8 +185,6 @@ class DaruEncampmentTest extends BaseCardTest {
     }
 
     private Permanent addEncampmentReady(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent encampment = harness.addToBattlefieldAndReturn(player, new DaruEncampment());
-        encampment.setSummoningSick(false);
-        return encampment;
+        return addCreatureReady(player, new DaruEncampment());
     }
 }

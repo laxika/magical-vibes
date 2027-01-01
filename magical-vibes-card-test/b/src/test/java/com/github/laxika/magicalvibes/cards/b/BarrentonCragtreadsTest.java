@@ -37,7 +37,7 @@ class BarrentonCragtreadsTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new SafeholdElite());
         Permanent attacker = addCreatureReady(player1, new BarrentonCragtreads());
 
-        declareBlock(blocker, attacker);
+        attackAndBlock(blocker, attacker);
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -72,7 +72,7 @@ class BarrentonCragtreadsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castAndResolveInstant(player1, 0, blocker.getId());
 
-        declareBlock(blocker, attacker);
+        attackAndBlock(blocker, attacker);
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -83,19 +83,19 @@ class BarrentonCragtreadsTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new BarrentonCragtreads());
         Permanent attacker = addCreatureReady(player1, new MudbrawlerCohort());
 
-        declareBlock(blocker, attacker);
+        attackAndBlock(blocker, attacker);
 
         assertThat(blocker.isBlocking()).isTrue();
     }
 
     private void assertBlockIsIllegal(Permanent blocker, Permanent attacker) {
-        assertThatThrownBy(() -> declareBlock(blocker, attacker))
+        assertThatThrownBy(() -> attackAndBlock(blocker, attacker))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("cannot block");
         assertThat(blocker.isBlocking()).isFalse();
     }
 
-    private void declareBlock(Permanent blocker, Permanent attacker) {
+    private void attackAndBlock(Permanent blocker, Permanent attacker) {
         attacker.setAttacking(true);
         prepareDeclareBlockers();
         int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);

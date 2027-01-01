@@ -165,9 +165,7 @@ class CunningSparkmageTest extends BaseCardTest {
     }
 
     private Permanent addReadySparkmage(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new CunningSparkmage());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new CunningSparkmage());
     }
 
 }

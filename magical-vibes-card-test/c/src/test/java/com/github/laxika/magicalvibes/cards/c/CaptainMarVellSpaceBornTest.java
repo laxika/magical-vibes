@@ -20,7 +20,7 @@ class CaptainMarVellSpaceBornTest extends BaseCardTest {
     @DisplayName("Does not grant flash before an opponent casts a spell")
     void doesNotGrantFlashBeforeOpponentSpell() {
         harness.addToBattlefield(player1, new CaptainMarVellSpaceBorn());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
@@ -33,7 +33,7 @@ class CaptainMarVellSpaceBornTest extends BaseCardTest {
     @DisplayName("Grants flash to spells after an opponent casts a spell")
     void grantsFlashAfterOpponentCastsSpell() {
         harness.addToBattlefield(player1, new CaptainMarVellSpaceBorn());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 2);
@@ -51,7 +51,7 @@ class CaptainMarVellSpaceBornTest extends BaseCardTest {
     @DisplayName("Grants flash while the opponent's first spell is still on the stack")
     void grantsFlashBeforeOpponentSpellResolves() {
         harness.addToBattlefield(player1, new CaptainMarVellSpaceBorn());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CaptainMarVellSpaceBorn()));
         harness.addMana(player2, ManaColor.WHITE, 5);
         harness.castCreature(player2, 0);
@@ -66,7 +66,7 @@ class CaptainMarVellSpaceBornTest extends BaseCardTest {
     @Test
     @DisplayName("Counts an opponent's spell cast before Captain Mar-Vell entered")
     void countsSpellCastBeforeEntering() {
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CaptainMarVellSpaceBorn()));
         harness.addMana(player2, ManaColor.WHITE, 5);
         harness.castCreature(player2, 0);
@@ -84,7 +84,7 @@ class CaptainMarVellSpaceBornTest extends BaseCardTest {
     @DisplayName("Flash permission ends when Captain Mar-Vell leaves the battlefield")
     void losesFlashWhenCaptainLeaves() {
         harness.addToBattlefield(player1, new CaptainMarVellSpaceBorn());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CaptainMarVellSpaceBorn()));
         harness.addMana(player2, ManaColor.WHITE, 5);
         harness.castCreature(player2, 0);
@@ -119,11 +119,5 @@ class CaptainMarVellSpaceBornTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
-    }
-
-    private void prepareOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

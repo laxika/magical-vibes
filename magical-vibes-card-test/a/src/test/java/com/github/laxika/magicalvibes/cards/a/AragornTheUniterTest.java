@@ -261,8 +261,7 @@ class AragornTheUniterTest extends BaseCardTest {
     }
 
     private void addReadyAragorn() {
-        Permanent aragorn = harness.addToBattlefieldAndReturn(player1, new AragornTheUniter());
-        aragorn.setSummoningSick(false);
+        addCreatureReady(player1, new AragornTheUniter());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
     }

@@ -195,8 +195,6 @@ class VinesOfVastwoodTest extends BaseCardTest {
     }
 
     private Permanent addCreature(Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        creature.setSummoningSick(false);
-        return creature;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 }

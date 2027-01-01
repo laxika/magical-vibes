@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.p.PhantasmalImage;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.TrollAscetic;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -32,7 +31,7 @@ class CollectedCompanyTest extends BaseCardTest {
     void offersEligibleCreaturesUpToTwo() {
         GrizzlyBears bears = new GrizzlyBears();
         LlanowarElves elves = new LlanowarElves();
-        setLibrary(bears, new HillGiant(), elves, new Shock(), new Forest(), new HillGiant());
+        harness.setLibrary(player1, bears, new HillGiant(), elves, new Shock(), new Forest(), new HillGiant());
 
         castCollectedCompany();
 
@@ -57,7 +56,7 @@ class CollectedCompanyTest extends BaseCardTest {
     void mayChooseFewerThanTwo() {
         GrizzlyBears bears = new GrizzlyBears();
         LlanowarElves elves = new LlanowarElves();
-        setLibrary(bears, new Shock(), elves, new Forest());
+        harness.setLibrary(player1, bears, new Shock(), elves, new Forest());
 
         castCollectedCompany();
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
@@ -73,7 +72,7 @@ class CollectedCompanyTest extends BaseCardTest {
     @DisplayName("May decline all eligible creatures")
     void mayChooseNoCreatures() {
         GrizzlyBears bears = new GrizzlyBears();
-        setLibrary(bears, new Shock(), new Forest());
+        harness.setLibrary(player1, bears, new Shock(), new Forest());
 
         castCollectedCompany();
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -95,7 +94,7 @@ class CollectedCompanyTest extends BaseCardTest {
         Forest forest = new Forest();
         HillGiant secondGiant = new HillGiant();
         GrizzlyBears seventh = new GrizzlyBears();
-        setLibrary(bears, giant, elves, shock, forest, secondGiant, seventh);
+        harness.setLibrary(player1, bears, giant, elves, shock, forest, secondGiant, seventh);
 
         castCollectedCompany();
 
@@ -117,7 +116,7 @@ class CollectedCompanyTest extends BaseCardTest {
     void acceptsManaValueThree() {
         TrollAscetic troll = new TrollAscetic();
         Forest forest = new Forest();
-        setLibrary(troll, forest);
+        harness.setLibrary(player1, troll, forest);
 
         castCollectedCompany();
         harness.handleMultipleCardsChosen(player1, List.of(troll.getId()));
@@ -133,7 +132,7 @@ class CollectedCompanyTest extends BaseCardTest {
         HillGiant giant = new HillGiant();
         Shock shock = new Shock();
         Forest forest = new Forest();
-        setLibrary(giant, shock, forest);
+        harness.setLibrary(player1, giant, shock, forest);
 
         castCollectedCompany();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
@@ -149,7 +148,7 @@ class CollectedCompanyTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library resolves without a choice")
     void emptyLibrary() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         castCollectedCompany();
 
@@ -165,7 +164,7 @@ class CollectedCompanyTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         Shock shock = new Shock();
         Forest forest = new Forest();
-        setLibrary(bears, shock, forest);
+        harness.setLibrary(player1, bears, shock, forest);
 
         castCollectedCompany();
 
@@ -185,7 +184,7 @@ class CollectedCompanyTest extends BaseCardTest {
         PhantasmalImage image = new PhantasmalImage();
         Shock shock = new Shock();
         Forest forest = new Forest();
-        setLibrary(image, shock, forest);
+        harness.setLibrary(player1, image, shock, forest);
 
         castCollectedCompany();
         harness.handleMultipleCardsChosen(player1, List.of(image.getId()));
@@ -215,7 +214,7 @@ class CollectedCompanyTest extends BaseCardTest {
         PhantasmalImage image = new PhantasmalImage();
         Shock shock = new Shock();
         Forest forest = new Forest();
-        setLibrary(image, shock, forest);
+        harness.setLibrary(player1, image, shock, forest);
 
         castCollectedCompany();
         harness.handleMultipleCardsChosen(player1, List.of(image.getId()));
@@ -235,9 +234,5 @@ class CollectedCompanyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castAndResolveInstant(player1, 0);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

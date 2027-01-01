@@ -217,8 +217,6 @@ class KessigWolfTest extends BaseCardTest {
     }
 
     private Permanent addWolfReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new KessigWolf());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new KessigWolf());
     }
 }

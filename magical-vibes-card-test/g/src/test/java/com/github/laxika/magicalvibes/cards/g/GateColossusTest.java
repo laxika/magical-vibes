@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -74,7 +73,7 @@ class GateColossusTest extends BaseCardTest {
         Card topCard = new SauroformHybrid();
         harness.setGraveyard(player1, List.of(colossus));
         harness.setLibrary(player1, List.of(topCard));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.setHand(player1, List.of(new RakdosGuildgate()));
         harness.playLand(player1, 0);
@@ -92,7 +91,7 @@ class GateColossusTest extends BaseCardTest {
     void gateTriggerCanBeDeclined() {
         GateColossus colossus = new GateColossus();
         harness.setGraveyard(player1, List.of(colossus));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.setHand(player1, List.of(new RakdosGuildgate()));
         harness.playLand(player1, 0);
@@ -107,7 +106,7 @@ class GateColossusTest extends BaseCardTest {
     void nonGateLandDoesNotTrigger() {
         GateColossus colossus = new GateColossus();
         harness.setGraveyard(player1, List.of(colossus));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.setHand(player1, List.of(new Forest()));
         harness.playLand(player1, 0);
@@ -134,7 +133,7 @@ class GateColossusTest extends BaseCardTest {
     void opponentsGateDoesNotTrigger() {
         GateColossus colossus = new GateColossus();
         harness.setGraveyard(player1, List.of(colossus));
-        prepareMain(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new RakdosGuildgate()));
 
         harness.playLand(player2, 0);
@@ -151,7 +150,7 @@ class GateColossusTest extends BaseCardTest {
         Card otherCard = new SauroformHybrid();
         harness.setGraveyard(player1, List.of(otherCard, colossus));
         harness.setLibrary(player1, List.of());
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new RakdosGuildgate()));
 
         harness.playLand(player1, 0);
@@ -169,7 +168,7 @@ class GateColossusTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(colossus));
         Card topCard = new SauroformHybrid();
         harness.setLibrary(player1, List.of(topCard));
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new RakdosGuildgate()));
         harness.playLand(player1, 0);
         harness.setGraveyard(player1, List.of());
@@ -182,12 +181,6 @@ class GateColossusTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
         assertThat(gd.findExiledCard(colossus.getId())).isNotNull();
-    }
-
-    private void prepareMain(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
 }

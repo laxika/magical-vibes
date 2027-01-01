@@ -80,7 +80,7 @@ class TawnosUrzasApprenticeTest extends BaseCardTest {
     @DisplayName("Cannot target an ability from a non-artifact source")
     void cannotTargetNonArtifactAbility() {
         addReadyTawnos();
-        addReadyCreature(player1, new ProdigalPyromancer());
+        addCreatureReady(player1, new ProdigalPyromancer());
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -97,13 +97,7 @@ class TawnosUrzasApprenticeTest extends BaseCardTest {
     }
 
     private Permanent addReadyTawnos() {
-        return addReadyCreature(player1, new TawnosUrzasApprentice());
-    }
-
-    private Permanent addReadyCreature(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new TawnosUrzasApprentice());
     }
 
     private int findBattlefieldIndex(Player player, String name) {

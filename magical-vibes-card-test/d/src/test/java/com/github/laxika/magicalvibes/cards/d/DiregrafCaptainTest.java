@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.cards.x.Xenograft;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -72,7 +71,7 @@ class DiregrafCaptainTest extends BaseCardTest {
         int p2LifeBefore = gd.getLife(player2.getId());
 
         // Diregraf Ghoul is 2/2 base, 3/3 under the anthem — kill it with Lightning Bolt (3 damage).
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new LightningBolt()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -98,7 +97,7 @@ class DiregrafCaptainTest extends BaseCardTest {
         int p2LifeBefore = gd.getLife(player2.getId());
 
         // Grizzly Bears is not a Zombie, so the anthem doesn't apply — 2/2 dies to Shock.
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -117,7 +116,7 @@ class DiregrafCaptainTest extends BaseCardTest {
         int p2LifeBefore = gd.getLife(player2.getId());
 
         // Diregraf Captain is 2/2 (does not buff itself) — dies to Shock.
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -196,7 +195,7 @@ class DiregrafCaptainTest extends BaseCardTest {
         Permanent bears = findPermanent(player1, "Grizzly Bears");
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(3);
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new LightningBolt()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castAndResolveInstant(player2, 0, bears.getId());
@@ -206,11 +205,5 @@ class DiregrafCaptainTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         harness.assertLife(player2, 19);
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

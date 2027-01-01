@@ -203,8 +203,6 @@ class InsatiableSouleaterTest extends BaseCardTest {
     }
 
     private Permanent addSouleaterReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new InsatiableSouleater());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new InsatiableSouleater());
     }
 }

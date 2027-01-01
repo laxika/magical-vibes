@@ -88,7 +88,7 @@ class AvengingArrowTest extends BaseCardTest {
     @DisplayName("Cannot target a creature that left and returned after dealing damage, because it is a new object")
     void cannotTargetCreatureThatReturnedAsNewObject() {
         Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
-        harness.activateAbility(player2, indexOf(player2, sorcerer), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, sorcerer), null, player1.getId());
         harness.passBothPriorities();
         harness.assertLife(player1, 19);
         harness.setHand(player2, List.of(new Cloudshift()));
@@ -116,7 +116,7 @@ class AvengingArrowTest extends BaseCardTest {
         Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
-        harness.activateAbility(player2, indexOf(player2, sorcerer), null, bears.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, sorcerer), null, bears.getId());
         harness.passBothPriorities();
 
         castArrow(sorcerer);
@@ -169,7 +169,7 @@ class AvengingArrowTest extends BaseCardTest {
     @DisplayName("Destroys a creature that dealt noncombat damage to a player")
     void destroysCreatureThatDealtNoncombatDamageToPlayer() {
         Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
-        harness.activateAbility(player2, indexOf(player2, sorcerer), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, sorcerer), null, player1.getId());
         harness.passBothPriorities();
         harness.assertLife(player1, 19);
         castArrow(sorcerer);
@@ -183,7 +183,7 @@ class AvengingArrowTest extends BaseCardTest {
         Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
         Permanent jace = harness.addToBattlefieldAndReturn(player1, new JaceArchitectOfThought());
         jace.setCounterCount(CounterType.LOYALTY, 4);
-        harness.activateAbility(player2, indexOf(player2, sorcerer), null, jace.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, sorcerer), null, jace.getId());
         harness.passBothPriorities();
         assertThat(jace.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
         castArrow(sorcerer);
@@ -197,7 +197,7 @@ class AvengingArrowTest extends BaseCardTest {
     void destroysCreatureAfterItsDamageVictimDies() {
         Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
         Permanent victim = addCreatureReady(player1, new ProdigalSorcerer());
-        harness.activateAbility(player2, indexOf(player2, sorcerer), null, victim.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, sorcerer), null, victim.getId());
         harness.passBothPriorities();
         harness.assertInGraveyard(player1, "Prodigal Sorcerer");
         castArrow(sorcerer);
@@ -208,7 +208,7 @@ class AvengingArrowTest extends BaseCardTest {
     @DisplayName("Can destroy your own creature after it dealt damage")
     void destroysOwnCreatureThatDealtDamage() {
         Permanent sorcerer = addCreatureReady(player1, new ProdigalSorcerer());
-        harness.activateAbility(player1, indexOf(player1, sorcerer), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sorcerer), null, player2.getId());
         harness.passBothPriorities();
         castArrow(sorcerer);
         harness.assertInGraveyard(player1, "Prodigal Sorcerer");
@@ -237,10 +237,6 @@ class AvengingArrowTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.castAndResolveInstant(player1, 0, target.getId());
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     @Test

@@ -49,7 +49,7 @@ class TrapjawTyrantTest extends BaseCardTest {
         harness.passBothPriorities();
 
         UUID tyrantId = harness.getPermanentId(player1, "Trapjaw Tyrant");
-        resetForFollowUpSpell();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Murder()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -127,13 +127,13 @@ class TrapjawTyrantTest extends BaseCardTest {
         shockTrapjaw();
         harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Grizzly Bears"));
         harness.passBothPriorities();
-        resetForFollowUpSpell();
+        prepareMainPhase(player2);
         shockTrapjaw();
         harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Grizzly Bears"));
         harness.passBothPriorities();
         assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(2);
 
-        resetForFollowUpSpell();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Murder()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -165,11 +165,5 @@ class TrapjawTyrantTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 1);
         UUID tyrantId = harness.getPermanentId(player1, "Trapjaw Tyrant");
         harness.castAndResolveInstant(player2, 0, tyrantId);
-    }
-
-    private void resetForFollowUpSpell() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

@@ -24,8 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class JestersCapTest extends BaseCardTest {
 
     private Permanent addCapReady() {
-        Permanent cap = harness.addToBattlefieldAndReturn(player1, new JestersCap());
-        cap.setSummoningSick(false);
+        Permanent cap = addCreatureReady(player1, new JestersCap());
         harness.addMana(player1, ManaColor.WHITE, 2);
         return cap;
     }

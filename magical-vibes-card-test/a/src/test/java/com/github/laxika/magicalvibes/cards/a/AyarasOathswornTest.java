@@ -224,9 +224,7 @@ class AyarasOathswornTest extends BaseCardTest {
     }
 
     private Permanent addReadyOathsworn() {
-        Permanent oathsworn = harness.addToBattlefieldAndReturn(player1, new AyarasOathsworn());
-        oathsworn.setSummoningSick(false);
-        return oathsworn;
+        return addCreatureReady(player1, new AyarasOathsworn());
     }
 
     private void dealCombatDamageAndResolveTrigger(Permanent oathsworn) {

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -19,7 +18,7 @@ class KataraWaterbendingMasterTest extends BaseCardTest {
     @Test
     void getsExperienceWhenControllerCastsDuringOpponentTurn() {
         harness.addToBattlefield(player1, new KataraWaterbendingMaster());
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -64,7 +63,7 @@ class KataraWaterbendingMasterTest extends BaseCardTest {
     @Test
     void opponentCastingDuringTheirTurnDoesNotGiveExperience() {
         harness.addToBattlefield(player1, new KataraWaterbendingMaster());
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -77,7 +76,7 @@ class KataraWaterbendingMasterTest extends BaseCardTest {
     @Test
     void eachSpellDuringOpponentTurnAddsAnotherExperienceCounter() {
         harness.addToBattlefield(player1, new KataraWaterbendingMaster());
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Shock(), new Shock()));
         harness.addMana(player1, ManaColor.RED, 2);
 
@@ -139,12 +138,6 @@ class KataraWaterbendingMasterTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Shock");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-    }
-
-    private void enterOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void addReadyKatara() {

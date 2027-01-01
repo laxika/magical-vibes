@@ -157,9 +157,7 @@ class KelpieGuideTest extends BaseCardTest {
     }
 
     private Permanent addReadyKelpieGuide() {
-        Permanent kelpieGuide = harness.addToBattlefieldAndReturn(player1, new KelpieGuide());
-        kelpieGuide.setSummoningSick(false);
-        return kelpieGuide;
+        return addCreatureReady(player1, new KelpieGuide());
     }
 
     private void addLands(int count) {

@@ -26,10 +26,10 @@ class ZimoneAndDinaTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setLibrary(player1, List.of(new HaloHopper(), new HaloHopper(), new HaloHopper()));
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
 
-        draw(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -42,7 +42,7 @@ class ZimoneAndDinaTest extends BaseCardTest {
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(22);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.pendingInteractions).isEmpty();
     }
@@ -106,10 +106,6 @@ class ZimoneAndDinaTest extends BaseCardTest {
             harness.passBothPriorities();
             harness.handleCardChosen(player1, cardIndex);
         }
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 
     @Test
@@ -176,8 +172,8 @@ class ZimoneAndDinaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ZimoneAndDina());
         harness.setLibrary(player2, List.of(new HaloHopper(), new HaloHopper()));
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.pendingInteractions).isEmpty();
@@ -189,10 +185,10 @@ class ZimoneAndDinaTest extends BaseCardTest {
     @DisplayName("Triggers when the first card was drawn before Zimone and Dina entered")
     void firstDrawBeforeEnteringStillCounts() {
         harness.setLibrary(player1, List.of(new HaloHopper(), new HaloHopper()));
-        draw(player1);
+        drawCard(player1);
         harness.addToBattlefield(player1, new ZimoneAndDina());
 
-        draw(player1);
+        drawCard(player1);
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice choice =

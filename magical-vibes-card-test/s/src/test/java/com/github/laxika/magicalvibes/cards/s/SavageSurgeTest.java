@@ -133,8 +133,7 @@ class SavageSurgeTest extends BaseCardTest {
     }
 
     private Permanent addTappedCreature(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new Brushstrider());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new Brushstrider());
         perm.tap();
         return perm;
     }

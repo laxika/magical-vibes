@@ -151,12 +151,6 @@ class MetalheadTest extends BaseCardTest {
     }
 
     private Permanent addReadyMetalhead() {
-        Permanent metalhead = harness.addToBattlefieldAndReturn(player1, new Metalhead());
-        metalhead.setSummoningSick(false);
-        return metalhead;
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
+        return addCreatureReady(player1, new Metalhead());
     }
 }

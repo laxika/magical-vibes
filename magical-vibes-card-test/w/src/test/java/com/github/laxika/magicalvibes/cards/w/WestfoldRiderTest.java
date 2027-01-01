@@ -21,7 +21,7 @@ class WestfoldRiderTest extends BaseCardTest {
     void sacrificesAndDestroysArtifact() {
         addCreatureReady(player1, new WestfoldRider());
         Permanent artifact = addReadyArtifact(player2);
-        setSorcerySpeed();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, artifact.getId());
         harness.passBothPriorities();
@@ -35,7 +35,7 @@ class WestfoldRiderTest extends BaseCardTest {
     void sacrificesAndDestroysEnchantment() {
         addCreatureReady(player1, new WestfoldRider());
         Permanent enchantment = addReadyEnchantment(player2);
-        setSorcerySpeed();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, enchantment.getId());
         harness.passBothPriorities();
@@ -49,7 +49,7 @@ class WestfoldRiderTest extends BaseCardTest {
     void rejectsCreatureTarget() {
         addCreatureReady(player1, new WestfoldRider());
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
-        setSorcerySpeed();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, creature.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -70,17 +70,8 @@ class WestfoldRiderTest extends BaseCardTest {
                 .hasMessageContaining("sorcery speed");
     }
 
-    private void setSorcerySpeed() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private Permanent addReadyArtifact(Player player) {
-        Permanent permanent = new Permanent(new LeoninScimitar());
-        permanent.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(permanent);
-        return permanent;
+        return addCreatureReady(player, new LeoninScimitar());
     }
 
     private Permanent addReadyEnchantment(Player player) {

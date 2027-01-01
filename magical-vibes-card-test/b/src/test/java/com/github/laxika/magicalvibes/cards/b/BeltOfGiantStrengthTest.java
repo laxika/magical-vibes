@@ -223,9 +223,7 @@ class BeltOfGiantStrengthTest extends BaseCardTest {
     }
 
     private Permanent addBeltReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new BeltOfGiantStrength());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new BeltOfGiantStrength());
     }
 
 }

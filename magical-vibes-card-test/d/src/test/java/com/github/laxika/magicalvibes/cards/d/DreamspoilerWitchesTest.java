@@ -22,19 +22,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({DreamspoilerWitches.class, WoodlandChangeling.class, GoldmeadowHarrier.class, Tarfire.class})
 class DreamspoilerWitchesTest extends BaseCardTest {
 
-    /** Puts player1 on defense during player2's turn so player1 may cast an instant. */
-    private void enterOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Casting during an opponent's turn requires a target before the optional choice")
     void triggersDuringOpponentTurn() {
         harness.addToBattlefield(player1, new DreamspoilerWitches());
         harness.addToBattlefield(player2, new WoodlandChangeling());
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Tarfire()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -52,7 +45,7 @@ class DreamspoilerWitchesTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DreamspoilerWitches());
         UUID bearsId = harness.addToBattlefieldAndReturn(player2, new WoodlandChangeling()).getId();
 
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Tarfire()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -72,7 +65,7 @@ class DreamspoilerWitchesTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DreamspoilerWitches());
         UUID elvesId = harness.addToBattlefieldAndReturn(player2, new GoldmeadowHarrier()).getId();
 
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Tarfire()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -94,7 +87,7 @@ class DreamspoilerWitchesTest extends BaseCardTest {
         UUID ownBearsId = harness.getPermanentId(player1, "Woodland Changeling");
         UUID opponentBearsId = harness.getPermanentId(player2, "Woodland Changeling");
 
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Tarfire()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -119,7 +112,7 @@ class DreamspoilerWitchesTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DreamspoilerWitches());
         harness.addToBattlefield(player2, new WoodlandChangeling());
 
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Tarfire()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -139,7 +132,7 @@ class DreamspoilerWitchesTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DreamspoilerWitches());
         UUID bearsId = harness.addToBattlefieldAndReturn(player2, new WoodlandChangeling()).getId();
 
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Tarfire()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -177,7 +170,7 @@ class DreamspoilerWitchesTest extends BaseCardTest {
     @DisplayName("An opponent casting a spell does not trigger it")
     void doesNotTriggerForOpponentsSpell() {
         harness.addToBattlefield(player1, new DreamspoilerWitches());
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Tarfire()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -191,7 +184,7 @@ class DreamspoilerWitchesTest extends BaseCardTest {
     void choosesWhetherToDebuffOnlyWhenTriggerResolves() {
         harness.addToBattlefield(player1, new DreamspoilerWitches());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new WoodlandChangeling());
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Tarfire()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -218,7 +211,7 @@ class DreamspoilerWitchesTest extends BaseCardTest {
     void removedTargetDoesNotAllowRetargeting() {
         harness.addToBattlefield(player1, new DreamspoilerWitches());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new WoodlandChangeling());
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Tarfire()));
         harness.addMana(player1, ManaColor.RED, 1);
 

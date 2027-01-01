@@ -221,14 +221,10 @@ class SpiderSuitTest extends BaseCardTest {
     }
 
     private Permanent addSuitReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new SpiderSuit());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new SpiderSuit());
     }
 
     private Permanent addCreatureReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new LurkingLizards());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new LurkingLizards());
     }
 }

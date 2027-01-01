@@ -149,8 +149,6 @@ class LeylineAxeTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, second, Keyword.TRAMPLE)).isTrue();
     }
     private Permanent addAxeReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new LeylineAxe());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new LeylineAxe());
     }
 }

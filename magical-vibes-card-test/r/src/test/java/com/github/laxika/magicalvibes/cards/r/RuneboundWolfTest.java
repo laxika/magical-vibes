@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.w.WyluliWolf;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +25,7 @@ class RuneboundWolfTest extends BaseCardTest {
     void aloneDealsOne() {
         Permanent wolf = addCreatureReady(player1, new RuneboundWolf());
         addAbilityMana(player1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
@@ -41,7 +40,7 @@ class RuneboundWolfTest extends BaseCardTest {
         addCreatureReady(player1, new RuneboundWolf());
         harness.addToBattlefield(player1, new WyluliWolf());
         addAbilityMana(player1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
@@ -55,7 +54,7 @@ class RuneboundWolfTest extends BaseCardTest {
         addCreatureReady(player1, new RuneboundWolf());
         harness.addToBattlefield(player1, new GreaterWerewolf());
         addAbilityMana(player1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
@@ -69,7 +68,7 @@ class RuneboundWolfTest extends BaseCardTest {
         addCreatureReady(player1, new RuneboundWolf());
         harness.addToBattlefield(player1, new GrizzlyBears());
         addAbilityMana(player1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
@@ -82,7 +81,7 @@ class RuneboundWolfTest extends BaseCardTest {
     void cannotTargetSelf() {
         addCreatureReady(player1, new RuneboundWolf());
         addAbilityMana(player1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player1.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -95,7 +94,7 @@ class RuneboundWolfTest extends BaseCardTest {
         Permanent wolf = harness.addToBattlefieldAndReturn(player1, new RuneboundWolf());
         wolf.setSummoningSick(true);
         addAbilityMana(player1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -107,7 +106,7 @@ class RuneboundWolfTest extends BaseCardTest {
         harness.addToBattlefield(player2, new RuneboundWolf());
         harness.addToBattlefield(player2, new GreaterWerewolf());
         addAbilityMana(player1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
@@ -119,7 +118,7 @@ class RuneboundWolfTest extends BaseCardTest {
     void countsWolvesThatEnterBeforeResolution() {
         addCreatureReady(player1, new RuneboundWolf());
         addAbilityMana(player1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.addToBattlefield(player1, new RuneboundWolf());
@@ -136,7 +135,7 @@ class RuneboundWolfTest extends BaseCardTest {
         addAbilityMana(player1);
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, player2.getId());
         gs.passPriority(gd, player1);
@@ -155,7 +154,7 @@ class RuneboundWolfTest extends BaseCardTest {
         addAbilityMana(player1);
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, player2.getId());
         gs.passPriority(gd, player1);
@@ -172,7 +171,7 @@ class RuneboundWolfTest extends BaseCardTest {
         Permanent wolf = addCreatureReady(player1, new RuneboundWolf());
         wolf.tap();
         addAbilityMana(player1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -183,7 +182,7 @@ class RuneboundWolfTest extends BaseCardTest {
     void canActivateDuringOpponentsTurn() {
         addCreatureReady(player1, new RuneboundWolf());
         addAbilityMana(player1);
-        enterMainWithPriority(player2);
+        prepareMainPhase(player2);
         gs.passPriority(gd, player2);
 
         harness.activateAbility(player1, 0, null, player2.getId());
@@ -196,7 +195,7 @@ class RuneboundWolfTest extends BaseCardTest {
     void cannotPayRedRequirementWithOnlyColorlessMana() {
         Permanent wolf = addCreatureReady(player1, new RuneboundWolf());
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -209,7 +208,7 @@ class RuneboundWolfTest extends BaseCardTest {
         Permanent wolf = addCreatureReady(player1, new RuneboundWolf());
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -220,11 +219,5 @@ class RuneboundWolfTest extends BaseCardTest {
     private void addAbilityMana(Player player) {
         harness.addMana(player, ManaColor.RED, 1);
         harness.addMana(player, ManaColor.COLORLESS, 3);
-    }
-
-    private void enterMainWithPriority(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

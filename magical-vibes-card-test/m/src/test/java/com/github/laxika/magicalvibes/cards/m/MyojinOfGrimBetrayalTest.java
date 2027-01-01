@@ -171,8 +171,7 @@ class MyojinOfGrimBetrayalTest extends BaseCardTest {
     }
 
     private Permanent addReadyMyojin(Player player) {
-        Permanent myojin = harness.addToBattlefieldAndReturn(player, new MyojinOfGrimBetrayal());
-        myojin.setSummoningSick(false);
+        Permanent myojin = addCreatureReady(player, new MyojinOfGrimBetrayal());
         myojin.setCounterCount(CounterType.INDESTRUCTIBLE, 1);
         return myojin;
     }

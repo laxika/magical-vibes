@@ -38,16 +38,12 @@ class GrimHirelingTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.activateAbility(player1, indexOf(hireling), 0, 2, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(hireling), 0, 2, target.getId());
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Treasure")).isZero();
         assertThat(gqs.getEffectivePower(gd, target)).isZero();
         assertThat(gqs.getEffectiveToughness(gd, target)).isZero();
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 
     @Test
@@ -89,7 +85,7 @@ class GrimHirelingTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.activateAbility(player1, indexOf(hireling), 0, 0, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(hireling), 0, 0, target.getId());
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(2);
@@ -106,7 +102,7 @@ class GrimHirelingTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.activateAbility(player1, indexOf(hireling), 0, 2, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(hireling), 0, 2, target.getId());
         assertThat(countPermanents(player1, "Treasure")).isZero();
         harness.assertOnBattlefield(player2, "Grim Hireling");
         harness.passBothPriorities();
@@ -125,7 +121,7 @@ class GrimHirelingTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.activateAbility(player1, indexOf(hireling), 0, 1, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(hireling), 0, 1, target.getId());
         harness.handlePermanentChosen(player1, treasure.getId());
         harness.passBothPriorities();
         assertThat(countPermanents(player1, "Treasure")).isEqualTo(1);
@@ -145,7 +141,7 @@ class GrimHirelingTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.BLACK, 1);
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(hireling), 0, 1, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(hireling), 0, 1, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(hireling, target);
         assertThat(gd.stack).isEmpty();
@@ -157,7 +153,7 @@ class GrimHirelingTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.addMana(player1, ManaColor.BLACK, 1);
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(hireling), 0, 0, hireling.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(hireling), 0, 0, hireling.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("sorcery speed");
     }
@@ -168,7 +164,7 @@ class GrimHirelingTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.BLACK, 1);
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(hireling), 0, 0, hireling.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(hireling), 0, 0, hireling.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("sorcery speed");
     }
@@ -182,7 +178,7 @@ class GrimHirelingTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.addMana(player1, ManaColor.BLACK, 1);
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(hireling), 0, 3, hireling.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(hireling), 0, 3, hireling.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough permanents");
         assertThat(countPermanents(player1, "Treasure")).isEqualTo(2);
@@ -195,8 +191,8 @@ class GrimHirelingTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.BLACK, 2);
-        harness.activateAbility(player1, indexOf(hireling), 0, 0, hireling.getId());
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(hireling), 0, 0, hireling.getId()))
+        harness.activateAbility(player1, battlefieldIndex(hireling), 0, 0, hireling.getId());
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(hireling), 0, 0, hireling.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("stack is empty");
         harness.passBothPriorities();

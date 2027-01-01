@@ -270,14 +270,6 @@ class ArcadeGannonTest extends BaseCardTest {
     }
 
     private Permanent addReadyArcade() {
-        Permanent arcade = harness.addToBattlefieldAndReturn(player1, new ArcadeGannon());
-        arcade.setSummoningSick(false);
-        return arcade;
-    }
-
-    private void prepareMainPhase(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
+        return addCreatureReady(player1, new ArcadeGannon());
     }
 }

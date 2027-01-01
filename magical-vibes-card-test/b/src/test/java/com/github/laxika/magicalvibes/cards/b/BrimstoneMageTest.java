@@ -23,12 +23,12 @@ class BrimstoneMageTest extends BaseCardTest {
         prepareForLeveling(player1, 12);
 
         levelUp(player1);
-        assertStats(mage, 2, 3);
+        assertPowerToughness(mage, 2, 3);
 
         levelUp(player1);
         levelUp(player1);
         assertThat(mage.getCounterCount(CounterType.LEVEL)).isEqualTo(3);
-        assertStats(mage, 2, 4);
+        assertPowerToughness(mage, 2, 4);
     }
 
     @Test
@@ -77,7 +77,7 @@ class BrimstoneMageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(mage.getCounterCount(CounterType.LEVEL)).isEqualTo(1);
-        assertStats(mage, 2, 3);
+        assertPowerToughness(mage, 2, 3);
     }
 
     @Test
@@ -111,7 +111,7 @@ class BrimstoneMageTest extends BaseCardTest {
 
         assertThat(mage.getCounterCount(CounterType.LEVEL)).isEqualTo(1);
         assertThat(mage.isTapped()).isTrue();
-        assertStats(mage, 2, 3);
+        assertPowerToughness(mage, 2, 3);
     }
 
     @Test
@@ -161,7 +161,7 @@ class BrimstoneMageTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
         harness.assertInGraveyard(player2, "Brimstone Mage");
-        assertStats(mage, 2, 4);
+        assertPowerToughness(mage, 2, 4);
     }
 
     @Test
@@ -176,7 +176,7 @@ class BrimstoneMageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 19);
-        assertStats(mage, 2, 4);
+        assertPowerToughness(mage, 2, 4);
     }
     private void prepareForLeveling(Player player, int redMana) {
         harness.forceActivePlayer(player);
@@ -189,10 +189,5 @@ class BrimstoneMageTest extends BaseCardTest {
         prepareForLeveling(player, 4);
         harness.activateAbility(player, 0, 0, null, null);
         harness.passBothPriorities();
-    }
-
-    private void assertStats(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
     }
 }

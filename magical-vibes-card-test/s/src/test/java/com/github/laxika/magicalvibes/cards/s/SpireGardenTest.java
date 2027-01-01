@@ -83,8 +83,6 @@ class SpireGardenTest extends BaseCardTest {
     }
 
     private Permanent addReadySpireGarden() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new SpireGarden());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new SpireGarden());
     }
 }

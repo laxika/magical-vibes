@@ -57,7 +57,7 @@ class PippinWardenOfIsengardTest extends BaseCardTest {
         Permanent pippin = addCreatureReady(player1, new PippinWardenOfIsengard());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, pippin), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pippin), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Food")).isOne();
@@ -73,13 +73,13 @@ class PippinWardenOfIsengardTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, pippin), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pippin), 0, null, null);
         harness.passBothPriorities();
         harness.performUntapStep(player1);
 
         assertThat(findPermanents(player1, "Food")).hasSize(4);
 
-        harness.activateAbility(player1, indexOf(player1, pippin), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pippin), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Food")).isZero();
@@ -95,10 +95,6 @@ class PippinWardenOfIsengardTest extends BaseCardTest {
         harness.castFromHand(player1, new FeastingTrollKing(), "{2}{G}{G}{G}{G}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-    }
-
-    private int indexOf(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     @Test
@@ -121,7 +117,7 @@ class PippinWardenOfIsengardTest extends BaseCardTest {
         createThreeFoods();
         Permanent pippin = addCreatureReady(player1, new PippinWardenOfIsengard());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, pippin), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, pippin), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(countPermanents(player1, "Food")).isEqualTo(3);
         assertThat(pippin.isTapped()).isFalse();
@@ -132,7 +128,7 @@ class PippinWardenOfIsengardTest extends BaseCardTest {
         Permanent pippin = prepareFourFoods();
         harness.forceStep(TurnStep.UPKEEP);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, pippin), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, pippin), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(countPermanents(player1, "Food")).isEqualTo(4);
         assertThat(pippin.isTapped()).isFalse();
@@ -142,7 +138,7 @@ class PippinWardenOfIsengardTest extends BaseCardTest {
     void sacrificeIsPaidBeforeResolutionAndLaterCreaturesAreNotBoosted() {
         Permanent pippin = prepareFourFoods();
         Permanent gilraen = addCreatureReady(player1, new GilraenDNedainProtector());
-        harness.activateAbility(player1, indexOf(player1, pippin), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pippin), 1, null, null);
 
         assertThat(countPermanents(player1, "Food")).isZero();
         assertThat(gqs.getEffectivePower(gd, gilraen)).isEqualTo(2);
@@ -164,9 +160,9 @@ class PippinWardenOfIsengardTest extends BaseCardTest {
     void returnedPippinIsAnotherCreatureForItsPendingAbility() {
         Permanent pippin = prepareFourFoods();
         Permanent gilraen = addCreatureReady(player1, new GilraenDNedainProtector());
-        harness.activateAbility(player1, indexOf(player1, pippin), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, pippin), 1, null, null);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, gilraen), 0, null, pippin.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, gilraen), 0, null, pippin.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
@@ -186,7 +182,7 @@ class PippinWardenOfIsengardTest extends BaseCardTest {
         Permanent pippin = addCreatureReady(player1, new PippinWardenOfIsengard());
         for (int i = 0; i < 4; i++) {
             harness.addMana(player1, ManaColor.COLORLESS, 1);
-            harness.activateAbility(player1, indexOf(player1, pippin), 0, null, null);
+            harness.activateAbility(player1, battlefieldIndex(player1, pippin), 0, null, null);
             harness.passBothPriorities();
             harness.performUntapStep(player1);
         }

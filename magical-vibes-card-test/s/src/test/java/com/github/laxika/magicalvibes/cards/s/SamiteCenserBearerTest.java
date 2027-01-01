@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.f.FomoriNomad;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -29,7 +28,7 @@ class SamiteCenserBearerTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Samite Censer-Bearer");
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, scourge), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, scourge), null, null);
         harness.passBothPriorities();
 
         assertThat(ownCreature.getMarkedDamage()).isEqualTo(1);
@@ -50,7 +49,7 @@ class SamiteCenserBearerTest extends BaseCardTest {
         harness.passBothPriorities();
         Permanent lateCreature = harness.addToBattlefieldAndReturn(player1, new FomoriNomad());
 
-        harness.activateAbility(player1, indexOf(player1, scourge), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, scourge), null, null);
         harness.passBothPriorities();
 
         assertThat(ownCreature.getMarkedDamage()).isEqualTo(1);
@@ -72,7 +71,7 @@ class SamiteCenserBearerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, scourge), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, scourge), null, null);
         harness.passBothPriorities();
 
         assertThat(firstCreature.getMarkedDamage()).isEqualTo(1);
@@ -94,7 +93,7 @@ class SamiteCenserBearerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, scourge), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, scourge), null, null);
         harness.passBothPriorities();
 
         assertThat(ownCreature.getMarkedDamage()).isEqualTo(2);
@@ -112,11 +111,11 @@ class SamiteCenserBearerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, scourge), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, scourge), null, null);
         harness.passBothPriorities();
         assertThat(creature.getMarkedDamage()).isEqualTo(1);
 
-        harness.activateAbility(player1, indexOf(player1, scourge), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, scourge), null, null);
         harness.passBothPriorities();
 
         assertThat(creature.getMarkedDamage()).isEqualTo(3);
@@ -134,7 +133,7 @@ class SamiteCenserBearerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new FomoriNomad());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, scourge), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, scourge), null, null);
         harness.passBothPriorities();
 
         assertThat(creature.getMarkedDamage()).isEqualTo(1);
@@ -155,17 +154,13 @@ class SamiteCenserBearerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, scourge), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, scourge), null, null);
         harness.passBothPriorities();
         assertThat(creature.getMarkedDamage()).isZero();
 
-        harness.activateAbility(player1, indexOf(player1, scourge), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, scourge), null, null);
         harness.passBothPriorities();
 
         assertThat(creature.getMarkedDamage()).isEqualTo(2);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

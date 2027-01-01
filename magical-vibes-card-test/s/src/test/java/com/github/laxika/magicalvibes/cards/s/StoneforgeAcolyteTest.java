@@ -245,8 +245,4 @@ class StoneforgeAcolyteTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(untouched, fourth, firstEquipment, third);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

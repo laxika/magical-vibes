@@ -27,7 +27,7 @@ class DarksteelBruteTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        harness.activateAbility(player1, indexOf(brute), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(brute), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -48,7 +48,7 @@ class DarksteelBruteTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        harness.activateAbility(player1, indexOf(brute), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(brute), 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
@@ -61,7 +61,7 @@ class DarksteelBruteTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        harness.activateAbility(player1, indexOf(brute), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(brute), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, brute)).isTrue();
@@ -89,7 +89,7 @@ class DarksteelBruteTest extends BaseCardTest {
     void survivesDestructionAfterAnimation() {
         Permanent brute = addBruteReady();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(brute), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(brute), 0, null, null);
         harness.passBothPriorities();
 
         destroyWithEchoingRuin(brute);
@@ -111,9 +111,9 @@ class DarksteelBruteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
         harness.withAutoStop(TurnStep.UPKEEP, () -> {
-            harness.activateAbility(player1, indexOf(brute), 0, null, null);
+            harness.activateAbility(player1, battlefieldIndex(brute), 0, null, null);
             harness.passBothPriorities();
-            harness.activateAbility(player1, indexOf(brute), 0, null, null);
+            harness.activateAbility(player1, battlefieldIndex(brute), 0, null, null);
             harness.passBothPriorities();
         });
 
@@ -130,7 +130,7 @@ class DarksteelBruteTest extends BaseCardTest {
     void survivesLethalDamage() {
         Permanent brute = addBruteReady();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(brute), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(brute), 0, null, null);
         harness.passBothPriorities();
         harness.setHand(player2, List.of(new BarbedLightning()));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -156,9 +156,5 @@ class DarksteelBruteTest extends BaseCardTest {
 
     private Permanent addBruteReady() {
         return addCreatureReady(player1, new DarksteelBrute());
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

@@ -120,9 +120,7 @@ class GrimDraugrTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        Permanent draugr = harness.addToBattlefieldAndReturn(player1, new GrimDraugr());
-        draugr.setSummoningSick(false);
-        return draugr;
+        return addCreatureReady(player1, new GrimDraugr());
     }
 
     private void addSnowMana() {

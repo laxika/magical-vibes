@@ -101,8 +101,7 @@ class FranciscoFowlMarauderTest extends BaseCardTest {
     }
 
     private Permanent addAttacker(Card card) {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player1, card);
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player1, card);
         attacker.setAttacking(true);
         return attacker;
     }

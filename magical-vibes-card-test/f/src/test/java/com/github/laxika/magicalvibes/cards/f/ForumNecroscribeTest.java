@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -66,7 +65,7 @@ class ForumNecroscribeTest extends BaseCardTest {
     void wardTriggersOnOpponentSpell() {
         Permanent necroscribe = addReadyNecroscribe();
 
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -82,7 +81,7 @@ class ForumNecroscribeTest extends BaseCardTest {
     void wardCountersWhenNoCards() {
         Permanent necroscribe = addReadyNecroscribe();
 
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock())); // Shock is the only card
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -98,7 +97,7 @@ class ForumNecroscribeTest extends BaseCardTest {
     void wardCountersWhenDeclined() {
         Permanent necroscribe = addReadyNecroscribe();
 
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock(), new GrizzlyBears()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -118,7 +117,7 @@ class ForumNecroscribeTest extends BaseCardTest {
     void wardPreventedByDiscard() {
         Permanent necroscribe = addReadyNecroscribe();
 
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock(), new GrizzlyBears()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -204,7 +203,7 @@ class ForumNecroscribeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ForumNecroscribe());
         Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -243,7 +242,7 @@ class ForumNecroscribeTest extends BaseCardTest {
         Permanent necroscribe = harness.addToBattlefieldAndReturn(player1, new ForumNecroscribe());
         Permanent sorcerer = harness.addToBattlefieldAndReturn(player2, new ProdigalSorcerer());
         sorcerer.setSummoningSick(false);
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of());
 
         harness.activateAbility(player2, 0, null, necroscribe.getId());
@@ -259,7 +258,7 @@ class ForumNecroscribeTest extends BaseCardTest {
     @DisplayName("Paying ward's discard cost allows the targeted spell to resolve")
     void payingWardAllowsSpellToResolve() {
         Permanent necroscribe = harness.addToBattlefieldAndReturn(player1, new ForumNecroscribe());
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock(), new GrizzlyBears()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -278,7 +277,7 @@ class ForumNecroscribeTest extends BaseCardTest {
     @DisplayName("A madness card discarded to pay ward is exiled and its madness ability triggers")
     void madnessCardDiscardedForWardTriggersMadness() {
         Permanent necroscribe = addReadyNecroscribe();
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         FieryTemper temper = new FieryTemper();
         harness.setHand(player2, List.of(new Shock(), temper));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -293,22 +292,14 @@ class ForumNecroscribeTest extends BaseCardTest {
     }
 
     private Permanent addReadyNecroscribe() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new ForumNecroscribe());
-        perm.setSummoningSick(false);
-        return perm;
-    }
-
-    private void beginOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
+        return addCreatureReady(player1, new ForumNecroscribe());
     }
 
     @Test
     @DisplayName("A question asked while the ward's discard is paid (Library of Leng) doesn't change the paid branch")
     void questionDuringTheDiscardPaymentKeepsThePaidBranch() {
         Permanent necroscribe = addReadyNecroscribe();
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.addToBattlefield(player2, new LibraryOfLeng());
         harness.setHand(player2, List.of(new Shock(), new GrizzlyBears()));
         harness.addMana(player2, ManaColor.RED, 1);

@@ -134,8 +134,6 @@ class BitingRemarkTest extends BaseCardTest {
     }
 
     private Permanent addReadyStarfish() {
-        Permanent starfish = harness.addToBattlefieldAndReturn(player1, new SigiledStarfish());
-        starfish.setSummoningSick(false);
-        return starfish;
+        return addCreatureReady(player1, new SigiledStarfish());
     }
 }

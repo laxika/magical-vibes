@@ -34,7 +34,7 @@ class GishathSunsAvatarTest extends BaseCardTest {
         Card dino2 = new AncientBrontodon(); // Dinosaur creature
         Card forest = new Forest();          // Land — not eligible
         Card opt = new Opt();            // Instant — not eligible
-        setupLibrary(List.of(dino1, dino2, forest, opt));
+        harness.setLibrary(player1, List.of(dino1, dino2, forest, opt));
 
         harness.setLife(player2, 20);
 
@@ -68,7 +68,7 @@ class GishathSunsAvatarTest extends BaseCardTest {
         Card dino = new ColossalDreadmaw();
         Card forest = new Forest();
         Card opt = new Opt();
-        setupLibrary(List.of(dino, forest, opt));
+        harness.setLibrary(player1, List.of(dino, forest, opt));
 
         harness.setLife(player2, 20);
         resolveCombatWithGishath();
@@ -92,7 +92,7 @@ class GishathSunsAvatarTest extends BaseCardTest {
     void nonDinosaurCreatureNotEligible() {
         Card dino = new ColossalDreadmaw();
         Card bishop = new BishopOfTheBloodstained(); // non-Dinosaur creature
-        setupLibrary(List.of(dino, bishop));
+        harness.setLibrary(player1, List.of(dino, bishop));
 
         harness.setLife(player2, 20);
         resolveCombatWithGishath();
@@ -117,7 +117,7 @@ class GishathSunsAvatarTest extends BaseCardTest {
         Card forest = new Forest();
         Card opt = new Opt();
         Card bishop = new BishopOfTheBloodstained();
-        setupLibrary(List.of(forest, opt, bishop));
+        harness.setLibrary(player1, List.of(forest, opt, bishop));
 
         harness.setLife(player2, 20);
         resolveCombatWithGishath();
@@ -134,7 +134,7 @@ class GishathSunsAvatarTest extends BaseCardTest {
     @Test
     @DisplayName("Empty library does nothing")
     void emptyLibraryDoesNothing() {
-        setupLibrary(List.of());
+        harness.setLibrary(player1, List.of());
 
         harness.setLife(player2, 20);
         resolveCombatWithGishath();
@@ -149,7 +149,7 @@ class GishathSunsAvatarTest extends BaseCardTest {
     @DisplayName("Fewer cards in library than damage reveals all available")
     void fewerCardsThanDamage() {
         Card dino = new ColossalDreadmaw();
-        setupLibrary(List.of(dino)); // only 1 card, but 7 damage
+        harness.setLibrary(player1, List.of(dino)); // only 1 card, but 7 damage
 
         harness.setLife(player2, 20);
         resolveCombatWithGishath();
@@ -170,7 +170,7 @@ class GishathSunsAvatarTest extends BaseCardTest {
         // Use a very large blocker so Gishath deals 0 to the player
         // Gishath has 7 power and trample, blocker needs >= 7 toughness to absorb all damage
         Card dino = new ColossalDreadmaw();
-        setupLibrary(List.of(dino));
+        harness.setLibrary(player1, List.of(dino));
 
         harness.setLife(player2, 20);
         Permanent gishath = addCreatureReady(player1, new GishathSunsAvatar());
@@ -204,7 +204,7 @@ class GishathSunsAvatarTest extends BaseCardTest {
         Card dino1 = new ColossalDreadmaw();
         Card dino2 = new AncientBrontodon();
         Card forest = new Forest();
-        setupLibrary(List.of(dino1, dino2, forest));
+        harness.setLibrary(player1, List.of(dino1, dino2, forest));
 
         harness.setLife(player2, 20);
         resolveCombatWithGishath();
@@ -238,7 +238,7 @@ class GishathSunsAvatarTest extends BaseCardTest {
         List<Card> library = new ArrayList<>(revealed);
         library.add(unrevealed1);
         library.add(unrevealed2);
-        setupLibrary(library);
+        harness.setLibrary(player1, library);
 
         resolveCombatWithGishath();
 
@@ -261,7 +261,7 @@ class GishathSunsAvatarTest extends BaseCardTest {
     void trampleUsesActualPlayerDamage() {
         Card revealed = new AncientBrontodon();
         Card unrevealed = new ColossalDreadmaw();
-        setupLibrary(List.of(revealed, unrevealed));
+        harness.setLibrary(player1, List.of(revealed, unrevealed));
         Permanent gishath = addCreatureReady(player1, new GishathSunsAvatar());
         gishath.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new ColossalDreadmaw());
@@ -286,7 +286,7 @@ class GishathSunsAvatarTest extends BaseCardTest {
     void selectedDinosaursEnterSimultaneously() {
         Card dreadmaw = new ColossalDreadmaw();
         Card ferocidon = new RampagingFerocidon();
-        setupLibrary(List.of(dreadmaw, ferocidon));
+        harness.setLibrary(player1, List.of(dreadmaw, ferocidon));
         harness.setLife(player1, 20);
 
         resolveCombatWithGishath();
@@ -296,10 +296,6 @@ class GishathSunsAvatarTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Colossal Dreadmaw");
         harness.assertOnBattlefield(player1, "Rampaging Ferocidon");
         harness.assertLife(player1, 19);
-    }
-
-    private void setupLibrary(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private void resolveCombatWithGishath() {

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -44,17 +43,17 @@ class KangTemporalTyrantTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setLibrary(player1, List.of(new Mountain(), new Mountain(), new Mountain()));
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         resolveTopOfStack();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(21);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -104,7 +103,7 @@ class KangTemporalTyrantTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Mountain(), new KangTemporalTyrant()));
-        draw(player1);
+        drawCard(player1);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
             declareAttackers(List.of(0));
@@ -130,9 +129,9 @@ class KangTemporalTyrantTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setLibrary(player1, List.of(new Mountain(), new Mountain()));
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         resolveTopOfStack();
 
@@ -146,8 +145,8 @@ class KangTemporalTyrantTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KangTemporalTyrant());
         harness.setLibrary(player2, List.of(new Mountain(), new Mountain()));
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -160,8 +159,8 @@ class KangTemporalTyrantTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setLibrary(player1, List.of(new Mountain(), new Mountain()));
 
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId()).clear();
         resolveTopOfStack();
@@ -185,10 +184,6 @@ class KangTemporalTyrantTest extends BaseCardTest {
         }
         assertThat(index).as("card '%s' is in hand", cardName).isGreaterThanOrEqualTo(0);
         harness.handleCardChosen(player1, index);
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 
     private void resolveTopOfStack() {

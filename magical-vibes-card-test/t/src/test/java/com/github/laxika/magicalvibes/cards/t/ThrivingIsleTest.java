@@ -63,9 +63,7 @@ class ThrivingIsleTest extends BaseCardTest {
     }
 
     private Permanent addReadyIsle() {
-        Permanent isle = harness.addToBattlefieldAndReturn(player1, new ThrivingIsle());
-        isle.setSummoningSick(false);
-        return isle;
+        return addCreatureReady(player1, new ThrivingIsle());
     }
 
     @ParameterizedTest

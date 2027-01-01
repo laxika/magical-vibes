@@ -167,8 +167,4 @@ class WaytaTrainerProdigyTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(wayta.isTapped()).isTrue();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

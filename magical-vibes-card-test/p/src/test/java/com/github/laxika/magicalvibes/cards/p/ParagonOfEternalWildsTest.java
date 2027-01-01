@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -50,7 +49,7 @@ class ParagonOfEternalWildsTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        harness.activateAbility(player1, indexOf(player1, paragon), 0, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, bears.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.TRAMPLE)).isTrue();
@@ -64,7 +63,7 @@ class ParagonOfEternalWildsTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        harness.activateAbility(player1, indexOf(player1, paragon), 0, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, bears.getId());
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, bears, Keyword.TRAMPLE)).isTrue();
 
@@ -83,13 +82,13 @@ class ParagonOfEternalWildsTest extends BaseCardTest {
         Permanent opponentBears = addCreatureReady(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.GREEN, 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, paragon), 0, paragon.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, paragon.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("another green creature");
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, paragon), 0, giant.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, giant.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("another green creature");
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, paragon), 0, opponentBears.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, opponentBears.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("another green creature");
     }
@@ -109,7 +108,7 @@ class ParagonOfEternalWildsTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(4);
 
         harness.addMana(player1, ManaColor.GREEN, 1);
-        harness.activateAbility(player1, indexOf(player1, first), 0, second.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, first), 0, second.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, second, Keyword.TRAMPLE)).isTrue();
@@ -121,7 +120,7 @@ class ParagonOfEternalWildsTest extends BaseCardTest {
         Permanent paragon = addCreatureReady(player1, new ParagonOfEternalWilds());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.GREEN, 1);
-        harness.activateAbility(player1, indexOf(player1, paragon), 0, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, bears.getId());
 
         gd.playerBattlefields.get(player1.getId()).remove(paragon);
         gd.playerGraveyards.get(player1.getId()).add(paragon.getCard());
@@ -138,7 +137,7 @@ class ParagonOfEternalWildsTest extends BaseCardTest {
         Permanent paragon = addCreatureReady(player1, new ParagonOfEternalWilds());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.GREEN, 1);
-        harness.activateAbility(player1, indexOf(player1, paragon), 0, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, bears.getId());
 
         gd.playerBattlefields.get(player1.getId()).remove(bears);
         gd.playerBattlefields.get(player2.getId()).add(bears);
@@ -146,8 +145,5 @@ class ParagonOfEternalWildsTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.TRAMPLE)).isFalse();
         assertThat(gd.stack).isEmpty();
-    }
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

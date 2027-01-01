@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -43,7 +42,7 @@ class OrcishBowmastersTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DRAW);
 
-        draw(player2);
+        drawCard(player2);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
         assertThat(findPermanents(player1, "Orc Army")).isEmpty();
@@ -54,7 +53,7 @@ class OrcishBowmastersTest extends BaseCardTest {
         harness.addToBattlefield(player1, new OrcishBowmasters());
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
 
-        draw(player2);
+        drawCard(player2);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
@@ -71,7 +70,7 @@ class OrcishBowmastersTest extends BaseCardTest {
         harness.addToBattlefield(player1, new OrcishBowmasters());
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
 
-        draw(player2);
+        drawCard(player2);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
@@ -86,7 +85,7 @@ class OrcishBowmastersTest extends BaseCardTest {
         harness.addToBattlefield(player1, new OrcishBowmasters());
         harness.setLibrary(player1, List.of(new OrcishBowmasters()));
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -100,11 +99,11 @@ class OrcishBowmastersTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DRAW);
 
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
 
-        draw(player2);
+        drawCard(player2);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
@@ -123,7 +122,7 @@ class OrcishBowmastersTest extends BaseCardTest {
         gd.turnNumber = 2;
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DRAW);
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
 
@@ -165,16 +164,12 @@ class OrcishBowmastersTest extends BaseCardTest {
         Permanent army = findPermanent(player1, "Orc Army");
         harness.setLibrary(player2, List.of(new OrcishBowmasters()));
 
-        draw(player2);
+        drawCard(player2);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, army.getId());
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Orc Army")).containsExactly(army);
         assertThat(army.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

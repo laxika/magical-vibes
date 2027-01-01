@@ -24,7 +24,7 @@ class NessianGameWardenTest extends BaseCardTest {
     void looksAtAsManyCardsAsForestsControlled() {
         harness.addToBattlefield(player1, new Forest());
         harness.addToBattlefield(player1, new Forest());
-        setupLibrary(new Shock(), new GrizzlyBears(), new HillGiant());
+        harness.setLibrary(player1, new Shock(), new GrizzlyBears(), new HillGiant());
 
         resolveWarden();
 
@@ -38,7 +38,7 @@ class NessianGameWardenTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         Shock shock = new Shock();
         GrizzlyBears bears = new GrizzlyBears();
-        setupLibrary(shock, bears, new HillGiant());
+        harness.setLibrary(player1, shock, bears, new HillGiant());
 
         resolveWarden();
         chooseCard(0);
@@ -53,7 +53,7 @@ class NessianGameWardenTest extends BaseCardTest {
     @Test
     void noCreatureAmongLookedAtCardsMovesThemToTheBottomWithoutPrompt() {
         harness.addToBattlefield(player1, new Forest());
-        setupLibrary(new Shock(), new HillGiant());
+        harness.setLibrary(player1, new Shock(), new HillGiant());
 
         resolveWarden();
 
@@ -69,7 +69,7 @@ class NessianGameWardenTest extends BaseCardTest {
         Card creature = new GrizzlyBears();
         Card spell = new Shock();
         Card untouched = new HillGiant();
-        setupLibrary(creature, spell, untouched);
+        harness.setLibrary(player1, creature, spell, untouched);
 
         resolveWarden();
         chooseCard(-1);
@@ -91,7 +91,7 @@ class NessianGameWardenTest extends BaseCardTest {
         Card giant = new HillGiant();
         Card spell = new Shock();
         Card untouched = new Forest();
-        setupLibrary(bears, giant, spell, untouched);
+        harness.setLibrary(player1, bears, giant, spell, untouched);
 
         resolveWarden();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
@@ -116,7 +116,7 @@ class NessianGameWardenTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Forest());
         Card creature = new GrizzlyBears();
         Card spell = new Shock();
-        setupLibrary(creature, spell);
+        harness.setLibrary(player1, creature, spell);
 
         resolveWarden();
 
@@ -130,7 +130,7 @@ class NessianGameWardenTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         harness.addToBattlefield(player1, new Forest());
         Card creature = new GrizzlyBears();
-        setupLibrary(creature);
+        harness.setLibrary(player1, creature);
 
         resolveWarden();
         chooseCard(0);
@@ -143,7 +143,7 @@ class NessianGameWardenTest extends BaseCardTest {
     @Test
     void emptyLibraryResolvesWithoutPrompt() {
         harness.addToBattlefield(player1, new Forest());
-        setupLibrary();
+        harness.setLibrary(player1, List.of());
 
         resolveWarden();
 
@@ -157,7 +157,7 @@ class NessianGameWardenTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         Card first = new GrizzlyBears();
         Card second = new HillGiant();
-        setupLibrary(first, second, new Shock());
+        harness.setLibrary(player1, first, second, new Shock());
         harness.setHand(player1, List.of(new NessianGameWarden()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -178,7 +178,7 @@ class NessianGameWardenTest extends BaseCardTest {
         Card spell = new Shock();
         Card land = new Forest();
         Card untouched = new GrizzlyBears();
-        setupLibrary(spell, land, untouched);
+        harness.setLibrary(player1, spell, land, untouched);
 
         resolveWarden();
 
@@ -201,9 +201,5 @@ class NessianGameWardenTest extends BaseCardTest {
 
     private void chooseCard(int index) {
         harness.handleCardChosen(player1, index);
-    }
-
-    private void setupLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

@@ -192,8 +192,6 @@ class SurrakarSpellbladeTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
     }
     private Permanent addReadySpellblade(Player player) {
-        Permanent spellblade = harness.addToBattlefieldAndReturn(player, new SurrakarSpellblade());
-        spellblade.setSummoningSick(false);
-        return spellblade;
+        return addCreatureReady(player, new SurrakarSpellblade());
     }
 }

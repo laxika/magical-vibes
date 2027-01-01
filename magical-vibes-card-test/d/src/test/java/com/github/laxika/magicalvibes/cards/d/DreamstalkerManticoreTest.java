@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -21,7 +20,7 @@ class DreamstalkerManticoreTest extends BaseCardTest {
     void firstSpellDuringOpponentsTurnDealsDamage() {
         harness.addToBattlefield(player1, new DreamstalkerManticore());
         harness.setLife(player2, 20);
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -38,7 +37,7 @@ class DreamstalkerManticoreTest extends BaseCardTest {
     void onlyFirstSpellDuringOpponentsTurnTriggers() {
         harness.addToBattlefield(player1, new DreamstalkerManticore());
         harness.setLife(player2, 20);
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Shock(), new Shock()));
         harness.addMana(player1, ManaColor.RED, 2);
 
@@ -75,7 +74,7 @@ class DreamstalkerManticoreTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DreamstalkerManticore());
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -98,7 +97,7 @@ class DreamstalkerManticoreTest extends BaseCardTest {
     @DisplayName("A spell cast before Manticore enters still counts as your first spell")
     void earlierSpellBeforeEnteringStillCounts() {
         harness.setLife(player2, 20);
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Shock(), new Shock()));
         harness.addMana(player1, ManaColor.RED, 2);
         harness.castAndResolveInstant(player1, 0, player2.getId());
@@ -118,7 +117,7 @@ class DreamstalkerManticoreTest extends BaseCardTest {
         harness.addToBattlefield(player2, new DreamstalkerManticore());
         var target = gd.playerBattlefields.get(player2.getId()).getFirst();
         harness.setLife(player2, 20);
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -139,7 +138,7 @@ class DreamstalkerManticoreTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DreamstalkerManticore());
         var sourceId = harness.getPermanentId(player1, "Dreamstalker Manticore");
         harness.setLife(player2, 20);
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Shock()));
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -155,11 +154,5 @@ class DreamstalkerManticoreTest extends BaseCardTest {
         harness.assertLife(player2, 19);
         harness.passBothPriorities();
         harness.assertLife(player2, 17);
-    }
-
-    private void enterOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

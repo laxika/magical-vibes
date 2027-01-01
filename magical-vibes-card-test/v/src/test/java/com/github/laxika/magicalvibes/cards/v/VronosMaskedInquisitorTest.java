@@ -231,8 +231,7 @@ class VronosMaskedInquisitorTest extends BaseCardTest {
     }
 
     private Permanent addReady(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(player, card);
         if (card.getLoyalty() != null) {
             permanent.setCounterCount(CounterType.LOYALTY, card.getLoyalty());
         }

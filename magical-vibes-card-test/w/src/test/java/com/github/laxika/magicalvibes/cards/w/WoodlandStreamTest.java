@@ -106,8 +106,6 @@ class WoodlandStreamTest extends BaseCardTest {
     }
 
     private Permanent addStreamReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new WoodlandStream());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new WoodlandStream());
     }
 }

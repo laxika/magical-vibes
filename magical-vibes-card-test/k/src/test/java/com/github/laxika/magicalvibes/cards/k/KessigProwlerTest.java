@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.w.WoodlandPatrol;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -38,7 +37,7 @@ class KessigProwlerTest extends BaseCardTest {
         prowler.setAttacking(true);
         addBlocker();
 
-        beginBlocks();
+        prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
@@ -54,7 +53,7 @@ class KessigProwlerTest extends BaseCardTest {
         addBlocker();
         addBlocker();
 
-        beginBlocks();
+        prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0),
@@ -104,7 +103,7 @@ class KessigProwlerTest extends BaseCardTest {
         prowler.setAttacking(true);
         addBlocker();
         addBlocker();
-        beginBlocks();
+        prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0), new BlockerAssignment(1, 0)));
@@ -120,7 +119,7 @@ class KessigProwlerTest extends BaseCardTest {
         transform(prowler);
         prowler.setAttacking(true);
         addBlocker();
-        beginBlocks();
+        prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of());
 
@@ -128,9 +127,7 @@ class KessigProwlerTest extends BaseCardTest {
     }
 
     private Permanent addReadyProwler() {
-        Permanent prowler = harness.addToBattlefieldAndReturn(player1, new KessigProwler());
-        prowler.setSummoningSick(false);
-        return prowler;
+        return addCreatureReady(player1, new KessigProwler());
     }
 
     private void addTransformMana() {
@@ -146,14 +143,6 @@ class KessigProwlerTest extends BaseCardTest {
     }
 
     private void addBlocker() {
-        Permanent blocker = harness.addToBattlefieldAndReturn(player2, new WoodlandPatrol());
-        blocker.setSummoningSick(false);
-    }
-
-    private void beginBlocks() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
+        addCreatureReady(player2, new WoodlandPatrol());
     }
 }

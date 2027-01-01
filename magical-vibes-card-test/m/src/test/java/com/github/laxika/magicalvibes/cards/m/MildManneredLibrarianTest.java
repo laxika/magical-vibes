@@ -130,8 +130,6 @@ class MildManneredLibrarianTest extends BaseCardTest {
     }
 
     private Permanent addReadyLibrarian(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new MildManneredLibrarian());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new MildManneredLibrarian());
     }
 }

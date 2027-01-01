@@ -27,14 +27,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ArachnusSpinnerTest extends BaseCardTest {
 
     private Permanent addSpinner() {
-        Permanent spinner = harness.addToBattlefieldAndReturn(player1, new ArachnusSpinner());
-        spinner.setSummoningSick(false);
-        return spinner;
+        return addCreatureReady(player1, new ArachnusSpinner());
     }
 
     private UUID addOpposingBears() {
-        Permanent bears = harness.addToBattlefieldAndReturn(player2, new RuneclawBear());
-        bears.setSummoningSick(false);
+        Permanent bears = addCreatureReady(player2, new RuneclawBear());
         return bears.getId();
     }
 

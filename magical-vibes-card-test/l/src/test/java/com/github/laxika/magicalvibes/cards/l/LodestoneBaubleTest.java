@@ -35,10 +35,6 @@ class LodestoneBaubleTest extends BaseCardTest {
         return bauble;
     }
 
-    private int baubleIndex(Permanent bauble) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(bauble);
-    }
-
     @Test
     @DisplayName("The controller chooses the lands' library order during resolution")
     void ownGraveyardLandsGoOnTopOfLibrary() {
@@ -49,7 +45,7 @@ class LodestoneBaubleTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(forest, island));
         harness.setLibrary(player1, List.of(new HillGiant(), new GrizzlyBears()));
 
-        harness.activateAbilityWithGraveyardTargets(player1, baubleIndex(bauble), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(bauble), 0,
                 List.of(forest.getId(), island.getId()));
         harness.passBothPriorities();
 
@@ -80,7 +76,7 @@ class LodestoneBaubleTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(forest));
         harness.setLibrary(player2, List.of(new HillGiant(), new GrizzlyBears()));
 
-        harness.activateAbilityWithGraveyardTargets(player1, baubleIndex(bauble), 0, List.of(forest.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(bauble), 0, List.of(forest.getId()));
         harness.passBothPriorities();
 
         // The card moved to its own owner's library, and the delayed draw belongs to that owner.
@@ -105,7 +101,7 @@ class LodestoneBaubleTest extends BaseCardTest {
         Card forest = new Forest();
         harness.setGraveyard(player2, List.of(forest));
 
-        harness.activateAbilityWithGraveyardTargets(player1, baubleIndex(bauble), 0, List.of(forest.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(bauble), 0, List.of(forest.getId()));
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         harness.passBothPriorities();
 
@@ -118,7 +114,7 @@ class LodestoneBaubleTest extends BaseCardTest {
     void zeroTargetsPlayerIsChosenOnActivation() {
         Permanent bauble = addBauble();
 
-        harness.activateAbilityWithGraveyardTargets(player1, baubleIndex(bauble), 0, List.of());
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(bauble), 0, List.of());
 
         assertThat(gd.stack).hasSize(1);
         PendingInteraction.PermanentChoice choice =
@@ -139,7 +135,7 @@ class LodestoneBaubleTest extends BaseCardTest {
         Permanent bauble = addBauble();
         harness.setLibrary(player2, List.of(new HillGiant(), new GrizzlyBears()));
 
-        harness.activateAbilityWithGraveyardTargets(player1, baubleIndex(bauble), 0, List.of());
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(bauble), 0, List.of());
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -166,7 +162,7 @@ class LodestoneBaubleTest extends BaseCardTest {
         Permanent bauble = addBauble();
         harness.setLibrary(player1, List.of(new HillGiant(), new GrizzlyBears()));
 
-        harness.activateAbilityWithGraveyardTargets(player1, baubleIndex(bauble), 0, List.of());
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(bauble), 0, List.of());
         harness.handlePermanentChosen(player1, player1.getId());
         harness.passBothPriorities();
 
@@ -187,7 +183,7 @@ class LodestoneBaubleTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(forest));
         harness.setLibrary(player2, List.of(new HillGiant(), new GrizzlyBears()));
 
-        harness.activateAbilityWithGraveyardTargets(player1, baubleIndex(bauble), 0, List.of(forest.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(bauble), 0, List.of(forest.getId()));
         harness.passBothPriorities();
         int handBefore = gd.playerHands.get(player2.getId()).size();
 
@@ -212,7 +208,7 @@ class LodestoneBaubleTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(ownForest, nonBasic));
         harness.setGraveyard(player2, List.of(opponentIsland));
 
-        ValidTargetsResponse response = harness.getValidTargetService().computeValidTargetsForAbility(gd, bauble.getCard(), bauble.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(), player1.getId(), baubleIndex(bauble), List.of(), null);
+        ValidTargetsResponse response = harness.getValidTargetService().computeValidTargetsForAbility(gd, bauble.getCard(), bauble.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(), player1.getId(), battlefieldIndex(bauble), List.of(), null);
 
         assertThat(response.validGraveyardCardIds())
                 .containsExactlyInAnyOrder(ownForest.getId(), opponentIsland.getId());
@@ -225,7 +221,7 @@ class LodestoneBaubleTest extends BaseCardTest {
 
         harness.setGraveyard(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
 
-        ValidTargetsResponse response = harness.getValidTargetService().computeValidTargetsForAbility(gd, bauble.getCard(), bauble.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(), player1.getId(), baubleIndex(bauble), List.of(), null);
+        ValidTargetsResponse response = harness.getValidTargetService().computeValidTargetsForAbility(gd, bauble.getCard(), bauble.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst(), player1.getId(), battlefieldIndex(bauble), List.of(), null);
 
         SoftAssertions softly = new SoftAssertions();
         softly.assertThat(response.minTargets()).isZero();
@@ -241,7 +237,7 @@ class LodestoneBaubleTest extends BaseCardTest {
         Card bears = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(bears));
 
-        int index = baubleIndex(bauble);
+        int index = battlefieldIndex(bauble);
         UUID bearsId = bears.getId();
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, index, 0, List.of(bearsId)))
                 .isInstanceOf(IllegalStateException.class);
@@ -257,7 +253,7 @@ class LodestoneBaubleTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(mine));
         harness.setGraveyard(player2, List.of(theirs));
 
-        int index = baubleIndex(bauble);
+        int index = battlefieldIndex(bauble);
         List<UUID> targets = List.of(mine.getId(), theirs.getId());
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, index, 0, targets))
                 .isInstanceOf(IllegalStateException.class);
@@ -271,7 +267,7 @@ class LodestoneBaubleTest extends BaseCardTest {
         List<Card> lands = List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Island());
         harness.setGraveyard(player1, lands);
 
-        int index = baubleIndex(bauble);
+        int index = battlefieldIndex(bauble);
         List<UUID> targets = lands.stream().map(Card::getId).toList();
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, index, 0, targets))
                 .isInstanceOf(IllegalStateException.class);
@@ -286,7 +282,7 @@ class LodestoneBaubleTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(forest, island));
         harness.setLibrary(player2, List.of(new HillGiant()));
 
-        harness.activateAbilityWithGraveyardTargets(player1, baubleIndex(bauble), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(bauble), 0,
                 List.of(forest.getId(), island.getId()));
         harness.setGraveyard(player2, List.of(island));
         harness.setExile(player2, List.of(forest));
@@ -304,7 +300,7 @@ class LodestoneBaubleTest extends BaseCardTest {
         Permanent bauble = addBauble();
         Card forest = new Forest();
         harness.setGraveyard(player2, List.of(forest));
-        harness.activateAbilityWithGraveyardTargets(player1, baubleIndex(bauble), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(bauble), 0,
                 List.of(forest.getId()));
         harness.setGraveyard(player2, List.of());
         harness.setExile(player2, List.of(forest));
@@ -322,7 +318,7 @@ class LodestoneBaubleTest extends BaseCardTest {
         Card forest = new Forest();
         harness.setGraveyard(player2, List.of(forest));
         harness.setLibrary(player2, List.of(new HillGiant()));
-        harness.activateAbilityWithGraveyardTargets(player1, baubleIndex(bauble), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(bauble), 0,
                 List.of(forest.getId()));
         harness.passBothPriorities();
 
@@ -342,7 +338,7 @@ class LodestoneBaubleTest extends BaseCardTest {
         Card forest = new Forest();
         harness.setGraveyard(player1, List.of(forest));
         harness.setLibrary(player1, List.of(new HillGiant(), new GrizzlyBears()));
-        harness.activateAbilityWithGraveyardTargets(player1, baubleIndex(bauble), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(bauble), 0,
                 List.of(forest.getId()));
         harness.passBothPriorities();
 
@@ -364,7 +360,7 @@ class LodestoneBaubleTest extends BaseCardTest {
         Card island = new Island();
         harness.setGraveyard(player2, List.of(forest, island));
         harness.setLibrary(player2, List.of(new HillGiant()));
-        harness.activateAbilityWithGraveyardTargets(player1, baubleIndex(bauble), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(bauble), 0,
                 List.of(forest.getId(), island.getId()));
         harness.passBothPriorities();
 
@@ -385,7 +381,7 @@ class LodestoneBaubleTest extends BaseCardTest {
         Permanent bauble = addBauble();
         List<Card> lands = List.of(new Forest(), new Forest(), new Island(), new Island());
         harness.setGraveyard(player1, lands);
-        harness.activateAbilityWithGraveyardTargets(player1, baubleIndex(bauble), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(bauble), 0,
                 lands.stream().map(Card::getId).toList());
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(bauble);
@@ -407,7 +403,7 @@ class LodestoneBaubleTest extends BaseCardTest {
     void cannotActivateWhileTapped() {
         Permanent bauble = addBauble();
         bauble.tap();
-        int index = baubleIndex(bauble);
+        int index = battlefieldIndex(bauble);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, index, 0, List.of()))
                 .isInstanceOf(IllegalStateException.class);
@@ -418,7 +414,7 @@ class LodestoneBaubleTest extends BaseCardTest {
     @DisplayName("Cannot be activated without {1}")
     void cannotActivateWithoutOneMana() {
         Permanent bauble = addCreatureReady(player1, new LodestoneBauble());
-        int index = baubleIndex(bauble);
+        int index = battlefieldIndex(bauble);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, index, 0, List.of()))
                 .isInstanceOf(IllegalStateException.class);

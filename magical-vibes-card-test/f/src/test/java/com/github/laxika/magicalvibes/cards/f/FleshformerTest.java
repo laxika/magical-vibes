@@ -25,10 +25,6 @@ class FleshformerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
     }
 
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("Boosts self +2/+2, grants fear, and gives target creature -2/-2")
     void boostsSelfGrantsFearAndDebuffsTarget() {
@@ -36,7 +32,7 @@ class FleshformerTest extends BaseCardTest {
         Permanent hillGiant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         payFullCost();
 
-        harness.activateAbility(player1, indexOf(fleshformer), null, hillGiant.getId());
+        harness.activateAbility(player1, battlefieldIndex(fleshformer), null, hillGiant.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, fleshformer)).isEqualTo(4);
@@ -53,7 +49,7 @@ class FleshformerTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         payFullCost();
 
-        harness.activateAbility(player1, indexOf(fleshformer), null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(fleshformer), null, bears.getId());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -67,7 +63,7 @@ class FleshformerTest extends BaseCardTest {
         Permanent hillGiant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         payFullCost();
 
-        harness.activateAbility(player1, indexOf(fleshformer), null, hillGiant.getId());
+        harness.activateAbility(player1, battlefieldIndex(fleshformer), null, hillGiant.getId());
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.END_STEP);
@@ -91,7 +87,7 @@ class FleshformerTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(fleshformer), null, hillGiant.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(fleshformer), null, hillGiant.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("during your turn");
     }
@@ -102,7 +98,7 @@ class FleshformerTest extends BaseCardTest {
         Permanent fleshformer = addCreatureReady(player1, new Fleshformer());
         payFullCost();
 
-        harness.activateAbility(player1, indexOf(fleshformer), null, fleshformer.getId());
+        harness.activateAbility(player1, battlefieldIndex(fleshformer), null, fleshformer.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, fleshformer)).isEqualTo(2);
@@ -120,7 +116,7 @@ class FleshformerTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_STEP);
         payFullCost();
 
-        harness.activateAbility(player1, indexOf(fleshformer), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(fleshformer), null, target.getId());
         harness.withAutoStop(TurnStep.END_STEP, harness::passBothPriorities);
 
         assertThat(gqs.getEffectivePower(gd, fleshformer)).isEqualTo(4);
@@ -139,8 +135,8 @@ class FleshformerTest extends BaseCardTest {
         payFullCost();
         payFullCost();
 
-        harness.activateAbility(player1, indexOf(fleshformer), null, firstTarget.getId());
-        harness.activateAbility(player1, indexOf(fleshformer), null, secondTarget.getId());
+        harness.activateAbility(player1, battlefieldIndex(fleshformer), null, firstTarget.getId());
+        harness.activateAbility(player1, battlefieldIndex(fleshformer), null, secondTarget.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -160,8 +156,8 @@ class FleshformerTest extends BaseCardTest {
         payFullCost();
         payFullCost();
 
-        harness.activateAbility(player1, indexOf(firstSource), null, target.getId());
-        harness.activateAbility(player1, indexOf(secondSource), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(firstSource), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(secondSource), null, target.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -183,7 +179,7 @@ class FleshformerTest extends BaseCardTest {
         Permanent fountain = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
         payFullCost();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(fleshformer), null, fountain.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(fleshformer), null, fountain.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be a creature");
     }

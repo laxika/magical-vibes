@@ -264,8 +264,6 @@ class ThranTemporalGatewayTest extends BaseCardTest {
     }
 
     private Permanent addReadyGateway() {
-        Permanent gateway = harness.addToBattlefieldAndReturn(player1, new ThranTemporalGateway());
-        gateway.setSummoningSick(false);
-        return gateway;
+        return addCreatureReady(player1, new ThranTemporalGateway());
     }
 }

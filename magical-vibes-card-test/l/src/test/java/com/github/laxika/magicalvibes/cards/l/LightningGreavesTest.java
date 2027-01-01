@@ -221,8 +221,6 @@ class LightningGreavesTest extends BaseCardTest {
     }
 
     private Permanent addGreavesReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new LightningGreaves());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new LightningGreaves());
     }
 }

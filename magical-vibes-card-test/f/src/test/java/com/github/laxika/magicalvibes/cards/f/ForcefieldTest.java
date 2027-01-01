@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
 import com.github.laxika.magicalvibes.cards.w.WarMammoth;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -24,7 +23,7 @@ class ForcefieldTest extends BaseCardTest {
     @Test
     void preventsAllButOneDamageFromChosenUnblockedCreature() {
         harness.setLife(player1, 20);
-        Permanent forcefield = addReadyPermanent(player1, new Forcefield());
+        Permanent forcefield = addCreatureReady(player1, new Forcefield());
         Permanent chosenAttacker = addReadyCreature(player2, 5);
         addReadyCreature(player2, 2);
 
@@ -39,8 +38,8 @@ class ForcefieldTest extends BaseCardTest {
     @Test
     void doesNotPreventNoncombatDamageFromChosenCreature() {
         harness.setLife(player1, 20);
-        Permanent forcefield = addReadyPermanent(player1, new Forcefield());
-        Permanent sorcerer = addReadyPermanent(player2, new ProdigalSorcerer());
+        Permanent forcefield = addCreatureReady(player1, new Forcefield());
+        Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
 
         activateAndChooseSource(forcefield, sorcerer);
 
@@ -53,9 +52,9 @@ class ForcefieldTest extends BaseCardTest {
     @Test
     void doesNotPreventTrampleDamageFromBlockedCreature() {
         harness.setLife(player1, 20);
-        Permanent forcefield = addReadyPermanent(player1, new Forcefield());
-        Permanent mammoth = addReadyPermanent(player2, new WarMammoth());
-        Permanent sorcerer = addReadyPermanent(player1, new ProdigalSorcerer());
+        Permanent forcefield = addCreatureReady(player1, new Forcefield());
+        Permanent mammoth = addCreatureReady(player2, new WarMammoth());
+        Permanent sorcerer = addCreatureReady(player1, new ProdigalSorcerer());
 
         activateAndChooseSource(forcefield, mammoth);
 
@@ -72,8 +71,8 @@ class ForcefieldTest extends BaseCardTest {
     @Test
     void repeatedActivationsStillLeaveOneDamage() {
         harness.setLife(player1, 20);
-        Permanent forcefield = addReadyPermanent(player1, new Forcefield());
-        Permanent mammoth = addReadyPermanent(player2, new WarMammoth());
+        Permanent forcefield = addCreatureReady(player1, new Forcefield());
+        Permanent mammoth = addCreatureReady(player2, new WarMammoth());
 
         activateAndChooseSource(forcefield, mammoth);
         activateAndChooseSource(forcefield, mammoth);
@@ -87,8 +86,8 @@ class ForcefieldTest extends BaseCardTest {
     @Test
     void doesNotPreventDamageToTheOtherPlayer() {
         harness.setLife(player2, 20);
-        Permanent forcefield = addReadyPermanent(player1, new Forcefield());
-        Permanent mammoth = addReadyPermanent(player1, new WarMammoth());
+        Permanent forcefield = addCreatureReady(player1, new Forcefield());
+        Permanent mammoth = addCreatureReady(player1, new WarMammoth());
 
         activateAndChooseSource(forcefield, mammoth);
 
@@ -100,7 +99,7 @@ class ForcefieldTest extends BaseCardTest {
 
     private void activateAndChooseSource(Permanent forcefield, Permanent source) {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, forcefield), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, forcefield), null, null);
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice choice =
@@ -110,19 +109,9 @@ class ForcefieldTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, source.getId());
     }
 
-    private Permanent addReadyPermanent(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
     private Permanent addReadyCreature(Player player, int power) {
         GrizzlyBears card = new GrizzlyBears();
         card.setPower(power);
-        return addReadyPermanent(player, card);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
+        return addCreatureReady(player, card);
     }
 }

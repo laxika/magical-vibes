@@ -22,10 +22,6 @@ class SpikeDroneTest extends BaseCardTest {
         return findPermanent(player1, "Spike Drone");
     }
 
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("Enters with a +1/+1 counter, making it a 1/1")
     void entersWithCounter() {
@@ -43,7 +39,7 @@ class SpikeDroneTest extends BaseCardTest {
         Permanent spider = harness.addToBattlefieldAndReturn(player1, new CanopySpider());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(drone), 0, null, spider.getId());
+        harness.activateAbility(player1, battlefieldIndex(drone), 0, null, spider.getId());
         harness.passBothPriorities();
 
         assertThat(drone.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(0);
@@ -59,7 +55,7 @@ class SpikeDroneTest extends BaseCardTest {
         Permanent spider = harness.addToBattlefieldAndReturn(player2, new CanopySpider());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(drone), 0, null, spider.getId());
+        harness.activateAbility(player1, battlefieldIndex(drone), 0, null, spider.getId());
         harness.passBothPriorities();
 
         assertThat(spider.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -75,7 +71,7 @@ class SpikeDroneTest extends BaseCardTest {
         Permanent spider = harness.addToBattlefieldAndReturn(player1, new CanopySpider());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(drone), 0, null, spider.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(drone), 0, null, spider.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough counters");
     }
@@ -87,7 +83,7 @@ class SpikeDroneTest extends BaseCardTest {
         Permanent spider = harness.addToBattlefieldAndReturn(player1, new CanopySpider());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(drone), 0, null, spider.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(drone), 0, null, spider.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -98,7 +94,7 @@ class SpikeDroneTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(drone), 0, null, forest.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(drone), 0, null, forest.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -109,7 +105,7 @@ class SpikeDroneTest extends BaseCardTest {
         Permanent spider = harness.addToBattlefieldAndReturn(player1, new CanopySpider());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(drone), 0, null, spider.getId());
+        harness.activateAbility(player1, battlefieldIndex(drone), 0, null, spider.getId());
 
         harness.assertNotOnBattlefield(player1, "Spike Drone");
         harness.assertInGraveyard(player1, "Spike Drone");
@@ -126,7 +122,7 @@ class SpikeDroneTest extends BaseCardTest {
         Permanent drone = castDrone();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(drone), 0, null, drone.getId());
+        harness.activateAbility(player1, battlefieldIndex(drone), 0, null, drone.getId());
 
         harness.assertNotOnBattlefield(player1, "Spike Drone");
         harness.assertInGraveyard(player1, "Spike Drone");
@@ -146,7 +142,7 @@ class SpikeDroneTest extends BaseCardTest {
         drone.setSummoningSick(true);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(drone), 0, null, drone.getId());
+        harness.activateAbility(player1, battlefieldIndex(drone), 0, null, drone.getId());
 
         assertThat(drone.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         harness.assertOnBattlefield(player1, "Spike Drone");

@@ -66,7 +66,7 @@ class RefractionTrapTest extends BaseCardTest {
 
         harness.setHand(player1, List.of(new RefractionTrap()));
         harness.addMana(player1, ManaColor.WHITE, 1);
-        preparePlayer1MainPhase();
+        prepareMainPhase();
         harness.castWithAlternateCost(player1, 0, player2.getId());
         harness.passBothPriorities();
 
@@ -80,12 +80,12 @@ class RefractionTrapTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player2, List.of(new GiantGrowth()));
         harness.addMana(player2, ManaColor.GREEN, 1);
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.castAndResolveInstant(player2, 0, creature.getId());
 
         harness.setHand(player1, List.of(new RefractionTrap()));
         harness.addMana(player1, ManaColor.WHITE, 1);
-        preparePlayer1MainPhase();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -136,14 +136,14 @@ class RefractionTrapTest extends BaseCardTest {
         harness.setHand(player2, List.of(new ChainReaction()));
         harness.addMana(player2, ManaColor.RED, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.castSorcery(player2, 0);
         harness.passBothPriorities();
         Permanent source = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         harness.setHand(player1, List.of(new RefractionTrap()));
         harness.addMana(player1, ManaColor.WHITE, 1);
-        preparePlayer1MainPhase();
+        prepareMainPhase();
         harness.castWithAlternateCost(player1, 0, player2.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
@@ -266,7 +266,7 @@ class RefractionTrapTest extends BaseCardTest {
         Permanent first = addCreatureReady(player1, new CrawWurm());
         Permanent second = addCreatureReady(player1, new CrawWurm());
         Pyroclasm pyroclasm = new Pyroclasm();
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(pyroclasm));
         harness.addMana(player2, ManaColor.RED, 2);
         harness.castSorcery(player2, 0, 0);
@@ -297,7 +297,7 @@ class RefractionTrapTest extends BaseCardTest {
     private void castRedInstantFromOpponent() {
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.castAndResolveInstant(player2, 0, player2.getId());
     }
 
@@ -317,17 +317,5 @@ class RefractionTrapTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
-    }
-
-    private void preparePlayer1MainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private void preparePlayer2MainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

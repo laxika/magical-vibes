@@ -202,8 +202,6 @@ class PsychosisCrawlerTest extends BaseCardTest {
     }
 
     private Permanent addCrawlerReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new PsychosisCrawler());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new PsychosisCrawler());
     }
 }

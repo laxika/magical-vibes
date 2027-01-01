@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -71,7 +70,7 @@ class VatOfRebirthTest extends BaseCardTest {
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 3);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
@@ -90,7 +89,7 @@ class VatOfRebirthTest extends BaseCardTest {
         Card target = new AngelsFeather();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 3);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
@@ -105,7 +104,7 @@ class VatOfRebirthTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         harness.setHand(player1, List.of(new SylvanAwakening()));
         harness.addMana(player1, ManaColor.GREEN, 3);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
         harness.castAndResolveSorcery(player1, 0, (UUID) null);
 
         assertThat(gqs.isCreature(gd, land)).isTrue();
@@ -133,7 +132,7 @@ class VatOfRebirthTest extends BaseCardTest {
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 3);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
@@ -150,7 +149,7 @@ class VatOfRebirthTest extends BaseCardTest {
         Card target = new GrizzlyBears();
         harness.setGraveyard(player2, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 3);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
@@ -166,7 +165,7 @@ class VatOfRebirthTest extends BaseCardTest {
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 3);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
         harness.forceStep(TurnStep.UPKEEP);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD))
@@ -182,7 +181,7 @@ class VatOfRebirthTest extends BaseCardTest {
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 3);
-        enterMainWithPriority(player2);
+        prepareMainPhase(player2);
         harness.ensurePriority(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD))
@@ -199,7 +198,7 @@ class VatOfRebirthTest extends BaseCardTest {
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 3);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, artifact));
 
         assertThat(gd.stack).hasSize(1);
@@ -216,7 +215,7 @@ class VatOfRebirthTest extends BaseCardTest {
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 3);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD);
         assertThat(vat.getCounterCount(CounterType.OIL)).isEqualTo(2);
@@ -239,7 +238,7 @@ class VatOfRebirthTest extends BaseCardTest {
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 3);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
@@ -255,7 +254,7 @@ class VatOfRebirthTest extends BaseCardTest {
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.GREEN, 3);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
@@ -267,11 +266,5 @@ class VatOfRebirthTest extends BaseCardTest {
     private void putIntoGraveyard(Permanent permanent) {
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, permanent));
         harness.passBothPriorities();
-    }
-
-    private void enterMainWithPriority(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
@@ -23,7 +22,7 @@ class GoblinGardenerTest extends BaseCardTest {
         Permanent gardener = harness.addToBattlefieldAndReturn(player1, new GoblinGardener());
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -45,7 +44,7 @@ class GoblinGardenerTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -62,7 +61,7 @@ class GoblinGardenerTest extends BaseCardTest {
         Permanent gardener = harness.addToBattlefieldAndReturn(player1, new GoblinGardener());
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -76,18 +75,12 @@ class GoblinGardenerTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Forest");
     }
 
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("If no land remains, the death trigger has no legal target")
     void noTriggerWhenNoLandIsAvailable() {
         harness.addToBattlefield(player1, new GoblinGardener());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -107,7 +100,7 @@ class GoblinGardenerTest extends BaseCardTest {
         Permanent ownForest = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent opposingForest = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castAndResolveInstant(player2, 0, gardener.getId());

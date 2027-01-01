@@ -307,8 +307,6 @@ class SanctumSpiritTest extends BaseCardTest {
     }
 
     private Permanent addSpiritReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SanctumSpirit());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SanctumSpirit());
     }
 }

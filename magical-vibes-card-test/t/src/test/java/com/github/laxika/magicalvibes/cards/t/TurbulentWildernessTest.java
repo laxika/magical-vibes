@@ -137,9 +137,7 @@ class TurbulentWildernessTest extends BaseCardTest {
     }
 
     private Permanent addReadyWilderness(Player player) {
-        Permanent wilderness = harness.addToBattlefieldAndReturn(player, new TurbulentWilderness());
-        wilderness.setSummoningSick(false);
-        return wilderness;
+        return addCreatureReady(player, new TurbulentWilderness());
     }
 
     private void addLands(Player player, int count) {

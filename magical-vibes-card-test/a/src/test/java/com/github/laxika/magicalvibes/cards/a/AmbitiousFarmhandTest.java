@@ -65,7 +65,7 @@ class AmbitiousFarmhandTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AmbitiousFarmhand());
         harness.addMana(player1, ManaColor.WHITE, 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(farmhand), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(farmhand), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("different powers");
     }
@@ -78,7 +78,7 @@ class AmbitiousFarmhandTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CatharCommando());
         harness.addMana(player1, ManaColor.WHITE, 3);
 
-        harness.activateAbility(player1, indexOf(farmhand), null, null);
+        harness.activateAbility(player1, battlefieldIndex(farmhand), null, null);
         harness.passBothPriorities();
 
         assertThat(farmhand.isTransformed()).isTrue();
@@ -126,7 +126,7 @@ class AmbitiousFarmhandTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HinterlandLogger());
         harness.addMana(player1, ManaColor.WHITE, 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(farmhand), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(farmhand), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("different powers");
     }
@@ -139,7 +139,7 @@ class AmbitiousFarmhandTest extends BaseCardTest {
         harness.addToBattlefield(player2, new CatharCommando());
         harness.addMana(player1, ManaColor.WHITE, 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(farmhand), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(farmhand), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("different powers");
     }
@@ -151,7 +151,7 @@ class AmbitiousFarmhandTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HinterlandLogger());
         harness.addToBattlefield(player1, new CatharCommando());
         harness.addMana(player1, ManaColor.WHITE, 3);
-        harness.activateAbility(player1, indexOf(farmhand), null, null);
+        harness.activateAbility(player1, battlefieldIndex(farmhand), null, null);
 
         gd.playerBattlefields.get(player1.getId()).removeIf(p -> p != farmhand);
         harness.passBothPriorities();
@@ -170,7 +170,7 @@ class AmbitiousFarmhandTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CatharCommando());
         harness.addMana(player1, ManaColor.WHITE, 3);
 
-        harness.activateAbility(player1, indexOf(farmhand), null, null);
+        harness.activateAbility(player1, battlefieldIndex(farmhand), null, null);
         harness.passBothPriorities();
 
         assertThat(farmhand.isTransformed()).isTrue();
@@ -186,8 +186,8 @@ class AmbitiousFarmhandTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CatharCommando());
         harness.addMana(player1, ManaColor.WHITE, 6);
 
-        harness.activateAbility(player1, indexOf(farmhand), null, null);
-        harness.activateAbility(player1, indexOf(farmhand), null, null);
+        harness.activateAbility(player1, battlefieldIndex(farmhand), null, null);
+        harness.activateAbility(player1, battlefieldIndex(farmhand), null, null);
         resolveAllTriggers();
 
         assertThat(farmhand.isTransformed()).isTrue();
@@ -201,12 +201,12 @@ class AmbitiousFarmhandTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HinterlandLogger());
         harness.addToBattlefield(player1, new CatharCommando());
         harness.addMana(player1, ManaColor.WHITE, 3);
-        harness.activateAbility(player1, indexOf(farmhand), null, null);
+        harness.activateAbility(player1, battlefieldIndex(farmhand), null, null);
         harness.passBothPriorities();
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        declareAttackers(List.of(indexOf(farmhand)));
+        declareAttackers(List.of(battlefieldIndex(farmhand)));
         resolveCombat();
 
         harness.assertLife(player1, 23);
@@ -220,7 +220,7 @@ class AmbitiousFarmhandTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        declareAttackers(List.of(indexOf(farmhand)));
+        declareAttackers(List.of(battlefieldIndex(farmhand)));
         resolveCombat();
 
         harness.assertLife(player1, 20);
@@ -251,7 +251,7 @@ class AmbitiousFarmhandTest extends BaseCardTest {
         secondFarmhand.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         harness.addMana(player1, ManaColor.WHITE, 3);
 
-        harness.activateAbility(player1, indexOf(farmhand), null, null);
+        harness.activateAbility(player1, battlefieldIndex(farmhand), null, null);
         harness.passBothPriorities();
 
         assertThat(farmhand.isTransformed()).isTrue();
@@ -267,7 +267,7 @@ class AmbitiousFarmhandTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CatharCommando());
         harness.addMana(player1, ManaColor.WHITE, 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(farmhand), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(farmhand), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("different powers");
     }
@@ -280,9 +280,5 @@ class AmbitiousFarmhandTest extends BaseCardTest {
 
     private void setupLibrary() {
         harness.setLibrary(player1, List.of(new Plains(), new Forest(), new HinterlandLogger()));
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

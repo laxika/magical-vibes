@@ -21,12 +21,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({NightmareSower.class, GrizzlyBears.class, Shock.class, Forest.class})
 class NightmareSowerTest extends BaseCardTest {
 
-    private void setOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private UUID addTargetCreature() {
         harness.addToBattlefield(player2, new GrizzlyBears());
         return harness.getPermanentId(player2, "Grizzly Bears");
@@ -37,7 +31,7 @@ class NightmareSowerTest extends BaseCardTest {
     void putsCounterOnChosenCreatureOrDeclines() {
         Permanent nightmareSower = harness.addToBattlefieldAndReturn(player1, new NightmareSower());
         UUID targetId = addTargetCreature();
-        setOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -58,7 +52,7 @@ class NightmareSowerTest extends BaseCardTest {
     void triggerCanChooseNoTarget() {
         harness.addToBattlefield(player1, new NightmareSower());
         UUID targetId = addTargetCreature();
-        setOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -77,7 +71,7 @@ class NightmareSowerTest extends BaseCardTest {
         UUID creatureId = addTargetCreature();
         harness.addToBattlefield(player2, new Forest());
         UUID landId = harness.getPermanentId(player2, "Forest");
-        setOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -94,7 +88,7 @@ class NightmareSowerTest extends BaseCardTest {
     void sourceRemainsALegalTarget() {
         Permanent nightmareSower = harness.addToBattlefieldAndReturn(player1, new NightmareSower());
         harness.addToBattlefield(player2, new Forest());
-        setOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -132,7 +126,7 @@ class NightmareSowerTest extends BaseCardTest {
     @DisplayName("An opponent's spell does not trigger Nightmare Sower")
     void opponentsSpellDoesNotTrigger() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new NightmareSower());
-        setOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -149,7 +143,7 @@ class NightmareSowerTest extends BaseCardTest {
     @DisplayName("Each spell during an opponent's turn triggers and can target the source")
     void eachSpellCanPutACounterOnSource() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new NightmareSower());
-        setOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Shock(), new Shock()));
         harness.addMana(player1, ManaColor.RED, 2);
 

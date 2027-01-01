@@ -46,7 +46,7 @@ class MoleculeManTest extends BaseCardTest {
         Forest forest = new Forest();
         harness.setLibrary(player1, List.of(forest));
 
-        drawCard();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).contains(forest);
@@ -59,8 +59,8 @@ class MoleculeManTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         harness.setLibrary(player1, List.of(new Forest(), bears));
 
-        drawCard();
-        drawCard();
+        drawCard(player1);
+        drawCard(player1);
 
         assertThat(gd.pendingMayAbilities).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -153,12 +153,8 @@ class MoleculeManTest extends BaseCardTest {
     }
 
     private void drawAndProcessMiracleReveal() {
-        drawCard();
+        drawCard(player1);
         harness.inMutationScope(() -> harness.getPlayerInputService().processNextMayAbility(gd));
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-    }
-
-    private void drawCard() {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
     }
 }

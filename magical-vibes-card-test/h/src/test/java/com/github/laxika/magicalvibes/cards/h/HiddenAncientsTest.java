@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.r.Rescind;
 import com.github.laxika.magicalvibes.cards.t.Telepathy;
 import com.github.laxika.magicalvibes.cards.v.VoltaicKey;
@@ -25,7 +24,7 @@ class HiddenAncientsTest extends BaseCardTest {
     @DisplayName("An opponent's enchantment spell makes Hidden Ancients a 5/5 Treefolk creature")
     void becomesTreefolkCreatureWhenOpponentCastsEnchantment() {
         Permanent hiddenAncients = harness.addToBattlefieldAndReturn(player1, new HiddenAncients());
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new Telepathy(), "{U}");
         harness.passBothPriorities();
 
@@ -40,7 +39,7 @@ class HiddenAncientsTest extends BaseCardTest {
     @DisplayName("A non-enchantment spell does not trigger Hidden Ancients")
     void doesNotTriggerForNonEnchantmentSpell() {
         Permanent hiddenAncients = harness.addToBattlefieldAndReturn(player1, new HiddenAncients());
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new VoltaicKey(), "{1}");
         harness.passBothPriorities();
 
@@ -63,7 +62,7 @@ class HiddenAncientsTest extends BaseCardTest {
     @DisplayName("Hidden Ancients does not trigger again after becoming a creature")
     void doesNotTriggerAfterBecomingCreature() {
         Permanent hiddenAncients = harness.addToBattlefieldAndReturn(player1, new HiddenAncients());
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new Telepathy(), "{U}");
         resolveAllTriggers();
         assertThat(gqs.isCreature(gd, hiddenAncients)).isTrue();
@@ -78,7 +77,7 @@ class HiddenAncientsTest extends BaseCardTest {
     @DisplayName("A queued trigger does nothing if Hidden Ancients leaves before it resolves")
     void checksEnchantmentConditionAgainAtResolution() {
         Permanent hiddenAncients = harness.addToBattlefieldAndReturn(player1, new HiddenAncients());
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new Telepathy(), "{U}");
         harness.setHand(player1, List.of(new Rescind()));
@@ -95,7 +94,7 @@ class HiddenAncientsTest extends BaseCardTest {
     @DisplayName("The cast trigger resolves even if the enchantment spell is countered")
     void becomesCreatureEvenWhenEnchantmentSpellIsCountered() {
         Permanent hiddenAncients = harness.addToBattlefieldAndReturn(player1, new HiddenAncients());
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         Telepathy telepathy = new Telepathy();
         harness.castFromHand(player2, telepathy, "{U}");
         harness.setHand(player1, List.of(new Annul()));
@@ -115,7 +114,7 @@ class HiddenAncientsTest extends BaseCardTest {
     @DisplayName("Copying animated Hidden Ancients produces an unanimated enchantment")
     void copyingDoesNotCopyAnimation() {
         Permanent hiddenAncients = harness.addToBattlefieldAndReturn(player1, new HiddenAncients());
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new Telepathy(), "{U}");
         resolveAllTriggers();
         assertThat(gqs.isCreature(gd, hiddenAncients)).isTrue();
@@ -129,12 +128,6 @@ class HiddenAncientsTest extends BaseCardTest {
         assertThat(gqs.isEnchantment(gd, copy)).isTrue();
         assertThat(gqs.isCreature(gd, copy)).isFalse();
         assertThat(gqs.isCreature(gd, hiddenAncients)).isTrue();
-    }
-
-    private void prepareOpponentCast() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
 }

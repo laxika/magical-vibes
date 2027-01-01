@@ -147,8 +147,7 @@ class SmolderingMarshTest extends BaseCardTest {
     }
 
     private void addReadySmolderingMarsh(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new SmolderingMarsh());
-        permanent.setSummoningSick(false);
+        addCreatureReady(player, new SmolderingMarsh());
     }
 
     private Permanent findSmolderingMarsh(Player player) {

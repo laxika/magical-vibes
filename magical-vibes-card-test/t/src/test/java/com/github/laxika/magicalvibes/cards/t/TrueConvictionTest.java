@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -42,7 +41,7 @@ class TrueConvictionTest extends BaseCardTest {
     @Test
     @DisplayName("Own creatures gain double strike")
     void ownCreaturesGainDoubleStrike() {
-        Permanent bears = addReadyCreature(player1, new GrizzlyBears());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new TrueConviction());
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.DOUBLE_STRIKE)).isTrue();
@@ -51,7 +50,7 @@ class TrueConvictionTest extends BaseCardTest {
     @Test
     @DisplayName("Own creatures gain lifelink")
     void ownCreaturesGainLifelink() {
-        Permanent bears = addReadyCreature(player1, new GrizzlyBears());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new TrueConviction());
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.LIFELINK)).isTrue();
@@ -62,7 +61,7 @@ class TrueConvictionTest extends BaseCardTest {
     @Test
     @DisplayName("Opponent creatures do not gain double strike")
     void opponentCreaturesDoNotGainDoubleStrike() {
-        Permanent opponentBears = addReadyCreature(player2, new GrizzlyBears());
+        Permanent opponentBears = addCreatureReady(player2, new GrizzlyBears());
         harness.addToBattlefield(player1, new TrueConviction());
 
         assertThat(gqs.hasKeyword(gd, opponentBears, Keyword.DOUBLE_STRIKE)).isFalse();
@@ -71,7 +70,7 @@ class TrueConvictionTest extends BaseCardTest {
     @Test
     @DisplayName("Opponent creatures do not gain lifelink")
     void opponentCreaturesDoNotGainLifelink() {
-        Permanent opponentBears = addReadyCreature(player2, new GrizzlyBears());
+        Permanent opponentBears = addCreatureReady(player2, new GrizzlyBears());
         harness.addToBattlefield(player1, new TrueConviction());
 
         assertThat(gqs.hasKeyword(gd, opponentBears, Keyword.LIFELINK)).isFalse();
@@ -82,7 +81,7 @@ class TrueConvictionTest extends BaseCardTest {
     @Test
     @DisplayName("Keywords are lost when True Conviction leaves the battlefield")
     void keywordsLostWhenRemoved() {
-        Permanent bears = addReadyCreature(player1, new GrizzlyBears());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new TrueConviction());
         assertThat(gqs.hasKeyword(gd, bears, Keyword.DOUBLE_STRIKE)).isTrue();
         assertThat(gqs.hasKeyword(gd, bears, Keyword.LIFELINK)).isTrue();
@@ -102,7 +101,7 @@ class TrueConvictionTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        Permanent bears = addReadyCreature(player1, new GrizzlyBears());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new TrueConviction());
         bears.setAttacking(true);
 
@@ -150,7 +149,7 @@ class TrueConvictionTest extends BaseCardTest {
     void multipleCopiesDoNotMultiplyCombatBenefits() {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
-        Permanent bears = addReadyCreature(player1, new GrizzlyBears());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new TrueConviction());
         harness.addToBattlefield(player1, new TrueConviction());
         bears.setAttacking(true);
@@ -164,7 +163,7 @@ class TrueConvictionTest extends BaseCardTest {
     @Test
     @DisplayName("Removing one True Conviction leaves the other copy's grants active")
     void removingOneCopyPreservesKeywords() {
-        Permanent bears = addReadyCreature(player1, new GrizzlyBears());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         Permanent first = harness.addToBattlefieldAndReturn(player1, new TrueConviction());
         harness.addToBattlefield(player1, new TrueConviction());
 
@@ -174,11 +173,5 @@ class TrueConvictionTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.DOUBLE_STRIKE)).isTrue();
         assertThat(gqs.hasKeyword(gd, bears, Keyword.LIFELINK)).isTrue();
-    }
-
-    private Permanent addReadyCreature(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

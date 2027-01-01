@@ -101,9 +101,7 @@ class MultiversalIncursionTest extends BaseCardTest {
         card.setType(CardType.CREATURE);
         card.setPower(2);
         card.setToughness(2);
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, card);
     }
 
     private Permanent addLegendaryCreature(Player player) {
@@ -113,9 +111,7 @@ class MultiversalIncursionTest extends BaseCardTest {
         card.setSupertypes(EnumSet.of(CardSupertype.LEGENDARY));
         card.setPower(2);
         card.setToughness(2);
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, card);
     }
 
     private List<Permanent> tokensNamed(Player player, String name) {

@@ -36,9 +36,9 @@ class PricklyPairTest extends BaseCardTest {
 
         Permanent mercenary = findPermanents(player1, "Mercenary").getFirst();
         mercenary.setSummoningSick(false);
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
 
-        harness.activateAbility(player1, mercenaryIndex(mercenary), 0, null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(mercenary), 0, null, creature.getId());
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, creature)).isEqualTo(1);
@@ -54,10 +54,10 @@ class PricklyPairTest extends BaseCardTest {
 
         Permanent mercenary = findPermanents(player1, "Mercenary").getFirst();
         mercenary.setSummoningSick(false);
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, mercenaryIndex(mercenary), 0, null, opposingCreature.getId()))
+                player1, battlefieldIndex(mercenary), 0, null, opposingCreature.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("you control");
     }
@@ -75,7 +75,7 @@ class PricklyPairTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, mercenaryIndex(mercenary), 0, null, creature.getId()))
+                player1, battlefieldIndex(mercenary), 0, null, creature.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("sorcery speed");
     }
@@ -86,9 +86,9 @@ class PricklyPairTest extends BaseCardTest {
         castPricklyPair();
         Permanent mercenary = findPermanent(player1, "Mercenary");
         mercenary.setSummoningSick(false);
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
 
-        harness.activateAbility(player1, mercenaryIndex(mercenary), 0, null, mercenary.getId());
+        harness.activateAbility(player1, battlefieldIndex(mercenary), 0, null, mercenary.getId());
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, mercenary)).isEqualTo(2);
@@ -107,10 +107,10 @@ class PricklyPairTest extends BaseCardTest {
     void mercenaryCannotActivateWithSummoningSickness() {
         castPricklyPair();
         Permanent mercenary = findPermanent(player1, "Mercenary");
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, mercenaryIndex(mercenary), 0, null, mercenary.getId()))
+                player1, battlefieldIndex(mercenary), 0, null, mercenary.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("summoning sickness");
         assertThat(mercenary.isTapped()).isFalse();
@@ -129,7 +129,7 @@ class PricklyPairTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, mercenaryIndex(mercenary), 0, null, mercenary.getId()))
+                player1, battlefieldIndex(mercenary), 0, null, mercenary.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("sorcery speed");
         assertThat(mercenary.isTapped()).isFalse();
@@ -141,14 +141,14 @@ class PricklyPairTest extends BaseCardTest {
         castPricklyPair();
         Permanent mercenary = findPermanent(player1, "Mercenary");
         mercenary.setSummoningSick(false);
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         harness.setHand(player1, List.of(new PricklyPair()));
         harness.addMana(player1, ManaColor.RED, 3);
         harness.castCreature(player1, 0);
         harness.ensurePriority(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, mercenaryIndex(mercenary), 0, null, mercenary.getId()))
+                player1, battlefieldIndex(mercenary), 0, null, mercenary.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("stack is empty");
         assertThat(mercenary.isTapped()).isFalse();
@@ -176,15 +176,5 @@ class PricklyPairTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 3);
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-    }
-
-    private void prepareSorcerySpeedActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int mercenaryIndex(Permanent mercenary) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(mercenary);
     }
 }

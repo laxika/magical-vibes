@@ -132,8 +132,6 @@ class SkeletalWurmTest extends BaseCardTest {
         assertThat(gd.regenerationShieldCount(wurm.getId())).isZero();
     }
     private Permanent addWurmReady(Player player) {
-        Permanent wurm = harness.addToBattlefieldAndReturn(player, new SkeletalWurm());
-        wurm.setSummoningSick(false);
-        return wurm;
+        return addCreatureReady(player, new SkeletalWurm());
     }
 }

@@ -137,8 +137,7 @@ class BigApple3AMTest extends BaseCardTest {
     }
 
     private Permanent addReadyLand(CardColor chosenColor) {
-        Permanent land = harness.addToBattlefieldAndReturn(player1, new BigApple3AM());
-        land.setSummoningSick(false);
+        Permanent land = addCreatureReady(player1, new BigApple3AM());
         land.setChosenColor(chosenColor);
         return land;
     }

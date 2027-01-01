@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -20,27 +19,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RustScarabTest extends BaseCardTest {
 
     private Permanent addAttacker() {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player1, new RustScarab());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player1, new RustScarab());
         attacker.setAttacking(true);
         attacker.setAttackTarget(player2.getId());
         return attacker;
     }
 
     private Permanent addBlocker() {
-        Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        blocker.setSummoningSick(false);
-        return blocker;
-    }
-
-    private void declareBlock(Permanent attacker, Permanent blocker) {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
-        int blockerIdx = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
-        int attackerIdx = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIdx, attackerIdx)));
+        return addCreatureReady(player2, new GrizzlyBears());
     }
 
     @Test
@@ -50,7 +36,8 @@ class RustScarabTest extends BaseCardTest {
         Permanent blocker = addBlocker();
         harness.addToBattlefield(player2, new FountainOfYouth());
 
-        declareBlock(attacker, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, attacker);
         harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Fountain of Youth"));
         harness.passBothPriorities();
 
@@ -68,7 +55,8 @@ class RustScarabTest extends BaseCardTest {
         Permanent blocker = addBlocker();
         harness.addToBattlefield(player2, new AngelicChorus());
 
-        declareBlock(attacker, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, attacker);
         harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Angelic Chorus"));
         harness.passBothPriorities();
 
@@ -85,7 +73,8 @@ class RustScarabTest extends BaseCardTest {
         Permanent blocker = addBlocker();
         harness.addToBattlefield(player2, new FountainOfYouth());
 
-        declareBlock(attacker, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, attacker);
         harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Fountain of Youth"));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -117,7 +106,8 @@ class RustScarabTest extends BaseCardTest {
         Permanent blocker = addBlocker();
         harness.addToBattlefield(player1, new FountainOfYouth());
 
-        declareBlock(attacker, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, attacker);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
 
@@ -130,7 +120,8 @@ class RustScarabTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         Permanent blocker = addBlocker();
 
-        declareBlock(attacker, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, attacker);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
@@ -144,7 +135,8 @@ class RustScarabTest extends BaseCardTest {
         Permanent blocker = addBlocker();
         harness.addToBattlefield(player2, new FountainOfYouth());
 
-        declareBlock(attacker, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, attacker);
         harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Fountain of Youth"));
         gd.playerBattlefields.get(player1.getId()).remove(attacker);
         gd.playerGraveyards.get(player1.getId()).add(attacker.getCard());
@@ -164,7 +156,8 @@ class RustScarabTest extends BaseCardTest {
         Permanent blocker = addBlocker();
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
 
-        declareBlock(attacker, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, attacker);
         harness.handlePermanentChosen(player1, artifact.getId());
         gd.playerBattlefields.get(player2.getId()).remove(artifact);
         gd.playerBattlefields.get(player1.getId()).add(artifact);

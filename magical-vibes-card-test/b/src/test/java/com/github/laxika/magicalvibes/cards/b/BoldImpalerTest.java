@@ -108,8 +108,4 @@ class BoldImpalerTest extends BaseCardTest {
         assertThat(PermanentGrants.powerBoostOf(gd, other)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, other)).isZero();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

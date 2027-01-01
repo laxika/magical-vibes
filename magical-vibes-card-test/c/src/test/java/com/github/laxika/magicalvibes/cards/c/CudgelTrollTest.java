@@ -220,8 +220,6 @@ class CudgelTrollTest extends BaseCardTest {
     }
 
     private Permanent addCudgelTrollReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CudgelTroll());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new CudgelTroll());
     }
 }

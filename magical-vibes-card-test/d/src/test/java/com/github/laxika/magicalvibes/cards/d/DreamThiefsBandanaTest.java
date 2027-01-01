@@ -169,8 +169,6 @@ class DreamThiefsBandanaTest extends BaseCardTest {
     }
 
     private Permanent addReadyBandana() {
-        Permanent bandana = harness.addToBattlefieldAndReturn(player1, new DreamThiefsBandana());
-        bandana.setSummoningSick(false);
-        return bandana;
+        return addCreatureReady(player1, new DreamThiefsBandana());
     }
 }

@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +30,7 @@ class BrambleFamiliarTest extends BaseCardTest {
     @Test
     void tapsForGreen() {
         Permanent familiar = addCreatureReady(player1, new BrambleFamiliar());
-        forceMainPhase();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 0, null, null);
 
@@ -47,7 +46,7 @@ class BrambleFamiliarTest extends BaseCardTest {
         harness.setHand(player1, List.of(discarded));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        forceMainPhase();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.handleCardChosen(player1, 0);
@@ -128,7 +127,7 @@ class BrambleFamiliarTest extends BaseCardTest {
         Card discarded = new Forest();
         harness.setHand(player1, List.of(discarded));
         harness.addMana(player1, ManaColor.GREEN, 2);
-        forceMainPhase();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.handleCardChosen(player1, 0);
@@ -153,7 +152,7 @@ class BrambleFamiliarTest extends BaseCardTest {
         Card discarded = new Forest();
         harness.setHand(player1, List.of(discarded));
         harness.addMana(player1, ManaColor.GREEN, 2);
-        forceMainPhase();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.handleCardChosen(player1, 0);
@@ -170,7 +169,7 @@ class BrambleFamiliarTest extends BaseCardTest {
         Permanent familiar = addCreatureReady(player1, new BrambleFamiliar());
         harness.setHand(player1, List.of());
         harness.addMana(player1, ManaColor.GREEN, 2);
-        forceMainPhase();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -185,7 +184,7 @@ class BrambleFamiliarTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BrambleFamiliar());
         harness.setHand(player1, List.of(new Forest()));
         harness.addMana(player1, ManaColor.GREEN, 2);
-        forceMainPhase();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -295,11 +294,5 @@ class BrambleFamiliarTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Bramble Familiar");
         assertThat(gd.findExiledCard(card.getId())).isNull();
-    }
-
-    private void forceMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

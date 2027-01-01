@@ -182,7 +182,7 @@ class VancesBlastingCannonsTest extends BaseCardTest {
     void spitfireBastionAddsRedMana() {
         Permanent bastion = addTransformedBastion(player1);
 
-        int bastionIdx = indexOf(player1, bastion);
+        int bastionIdx = battlefieldIndex(player1, bastion);
         harness.activateAbility(player1, bastionIdx, 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED))
@@ -196,7 +196,7 @@ class VancesBlastingCannonsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        int bastionIdx = indexOf(player1, bastion);
+        int bastionIdx = battlefieldIndex(player1, bastion);
         harness.activateAbility(player1, bastionIdx, 1, null, player2.getId());
         harness.passBothPriorities(); // resolve damage ability
 
@@ -213,7 +213,7 @@ class VancesBlastingCannonsTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new HeadstrongBrute());
         java.util.UUID creatureId = creature.getId();
 
-        int bastionIdx = indexOf(player1, bastion);
+        int bastionIdx = battlefieldIndex(player1, bastion);
         harness.activateAbility(player1, bastionIdx, 1, null, creatureId);
         harness.passBothPriorities(); // resolve damage ability
 
@@ -355,9 +355,5 @@ class VancesBlastingCannonsTest extends BaseCardTest {
         harness.castInstant(player1, 0, player2.getId());
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         harness.passBothPriorities();
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

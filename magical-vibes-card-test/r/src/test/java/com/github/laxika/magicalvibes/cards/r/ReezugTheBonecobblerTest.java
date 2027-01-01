@@ -166,9 +166,7 @@ class ReezugTheBonecobblerTest extends BaseCardTest {
     }
 
     private Permanent addReadyReezug() {
-        Permanent reezug = harness.addToBattlefieldAndReturn(player1, new ReezugTheBonecobbler());
-        reezug.setSummoningSick(false);
-        return reezug;
+        return addCreatureReady(player1, new ReezugTheBonecobbler());
     }
 
     private void activate(Permanent reezug, Card target) {

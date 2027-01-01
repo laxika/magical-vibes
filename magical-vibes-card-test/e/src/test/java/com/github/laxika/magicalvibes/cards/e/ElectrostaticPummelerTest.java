@@ -78,9 +78,7 @@ class ElectrostaticPummelerTest extends BaseCardTest {
     }
 
     private Permanent addReadyPummeler(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ElectrostaticPummeler());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ElectrostaticPummeler());
     }
 
     @Test

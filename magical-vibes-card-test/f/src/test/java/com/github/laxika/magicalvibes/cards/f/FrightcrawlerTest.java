@@ -32,7 +32,7 @@ class FrightcrawlerTest extends BaseCardTest {
         prepareDeclareBlockers(player2);
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, crawler), indexOf(player2, attacker)))))
+                battlefieldIndex(player1, crawler), battlefieldIndex(player2, attacker)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid blocker index");
     }
@@ -49,7 +49,7 @@ class FrightcrawlerTest extends BaseCardTest {
         prepareDeclareBlockers(player2);
 
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, crawler), indexOf(player2, attacker))));
+                battlefieldIndex(player1, crawler), battlefieldIndex(player2, attacker))));
 
         assertThat(crawler.isBlocking()).isTrue();
     }
@@ -74,7 +74,7 @@ class FrightcrawlerTest extends BaseCardTest {
         prepareDeclareBlockers(player1);
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, attacker)))))
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("fear");
     }
@@ -90,8 +90,8 @@ class FrightcrawlerTest extends BaseCardTest {
         prepareDeclareBlockers(player1);
 
         gs.declareBlockers(gd, player2, List.of(
-                new BlockerAssignment(indexOf(player2, blackBlocker), indexOf(player1, attacker)),
-                new BlockerAssignment(indexOf(player2, artifactBlocker), indexOf(player1, attacker))));
+                new BlockerAssignment(battlefieldIndex(player2, blackBlocker), battlefieldIndex(player1, attacker)),
+                new BlockerAssignment(battlefieldIndex(player2, artifactBlocker), battlefieldIndex(player1, attacker))));
 
         assertThat(blackBlocker.isBlocking()).isTrue();
         assertThat(artifactBlocker.isBlocking()).isTrue();
@@ -127,7 +127,7 @@ class FrightcrawlerTest extends BaseCardTest {
         prepareDeclareBlockers(player2);
 
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, crawler), indexOf(player2, attacker))));
+                battlefieldIndex(player1, crawler), battlefieldIndex(player2, attacker))));
 
         assertThat(crawler.isBlocking()).isTrue();
     }
@@ -148,10 +148,6 @@ class FrightcrawlerTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, crawler)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, crawler)).isEqualTo(3);
         assertThat(bls.canBlock(gd, crawler)).isFalse();
-    }
-
-    private int indexOf(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     private List<Card> graveyardWithSevenCards() {

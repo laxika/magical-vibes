@@ -48,7 +48,7 @@ class TheAntiquitiesWarTest extends BaseCardTest {
     @Test
     @DisplayName("Chapter I offers artifact cards from among top five")
     void chapterIOffersArtifactFromTopFive() {
-        setupTopCards(List.of(
+        harness.setLibrary(player1, List.of(
                 new ChromaticStar(),
                 new GrizzlyBears(),
                 new Shock(),
@@ -71,7 +71,7 @@ class TheAntiquitiesWarTest extends BaseCardTest {
     @Test
     @DisplayName("Chapter I with no artifacts bottoms all five without an ordering choice")
     void chapterINoArtifactsBottomsWithoutOrderingChoice() {
-        setupTopCards(List.of(
+        harness.setLibrary(player1, List.of(
                 new GrizzlyBears(),
                 new GrizzlyBears(),
                 new Shock(),
@@ -318,9 +318,5 @@ class TheAntiquitiesWarTest extends BaseCardTest {
         Permanent later = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
         assertThat(gqs.getEffectivePower(gd, later)).isZero();
         assertThat(gqs.getEffectiveToughness(gd, later)).isEqualTo(2);
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 }

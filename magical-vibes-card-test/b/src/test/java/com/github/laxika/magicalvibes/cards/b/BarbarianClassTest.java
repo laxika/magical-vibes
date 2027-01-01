@@ -147,7 +147,7 @@ class BarbarianClassTest extends BaseCardTest {
     @DisplayName("A level can't be skipped or gained outside your main phase")
     void cannotSkipLevelTwoOrLevelUpOutsideYourMainPhase() {
         Permanent barbarianClass = harness.addToBattlefieldAndReturn(player1, new BarbarianClass());
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 5);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(barbarianClass), 1, null, null))
@@ -226,7 +226,7 @@ class BarbarianClassTest extends BaseCardTest {
     void cannotRepeatLevelTwo() {
         Permanent barbarianClass = harness.addToBattlefieldAndReturn(player1, new BarbarianClass());
         levelUpToTwo(barbarianClass);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(barbarianClass), 0, null, null))
@@ -236,7 +236,7 @@ class BarbarianClassTest extends BaseCardTest {
     private Permanent animateEbonyFlyWithRolls(int... results) {
         harness.forceDieRolls(results);
         Permanent fly = addCreatureReady(player1, new EbonyFly());
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.activateAbility(player1, battlefieldIndex(fly), 1, null, null);
         harness.passBothPriorities();
@@ -252,7 +252,7 @@ class BarbarianClassTest extends BaseCardTest {
     }
 
     private void levelUpToTwo(Permanent barbarianClass) {
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 2);
         harness.activateAbility(player1, battlefieldIndex(barbarianClass), 0, null, null);
         harness.passBothPriorities();
@@ -260,19 +260,9 @@ class BarbarianClassTest extends BaseCardTest {
 
     private void levelUpToThree(Permanent barbarianClass) {
         levelUpToTwo(barbarianClass);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 3);
         harness.activateAbility(player1, battlefieldIndex(barbarianClass), 1, null, null);
         harness.passBothPriorities();
-    }
-
-    private void prepareForSorcery() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

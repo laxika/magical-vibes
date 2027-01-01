@@ -158,8 +158,6 @@ class SteamclawTest extends BaseCardTest {
     }
 
     private Permanent addReadySteamclaw(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new Steamclaw());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new Steamclaw());
     }
 }

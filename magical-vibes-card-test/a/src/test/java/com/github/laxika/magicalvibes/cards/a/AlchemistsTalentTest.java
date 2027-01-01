@@ -108,7 +108,7 @@ class AlchemistsTalentTest extends BaseCardTest {
         Permanent talent = harness.addToBattlefieldAndReturn(player1, new AlchemistsTalent());
         addTreasureToken(player1);
         levelUpToThree(talent);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.setHand(player1, List.of(new Blaze()));
         harness.activateAbility(player1, 1, 1, null, null);
         harness.handleListChoice(player1, "RED");
@@ -162,7 +162,7 @@ class AlchemistsTalentTest extends BaseCardTest {
     void levelOneDoesNotGrantTheManaAbility() {
         harness.addToBattlefield(player1, new AlchemistsTalent());
         addTreasureToken(player1);
-        prepareForSorcery();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 1, null, null))
                 .isInstanceOf(RuntimeException.class);
@@ -190,7 +190,7 @@ class AlchemistsTalentTest extends BaseCardTest {
     @DisplayName("The level three ability can't be activated while the Class is level one")
     void cannotSkipLevelTwo() {
         Permanent talent = harness.addToBattlefieldAndReturn(player1, new AlchemistsTalent());
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 5);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(talent), 1, null, null))
@@ -204,7 +204,7 @@ class AlchemistsTalentTest extends BaseCardTest {
     void cannotRepeatLevelTwo() {
         Permanent talent = harness.addToBattlefieldAndReturn(player1, new AlchemistsTalent());
         levelUpToTwo(talent);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(talent), 0, null, null))
@@ -214,7 +214,7 @@ class AlchemistsTalentTest extends BaseCardTest {
     }
 
     private void levelUpToTwo(Permanent talent) {
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, battlefieldIndex(talent), 0, null, null);
@@ -223,21 +223,11 @@ class AlchemistsTalentTest extends BaseCardTest {
 
     private void levelUpToThree(Permanent talent) {
         levelUpToTwo(talent);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.activateAbility(player1, battlefieldIndex(talent), 1, null, null);
         harness.passBothPriorities();
-    }
-
-    private void prepareForSorcery() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 
     private void addTreasureToken(Player player) {
@@ -252,8 +242,6 @@ class AlchemistsTalentTest extends BaseCardTest {
                 List.of(new SacrificeSelfCost(), new AwardAnyColorManaEffect()),
                 "{T}, Sacrifice this artifact: Add one mana of any color."
         ));
-        Permanent treasure = new Permanent(treasureCard);
-        treasure.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(treasure);
+        addCreatureReady(player, treasureCard);
     }
 }

@@ -47,7 +47,7 @@ class TeremkoGriffinTest extends BaseCardTest {
         Permanent griffin = addCreatureReady(player1, new TeremkoGriffin());
         Permanent scout = addCreatureReady(player1, new FemerefScouts());
         Permanent blocker = addCreatureReady(player2, new FemerefScouts());
-        prepareBandAttack();
+        prepareDeclareAttackers();
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> gs.declareAttackers(
                 gd, player1, List.of(0, 1), null, List.of(List.of(0, 1))));
         prepareDeclareBlockers();
@@ -62,7 +62,7 @@ class TeremkoGriffinTest extends BaseCardTest {
         addCreatureReady(player1, new TeremkoGriffin());
         addCreatureReady(player1, new FemerefScouts());
         addCreatureReady(player1, new FemerefScouts());
-        prepareBandAttack();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0, 1, 2),
                 null, List.of(List.of(0, 1, 2))))
@@ -100,7 +100,7 @@ class TeremkoGriffinTest extends BaseCardTest {
         Permanent griffin = addCreatureReady(player1, new TeremkoGriffin());
         Permanent scout = addCreatureReady(player1, new FemerefScouts());
         Permanent blocker = addCreatureReady(player2, new FemerefScouts());
-        prepareBandAttack();
+        prepareDeclareAttackers();
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> gs.declareAttackers(
                 gd, player1, List.of(0, 1), null, List.of(List.of(0, 1))));
         prepareDeclareBlockers();
@@ -118,13 +118,6 @@ class TeremkoGriffinTest extends BaseCardTest {
         assertThat(griffin.getMarkedDamage()).isZero();
         assertThat(scout.getMarkedDamage()).isEqualTo(1);
         assertThat(blocker.getMarkedDamage()).isEqualTo(3);
-    }
-
-    private void prepareBandAttack() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 }
 

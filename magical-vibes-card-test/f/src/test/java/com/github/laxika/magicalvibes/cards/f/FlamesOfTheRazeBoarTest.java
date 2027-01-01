@@ -23,9 +23,9 @@ class FlamesOfTheRazeBoarTest extends BaseCardTest {
 
     @Test
     void dealsFourDamageToTargetAndTwoToEachOtherCreatureWhenControllerHasPowerFourCreature() {
-        Permanent target = addReadyCreature(player2, new ColossalDreadmaw());
-        Permanent other = addReadyCreature(player2, new HillGiant());
-        Permanent source = addReadyCreature(player1, new CrawWurm());
+        Permanent target = addCreatureReady(player2, new ColossalDreadmaw());
+        Permanent other = addCreatureReady(player2, new HillGiant());
+        Permanent source = addCreatureReady(player1, new CrawWurm());
 
         castFlames(player1, target);
 
@@ -36,8 +36,8 @@ class FlamesOfTheRazeBoarTest extends BaseCardTest {
 
     @Test
     void onlyDealsFourDamageWhenControllerHasNoPowerFourCreature() {
-        Permanent target = addReadyCreature(player2, new ColossalDreadmaw());
-        Permanent other = addReadyCreature(player2, new HillGiant());
+        Permanent target = addCreatureReady(player2, new ColossalDreadmaw());
+        Permanent other = addCreatureReady(player2, new HillGiant());
 
         castFlames(player1, target);
 
@@ -47,8 +47,8 @@ class FlamesOfTheRazeBoarTest extends BaseCardTest {
 
     @Test
     void uncrewedVehicleDoesNotEnableTheAdditionalDamage() {
-        Permanent target = addReadyCreature(player2, new ColossalDreadmaw());
-        Permanent other = addReadyCreature(player2, new HillGiant());
+        Permanent target = addCreatureReady(player2, new ColossalDreadmaw());
+        Permanent other = addCreatureReady(player2, new HillGiant());
         harness.addToBattlefield(player1, new DuskLegionDreadnought());
 
         castFlames(player1, target);
@@ -59,9 +59,9 @@ class FlamesOfTheRazeBoarTest extends BaseCardTest {
 
     @Test
     void powerThreeCreatureDoesNotEnableTheAdditionalDamage() {
-        Permanent target = addReadyCreature(player2, new ColossalDreadmaw());
-        Permanent other = addReadyCreature(player2, new HillGiant());
-        addReadyCreature(player1, new HillGiant());
+        Permanent target = addCreatureReady(player2, new ColossalDreadmaw());
+        Permanent other = addCreatureReady(player2, new HillGiant());
+        addCreatureReady(player1, new HillGiant());
 
         castFlames(player1, target);
 
@@ -71,9 +71,9 @@ class FlamesOfTheRazeBoarTest extends BaseCardTest {
 
     @Test
     void creatureWithExactlyFourPowerIncludingCountersEnablesTheAdditionalDamage() {
-        Permanent target = addReadyCreature(player2, new ColossalDreadmaw());
-        Permanent other = addReadyCreature(player2, new HillGiant());
-        Permanent source = addReadyCreature(player1, new HillGiant());
+        Permanent target = addCreatureReady(player2, new ColossalDreadmaw());
+        Permanent other = addCreatureReady(player2, new HillGiant());
+        Permanent source = addCreatureReady(player1, new HillGiant());
         source.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
         castFlames(player1, target);
@@ -85,9 +85,9 @@ class FlamesOfTheRazeBoarTest extends BaseCardTest {
 
     @Test
     void lethalDamageToTargetDoesNotStopTheAdditionalDamage() {
-        Permanent target = addReadyCreature(player2, new HillGiant());
-        Permanent other = addReadyCreature(player2, new ColossalDreadmaw());
-        addReadyCreature(player1, new CrawWurm());
+        Permanent target = addCreatureReady(player2, new HillGiant());
+        Permanent other = addCreatureReady(player2, new ColossalDreadmaw());
+        addCreatureReady(player1, new CrawWurm());
 
         castFlames(player1, target);
 
@@ -98,9 +98,9 @@ class FlamesOfTheRazeBoarTest extends BaseCardTest {
 
     @Test
     void checksThePowerConditionAtResolution() {
-        Permanent target = addReadyCreature(player2, new ColossalDreadmaw());
-        Permanent other = addReadyCreature(player2, new HillGiant());
-        Permanent source = addReadyCreature(player1, new CrawWurm());
+        Permanent target = addCreatureReady(player2, new ColossalDreadmaw());
+        Permanent other = addCreatureReady(player2, new HillGiant());
+        Permanent source = addCreatureReady(player1, new CrawWurm());
         harness.forceActivePlayer(player1);
         harness.setHand(player1, List.of(new FlamesOfTheRazeBoar()));
         addMana(player1);
@@ -116,9 +116,9 @@ class FlamesOfTheRazeBoarTest extends BaseCardTest {
 
     @Test
     void missingTargetPreventsBothDamageSteps() {
-        Permanent target = addReadyCreature(player2, new ColossalDreadmaw());
-        Permanent other = addReadyCreature(player2, new HillGiant());
-        addReadyCreature(player1, new CrawWurm());
+        Permanent target = addCreatureReady(player2, new ColossalDreadmaw());
+        Permanent other = addCreatureReady(player2, new HillGiant());
+        addCreatureReady(player1, new CrawWurm());
         harness.forceActivePlayer(player1);
         harness.setHand(player1, List.of(new FlamesOfTheRazeBoar()));
         addMana(player1);
@@ -134,7 +134,7 @@ class FlamesOfTheRazeBoarTest extends BaseCardTest {
 
     @Test
     void canOnlyTargetAnOpponentsCreature() {
-        Permanent ownCreature = addReadyCreature(player1, new HillGiant());
+        Permanent ownCreature = addCreatureReady(player1, new HillGiant());
 
         harness.forceActivePlayer(player1);
         harness.setHand(player1, List.of(new FlamesOfTheRazeBoar()));
@@ -154,11 +154,5 @@ class FlamesOfTheRazeBoarTest extends BaseCardTest {
     private void addMana(Player player) {
         harness.addMana(player, ManaColor.RED, 1);
         harness.addMana(player, ManaColor.COLORLESS, 5);
-    }
-
-    private Permanent addReadyCreature(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

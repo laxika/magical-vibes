@@ -670,9 +670,4 @@ class CommuneWithLavaTest extends BaseCardTest {
         harness.castInstantForX(player1, 0, 1, List.of());
         harness.passBothPriorities();
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-    }
 }

@@ -118,8 +118,6 @@ class ThrivingBluffTest extends BaseCardTest {
     }
 
     private Permanent addReadyBluff() {
-        Permanent bluff = harness.addToBattlefieldAndReturn(player1, new ThrivingBluff());
-        bluff.setSummoningSick(false);
-        return bluff;
+        return addCreatureReady(player1, new ThrivingBluff());
     }
 }

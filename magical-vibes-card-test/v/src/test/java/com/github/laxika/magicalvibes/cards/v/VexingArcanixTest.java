@@ -207,8 +207,6 @@ class VexingArcanixTest extends BaseCardTest {
     }
 
     private Permanent addReadyArcanix(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new VexingArcanix());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new VexingArcanix());
     }
 }

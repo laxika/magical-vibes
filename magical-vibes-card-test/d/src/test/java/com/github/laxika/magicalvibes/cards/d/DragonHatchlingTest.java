@@ -179,8 +179,6 @@ class DragonHatchlingTest extends BaseCardTest {
     }
 
     private Permanent addReadyHatchling(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new DragonHatchling());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new DragonHatchling());
     }
 }

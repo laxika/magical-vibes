@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.r.RingOfGix;
 import com.github.laxika.magicalvibes.cards.t.TickingGnomes;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -32,7 +31,7 @@ class YavimayaScionTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, artifactCreature), indexOf(player1, scion)))))
+                battlefieldIndex(player2, artifactCreature), battlefieldIndex(player1, scion)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
     }
@@ -47,7 +46,7 @@ class YavimayaScionTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, creature), indexOf(player1, scion))));
+                battlefieldIndex(player2, creature), battlefieldIndex(player1, scion))));
 
         assertThat(creature.isBlocking()).isTrue();
     }
@@ -70,9 +69,9 @@ class YavimayaScionTest extends BaseCardTest {
         Permanent scion = addCreatureReady(player1, new YavimayaScion());
         Permanent artifactAttacker = addCreatureReady(player2, new TickingGnomes());
 
-        declareAttackersAndPrepareBlockers(player2, List.of(indexOf(player2, artifactAttacker)));
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, artifactAttacker)));
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, scion), indexOf(player2, artifactAttacker))));
+                battlefieldIndex(player1, scion), battlefieldIndex(player2, artifactAttacker))));
         resolveCombat(player2);
 
         assertThat(scion.getMarkedDamage()).isZero();
@@ -87,9 +86,9 @@ class YavimayaScionTest extends BaseCardTest {
         assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, scion, artifactBlocker)).isFalse();
         assertThat(gqs.protectionRules().hasProtectionFromSourceCardTypes(gd, scion, new RingOfGix())).isFalse();
 
-        declareAttackersAndPrepareBlockers(player1, List.of(indexOf(player1, scion)));
+        declareAttackersAndPrepareBlockers(player1, List.of(battlefieldIndex(player1, scion)));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, artifactBlocker), indexOf(player1, scion))));
+                battlefieldIndex(player2, artifactBlocker), battlefieldIndex(player1, scion))));
 
         assertThat(artifactBlocker.isBlocking()).isTrue();
     }
@@ -127,9 +126,9 @@ class YavimayaScionTest extends BaseCardTest {
         Permanent scion = addCreatureReady(player1, new YavimayaScion());
         Permanent attacker = addCreatureReady(player2, new GiantCockroach());
 
-        declareAttackersAndPrepareBlockers(player2, List.of(indexOf(player2, attacker)));
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, attacker)));
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, scion), indexOf(player2, attacker))));
+                battlefieldIndex(player1, scion), battlefieldIndex(player2, attacker))));
         resolveCombat(player2);
 
         harness.assertInGraveyard(player1, "Yavimaya Scion");
@@ -151,9 +150,5 @@ class YavimayaScionTest extends BaseCardTest {
         assertThat(scion.getMarkedDamage()).isZero();
         harness.assertOnBattlefield(player2, "Yavimaya Scion");
         assertThat(gd.stack).isEmpty();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

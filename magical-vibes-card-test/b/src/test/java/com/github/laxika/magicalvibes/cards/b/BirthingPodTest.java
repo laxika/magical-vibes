@@ -33,7 +33,7 @@ class BirthingPodTest extends BaseCardTest {
     @DisplayName("Sacrifice MV 1 creature, search for MV 2 creature and put onto battlefield")
     void sacrificeMV1SearchForMV2() {
         addPodReady(player1);
-        addCreature(player1, new LlanowarElves());
+        addCreatureReady(player1, new LlanowarElves());
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -67,7 +67,7 @@ class BirthingPodTest extends BaseCardTest {
     @DisplayName("Sacrifice MV 3 creature, search for MV 4 creature")
     void sacrificeMV3SearchForMV4() {
         addPodReady(player1);
-        addCreature(player1, new BenalishKnight());
+        addCreatureReady(player1, new BenalishKnight());
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -94,7 +94,7 @@ class BirthingPodTest extends BaseCardTest {
     @DisplayName("Search only finds creatures with exact MV, not higher or lower")
     void searchFiltersToExactMV() {
         addPodReady(player1);
-        addCreature(player1, new LlanowarElves());
+        addCreatureReady(player1, new LlanowarElves());
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -123,7 +123,7 @@ class BirthingPodTest extends BaseCardTest {
     @DisplayName("Cannot activate during opponent's turn (sorcery speed)")
     void cannotActivateDuringOpponentsTurn() {
         addPodReady(player1);
-        addCreature(player1, new LlanowarElves());
+        addCreatureReady(player1, new LlanowarElves());
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.forceActivePlayer(player2);
@@ -139,7 +139,7 @@ class BirthingPodTest extends BaseCardTest {
     @DisplayName("Cannot activate outside main phase (sorcery speed)")
     void cannotActivateOutsideMainPhase() {
         addPodReady(player1);
-        addCreature(player1, new LlanowarElves());
+        addCreatureReady(player1, new LlanowarElves());
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.forceActivePlayer(player1);
@@ -166,7 +166,7 @@ class BirthingPodTest extends BaseCardTest {
     @DisplayName("Cannot activate when already tapped")
     void cannotActivateWhenTapped() {
         Permanent pod = addPodReady(player1);
-        addCreature(player1, new LlanowarElves());
+        addCreatureReady(player1, new LlanowarElves());
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         pod.tap();
@@ -180,7 +180,7 @@ class BirthingPodTest extends BaseCardTest {
     @DisplayName("Phyrexian mana can be paid with 2 life instead of green mana")
     void phyrexianManaPaidWithLife() {
         addPodReady(player1);
-        addCreature(player1, new LlanowarElves());
+        addCreatureReady(player1, new LlanowarElves());
         // Only provide colorless mana - no green
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.setLife(player1, 20);
@@ -200,7 +200,7 @@ class BirthingPodTest extends BaseCardTest {
     @DisplayName("Pod taps as part of the cost")
     void podTapsAsCost() {
         Permanent pod = addPodReady(player1);
-        addCreature(player1, new LlanowarElves());
+        addCreatureReady(player1, new LlanowarElves());
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -217,7 +217,7 @@ class BirthingPodTest extends BaseCardTest {
     void sacrificeMV0SearchForMV1() {
         addPodReady(player1);
 
-        addCreature(player1, new Memnite());
+        addCreatureReady(player1, new Memnite());
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.setLibrary(player1, List.of(new LlanowarElves(), new GoldMyr()));
@@ -238,7 +238,7 @@ class BirthingPodTest extends BaseCardTest {
     @DisplayName("Cannot activate without enough mana")
     void cannotActivateWithoutMana() {
         addPodReady(player1);
-        addCreature(player1, new LlanowarElves());
+        addCreatureReady(player1, new LlanowarElves());
         // No mana added
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
@@ -249,8 +249,8 @@ class BirthingPodTest extends BaseCardTest {
     @Test
     void chosenSacrificeDeterminesSearchManaValue() {
         addPodReady(player1);
-        addCreature(player1, new LlanowarElves());
-        Permanent knight = addCreature(player1, new BenalishKnight());
+        addCreatureReady(player1, new LlanowarElves());
+        Permanent knight = addCreatureReady(player1, new BenalishKnight());
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.setLibrary(player1, List.of(new GoldMyr(), new HillGiant(), new AirElemental()));
@@ -275,7 +275,7 @@ class BirthingPodTest extends BaseCardTest {
     @Test
     void mayFailToFindEvenWhenMatchingCreatureExists() {
         addPodReady(player1);
-        addCreature(player1, new LlanowarElves());
+        addCreatureReady(player1, new LlanowarElves());
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.setLibrary(player1, List.of(new GoldMyr()));
@@ -295,14 +295,14 @@ class BirthingPodTest extends BaseCardTest {
     @Test
     void cannotActivateWithNonemptyStack() {
         Permanent pod = addPodReady(player1);
-        addCreature(player1, new LlanowarElves());
+        addCreatureReady(player1, new LlanowarElves());
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, null, null);
         harness.handleXValueChosen(player1, 0);
 
         pod.untap();
-        addCreature(player1, new LlanowarElves());
+        addCreatureReady(player1, new LlanowarElves());
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("stack is empty");
@@ -313,12 +313,6 @@ class BirthingPodTest extends BaseCardTest {
 
     private Permanent addPodReady(Player player) {
         return harness.addToBattlefieldAndReturn(player, new BirthingPod());
-    }
-
-    private Permanent addCreature(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, card);
-        creature.setSummoningSick(false);
-        return creature;
     }
 
 }

@@ -389,9 +389,7 @@ class AryelKnightOfWindgraceTest extends BaseCardTest {
     }
 
     private Permanent addReadyKnight(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new KnightOfNewBenalia());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new KnightOfNewBenalia());
     }
 
     @Test

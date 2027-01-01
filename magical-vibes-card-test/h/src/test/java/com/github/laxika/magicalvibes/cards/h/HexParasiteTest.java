@@ -309,21 +309,17 @@ class HexParasiteTest extends BaseCardTest {
     }
 
     private Permanent addHexParasiteReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new HexParasite());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new HexParasite());
     }
 
     private Permanent addCreatureWithPlusCounters(Player player, int counters) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new AlloyMyr());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new AlloyMyr());
         perm.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, counters);
         return perm;
     }
 
     private Permanent addPermanentWithChargeCounters(Player player, int counters) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new AlloyMyr());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new AlloyMyr());
         perm.setCounterCount(CounterType.CHARGE, counters);
         return perm;
     }

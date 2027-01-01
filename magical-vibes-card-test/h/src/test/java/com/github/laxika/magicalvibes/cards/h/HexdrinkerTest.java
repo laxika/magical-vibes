@@ -25,18 +25,18 @@ class HexdrinkerTest extends BaseCardTest {
     void levelsUpAtThresholds() {
         Permanent hexdrinker = addCreatureReady(player1, new Hexdrinker());
 
-        assertStats(hexdrinker, 2, 1);
+        assertPowerToughness(hexdrinker, 2, 1);
 
         prepareForLeveling(player1, 8);
         levelUp(player1, 3);
 
         assertThat(hexdrinker.getCounterCount(CounterType.LEVEL)).isEqualTo(3);
-        assertStats(hexdrinker, 4, 4);
+        assertPowerToughness(hexdrinker, 4, 4);
 
         levelUp(player1, 5);
 
         assertThat(hexdrinker.getCounterCount(CounterType.LEVEL)).isEqualTo(8);
-        assertStats(hexdrinker, 6, 6);
+        assertPowerToughness(hexdrinker, 6, 6);
     }
 
     @Test
@@ -182,10 +182,5 @@ class HexdrinkerTest extends BaseCardTest {
             harness.activateAbility(player, 0, 0, null, null);
             harness.passBothPriorities();
         }
-    }
-
-    private void assertStats(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
     }
 }

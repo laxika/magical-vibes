@@ -138,9 +138,7 @@ class KnightOfTheEbonLegionTest extends BaseCardTest {
     }
 
     private Permanent addReadyKnight() {
-        Permanent knight = harness.addToBattlefieldAndReturn(player1, new KnightOfTheEbonLegion());
-        knight.setSummoningSick(false);
-        return knight;
+        return addCreatureReady(player1, new KnightOfTheEbonLegion());
     }
 
     private void dealTwoDamage(Player target) {

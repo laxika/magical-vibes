@@ -138,10 +138,6 @@ class OldGrowthTrollTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("Doesn't return if it left the graveyard and came back before the trigger resolved")
     void doesNotReturnAfterLeavingTheGraveyardAndComingBack() {

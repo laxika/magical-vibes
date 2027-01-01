@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.cards.g.GarrukRelentless;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -34,7 +33,7 @@ class RageThrowerTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         // Kill ally creature with Shock
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -88,7 +87,7 @@ class RageThrowerTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         // Kill Rage Thrower with Shock (4/2 creature, 2 damage is lethal)
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -190,11 +189,5 @@ class RageThrowerTest extends BaseCardTest {
         harness.assertLife(player2, 18);
         harness.assertLife(player1, 20);
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

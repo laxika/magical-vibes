@@ -32,7 +32,7 @@ class SelfAssemblerTest extends BaseCardTest {
     @DisplayName("Accepting the may ability offers only Assembly-Worker creature cards")
     void acceptingOffersMatchingCreatureCards() {
         castSelfAssembler();
-        setLibrary(new SelfAssembler(), new ArcboundWorker(), new GrizzlyBears());
+        harness.setLibrary(player1, new SelfAssembler(), new ArcboundWorker(), new GrizzlyBears());
 
         resolveEtbMay(true);
 
@@ -44,7 +44,7 @@ class SelfAssemblerTest extends BaseCardTest {
     @DisplayName("Choosing an Assembly-Worker creature puts it into hand")
     void choosingMatchingCreaturePutsItIntoHand() {
         castSelfAssembler();
-        setLibrary(new SelfAssembler(), new ArcboundWorker());
+        harness.setLibrary(player1, new SelfAssembler(), new ArcboundWorker());
 
         resolveEtbMay(true);
         harness.handleCardChosen(player1, 0);
@@ -58,7 +58,7 @@ class SelfAssemblerTest extends BaseCardTest {
     @DisplayName("Declining the may ability skips the search")
     void decliningSkipsSearch() {
         castSelfAssembler();
-        setLibrary(new SelfAssembler());
+        harness.setLibrary(player1, new SelfAssembler());
 
         resolveEtbMay(false);
 
@@ -70,7 +70,7 @@ class SelfAssemblerTest extends BaseCardTest {
         castSelfAssembler();
         SelfAssembler selected = new SelfAssembler();
         SelfAssembler remaining = new SelfAssembler();
-        setLibrary(selected, remaining);
+        harness.setLibrary(player1, selected, remaining);
 
         resolveEtbMay(true);
         harness.handleCardChosen(player1, 0);
@@ -88,7 +88,7 @@ class SelfAssemblerTest extends BaseCardTest {
     void mayFailToFindEvenWhenMatchingCardExists() {
         castSelfAssembler();
         SelfAssembler available = new SelfAssembler();
-        setLibrary(available);
+        harness.setLibrary(player1, available);
 
         resolveEtbMay(true);
         harness.handleCardChosen(player1, -1);
@@ -102,7 +102,7 @@ class SelfAssemblerTest extends BaseCardTest {
     @Test
     void acceptingWithEmptyLibraryCompletesSearch() {
         castSelfAssembler();
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         resolveEtbMay(true);
 
@@ -115,7 +115,7 @@ class SelfAssemblerTest extends BaseCardTest {
     void acceptingWithoutMatchingCardsLeavesLibraryIntact() {
         castSelfAssembler();
         PrakhataPillarBug nonWorker = new PrakhataPillarBug();
-        setLibrary(nonWorker);
+        harness.setLibrary(player1, nonWorker);
 
         resolveEtbMay(true);
 
@@ -130,7 +130,7 @@ class SelfAssemblerTest extends BaseCardTest {
         castSelfAssembler();
         SelfAssembler first = new SelfAssembler();
         SelfAssembler second = new SelfAssembler();
-        setLibrary(first, second);
+        harness.setLibrary(player1, first, second);
 
         resolveEtbMay(false);
 
@@ -148,9 +148,5 @@ class SelfAssemblerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, accept);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

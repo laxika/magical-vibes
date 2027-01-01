@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.i.ImprisonedInTheMoon;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -24,10 +23,10 @@ class HomunculusHordeTest extends BaseCardTest {
         Permanent horde = harness.addToBattlefieldAndReturn(player1, new HomunculusHorde());
         addCardsToDeck(3);
 
-        draw();
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
 
-        draw();
+        drawCard(player1);
         resolveTopOfStack();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
@@ -43,10 +42,10 @@ class HomunculusHordeTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new HomunculusHorde());
         addCardsToDeck(3);
 
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
         resolveTopOfStack();
-        draw();
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
@@ -56,10 +55,10 @@ class HomunculusHordeTest extends BaseCardTest {
     @DisplayName("A Horde entering after the first draw triggers on the second draw")
     void enteringAfterFirstDrawStillTriggers() {
         addCardsToDeck(2);
-        draw();
+        drawCard(player1);
         harness.addToBattlefieldAndReturn(player1, new HomunculusHorde());
 
-        draw();
+        drawCard(player1);
         resolveTopOfStack();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
@@ -72,8 +71,8 @@ class HomunculusHordeTest extends BaseCardTest {
         harness.setLibrary(player2, IntStream.range(0, 2)
                 .mapToObj(i -> new HomunculusHorde()).toList());
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
@@ -86,8 +85,8 @@ class HomunculusHordeTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         addCardsToDeck(2);
 
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
         resolveTopOfStack();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
@@ -112,16 +111,16 @@ class HomunculusHordeTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.addToBattlefieldAndReturn(player1, new HomunculusHorde());
         addCardsToDeck(4);
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
         resolveTopOfStack();
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.UPKEEP);
-        draw();
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
-        draw();
+        drawCard(player1);
         assertThat(gd.stack).hasSize(2);
         resolveTopOfStack();
         resolveTopOfStack();
@@ -137,8 +136,8 @@ class HomunculusHordeTest extends BaseCardTest {
         horde.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         addCardsToDeck(2);
 
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
         resolveTopOfStack();
 
         Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
@@ -154,8 +153,8 @@ class HomunculusHordeTest extends BaseCardTest {
     void sourceLeavingDoesNotStopCopy() {
         Permanent horde = harness.addToBattlefieldAndReturn(player1, new HomunculusHorde());
         addCardsToDeck(2);
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
 
         harness.inMutationScope(() -> harness.departures().destroy(gd, horde));
         resolveTopOfStack();
@@ -173,8 +172,8 @@ class HomunculusHordeTest extends BaseCardTest {
         aura.setAttachedTo(horde.getId());
         addCardsToDeck(2);
 
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
@@ -183,14 +182,6 @@ class HomunculusHordeTest extends BaseCardTest {
     private void addCardsToDeck(int count) {
         harness.setLibrary(player1, IntStream.range(0, count)
                 .mapToObj(i -> new HomunculusHorde()).toList());
-    }
-
-    private void draw() {
-        draw(player1);
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 
     private void resolveTopOfStack() {

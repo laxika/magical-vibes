@@ -133,9 +133,7 @@ class VeldtTest extends BaseCardTest {
     }
 
     private Permanent addVeldt() {
-        Permanent veldt = harness.addToBattlefieldAndReturn(player1, new Veldt());
-        veldt.setSummoningSick(false);
-        return veldt;
+        return addCreatureReady(player1, new Veldt());
     }
 
     private int mana(ManaColor color) {

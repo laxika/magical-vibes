@@ -120,9 +120,7 @@ class CarnelianOrbOfDragonkindTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
     private Permanent addReadyOrb() {
-        Permanent orb = harness.addToBattlefieldAndReturn(player1, new CarnelianOrbOfDragonkind());
-        orb.setSummoningSick(false);
-        return orb;
+        return addCreatureReady(player1, new CarnelianOrbOfDragonkind());
     }
 
     private ManaPool manaPool() {

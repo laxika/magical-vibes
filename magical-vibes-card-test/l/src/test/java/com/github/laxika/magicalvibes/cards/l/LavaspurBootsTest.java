@@ -197,8 +197,6 @@ class LavaspurBootsTest extends BaseCardTest {
     }
 
     private Permanent addReadyBoots(Player player) {
-        Permanent boots = harness.addToBattlefieldAndReturn(player, new LavaspurBoots());
-        boots.setSummoningSick(false);
-        return boots;
+        return addCreatureReady(player, new LavaspurBoots());
     }
 }

@@ -143,8 +143,7 @@ class JeskaiElderTest extends BaseCardTest {
     }
 
     private Permanent addElder() {
-        Permanent elder = harness.addToBattlefieldAndReturn(player1, new JeskaiElder());
-        elder.setSummoningSick(false);
+        Permanent elder = addCreatureReady(player1, new JeskaiElder());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

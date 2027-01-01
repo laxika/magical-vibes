@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.Lunge;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -84,7 +83,7 @@ class DesertNomadsTest extends BaseCardTest {
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.END_OF_COMBAT);
-        harness.activateAbility(player1, indexOf(player1, desert), 1, null, nomads.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, desert), 1, null, nomads.getId());
         harness.passBothPriorities();
 
         assertThat(nomads.getMarkedDamage()).isZero();
@@ -114,7 +113,7 @@ class DesertNomadsTest extends BaseCardTest {
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, blocker), indexOf(player1, attacker))));
+                List.of(new BlockerAssignment(battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker))));
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -128,7 +127,7 @@ class DesertNomadsTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_OF_COMBAT);
-        harness.activateAbility(player1, indexOf(player1, desert), 1, null, nomads.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, desert), 1, null, nomads.getId());
         harness.passBothPriorities();
 
         assertThat(nomads.getMarkedDamage()).isZero();
@@ -145,17 +144,13 @@ class DesertNomadsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castAndResolveInstant(player1, 0, desert.getId());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, desert)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, desert)));
         gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, nomads), indexOf(player1, desert))));
+                List.of(new BlockerAssignment(battlefieldIndex(player2, nomads), battlefieldIndex(player1, desert))));
         resolveCombat();
 
         harness.assertOnBattlefield(player2, "Desert Nomads");
         assertThat(nomads.getMarkedDamage()).isZero();
         assertThat(desert.getMarkedDamage()).isEqualTo(2);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

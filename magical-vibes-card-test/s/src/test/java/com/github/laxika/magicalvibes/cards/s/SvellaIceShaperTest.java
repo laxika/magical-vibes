@@ -184,8 +184,4 @@ class SvellaIceShaperTest extends BaseCardTest {
         harness.clearPriorityPassed();
         return addCreatureReady(player1, new SvellaIceShaper());
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

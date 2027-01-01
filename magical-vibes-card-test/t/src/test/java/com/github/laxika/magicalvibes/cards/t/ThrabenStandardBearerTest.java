@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,7 +22,7 @@ class ThrabenStandardBearerTest extends BaseCardTest {
     @Test
     @DisplayName("{1}{W}, tap, and discard a card creates a 1/1 Human Soldier token")
     void activationCreatesHumanSoldier() {
-        setupMainPhase();
+        prepareMainPhase();
         Permanent bearer = addCreatureReady(player1, new ThrabenStandardBearer());
         harness.setHand(player1, List.of(new FaithbearerPaladin()));
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -52,7 +51,7 @@ class ThrabenStandardBearerTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot activate without a card to discard")
     void cannotActivateWithoutCardToDiscard() {
-        setupMainPhase();
+        prepareMainPhase();
         addCreatureReady(player1, new ThrabenStandardBearer());
         harness.setHand(player1, List.of());
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -66,7 +65,7 @@ class ThrabenStandardBearerTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot activate while tapped")
     void cannotActivateWhileTapped() {
-        setupMainPhase();
+        prepareMainPhase();
         Permanent bearer = addCreatureReady(player1, new ThrabenStandardBearer());
         bearer.tap();
         harness.setHand(player1, List.of(new FaithbearerPaladin()));
@@ -79,7 +78,7 @@ class ThrabenStandardBearerTest extends BaseCardTest {
 
     @Test
     void cannotActivateWithSummoningSickness() {
-        setupMainPhase();
+        prepareMainPhase();
         Permanent bearer = harness.addToBattlefieldAndReturn(player1, new ThrabenStandardBearer());
         harness.setHand(player1, List.of(new FaithbearerPaladin()));
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -93,7 +92,7 @@ class ThrabenStandardBearerTest extends BaseCardTest {
 
     @Test
     void cannotActivateWithoutWhiteMana() {
-        setupMainPhase();
+        prepareMainPhase();
         Permanent bearer = addCreatureReady(player1, new ThrabenStandardBearer());
         harness.setHand(player1, List.of(new FaithbearerPaladin()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -106,7 +105,7 @@ class ThrabenStandardBearerTest extends BaseCardTest {
 
     @Test
     void cannotActivateWithOnlyOneMana() {
-        setupMainPhase();
+        prepareMainPhase();
         Permanent bearer = addCreatureReady(player1, new ThrabenStandardBearer());
         harness.setHand(player1, List.of(new FaithbearerPaladin()));
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -119,7 +118,7 @@ class ThrabenStandardBearerTest extends BaseCardTest {
 
     @Test
     void costsArePaidBeforeResolutionAndAbilitySurvivesSourceLeaving() {
-        setupMainPhase();
+        prepareMainPhase();
         Permanent bearer = addCreatureReady(player1, new ThrabenStandardBearer());
         harness.setHand(player1, List.of(new FaithbearerPaladin(), new ThrabenStandardBearer()));
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -137,11 +136,5 @@ class ThrabenStandardBearerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Human Soldier")).isEqualTo(1);
-    }
-
-    private void setupMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

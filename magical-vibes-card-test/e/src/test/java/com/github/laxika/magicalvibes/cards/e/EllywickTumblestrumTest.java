@@ -46,7 +46,7 @@ class EllywickTumblestrumTest extends BaseCardTest {
     void minusTwoLegendaryCreatureGainsLife() {
         addReadyEllywick(player1, 4);
         AcererakTheArchlich legendaryCreature = new AcererakTheArchlich();
-        setTopCards(List.of(new Forest(), new Island(), new GnollHunter(),
+        harness.setLibrary(player1, List.of(new Forest(), new Island(), new GnollHunter(),
                 new Forest(), new Island(), legendaryCreature));
         harness.setLife(player1, 20);
 
@@ -65,7 +65,7 @@ class EllywickTumblestrumTest extends BaseCardTest {
     void minusTwoNonlegendaryCreatureDoesNotGainLife() {
         addReadyEllywick(player1, 4);
         GnollHunter creature = new GnollHunter();
-        setTopCards(List.of(new Forest(), new Island(), new Forest(),
+        harness.setLibrary(player1, List.of(new Forest(), new Island(), new Forest(),
                 new Island(), new Forest(), creature));
         harness.setLife(player1, 20);
 
@@ -197,10 +197,6 @@ class EllywickTumblestrumTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
-    }
-
-    private void setTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private Permanent addReadyEllywick(Player player, int loyalty) {

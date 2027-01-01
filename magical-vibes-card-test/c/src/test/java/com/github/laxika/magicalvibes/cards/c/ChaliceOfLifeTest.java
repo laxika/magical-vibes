@@ -101,7 +101,7 @@ class ChaliceOfLifeTest extends BaseCardTest {
             Permanent chalice = addTransformedChalice(player1);
             harness.setLife(player2, STARTING_LIFE);
 
-            int chaliceIdx = indexOf(player1, chalice);
+            int chaliceIdx = battlefieldIndex(player1, chalice);
             harness.activateAbility(player1, chaliceIdx, null, player2.getId());
             harness.passBothPriorities();
 
@@ -114,7 +114,7 @@ class ChaliceOfLifeTest extends BaseCardTest {
             Permanent chalice = addTransformedChalice(player1);
             harness.setLife(player1, STARTING_LIFE);
 
-            int chaliceIdx = indexOf(player1, chalice);
+            int chaliceIdx = battlefieldIndex(player1, chalice);
             harness.activateAbility(player1, chaliceIdx, null, player1.getId());
             harness.passBothPriorities();
 
@@ -221,9 +221,7 @@ class ChaliceOfLifeTest extends BaseCardTest {
     }
 
     private Permanent addArtifactReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ChaliceOfLife());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ChaliceOfLife());
     }
 
     private Permanent addTransformedChalice(Player player) {
@@ -231,10 +229,6 @@ class ChaliceOfLifeTest extends BaseCardTest {
         perm.setCard(perm.getCard().getBackFaceCard());
         perm.setTransformed(true);
         return perm;
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 
     @Test

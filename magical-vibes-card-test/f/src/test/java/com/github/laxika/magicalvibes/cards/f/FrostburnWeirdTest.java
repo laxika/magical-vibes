@@ -125,8 +125,6 @@ class FrostburnWeirdTest extends BaseCardTest {
     }
 
     private Permanent addReadyWeird() {
-        Permanent weird = harness.addToBattlefieldAndReturn(player1, new FrostburnWeird());
-        weird.setSummoningSick(false);
-        return weird;
+        return addCreatureReady(player1, new FrostburnWeird());
     }
 }

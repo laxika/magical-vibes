@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -21,19 +20,15 @@ class KnightsOfDolAmrothTest extends BaseCardTest {
         Permanent knights = harness.addToBattlefieldAndReturn(player1, new KnightsOfDolAmroth());
         harness.setLibrary(player1, java.util.List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
 
-        draw(player1.getId());
+        drawCard(player1);
         assertThat(knights.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
-        draw(player1.getId());
+        drawCard(player1);
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
         assertThat(knights.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
 
-        draw(player1.getId());
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
         assertThat(knights.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-    }
-
-    private void draw(UUID playerId) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, playerId));
     }
 }

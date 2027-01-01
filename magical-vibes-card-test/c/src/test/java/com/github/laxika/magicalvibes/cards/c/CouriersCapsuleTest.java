@@ -127,8 +127,6 @@ class CouriersCapsuleTest extends BaseCardTest {
     }
 
     private Permanent addReadyCapsule(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CouriersCapsule());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new CouriersCapsule());
     }
 }

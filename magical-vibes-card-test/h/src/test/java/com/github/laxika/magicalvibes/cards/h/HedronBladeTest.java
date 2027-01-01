@@ -99,9 +99,6 @@ class HedronBladeTest extends BaseCardTest {
     }
 
     private Permanent addBladeReady(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent blade = new Permanent(new HedronBlade());
-        blade.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(blade);
-        return blade;
+        return addCreatureReady(player, new HedronBlade());
     }
 }

@@ -20,7 +20,7 @@ class MysticSkullTest extends BaseCardTest {
         Permanent skull = addReadySkull(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, skull), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, skull), 0, null, null);
 
         assertThat(skull.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
@@ -36,7 +36,7 @@ class MysticSkullTest extends BaseCardTest {
         Permanent skull = addReadySkull(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        harness.activateAbility(player1, indexOf(player1, skull), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, skull), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(skull.isTransformed()).isTrue();
@@ -47,7 +47,7 @@ class MysticSkullTest extends BaseCardTest {
         Permanent skull = addTransformedSkull(player1);
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
 
-        harness.activateAbility(player1, indexOf(player1, forest), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, forest), 0, null, null);
 
         assertThat(forest.isTapped()).isTrue();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
@@ -63,7 +63,7 @@ class MysticSkullTest extends BaseCardTest {
         addTransformedSkull(player1);
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        assertThatThrownBy(() -> harness.activateAbility(player2, indexOf(player2, forest), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player2, battlefieldIndex(player2, forest), 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid ability index");
     }
@@ -73,7 +73,7 @@ class MysticSkullTest extends BaseCardTest {
         Permanent skull = harness.addToBattlefieldAndReturn(player1, new MysticSkull());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, skull), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, skull), 0, null, null);
         harness.handleListChoice(player1, "RED");
 
         assertThat(skull.isTapped()).isTrue();
@@ -86,7 +86,7 @@ class MysticSkullTest extends BaseCardTest {
     void manaAbilityCannotBeActivatedWithoutItsGenericManaCost() {
         Permanent skull = addReadySkull(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, skull), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, skull), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(skull.isTapped()).isFalse();
@@ -98,7 +98,7 @@ class MysticSkullTest extends BaseCardTest {
         Permanent skull = addReadySkull(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, skull), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, skull), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(skull.isTapped()).isFalse();
@@ -113,7 +113,7 @@ class MysticSkullTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        harness.activateAbility(player1, indexOf(player1, skull), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, skull), 1, null, null);
 
         assertThat(skull.isTapped()).isTrue();
         assertThat(skull.isTransformed()).isFalse();
@@ -124,7 +124,7 @@ class MysticSkullTest extends BaseCardTest {
 
         assertThat(skull.isTransformed()).isTrue();
         assertThat(skull.isTapped()).isTrue();
-        harness.activateAbility(player1, indexOf(player1, forest), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, forest), 0, null, null);
         assertThat(gd.stack).isEmpty();
         harness.handleListChoice(player1, "WHITE");
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
@@ -135,7 +135,7 @@ class MysticSkullTest extends BaseCardTest {
         addTransformedSkull(player1);
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
 
-        harness.tapPermanent(player1, indexOf(player1, forest));
+        harness.tapPermanent(player1, battlefieldIndex(player1, forest));
 
         assertThat(forest.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
@@ -148,12 +148,12 @@ class MysticSkullTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(skull);
         gd.playerGraveyards.get(player1.getId()).add(skull.getOriginalCard());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, forest), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, forest), 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid ability index");
         assertThat(forest.isTapped()).isFalse();
 
-        harness.tapPermanent(player1, indexOf(player1, forest));
+        harness.tapPermanent(player1, battlefieldIndex(player1, forest));
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
     }
 
@@ -166,9 +166,5 @@ class MysticSkullTest extends BaseCardTest {
         skull.setCard(skull.getOriginalCard().getBackFaceCard());
         skull.setTransformed(true);
         return skull;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.FeralKrushok;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -27,7 +26,7 @@ class BattlefrontKrushokTest extends BaseCardTest {
         addBlocker();
         addBlocker();
 
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0),
@@ -40,13 +39,13 @@ class BattlefrontKrushokTest extends BaseCardTest {
     @Test
     @DisplayName("Battlefront Krushok restricts creatures you control with +1/+1 counters")
     void counteredCreatureCannotBeBlockedByTwoCreatures() {
-        addReadyCreature(new BattlefrontKrushok());
+        addCreatureReady(player1, new BattlefrontKrushok());
         Permanent attacker = addAttackingCreature(new FeralKrushok());
         attacker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         addBlocker();
         addBlocker();
 
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 1),
@@ -59,12 +58,12 @@ class BattlefrontKrushokTest extends BaseCardTest {
     @Test
     @DisplayName("Battlefront Krushok does not restrict creatures without +1/+1 counters")
     void creatureWithoutCounterCanBeBlockedByTwoCreatures() {
-        addReadyCreature(new BattlefrontKrushok());
+        addCreatureReady(player1, new BattlefrontKrushok());
         addAttackingCreature(new FeralKrushok());
         addBlocker();
         addBlocker();
 
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 1),
                 new BlockerAssignment(1, 1)
@@ -77,7 +76,7 @@ class BattlefrontKrushokTest extends BaseCardTest {
     void krushokCanBeBlockedByOneCreature() {
         addAttackingCreature(new BattlefrontKrushok());
         addBlocker();
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         assertThatCode(() -> gs.declareBlockers(gd, player2,
                 List.of(new BlockerAssignment(0, 0)))).doesNotThrowAnyException();
@@ -85,11 +84,11 @@ class BattlefrontKrushokTest extends BaseCardTest {
 
     @Test
     void counteredCreatureCanBeBlockedByOneCreature() {
-        addReadyCreature(new BattlefrontKrushok());
+        addCreatureReady(player1, new BattlefrontKrushok());
         Permanent attacker = addAttackingCreature(new FeralKrushok());
         attacker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         addBlocker();
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         assertThatCode(() -> gs.declareBlockers(gd, player2,
                 List.of(new BlockerAssignment(0, 1)))).doesNotThrowAnyException();
@@ -102,7 +101,7 @@ class BattlefrontKrushokTest extends BaseCardTest {
         harness.addToBattlefield(player2, new BattlefrontKrushok());
         addBlocker();
         addBlocker();
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         assertThatCode(() -> gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(1, 0), new BlockerAssignment(2, 0))))
@@ -111,13 +110,13 @@ class BattlefrontKrushokTest extends BaseCardTest {
 
     @Test
     void losingLastCounterRemovesBlockerRestriction() {
-        addReadyCreature(new BattlefrontKrushok());
+        addCreatureReady(player1, new BattlefrontKrushok());
         Permanent attacker = addAttackingCreature(new FeralKrushok());
         attacker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         attacker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 0);
         addBlocker();
         addBlocker();
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         assertThatCode(() -> gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 1), new BlockerAssignment(1, 1))))
@@ -126,41 +125,27 @@ class BattlefrontKrushokTest extends BaseCardTest {
 
     @Test
     void restrictionEndsWhenKrushokLeavesBattlefield() {
-        Permanent krushok = addReadyCreature(new BattlefrontKrushok());
+        Permanent krushok = addCreatureReady(player1, new BattlefrontKrushok());
         Permanent attacker = addAttackingCreature(new FeralKrushok());
         attacker.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         addBlocker();
         addBlocker();
         gd.playerBattlefields.get(player1.getId()).remove(krushok);
         gd.playerGraveyards.get(player1.getId()).add(krushok.getCard());
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         assertThatCode(() -> gs.declareBlockers(gd, player2, List.of(
                 new BlockerAssignment(0, 0), new BlockerAssignment(1, 0))))
                 .doesNotThrowAnyException();
     }
 
-    private Permanent addReadyCreature(Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, card);
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
     private Permanent addAttackingCreature(Card card) {
-        Permanent permanent = addReadyCreature(card);
+        Permanent permanent = addCreatureReady(player1, card);
         permanent.setAttacking(true);
         return permanent;
     }
 
     private void addBlocker() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player2, new FeralKrushok());
-        permanent.setSummoningSick(false);
-    }
-
-    private void beginBlockerDeclaration() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
+        addCreatureReady(player2, new FeralKrushok());
     }
 }

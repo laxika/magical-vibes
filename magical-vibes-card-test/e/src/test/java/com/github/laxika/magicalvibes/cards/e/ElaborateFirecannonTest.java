@@ -214,9 +214,7 @@ class ElaborateFirecannonTest extends BaseCardTest {
     }
 
     private Permanent addFirecannonReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ElaborateFirecannon());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ElaborateFirecannon());
     }
 
     private void advanceToNextTurn(Player currentActivePlayer, List<Card> player1Hand) {

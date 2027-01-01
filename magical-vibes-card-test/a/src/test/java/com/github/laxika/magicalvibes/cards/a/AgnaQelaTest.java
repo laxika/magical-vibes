@@ -91,9 +91,7 @@ class AgnaQelaTest extends BaseCardTest {
     }
 
     private Permanent addReadyAgnaQela(Player player) {
-        Permanent agnaQela = harness.addToBattlefieldAndReturn(player, new AgnaQela());
-        agnaQela.setSummoningSick(false);
-        return agnaQela;
+        return addCreatureReady(player, new AgnaQela());
     }
 
     @Test

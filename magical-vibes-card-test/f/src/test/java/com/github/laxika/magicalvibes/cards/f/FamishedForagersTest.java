@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.c.CandlegroveWitch;
 import com.github.laxika.magicalvibes.cards.m.MoonragersSlash;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +22,7 @@ class FamishedForagersTest extends BaseCardTest {
     void noManaWithoutOpponentLifeLoss() {
         harness.setHand(player1, List.of(new FamishedForagers()));
         harness.addMana(player1, ManaColor.RED, 4);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
@@ -38,10 +37,10 @@ class FamishedForagersTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.setHand(player1, List.of(new MoonragersSlash(), new FamishedForagers()));
         harness.addMana(player1, ManaColor.RED, 7);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
@@ -59,7 +58,7 @@ class FamishedForagersTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new CandlegroveWitch()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
@@ -75,10 +74,10 @@ class FamishedForagersTest extends BaseCardTest {
     void controllerLifeLossDoesNotAddMana() {
         harness.setHand(player1, List.of(new MoonragersSlash(), new FamishedForagers()));
         harness.addMana(player1, ManaColor.RED, 7);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.castAndResolveInstant(player1, 0, player1.getId());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
@@ -91,7 +90,7 @@ class FamishedForagersTest extends BaseCardTest {
     void laterLifeLossDoesNotTrigger() {
         harness.setHand(player1, List.of(new FamishedForagers(), new MoonragersSlash()));
         harness.addMana(player1, ManaColor.RED, 7);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
@@ -109,10 +108,10 @@ class FamishedForagersTest extends BaseCardTest {
         harness.setHand(player1, List.of(
                 new MoonragersSlash(), new FamishedForagers(), new MoonragersSlash()));
         harness.addMana(player1, ManaColor.RED, 10);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
@@ -136,7 +135,7 @@ class FamishedForagersTest extends BaseCardTest {
         harness.setHand(player1, List.of(new MoonragersSlash()));
         harness.setLibrary(player1, List.of(new CandlegroveWitch()));
         harness.addMana(player1, ManaColor.RED, 3);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
@@ -155,17 +154,11 @@ class FamishedForagersTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FamishedForagers());
         harness.setHand(player1, List.of());
         harness.addMana(player1, ManaColor.RED, 3);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
-    }
-
-    private void forceMainPhase(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

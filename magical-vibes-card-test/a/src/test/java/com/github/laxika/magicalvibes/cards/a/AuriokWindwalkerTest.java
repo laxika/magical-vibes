@@ -245,8 +245,6 @@ class AuriokWindwalkerTest extends BaseCardTest {
     }
 
     private Permanent addEquipment(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new EnsouledScimitar());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new EnsouledScimitar());
     }
 }

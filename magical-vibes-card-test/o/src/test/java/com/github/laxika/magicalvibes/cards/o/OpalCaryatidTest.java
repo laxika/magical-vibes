@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.w.WornPowerstone;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -23,17 +22,11 @@ class OpalCaryatidTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player1, new OpalCaryatid());
     }
 
-    private void prepareOpponentCast() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("An opponent's creature spell makes Opal Caryatid a 2/2 Soldier creature")
     void becomesSoldierCreatureWhenOpponentCastsCreature() {
         Permanent opal = addOpalCaryatid();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new WildDogs(), "{G}");
         harness.passBothPriorities();
@@ -49,7 +42,7 @@ class OpalCaryatidTest extends BaseCardTest {
     @DisplayName("A noncreature spell does not trigger Opal Caryatid")
     void doesNotTriggerForNoncreatureSpell() {
         Permanent opal = addOpalCaryatid();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new WornPowerstone(), "{3}");
 
@@ -74,7 +67,7 @@ class OpalCaryatidTest extends BaseCardTest {
     @DisplayName("A transformed Opal Caryatid does not trigger for later creature spells")
     void doesNotTriggerAfterBecomingCreature() {
         Permanent opal = addOpalCaryatid();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new WildDogs(), "{G}");
         resolveAllTriggers();
@@ -107,7 +100,7 @@ class OpalCaryatidTest extends BaseCardTest {
     @DisplayName("Countering the creature spell does not stop Opal Caryatid's trigger")
     void becomesCreatureEvenWhenTriggeringSpellIsCountered() {
         Permanent opal = addOpalCaryatid();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         WildDogs dogs = new WildDogs();
         harness.castFromHand(player2, dogs, "{G}");
 

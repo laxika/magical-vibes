@@ -23,7 +23,7 @@ class RetrofitterFoundryTest extends BaseCardTest {
         foundry.tap();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.activateAbility(player1, indexOf(foundry), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(foundry), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(foundry.isTapped()).isFalse();
@@ -35,7 +35,7 @@ class RetrofitterFoundryTest extends BaseCardTest {
         Permanent foundry = addFoundryReady();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(foundry), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(foundry), 1, null, null);
         harness.passBothPriorities();
 
         Permanent servo = findPermanent(player1, "Servo");
@@ -56,7 +56,7 @@ class RetrofitterFoundryTest extends BaseCardTest {
 
         untapFoundry(foundry);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(foundry), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(foundry), 2, null, null);
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Servo")).isEmpty();
@@ -66,7 +66,7 @@ class RetrofitterFoundryTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, thopter, Keyword.FLYING)).isTrue();
 
         untapFoundry(foundry);
-        harness.activateAbility(player1, indexOf(foundry), 3, null, null);
+        harness.activateAbility(player1, battlefieldIndex(foundry), 3, null, null);
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Thopter")).isEmpty();
@@ -83,7 +83,7 @@ class RetrofitterFoundryTest extends BaseCardTest {
         Permanent foundry = harness.addToBattlefieldAndReturn(player1, new RetrofitterFoundry());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(foundry), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(foundry), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Servo")).isEqualTo(1);
@@ -99,7 +99,7 @@ class RetrofitterFoundryTest extends BaseCardTest {
         other.tap();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.activateAbility(player1, indexOf(foundry), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(foundry), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(foundry.isTapped()).isFalse();
@@ -116,7 +116,7 @@ class RetrofitterFoundryTest extends BaseCardTest {
         untapFoundry(foundry);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(foundry), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(foundry), 2, null, null);
 
         assertThat(findPermanents(player1, "Servo")).isEmpty();
         assertThat(findPermanents(player1, "Thopter")).isEmpty();
@@ -143,7 +143,7 @@ class RetrofitterFoundryTest extends BaseCardTest {
         Permanent foundry = addFoundryReady();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(foundry), 2, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(foundry), 2, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(countPermanents(player2, "Servo")).isEqualTo(1);
@@ -151,25 +151,19 @@ class RetrofitterFoundryTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
     private Permanent addFoundryReady() {
-        Permanent foundry = harness.addToBattlefieldAndReturn(player1, new RetrofitterFoundry());
-        foundry.setSummoningSick(false);
-        return foundry;
+        return addCreatureReady(player1, new RetrofitterFoundry());
     }
 
     private void createServo(Permanent foundry) {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(foundry), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(foundry), 1, null, null);
         harness.passBothPriorities();
     }
 
     private void untapFoundry(Permanent foundry) {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(foundry), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(foundry), 0, null, null);
         harness.passBothPriorities();
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 
     @Test
@@ -178,7 +172,7 @@ class RetrofitterFoundryTest extends BaseCardTest {
         Permanent foundry = addFoundryReady();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(foundry), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(foundry), 1, null, null);
         harness.passBothPriorities();
 
         Permanent servo = findPermanent(player1, "Servo");
@@ -197,13 +191,13 @@ class RetrofitterFoundryTest extends BaseCardTest {
         Permanent foundry = addFoundryReady();
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        harness.activateAbility(player1, indexOf(foundry), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(foundry), 1, null, null);
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(foundry), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(foundry), 0, null, null);
         harness.passBothPriorities();
 
         Permanent servo = findPermanent(player1, "Servo");
-        harness.activateAbility(player1, indexOf(foundry), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(foundry), 2, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(servo);
@@ -218,16 +212,16 @@ class RetrofitterFoundryTest extends BaseCardTest {
         Permanent foundry = addFoundryReady();
         harness.addMana(player1, ManaColor.COLORLESS, 9);
 
-        harness.activateAbility(player1, indexOf(foundry), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(foundry), 1, null, null);
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(foundry), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(foundry), 0, null, null);
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(foundry), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(foundry), 2, null, null);
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(foundry), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(foundry), 0, null, null);
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(foundry), 3, null, null);
+        harness.activateAbility(player1, battlefieldIndex(foundry), 3, null, null);
         harness.passBothPriorities();
 
         Permanent construct = findPermanent(player1, "Construct");

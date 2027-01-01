@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,10 +27,10 @@ class XyrisTheWrithingStormTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DRAW);
 
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).isEmpty();
 
-        draw(player2);
+        drawCard(player2);
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Snake")).hasSize(1);
@@ -93,7 +92,7 @@ class XyrisTheWrithingStormTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        draw(player2);
+        drawCard(player2);
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Snake")).hasSize(1);
@@ -106,8 +105,8 @@ class XyrisTheWrithingStormTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new XyrisTheWrithingStorm(), new XyrisTheWrithingStorm()));
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Snake")).isEmpty();
@@ -122,7 +121,7 @@ class XyrisTheWrithingStormTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DRAW);
 
-        draw(player2);
+        drawCard(player2);
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Snake")).hasSize(1);
@@ -136,12 +135,12 @@ class XyrisTheWrithingStormTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UPKEEP);
 
-        draw(player2);
+        drawCard(player2);
         resolveAllTriggers();
         assertThat(findPermanents(player1, "Snake")).hasSize(1);
 
         harness.forceStep(TurnStep.DRAW);
-        draw(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Snake")).hasSize(1);
@@ -174,9 +173,5 @@ class XyrisTheWrithingStormTest extends BaseCardTest {
         assertThat(gd.gameLog.stream().map(entry -> entry.plainText())
                 .filter(text -> text.equals(activeDraw) || text.equals(defendingDraw)).toList())
                 .containsExactly(activeDraw, activeDraw, defendingDraw, defendingDraw);
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

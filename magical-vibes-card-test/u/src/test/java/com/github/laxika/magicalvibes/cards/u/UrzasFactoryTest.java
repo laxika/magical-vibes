@@ -112,8 +112,4 @@ class UrzasFactoryTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Assembly-Worker")).isEqualTo(1);
         assertThat(countPermanents(player2, "Assembly-Worker")).isZero();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

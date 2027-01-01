@@ -119,8 +119,6 @@ class BlazemireVergeTest extends BaseCardTest {
     }
 
     private Permanent addReadyVerge() {
-        Permanent verge = harness.addToBattlefieldAndReturn(player1, new BlazemireVerge());
-        verge.setSummoningSick(false);
-        return verge;
+        return addCreatureReady(player1, new BlazemireVerge());
     }
 }

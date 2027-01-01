@@ -49,7 +49,7 @@ class GrenzoDungeonWardenTest extends BaseCardTest {
         Card bottomCard = new GrizzlyBears();
         harness.setLibrary(player1, List.of(topCard, bottomCard));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        prepareTurn();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -68,7 +68,7 @@ class GrenzoDungeonWardenTest extends BaseCardTest {
         Card bottomCard = new Shock();
         harness.setLibrary(player1, List.of(bottomCard));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        prepareTurn();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -85,7 +85,7 @@ class GrenzoDungeonWardenTest extends BaseCardTest {
         Card bottomCard = new LowlandGiant();
         harness.setLibrary(player1, List.of(bottomCard));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        prepareTurn();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -99,12 +99,6 @@ class GrenzoDungeonWardenTest extends BaseCardTest {
         Permanent grenzo = addCreatureReady(player, new GrenzoDungeonWarden());
         grenzo.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, counters);
         return grenzo;
-    }
-
-    private void prepareTurn() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     @Test
@@ -157,7 +151,7 @@ class GrenzoDungeonWardenTest extends BaseCardTest {
         Card bottomCard = new LowlandGiant();
         harness.setLibrary(player1, List.of(bottomCard));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        prepareTurn();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, null);
         gd.playerBattlefields.get(player1.getId()).remove(grenzo);

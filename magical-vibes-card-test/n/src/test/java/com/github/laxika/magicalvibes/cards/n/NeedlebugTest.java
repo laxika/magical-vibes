@@ -82,7 +82,7 @@ class NeedlebugTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, ironMyr), indexOf(player1, needlebug)))))
+                battlefieldIndex(player2, ironMyr), battlefieldIndex(player1, needlebug)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
     }
@@ -96,7 +96,7 @@ class NeedlebugTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, creature), indexOf(player1, needlebug))));
+                battlefieldIndex(player2, creature), battlefieldIndex(player1, needlebug))));
 
         assertThat(creature.isBlocking()).isTrue();
     }
@@ -109,7 +109,7 @@ class NeedlebugTest extends BaseCardTest {
 
         prepareDeclareBlockers(player2);
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, needlebug), indexOf(player2, artifactAttacker))));
+                battlefieldIndex(player1, needlebug), battlefieldIndex(player2, artifactAttacker))));
         harness.passBothPriorities();
 
         assertThat(needlebug.getMarkedDamage()).isZero();
@@ -124,7 +124,7 @@ class NeedlebugTest extends BaseCardTest {
 
         prepareDeclareBlockers(player2);
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, needlebug), indexOf(player2, creature))));
+                battlefieldIndex(player1, needlebug), battlefieldIndex(player2, creature))));
         harness.passBothPriorities();
 
         assertThat(needlebug.getMarkedDamage()).isEqualTo(1);
@@ -142,7 +142,7 @@ class NeedlebugTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, equipment), null, needlebug.getId()))
+                player1, battlefieldIndex(player1, equipment), null, needlebug.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
     }
@@ -164,9 +164,5 @@ class NeedlebugTest extends BaseCardTest {
         Permanent permanent = addCreatureReady(player, card);
         permanent.setAttacking(attacking);
         return permanent;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

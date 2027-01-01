@@ -25,13 +25,6 @@ class FightOrFlightTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private void beginDeclareAttackers() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-    }
-
     @Test
     @DisplayName("separates the active opponent's creatures at the beginning of combat")
     void separatesActiveOpponentsCreatures() {
@@ -57,7 +50,7 @@ class FightOrFlightTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, true);
 
-        beginDeclareAttackers();
+        prepareDeclareAttackers(player2);
 
         assertThat(harness.getCombatAttackService().getAttackableCreatureIndices(gd, player2.getId()))
                 .containsExactly(0);
@@ -77,7 +70,7 @@ class FightOrFlightTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of(kavu.getId()));
         harness.handleMayAbilityChosen(player2, false);
 
-        beginDeclareAttackers();
+        prepareDeclareAttackers(player2);
 
         assertThat(harness.getCombatAttackService().getAttackableCreatureIndices(gd, player2.getId()))
                 .containsExactly(1);
@@ -95,7 +88,7 @@ class FightOrFlightTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.handleMayAbilityChosen(player2, true);
 
-        beginDeclareAttackers();
+        prepareDeclareAttackers(player2);
 
         assertThat(harness.getCombatAttackService().getAttackableCreatureIndices(gd, player2.getId()))
                 .isEmpty();
@@ -114,7 +107,7 @@ class FightOrFlightTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player2, true);
 
         Permanent laterCreature = addCreatureReady(player2, new RagingKavu());
-        beginDeclareAttackers();
+        prepareDeclareAttackers(player2);
 
         assertThat(harness.getCombatAttackService().getAttackableCreatureIndices(gd, player2.getId()))
                 .containsExactly(0);
@@ -134,7 +127,7 @@ class FightOrFlightTest extends BaseCardTest {
         }
 
         Permanent laterCreature = harness.addToBattlefieldAndReturn(player2, new RagingKavu());
-        beginDeclareAttackers();
+        prepareDeclareAttackers(player2);
 
         assertThat(harness.getCombatAttackService().getAttackableCreatureIndices(gd, player2.getId()))
                 .isEmpty();
@@ -154,7 +147,7 @@ class FightOrFlightTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player2, true);
         gd.playerBattlefields.get(player1.getId()).clear();
 
-        beginDeclareAttackers();
+        prepareDeclareAttackers(player2);
 
         assertThat(harness.getCombatAttackService().getAttackableCreatureIndices(gd, player2.getId()))
                 .containsExactly(0);

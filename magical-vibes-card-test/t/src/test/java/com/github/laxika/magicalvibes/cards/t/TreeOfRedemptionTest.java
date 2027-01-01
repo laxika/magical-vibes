@@ -253,9 +253,6 @@ class TreeOfRedemptionTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, tree)).isEqualTo(13);
     }
     private Permanent addReadyTree(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new TreeOfRedemption());
-        perm.setSummoningSick(false);
-
-        return perm;
+        return addCreatureReady(player, new TreeOfRedemption());
     }
 }

@@ -129,8 +129,6 @@ class BadlandsTest extends BaseCardTest {
     }
 
     private Permanent addBadlandsReady() {
-        Permanent badlands = harness.addToBattlefieldAndReturn(player1, new Badlands());
-        badlands.setSummoningSick(false);
-        return badlands;
+        return addCreatureReady(player1, new Badlands());
     }
 }

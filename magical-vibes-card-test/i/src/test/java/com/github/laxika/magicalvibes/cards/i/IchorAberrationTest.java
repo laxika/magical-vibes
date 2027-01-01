@@ -53,7 +53,7 @@ class IchorAberrationTest extends BaseCardTest {
     @DisplayName("Ichor Aberration can attack only once its power is at least seven")
     void attacksOnlyAtSevenPower() {
         Permanent aberration = addReadyAberration();
-        beginAttackers();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -142,7 +142,7 @@ class IchorAberrationTest extends BaseCardTest {
     void cannotAttackAtSixPower() {
         Permanent aberration = addReadyAberration();
         aberration.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
-        beginAttackers();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -151,9 +151,7 @@ class IchorAberrationTest extends BaseCardTest {
     }
 
     private Permanent addReadyAberration() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new IchorAberration());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new IchorAberration());
     }
 
     private void castContentiousPlan() {
@@ -164,13 +162,6 @@ class IchorAberrationTest extends BaseCardTest {
         while (!gd.stack.isEmpty()) {
             harness.passBothPriorities();
         }
-    }
-
-    private void beginAttackers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 
     @Test

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.d.DoomBlade;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MakeshiftMannequin;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -28,7 +27,7 @@ class HoardingDragonTest extends BaseCardTest {
     @Test
     @DisplayName("ETB presents may prompt for library search")
     void etbPresentsMayPrompt() {
-        setupDeck(List.of(new Spellbook(), new GrizzlyBears()));
+        harness.setLibrary(player1, List.of(new Spellbook(), new GrizzlyBears()));
         harness.setHand(player1, List.of(new HoardingDragon()));
         harness.addMana(player1, ManaColor.RED, 5);
         harness.forceActivePlayer(player1);
@@ -46,7 +45,7 @@ class HoardingDragonTest extends BaseCardTest {
     void acceptingEtbMayPresentsOnlyArtifacts() {
         Spellbook spellbook = new Spellbook();
         GrizzlyBears bears = new GrizzlyBears();
-        setupDeck(List.of(spellbook, bears));
+        harness.setLibrary(player1, List.of(spellbook, bears));
         harness.setHand(player1, List.of(new HoardingDragon()));
         harness.addMana(player1, ManaColor.RED, 5);
         harness.forceActivePlayer(player1);
@@ -68,7 +67,7 @@ class HoardingDragonTest extends BaseCardTest {
     @DisplayName("Choosing an artifact exiles it and imprints on Hoarding Dragon")
     void choosingArtifactExilesAndImprints() {
         Spellbook spellbook = new Spellbook();
-        setupDeck(List.of(spellbook, new GrizzlyBears()));
+        harness.setLibrary(player1, List.of(spellbook, new GrizzlyBears()));
         harness.setHand(player1, List.of(new HoardingDragon()));
         harness.addMana(player1, ManaColor.RED, 5);
         harness.forceActivePlayer(player1);
@@ -95,7 +94,7 @@ class HoardingDragonTest extends BaseCardTest {
     @Test
     @DisplayName("Declining ETB may prompt skips the library search")
     void decliningEtbMaySkipsSearch() {
-        setupDeck(List.of(new Spellbook()));
+        harness.setLibrary(player1, List.of(new Spellbook()));
         harness.setHand(player1, List.of(new HoardingDragon()));
         harness.addMana(player1, ManaColor.RED, 5);
         harness.forceActivePlayer(player1);
@@ -306,10 +305,6 @@ class HoardingDragonTest extends BaseCardTest {
 
         assertThat(gd.findExiledCard(spellbook.getId())).isNotNull();
         harness.assertNotInHand(player1, "Spellbook");
-    }
-
-    private void setupDeck(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
 }

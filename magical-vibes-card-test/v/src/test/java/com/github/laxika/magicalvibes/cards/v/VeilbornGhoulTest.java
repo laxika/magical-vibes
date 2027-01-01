@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -20,12 +19,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({VeilbornGhoul.class, WalkingCorpse.class, Island.class, Swamp.class})
 class VeilbornGhoulTest extends BaseCardTest {
-
-    private void prepareMain(Player active) {
-        harness.forceActivePlayer(active);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 
     @Test
     @DisplayName("Veilborn Ghoul cannot be declared as a blocker")
@@ -52,7 +45,7 @@ class VeilbornGhoulTest extends BaseCardTest {
     void swampReturnsFromGraveyardOnAccept() {
         VeilbornGhoul ghoul = new VeilbornGhoul();
         harness.setGraveyard(player1, List.of(ghoul));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.setHand(player1, List.of(new Swamp()));
         harness.playLand(player1, 0);
@@ -74,7 +67,7 @@ class VeilbornGhoulTest extends BaseCardTest {
     void swampDeclineKeepsInGraveyard() {
         VeilbornGhoul ghoul = new VeilbornGhoul();
         harness.setGraveyard(player1, List.of(ghoul));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.setHand(player1, List.of(new Swamp()));
         harness.playLand(player1, 0);
@@ -90,7 +83,7 @@ class VeilbornGhoulTest extends BaseCardTest {
     @DisplayName("A non-Swamp land entering does not trigger")
     void nonSwampLandDoesNotTrigger() {
         harness.setGraveyard(player1, List.of(new VeilbornGhoul()));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.setHand(player1, List.of(new Island()));
         harness.playLand(player1, 0);
@@ -102,7 +95,7 @@ class VeilbornGhoulTest extends BaseCardTest {
     @DisplayName("A Swamp an opponent controls entering does not trigger")
     void opponentSwampDoesNotTrigger() {
         harness.setGraveyard(player1, List.of(new VeilbornGhoul()));
-        prepareMain(player2);
+        prepareMainPhase(player2);
 
         harness.setHand(player2, List.of(new Swamp()));
         harness.playLand(player2, 0);
@@ -117,7 +110,7 @@ class VeilbornGhoulTest extends BaseCardTest {
         VeilbornGhoul second = new VeilbornGhoul();
         WalkingCorpse other = new WalkingCorpse();
         harness.setGraveyard(player1, List.of(first, second, other));
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Swamp()));
         harness.playLand(player1, 0);
 
@@ -143,7 +136,7 @@ class VeilbornGhoulTest extends BaseCardTest {
     void doesNotTriggerOutsideGraveyard() {
         harness.addToBattlefield(player1, new VeilbornGhoul());
         harness.setHand(player1, List.of(new Swamp(), new VeilbornGhoul()));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.playLand(player1, 0);
 
@@ -157,7 +150,7 @@ class VeilbornGhoulTest extends BaseCardTest {
     void exiledGhoulIsNotReturned() {
         VeilbornGhoul ghoul = new VeilbornGhoul();
         harness.setGraveyard(player1, List.of(ghoul));
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Swamp()));
         harness.playLand(player1, 0);
         assertThat(gd.stack).hasSize(1);

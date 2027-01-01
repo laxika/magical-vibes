@@ -28,7 +28,7 @@ class SpurnmageAdvocateTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         harness.setGraveyard(player2, List.of(first, second));
 
-        harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), attacker.getId()));
         harness.passBothPriorities();
 
@@ -51,7 +51,7 @@ class SpurnmageAdvocateTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(ownCard));
         harness.setGraveyard(player2, List.of(opponentCard));
 
-        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(ownCard.getId(), opponentCard.getId(), attacker.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(advocate.isTapped()).isFalse();
@@ -65,7 +65,7 @@ class SpurnmageAdvocateTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         harness.setGraveyard(player2, List.of(onlyCard));
 
-        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(onlyCard.getId(), onlyCard.getId(), attacker.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(advocate.isTapped()).isFalse();
@@ -80,7 +80,7 @@ class SpurnmageAdvocateTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         harness.setGraveyard(player2, List.of(first, second));
 
-        harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), attacker.getId()));
         harness.setGraveyard(player2, List.of(second));
         harness.setHand(player2, List.of(first));
@@ -101,7 +101,7 @@ class SpurnmageAdvocateTest extends BaseCardTest {
         Permanent bystander = harness.addToBattlefieldAndReturn(player2, new GiantWarthog());
         harness.setGraveyard(player2, List.of(first, second));
 
-        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), bystander.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -115,7 +115,7 @@ class SpurnmageAdvocateTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         harness.setGraveyard(player2, List.of(first, second));
 
-        harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), attacker.getId()));
         attacker.setAttacking(false);
         harness.passBothPriorities();
@@ -135,7 +135,7 @@ class SpurnmageAdvocateTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(first, second));
         harness.setHand(player2, List.of());
 
-        harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), attacker.getId()));
         harness.setGraveyard(player2, List.of());
         harness.passBothPriorities();
@@ -155,7 +155,7 @@ class SpurnmageAdvocateTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         harness.setGraveyard(player2, List.of(first, second));
 
-        harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), attacker.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(attacker);
         harness.passBothPriorities();
@@ -175,10 +175,6 @@ class SpurnmageAdvocateTest extends BaseCardTest {
         return attacker;
     }
 
-    private int index(Permanent advocate) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(advocate);
-    }
-
     @Test
     @DisplayName("Rejects cards from its controller's graveyard")
     void rejectsCardsFromControllerGraveyard() {
@@ -188,7 +184,7 @@ class SpurnmageAdvocateTest extends BaseCardTest {
         Permanent attacker = addAttackerForJudReview();
         harness.setGraveyard(player1, List.of(first, second));
 
-        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), attacker.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }

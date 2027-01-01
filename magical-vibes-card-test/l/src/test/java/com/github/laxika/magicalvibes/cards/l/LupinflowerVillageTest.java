@@ -86,7 +86,7 @@ class LupinflowerVillageTest extends BaseCardTest {
         Card fifth = new CrumbAndGetIt();
         Card seventh = new ManifoldMouse();
         Card eighth = new Mockingbird();
-        setLibrary(rabbit, first, second, third, fourth, fifth, seventh, eighth);
+        harness.setLibrary(player1, rabbit, first, second, third, fourth, fifth, seventh, eighth);
         addVillage();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -119,7 +119,7 @@ class LupinflowerVillageTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         Card rabbit = new IntrepidRabbit();
         Card mouse = new ManifoldMouse();
-        setLibrary(rabbit, mouse);
+        harness.setLibrary(player1, rabbit, mouse);
         addVillage();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -137,7 +137,7 @@ class LupinflowerVillageTest extends BaseCardTest {
     @Test
     void emptyLibraryResolvesWithoutAChoice() {
         harness.setHand(player1, List.of());
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         addVillage();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -159,7 +159,7 @@ class LupinflowerVillageTest extends BaseCardTest {
         Card rabbit = new IntrepidRabbit();
         Card bear = new GrizzlyBears();
         Card opt = new Opt();
-        setLibrary(bat, bird, mouse, rabbit, bear, opt);
+        harness.setLibrary(player1, bat, bird, mouse, rabbit, bear, opt);
         addVillage();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -186,7 +186,7 @@ class LupinflowerVillageTest extends BaseCardTest {
         Card rabbit = new IntrepidRabbit();
         Card bear = new GrizzlyBears();
         Card opt = new Opt();
-        setLibrary(rabbit, bear, opt);
+        harness.setLibrary(player1, rabbit, bear, opt);
         addVillage();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -205,7 +205,7 @@ class LupinflowerVillageTest extends BaseCardTest {
     void noMatchingCardIsPutOnTheBottomWithoutAChoice() {
         Card bear = new GrizzlyBears();
         Card opt = new Opt();
-        setLibrary(bear, opt);
+        harness.setLibrary(player1, bear, opt);
         addVillage();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -220,9 +220,5 @@ class LupinflowerVillageTest extends BaseCardTest {
 
     private void addVillage() {
         harness.addToBattlefield(player1, new LupinflowerVillage());
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

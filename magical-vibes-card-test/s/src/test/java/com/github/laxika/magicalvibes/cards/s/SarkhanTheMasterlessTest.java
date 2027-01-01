@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -331,14 +330,6 @@ class SarkhanTheMasterlessTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, planeswalker, Keyword.FLYING)).isTrue();
         assertThat(gqs.getEffectiveColors(gd, planeswalker)).containsExactly(CardColor.RED);
         assertThat(gqs.effectiveCreatureSubtypes(gd, planeswalker)).contains(CardSubtype.DRAGON);
-    }
-
-    private void declareAttackers(Player player, List<Integer> attackerIndices, Map<Integer, UUID> attackTargets) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player, attackerIndices, attackTargets);
     }
 
     private Permanent addReadySarkhan(Player player, int loyalty) {

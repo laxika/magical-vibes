@@ -29,7 +29,7 @@ class ViviensInvocationTest extends BaseCardTest {
     void putsCreatureAndDealsPowerDamage() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
         Card chosen = new GreenwoodSentinel();
-        setLibrary(chosen, new Shock(), new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, chosen, new Shock(), new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
         castInvocation();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -59,7 +59,7 @@ class ViviensInvocationTest extends BaseCardTest {
     void mayDeclineCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
         Card chosen = new GreenwoodSentinel();
-        setLibrary(chosen, new Shock(), new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, chosen, new Shock(), new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
         castInvocation();
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -76,7 +76,7 @@ class ViviensInvocationTest extends BaseCardTest {
     @DisplayName("Can put a creature onto the battlefield when no opponent controls a creature")
     void putsCreatureWithoutAnyLegalDamageTarget() {
         Card chosen = new GreenwoodSentinel();
-        setLibrary(chosen);
+        harness.setLibrary(player1, chosen);
         castInvocation();
 
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
@@ -128,7 +128,7 @@ class ViviensInvocationTest extends BaseCardTest {
     void dealsDamageAfterSourceLeavesBattlefield() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
         Card chosen = new GreenwoodSentinel();
-        setLibrary(chosen);
+        harness.setLibrary(player1, chosen);
         castInvocation();
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
         harness.handlePermanentChosen(player1, target.getId());
@@ -151,7 +151,7 @@ class ViviensInvocationTest extends BaseCardTest {
         harness.addToBattlefield(player2, new TorporOrb());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
         Card chosen = new GreenwoodSentinel();
-        setLibrary(chosen, new Shock(), new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, chosen, new Shock(), new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
         castInvocation();
 
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
@@ -169,17 +169,13 @@ class ViviensInvocationTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
     }
 
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
-    }
-
     @Test
     @DisplayName("The damage ability is the green sorcery's: protection from green stops its targeting, protection from the red creature only prevents the damage")
     void damageAbilityIsTheSorcerysAndDamageTheCreatures() {
         Permanent protectedFromGreen = harness.addToBattlefieldAndReturn(player2, new MirranCrusader());
         Permanent protectedFromRed = harness.addToBattlefieldAndReturn(player2, new SilverKnight());
         Card chosen = new HillGiant();
-        setLibrary(chosen);
+        harness.setLibrary(player1, chosen);
         castInvocation();
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 

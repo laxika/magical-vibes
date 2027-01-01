@@ -30,7 +30,7 @@ class UnitedBattlefrontTest extends BaseCardTest {
         Card mindStone = new MindStone();
         Card darksteelIngot = new DarksteelIngot();
         Card warhammer = new LoxodonWarhammer();
-        setLibrary(mindStone, darksteelIngot, warhammer,
+        harness.setLibrary(player1, mindStone, darksteelIngot, warhammer,
                 new Mindslaver(), new GrizzlyBears(), new Plains(), new Shock());
 
         castAndResolve();
@@ -48,7 +48,7 @@ class UnitedBattlefrontTest extends BaseCardTest {
         Card mindStone = new MindStone();
         Card darksteelIngot = new DarksteelIngot();
         Card warhammer = new LoxodonWarhammer();
-        setLibrary(mindStone, darksteelIngot, warhammer,
+        harness.setLibrary(player1, mindStone, darksteelIngot, warhammer,
                 new Mindslaver(), new GrizzlyBears(), new Plains(), new Shock());
 
         castAndResolve();
@@ -66,7 +66,7 @@ class UnitedBattlefrontTest extends BaseCardTest {
     @DisplayName("May put nothing onto the battlefield")
     void mayPutNothing() {
         Card mindStone = new MindStone();
-        setLibrary(mindStone, new GrizzlyBears(), new Plains(), new Shock());
+        harness.setLibrary(player1, mindStone, new GrizzlyBears(), new Plains(), new Shock());
 
         castAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -173,9 +173,5 @@ class UnitedBattlefrontTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

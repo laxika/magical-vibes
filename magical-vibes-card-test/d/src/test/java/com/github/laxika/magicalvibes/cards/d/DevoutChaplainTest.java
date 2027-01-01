@@ -28,7 +28,7 @@ class DevoutChaplainTest extends BaseCardTest {
     void exilesTargetArtifact() {
         Permanent chaplain = addChaplainReady(player1);
         addHumans(player1, 2);
-        Permanent artifact = addPermanent(player2, createCard("Test Artifact", CardType.ARTIFACT));
+        Permanent artifact = addCreatureReady(player2, createCard("Test Artifact", CardType.ARTIFACT));
 
         harness.activateAbility(player1, 0, 0, null, artifact.getId());
         tapHumans(player1, 2);
@@ -44,7 +44,7 @@ class DevoutChaplainTest extends BaseCardTest {
     void exilesTargetEnchantment() {
         addChaplainReady(player1);
         addHumans(player1, 2);
-        Permanent enchantment = addPermanent(player2, createCard("Test Enchantment", CardType.ENCHANTMENT));
+        Permanent enchantment = addCreatureReady(player2, createCard("Test Enchantment", CardType.ENCHANTMENT));
 
         harness.activateAbility(player1, 0, 0, null, enchantment.getId());
         tapHumans(player1, 2);
@@ -58,7 +58,7 @@ class DevoutChaplainTest extends BaseCardTest {
     void cannotTargetCreature() {
         addChaplainReady(player1);
         addHumans(player1, 2);
-        Permanent bears = addPermanent(player2, new GrizzlyBears());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -69,7 +69,7 @@ class DevoutChaplainTest extends BaseCardTest {
     void cannotActivateWithoutTwoHumans() {
         addChaplainReady(player1);
         addHumans(player1, 1);
-        Permanent artifact = addPermanent(player2, createCard("Test Artifact", CardType.ARTIFACT));
+        Permanent artifact = addCreatureReady(player2, createCard("Test Artifact", CardType.ARTIFACT));
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, artifact.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -80,8 +80,8 @@ class DevoutChaplainTest extends BaseCardTest {
     void nonHumansCannotPayCost() {
         addChaplainReady(player1);
         addHumans(player1, 1);
-        addPermanent(player1, new GrizzlyBears());
-        Permanent artifact = addPermanent(player2, createCard("Test Artifact", CardType.ARTIFACT));
+        addCreatureReady(player1, new GrizzlyBears());
+        Permanent artifact = addCreatureReady(player2, createCard("Test Artifact", CardType.ARTIFACT));
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, artifact.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -114,8 +114,8 @@ class DevoutChaplainTest extends BaseCardTest {
     @Test
     void canExileOwnEnchantment() {
         addChaplainReady(player1);
-        Permanent first = addPermanent(player1, new CathedralSanctifier());
-        Permanent second = addPermanent(player1, new CathedralSanctifier());
+        Permanent first = addCreatureReady(player1, new CathedralSanctifier());
+        Permanent second = addCreatureReady(player1, new CathedralSanctifier());
         Permanent enchantment = harness.addToBattlefieldAndReturn(player1, new FavorableWinds());
 
         harness.activateAbility(player1, 0, 0, null, enchantment.getId());
@@ -130,8 +130,8 @@ class DevoutChaplainTest extends BaseCardTest {
     void summoningSickChaplainCannotActivate() {
         Permanent chaplain = addChaplainReady(player1);
         chaplain.setSummoningSick(true);
-        addPermanent(player1, new CathedralSanctifier());
-        addPermanent(player1, new CathedralSanctifier());
+        addCreatureReady(player1, new CathedralSanctifier());
+        addCreatureReady(player1, new CathedralSanctifier());
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new ScrollOfAvacyn());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, artifact.getId()))
@@ -144,8 +144,8 @@ class DevoutChaplainTest extends BaseCardTest {
     void tappedChaplainCannotActivate() {
         Permanent chaplain = addChaplainReady(player1);
         chaplain.tap();
-        addPermanent(player1, new CathedralSanctifier());
-        addPermanent(player1, new CathedralSanctifier());
+        addCreatureReady(player1, new CathedralSanctifier());
+        addCreatureReady(player1, new CathedralSanctifier());
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new ScrollOfAvacyn());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, artifact.getId()))
@@ -156,8 +156,8 @@ class DevoutChaplainTest extends BaseCardTest {
     @Test
     void tappedHumanCannotCountTowardCost() {
         Permanent chaplain = addChaplainReady(player1);
-        addPermanent(player1, new CathedralSanctifier());
-        Permanent tapped = addPermanent(player1, new CathedralSanctifier());
+        addCreatureReady(player1, new CathedralSanctifier());
+        Permanent tapped = addCreatureReady(player1, new CathedralSanctifier());
         tapped.tap();
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new ScrollOfAvacyn());
 
@@ -170,8 +170,8 @@ class DevoutChaplainTest extends BaseCardTest {
     @Test
     void opposingHumansCannotCountTowardCost() {
         Permanent chaplain = addChaplainReady(player1);
-        addPermanent(player1, new CathedralSanctifier());
-        addPermanent(player2, new CathedralSanctifier());
+        addCreatureReady(player1, new CathedralSanctifier());
+        addCreatureReady(player2, new CathedralSanctifier());
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new ScrollOfAvacyn());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, artifact.getId()))
@@ -181,13 +181,7 @@ class DevoutChaplainTest extends BaseCardTest {
     }
 
     private Permanent addChaplainReady(Player player) {
-        return addPermanent(player, new DevoutChaplain());
-    }
-
-    private Permanent addPermanent(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new DevoutChaplain());
     }
 
     private void addHumans(Player player, int count) {
@@ -196,7 +190,7 @@ class DevoutChaplainTest extends BaseCardTest {
             card.setSubtypes(List.of(CardSubtype.HUMAN));
             card.setPower(1);
             card.setToughness(1);
-            addPermanent(player, card);
+            addCreatureReady(player, card);
         }
     }
 

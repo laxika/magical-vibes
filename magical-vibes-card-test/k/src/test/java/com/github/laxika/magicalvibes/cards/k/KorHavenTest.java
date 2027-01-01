@@ -224,10 +224,6 @@ class KorHavenTest extends BaseCardTest {
         harness.clearPriorityPassed();
     }
 
-    private int battlefieldIndex(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
     private void addPreventionMana() {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);

@@ -148,7 +148,7 @@ class ChatterfangSquirrelGeneralTest extends BaseCardTest {
         List<Permanent> squirrels = findPermanents(player1, "Squirrel");
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.activateAbility(player1, indexOf(chatterfang), 0, 2, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(chatterfang), 0, 2, target.getId());
         harness.handlePermanentChosen(player1, squirrels.get(0).getId());
         harness.handlePermanentChosen(player1, squirrels.get(1).getId());
 
@@ -165,7 +165,7 @@ class ChatterfangSquirrelGeneralTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(chatterfang), 0, 0, land.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(chatterfang), 0, 0, land.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -239,7 +239,7 @@ class ChatterfangSquirrelGeneralTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        harness.activateAbility(player1, indexOf(chatterfang), 0, 1, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(chatterfang), 0, 1, target.getId());
         harness.assertInGraveyard(player1, "Chatterfang, Squirrel General");
         harness.passBothPriorities();
 
@@ -258,7 +258,7 @@ class ChatterfangSquirrelGeneralTest extends BaseCardTest {
         harness.addToBattlefield(player2, new ChatterfangSquirrelGeneral());
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(chatterfang),
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(chatterfang),
                 0, 2, chatterfang.getId())).isInstanceOf(IllegalStateException.class);
 
         harness.assertOnBattlefield(player1, "Chatterfang, Squirrel General");
@@ -270,7 +270,7 @@ class ChatterfangSquirrelGeneralTest extends BaseCardTest {
         Permanent chatterfang = harness.addToBattlefieldAndReturn(player1, new ChatterfangSquirrelGeneral());
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        harness.activateAbility(player1, indexOf(chatterfang), 0, 0, chatterfang.getId());
+        harness.activateAbility(player1, battlefieldIndex(chatterfang), 0, 0, chatterfang.getId());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Chatterfang, Squirrel General");
@@ -292,9 +292,5 @@ class ChatterfangSquirrelGeneralTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Forest());
         assertThat(bls.canBlockAttacker(gd, blocker, chatterfang,
                 gd.playerBattlefields.get(player2.getId()))).isFalse();
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

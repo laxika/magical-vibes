@@ -157,8 +157,7 @@ class ManaVaultTest extends BaseCardTest {
     }
 
     private Permanent addVault(Player player, boolean tapped) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ManaVault());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new ManaVault());
         if (tapped) {
             perm.tap();
         }

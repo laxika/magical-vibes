@@ -168,9 +168,7 @@ class StormcarvedCoastTest extends BaseCardTest {
         assertThat(coast.isTapped()).isTrue();
     }
     private Permanent addCoastReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new StormcarvedCoast());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new StormcarvedCoast());
     }
 
     private void addBasicLand(Player player) {

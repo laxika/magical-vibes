@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 
-import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({MurasaBehemoth.class, Forest.class, GrizzlyBears.class})
 class MurasaBehemothTest extends BaseCardTest {
@@ -23,7 +22,7 @@ class MurasaBehemothTest extends BaseCardTest {
         Permanent behemoth = addBehemoth();
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
 
-        assertStats(behemoth, 5, 5);
+        assertPowerToughness(behemoth, 5, 5);
     }
 
     @Test
@@ -32,7 +31,7 @@ class MurasaBehemothTest extends BaseCardTest {
         Permanent behemoth = addBehemoth();
         harness.setGraveyard(player1, List.of(new Forest()));
 
-        assertStats(behemoth, 8, 8);
+        assertPowerToughness(behemoth, 8, 8);
     }
 
     @Test
@@ -41,23 +40,23 @@ class MurasaBehemothTest extends BaseCardTest {
         Permanent behemoth = addBehemoth();
         harness.setGraveyard(player2, List.of(new Forest()));
 
-        assertStats(behemoth, 5, 5);
+        assertPowerToughness(behemoth, 5, 5);
     }
 
     @Test
     @DisplayName("The bonus turns on and off as land cards enter and leave the graveyard")
     void bonusTracksGraveyardChanges() {
         Permanent behemoth = addBehemoth();
-        assertStats(behemoth, 5, 5);
+        assertPowerToughness(behemoth, 5, 5);
 
         harness.setGraveyard(player1, List.of(new Forest()));
-        assertStats(behemoth, 8, 8);
+        assertPowerToughness(behemoth, 8, 8);
 
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
-        assertStats(behemoth, 5, 5);
+        assertPowerToughness(behemoth, 5, 5);
 
         harness.setGraveyard(player1, List.of(new Forest()));
-        assertStats(behemoth, 8, 8);
+        assertPowerToughness(behemoth, 8, 8);
     }
 
     @Test
@@ -66,7 +65,7 @@ class MurasaBehemothTest extends BaseCardTest {
         Permanent behemoth = addBehemoth();
         harness.setGraveyard(player1, List.of(new Forest(), new Forest(), new GrizzlyBears()));
 
-        assertStats(behemoth, 8, 8);
+        assertPowerToughness(behemoth, 8, 8);
     }
 
     @Test
@@ -77,13 +76,13 @@ class MurasaBehemothTest extends BaseCardTest {
         Permanent opposingBehemoth = harness.addToBattlefieldAndReturn(player2, new MurasaBehemoth());
         harness.setGraveyard(player1, List.of(new Forest()));
 
-        assertStats(behemoth, 8, 8);
-        assertStats(bears, 2, 2);
-        assertStats(opposingBehemoth, 5, 5);
+        assertPowerToughness(behemoth, 8, 8);
+        assertPowerToughness(bears, 2, 2);
+        assertPowerToughness(opposingBehemoth, 5, 5);
 
         harness.setGraveyard(player2, List.of(new Forest()));
-        assertStats(opposingBehemoth, 8, 8);
-        assertStats(behemoth, 8, 8);
+        assertPowerToughness(opposingBehemoth, 8, 8);
+        assertPowerToughness(behemoth, 8, 8);
     }
 
     @Test
@@ -110,10 +109,5 @@ class MurasaBehemothTest extends BaseCardTest {
 
     private Permanent addBehemoth() {
         return harness.addToBattlefieldAndReturn(player1, new MurasaBehemoth());
-    }
-
-    private void assertStats(Permanent behemoth, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, behemoth)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, behemoth)).isEqualTo(toughness);
     }
 }

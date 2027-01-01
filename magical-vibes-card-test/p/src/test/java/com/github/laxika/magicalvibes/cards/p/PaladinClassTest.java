@@ -27,7 +27,7 @@ class PaladinClassTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PaladinClass());
         harness.setHand(player2, List.of(new Opt()));
         harness.addMana(player2, ManaColor.BLUE, 1);
-        prepareForSorcery(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.castInstant(player2, 0))
                 .isInstanceOf(IllegalStateException.class);
@@ -77,7 +77,7 @@ class PaladinClassTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PaladinClass());
         harness.setHand(player2, List.of(new Opt()));
         harness.addMana(player2, ManaColor.BLUE, 1);
-        prepareForSorcery(player2);
+        prepareMainPhase(player2);
 
         harness.castInstant(player2, 0);
 
@@ -90,7 +90,7 @@ class PaladinClassTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PaladinClass());
         harness.setHand(player1, List.of(new Opt()));
         harness.addMana(player1, ManaColor.BLUE, 1);
-        prepareForSorcery(player1);
+        prepareMainPhase(player1);
 
         harness.castInstant(player1, 0);
 
@@ -103,7 +103,7 @@ class PaladinClassTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PaladinClass());
         harness.setHand(player2, List.of(new Opt()));
         harness.addMana(player2, ManaColor.BLUE, 2);
-        prepareForSorcery(player1);
+        prepareMainPhase(player1);
 
         harness.castInstant(player2, 0);
 
@@ -117,7 +117,7 @@ class PaladinClassTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PaladinClass());
         harness.setHand(player2, List.of(new Opt()));
         harness.addMana(player2, ManaColor.BLUE, 2);
-        prepareForSorcery(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.castInstant(player2, 0))
                 .isInstanceOf(IllegalStateException.class);
@@ -202,7 +202,7 @@ class PaladinClassTest extends BaseCardTest {
     @Test
     void cannotSkipAClassLevelOrRepeatLevelTwo() {
         Permanent paladinClass = harness.addToBattlefieldAndReturn(player1, new PaladinClass());
-        prepareForSorcery(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.WHITE, 10);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(paladinClass), 1, null, null))
@@ -215,7 +215,7 @@ class PaladinClassTest extends BaseCardTest {
     @Test
     void levelingRequiresSorceryTiming() {
         Permanent paladinClass = harness.addToBattlefieldAndReturn(player1, new PaladinClass());
-        prepareForSorcery(player1);
+        prepareMainPhase(player1);
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.addMana(player1, ManaColor.WHITE, 3);
 
@@ -225,27 +225,17 @@ class PaladinClassTest extends BaseCardTest {
     }
 
     private void levelUpToTwo(Permanent paladinClass) {
-        prepareForSorcery(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.WHITE, 3);
         harness.activateAbility(player1, battlefieldIndex(paladinClass), 0, null, null);
         harness.passBothPriorities();
     }
 
     private void levelUpToThree(Permanent paladinClass) {
-        prepareForSorcery(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.WHITE, 5);
         harness.activateAbility(player1, battlefieldIndex(paladinClass), 1, null, null);
         harness.passBothPriorities();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
-    private void prepareForSorcery(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private Permanent addReadyCreature(com.github.laxika.magicalvibes.model.Player player) {

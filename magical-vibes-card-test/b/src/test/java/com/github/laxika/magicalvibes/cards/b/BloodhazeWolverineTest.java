@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.UUID;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,12 +24,12 @@ class BloodhazeWolverineTest extends BaseCardTest {
         Permanent wolverine = harness.addToBattlefieldAndReturn(player1, new BloodhazeWolverine());
         addCardsToDeck(3);
 
-        draw(player1.getId());
+        drawCard(player1);
         assertThat(PermanentGrants.powerBoostOf(gd, wolverine)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, wolverine)).isZero();
         assertThat(gqs.hasKeyword(gd, wolverine, Keyword.FIRST_STRIKE)).isFalse();
 
-        draw(player1.getId());
+        drawCard(player1);
         resolveAllTriggers();
 
         assertThat(PermanentGrants.powerBoostOf(gd, wolverine)).isEqualTo(1);
@@ -44,10 +43,10 @@ class BloodhazeWolverineTest extends BaseCardTest {
         Permanent wolverine = harness.addToBattlefieldAndReturn(player1, new BloodhazeWolverine());
         addCardsToDeck(3);
 
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         resolveAllTriggers();
-        draw(player1.getId());
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(PermanentGrants.powerBoostOf(gd, wolverine)).isEqualTo(1);
@@ -60,8 +59,8 @@ class BloodhazeWolverineTest extends BaseCardTest {
         Permanent wolverine = harness.addToBattlefieldAndReturn(player1, new BloodhazeWolverine());
         addCardsToDeck(2);
 
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         resolveAllTriggers();
 
         harness.inMutationScope(() ->
@@ -79,8 +78,8 @@ class BloodhazeWolverineTest extends BaseCardTest {
         addCardsToDeck(2);
         gd.activePlayerId = player2.getId();
 
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
 
         assertThat(gd.stack).hasSize(1);
         assertThat(PermanentGrants.powerBoostOf(gd, wolverine)).isZero();
@@ -99,15 +98,15 @@ class BloodhazeWolverineTest extends BaseCardTest {
         addCardsToDeck(2);
         harness.setLibrary(player2, java.util.List.of(new Mountain(), new Mountain()));
 
-        draw(player2.getId());
-        draw(player2.getId());
-        draw(player1.getId());
+        drawCard(player2);
+        drawCard(player2);
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(PermanentGrants.powerBoostOf(gd, wolverine)).isZero();
         assertThat(gqs.hasKeyword(gd, wolverine, Keyword.FIRST_STRIKE)).isFalse();
 
-        draw(player1.getId());
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
 
@@ -120,10 +119,10 @@ class BloodhazeWolverineTest extends BaseCardTest {
     @DisplayName("Drawing before Wolverine enters still counts toward the second draw")
     void firstDrawBeforeEnteringCounts() {
         addCardsToDeck(2);
-        draw(player1.getId());
+        drawCard(player1);
         Permanent wolverine = harness.addToBattlefieldAndReturn(player1, new BloodhazeWolverine());
 
-        draw(player1.getId());
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
 
@@ -136,11 +135,11 @@ class BloodhazeWolverineTest extends BaseCardTest {
     @DisplayName("Entering after the second draw does not trigger on a later draw")
     void enteringAfterSecondDrawDoesNotTrigger() {
         addCardsToDeck(3);
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         Permanent wolverine = harness.addToBattlefieldAndReturn(player1, new BloodhazeWolverine());
 
-        draw(player1.getId());
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(PermanentGrants.powerBoostOf(gd, wolverine)).isZero();
@@ -150,9 +149,5 @@ class BloodhazeWolverineTest extends BaseCardTest {
 
     private void addCardsToDeck(int count) {
         harness.setLibrary(player1, IntStream.range(0, count).mapToObj(i -> new Mountain()).toList());
-    }
-
-    private void draw(UUID playerId) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, playerId));
     }
 }

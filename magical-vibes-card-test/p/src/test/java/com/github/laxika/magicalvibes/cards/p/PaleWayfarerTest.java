@@ -28,7 +28,7 @@ class PaleWayfarerTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new SafeholdElite());
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
         harness.passBothPriorities();
@@ -48,7 +48,7 @@ class PaleWayfarerTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new SafeholdElite());
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, opponentCreature.getId());
         harness.passBothPriorities();
@@ -67,7 +67,7 @@ class PaleWayfarerTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new SafeholdElite());
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -81,7 +81,7 @@ class PaleWayfarerTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, forest.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -95,7 +95,7 @@ class PaleWayfarerTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new SafeholdElite());
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
         harness.passBothPriorities();
@@ -115,7 +115,7 @@ class PaleWayfarerTest extends BaseCardTest {
     void canTargetItselfAndUntapsBeforeResolution() {
         Permanent wayfarer = addTapped(player1, new PaleWayfarer());
         harness.addMana(player1, ManaColor.WHITE, 4);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, wayfarer.getId());
 
@@ -136,7 +136,7 @@ class PaleWayfarerTest extends BaseCardTest {
         wayfarer.tap();
         Permanent target = addCreatureReady(player1, new SafeholdElite());
         harness.addMana(player1, ManaColor.WHITE, 4);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -153,7 +153,7 @@ class PaleWayfarerTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new SafeholdElite());
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -167,11 +167,5 @@ class PaleWayfarerTest extends BaseCardTest {
         Permanent perm = addCreatureReady(player, card);
         perm.tap();
         return perm;
-    }
-
-    private void enterMainWithPriority(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

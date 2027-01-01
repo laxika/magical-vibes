@@ -23,7 +23,7 @@ class ThreeTreeBattalionTest extends BaseCardTest {
     @DisplayName("Puts a qualifying creature onto the battlefield and creates a 1/1 duplicate")
     void putsCreatureAndCreatesDuplicate() {
         GrizzlyBears bears = new GrizzlyBears();
-        setLibrary(bears, new HillGiant(), new Shock());
+        harness.setLibrary(player1, bears, new HillGiant(), new Shock());
 
         castBattalion();
 
@@ -51,7 +51,7 @@ class ThreeTreeBattalionTest extends BaseCardTest {
     @DisplayName("Can decline to put a qualifying creature onto the battlefield")
     void mayDeclineCreature() {
         GrizzlyBears bears = new GrizzlyBears();
-        setLibrary(bears, new Shock(), new HillGiant());
+        harness.setLibrary(player1, bears, new Shock(), new HillGiant());
 
         castBattalion();
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -64,7 +64,7 @@ class ThreeTreeBattalionTest extends BaseCardTest {
     @DisplayName("The conjured duplicate remains a creature card in the graveyard after dying")
     void duplicateRemainsInGraveyardAfterDying() {
         GrizzlyBears bears = new GrizzlyBears();
-        setLibrary(bears);
+        harness.setLibrary(player1, bears);
         castBattalion();
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
@@ -104,9 +104,5 @@ class ThreeTreeBattalionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castAndResolveInstant(player1, 0);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

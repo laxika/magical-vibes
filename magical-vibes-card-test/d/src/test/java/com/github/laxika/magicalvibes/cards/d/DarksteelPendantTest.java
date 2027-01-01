@@ -152,8 +152,6 @@ class DarksteelPendantTest extends BaseCardTest {
     }
 
     private Permanent addReadyPendant() {
-        Permanent pendant = harness.addToBattlefieldAndReturn(player1, new DarksteelPendant());
-        pendant.setSummoningSick(false);
-        return pendant;
+        return addCreatureReady(player1, new DarksteelPendant());
     }
 }

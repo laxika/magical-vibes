@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({RuthlessCullblade.class})
 class RuthlessCullbladeTest extends BaseCardTest {
@@ -16,7 +15,7 @@ class RuthlessCullbladeTest extends BaseCardTest {
     void noBonusWhenOpponentsAreAboveThreshold() {
         Permanent creature = putOnBattlefield();
 
-        assertPowerAndToughness(creature, 2, 1);
+        assertPowerToughness(creature, 2, 1);
     }
 
     @Test
@@ -25,7 +24,7 @@ class RuthlessCullbladeTest extends BaseCardTest {
         gd.playerLifeTotals.put(player2.getId(), 10);
         Permanent creature = putOnBattlefield();
 
-        assertPowerAndToughness(creature, 4, 2);
+        assertPowerToughness(creature, 4, 2);
     }
 
     @Test
@@ -34,10 +33,10 @@ class RuthlessCullbladeTest extends BaseCardTest {
         gd.playerLifeTotals.put(player2.getId(), 10);
         Permanent creature = putOnBattlefield();
 
-        assertPowerAndToughness(creature, 4, 2);
+        assertPowerToughness(creature, 4, 2);
 
         gd.playerLifeTotals.put(player2.getId(), 11);
-        assertPowerAndToughness(creature, 2, 1);
+        assertPowerToughness(creature, 2, 1);
     }
 
     @Test
@@ -47,7 +46,7 @@ class RuthlessCullbladeTest extends BaseCardTest {
         gd.playerLifeTotals.put(player2.getId(), 20);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new RuthlessCullblade());
 
-        assertPowerAndToughness(creature, 4, 2);
+        assertPowerToughness(creature, 4, 2);
     }
 
     @Test
@@ -55,10 +54,10 @@ class RuthlessCullbladeTest extends BaseCardTest {
     void bonusAppearsWhenOpponentLifeFalls() {
         harness.setLife(player2, 11);
         Permanent creature = putOnBattlefield();
-        assertPowerAndToughness(creature, 2, 1);
+        assertPowerToughness(creature, 2, 1);
 
         harness.setLife(player2, 9);
-        assertPowerAndToughness(creature, 4, 2);
+        assertPowerToughness(creature, 4, 2);
     }
 
     @Test
@@ -68,7 +67,7 @@ class RuthlessCullbladeTest extends BaseCardTest {
         harness.setLife(player2, 20);
         Permanent creature = putOnBattlefield();
 
-        assertPowerAndToughness(creature, 2, 1);
+        assertPowerToughness(creature, 2, 1);
     }
 
     @Test
@@ -79,16 +78,11 @@ class RuthlessCullbladeTest extends BaseCardTest {
         Permanent creature = putOnBattlefield();
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new RuthlessCullblade());
 
-        assertPowerAndToughness(creature, 4, 2);
-        assertPowerAndToughness(opposingCreature, 2, 1);
+        assertPowerToughness(creature, 4, 2);
+        assertPowerToughness(opposingCreature, 2, 1);
     }
 
     private Permanent putOnBattlefield() {
         return harness.addToBattlefieldAndReturn(player1, new RuthlessCullblade());
-    }
-
-    private void assertPowerAndToughness(Permanent creature, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(toughness);
     }
 }

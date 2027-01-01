@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -24,7 +23,7 @@ class MerfolkWayfinderTest extends BaseCardTest {
         Forest forest = new Forest();
         Island island2 = new Island();
         Forest belowTopThree = new Forest();
-        setupLibrary(island1, forest, island2, belowTopThree);
+        harness.setLibrary(player1, island1, forest, island2, belowTopThree);
 
         castAndResolve();
 
@@ -40,7 +39,7 @@ class MerfolkWayfinderTest extends BaseCardTest {
         Island island2 = new Island();
         Island island3 = new Island();
         Island belowTopThree = new Island();
-        setupLibrary(island1, island2, island3, belowTopThree);
+        harness.setLibrary(player1, island1, island2, island3, belowTopThree);
 
         castAndResolve();
 
@@ -63,7 +62,7 @@ class MerfolkWayfinderTest extends BaseCardTest {
     void shortLibraryStillMovesEveryIslandToHand() {
         Island island = new Island();
         Forest forest = new Forest();
-        setupLibrary(island, forest);
+        harness.setLibrary(player1, island, forest);
 
         castAndResolve();
 
@@ -77,7 +76,7 @@ class MerfolkWayfinderTest extends BaseCardTest {
         Island island = new Island();
         Forest second = new Forest();
         Island untouched = new Island();
-        setupLibrary(first, island, second, untouched);
+        harness.setLibrary(player1, first, island, second, untouched);
 
         castAndResolve();
 
@@ -93,7 +92,7 @@ class MerfolkWayfinderTest extends BaseCardTest {
         Forest second = new Forest();
         MerfolkWayfinder third = new MerfolkWayfinder();
         Island untouched = new Island();
-        setupLibrary(first, second, third, untouched);
+        harness.setLibrary(player1, first, second, third, untouched);
 
         castAndResolve();
 
@@ -101,10 +100,6 @@ class MerfolkWayfinderTest extends BaseCardTest {
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(2, 0, 1)));
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(untouched, third, first, second);
-    }
-
-    private void setupLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     private void castAndResolve() {

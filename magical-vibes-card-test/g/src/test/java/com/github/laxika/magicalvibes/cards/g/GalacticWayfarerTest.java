@@ -39,7 +39,7 @@ class GalacticWayfarerTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(opponentsForest));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, landerIndex(lander), null, null);
+        harness.activateAbility(player1, battlefieldIndex(lander), null, null);
 
         assertThat(findPermanents(player1, "Lander")).isEmpty();
         assertThat(gd.stack).hasSize(1);
@@ -65,7 +65,7 @@ class GalacticWayfarerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(forest));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, landerIndex(lander), null, null);
+        harness.activateAbility(player1, battlefieldIndex(lander), null, null);
         resolveAllTriggers();
         harness.handleCardChosen(player1, -1);
 
@@ -82,7 +82,7 @@ class GalacticWayfarerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(nonland));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, landerIndex(lander), null, null);
+        harness.activateAbility(player1, battlefieldIndex(lander), null, null);
         resolveAllTriggers();
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(nonland);
@@ -97,7 +97,7 @@ class GalacticWayfarerTest extends BaseCardTest {
         lander.tap();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, landerIndex(lander), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(lander), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(findPermanents(player1, "Lander")).containsExactly(lander);
@@ -109,7 +109,7 @@ class GalacticWayfarerTest extends BaseCardTest {
         Permanent lander = createLander();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, landerIndex(lander), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(lander), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(findPermanents(player1, "Lander")).containsExactly(lander);
@@ -121,9 +121,5 @@ class GalacticWayfarerTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new GalacticWayfarer());
         resolveAllTriggers();
         return findPermanent(player1, "Lander");
-    }
-
-    private int landerIndex(Permanent lander) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(lander);
     }
 }

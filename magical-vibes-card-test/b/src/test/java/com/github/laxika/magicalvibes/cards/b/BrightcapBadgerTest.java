@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -82,10 +81,6 @@ class BrightcapBadgerTest extends BaseCardTest {
                 });
         assertThat(gd.findExiledCard(card.getId())).isNotNull();
         assertThat(ExilePlayPermissions.holder(gd, card.getId())).isEqualTo(player1.getId());
-    }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     private Card creatureWithSubtype(String name, CardSubtype subtype) {

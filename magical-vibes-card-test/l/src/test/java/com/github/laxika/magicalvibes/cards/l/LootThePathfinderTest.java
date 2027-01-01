@@ -189,8 +189,6 @@ class LootThePathfinderTest extends BaseCardTest {
     }
 
     private Permanent addReadyLoot() {
-        Permanent loot = harness.addToBattlefieldAndReturn(player1, new LootThePathfinder());
-        loot.setSummoningSick(false);
-        return loot;
+        return addCreatureReady(player1, new LootThePathfinder());
     }
 }

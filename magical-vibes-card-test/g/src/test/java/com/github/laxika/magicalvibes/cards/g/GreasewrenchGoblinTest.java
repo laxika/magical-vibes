@@ -124,9 +124,7 @@ class GreasewrenchGoblinTest extends BaseCardTest {
     }
 
     private Permanent addReadyGoblin() {
-        Permanent goblin = harness.addToBattlefieldAndReturn(player1, new GreasewrenchGoblin());
-        goblin.setSummoningSick(false);
-        return goblin;
+        return addCreatureReady(player1, new GreasewrenchGoblin());
     }
 
     private void addExhaustMana() {

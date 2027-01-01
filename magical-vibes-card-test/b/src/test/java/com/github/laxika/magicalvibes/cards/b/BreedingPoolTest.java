@@ -118,9 +118,7 @@ class BreedingPoolTest extends BaseCardTest {
     }
 
     private Permanent addPoolReady(Player player) {
-        Permanent pool = harness.addToBattlefieldAndReturn(player, new BreedingPool());
-        pool.setSummoningSick(false);
-        return pool;
+        return addCreatureReady(player, new BreedingPool());
     }
 
     private Permanent findPool(Player player) {

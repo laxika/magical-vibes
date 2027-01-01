@@ -79,8 +79,6 @@ class SelesnyaSignetTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
     private Permanent addReadySignet() {
-        Permanent signet = harness.addToBattlefieldAndReturn(player1, new SelesnyaSignet());
-        signet.setSummoningSick(false);
-        return signet;
+        return addCreatureReady(player1, new SelesnyaSignet());
     }
 }

@@ -91,8 +91,6 @@ class HedgeMazeTest extends BaseCardTest {
     }
 
     private Permanent addReadyMaze() {
-        Permanent maze = harness.addToBattlefieldAndReturn(player1, new HedgeMaze());
-        maze.setSummoningSick(false);
-        return maze;
+        return addCreatureReady(player1, new HedgeMaze());
     }
 }

@@ -216,8 +216,7 @@ class NahirisMachinationsTest extends BaseCardTest {
     }
 
     private Permanent addBlocker(Player owner) {
-        Permanent blocker = harness.addToBattlefieldAndReturn(owner, new DevilthornFox());
-        blocker.setSummoningSick(false);
+        Permanent blocker = addCreatureReady(owner, new DevilthornFox());
         blocker.setBlocking(true);
         blocker.addBlockingTargetId(UUID.randomUUID());
         return blocker;

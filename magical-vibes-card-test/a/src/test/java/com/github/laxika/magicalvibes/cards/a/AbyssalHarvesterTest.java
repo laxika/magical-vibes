@@ -309,8 +309,7 @@ class AbyssalHarvesterTest extends BaseCardTest {
     private Card activateWithQueenAndParallelLives() {
         harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
         harness.addToBattlefield(player1, new ParallelLives());
-        Permanent harvester = harness.addToBattlefieldAndReturn(player1, new AbyssalHarvester());
-        harvester.setSummoningSick(false);
+        Permanent harvester = addCreatureReady(player1, new AbyssalHarvester());
         Card oldNightmare = token("Old Nightmare", CardSubtype.NIGHTMARE);
         harness.addToBattlefield(player1, oldNightmare);
         Permanent dyingCreature = harness.addToBattlefieldAndReturn(player2, new BearCub());

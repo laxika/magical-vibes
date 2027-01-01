@@ -94,8 +94,6 @@ class ShoalSerpentTest extends BaseCardTest {
     }
 
     private Permanent addSerpent(Player player) {
-        Permanent serpent = harness.addToBattlefieldAndReturn(player, new ShoalSerpent());
-        serpent.setSummoningSick(false);
-        return serpent;
+        return addCreatureReady(player, new ShoalSerpent());
     }
 }

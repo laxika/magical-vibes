@@ -101,8 +101,6 @@ class TranquilExpanseTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
     private Permanent addExpanseReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new TranquilExpanse());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new TranquilExpanse());
     }
 }

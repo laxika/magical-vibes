@@ -108,7 +108,4 @@ class ThaumatonTorpedoTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Extinguisher Battleship");
     }
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

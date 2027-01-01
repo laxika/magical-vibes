@@ -143,9 +143,7 @@ class PlaneboundAccompliceTest extends BaseCardTest {
     }
 
     private Permanent addReadyAccomplice() {
-        Permanent accomplice = harness.addToBattlefieldAndReturn(player1, new PlaneboundAccomplice());
-        accomplice.setSummoningSick(false);
-        return accomplice;
+        return addCreatureReady(player1, new PlaneboundAccomplice());
     }
 
     private void addRedMana() {

@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -30,7 +29,7 @@ class ScabClanGiantTest extends BaseCardTest {
     @Test
     @DisplayName("Fights the only creature an opponent controls, killing it")
     void fightsSingleOpponentCreature() {
-        Permanent bears = addCreature(player2, new GrizzlyBears());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
 
         castGiantAndResolveEtb();
 
@@ -44,8 +43,8 @@ class ScabClanGiantTest extends BaseCardTest {
     @Test
     @DisplayName("Creatures the controller owns are never fought")
     void neverFightsOwnCreature() {
-        Permanent ownBears = addCreature(player1, new GrizzlyBears());
-        addCreature(player2, new HillGiant());
+        Permanent ownBears = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player2, new HillGiant());
 
         castGiantAndResolveEtb();
 
@@ -56,7 +55,7 @@ class ScabClanGiantTest extends BaseCardTest {
     @Test
     @DisplayName("Nothing happens when no opponent controls a creature")
     void noOpponentCreatureIsNoOp() {
-        Permanent ownBears = addCreature(player1, new GrizzlyBears());
+        Permanent ownBears = addCreatureReady(player1, new GrizzlyBears());
 
         castGiantAndResolveEtb();
 
@@ -72,8 +71,8 @@ class ScabClanGiantTest extends BaseCardTest {
 
         for (int i = 0; i < 40; i++) {
             resetGame();
-            Permanent first = addCreature(player2, new HillGiant());
-            Permanent second = addCreature(player2, new HillGiant());
+            Permanent first = addCreatureReady(player2, new HillGiant());
+            Permanent second = addCreatureReady(player2, new HillGiant());
 
             castGiantAndResolveEtb();
 
@@ -93,7 +92,7 @@ class ScabClanGiantTest extends BaseCardTest {
     @Test
     @DisplayName("The creature chosen at random becomes the ability's target: Frost Titan's ability triggers")
     void randomTargetTriggersBecomesTargetAbilities() {
-        Permanent titan = addCreature(player2, new FrostTitan());
+        Permanent titan = addCreatureReady(player2, new FrostTitan());
 
         castGiantAndResolveSpell();
 
@@ -137,11 +136,11 @@ class ScabClanGiantTest extends BaseCardTest {
     @Test
     @DisplayName("A creature entering after the trigger is stacked cannot replace its departed target")
     void doesNotChooseReplacementAfterTargetLeaves() {
-        Permanent original = addCreature(player2, new GrizzlyBears());
+        Permanent original = addCreatureReady(player2, new GrizzlyBears());
         castGiantAndResolveSpell();
         gd.playerBattlefields.get(player2.getId()).remove(original);
         gd.playerHands.get(player2.getId()).add(original.getCard());
-        Permanent newcomer = addCreature(player2, new HillGiant());
+        Permanent newcomer = addCreatureReady(player2, new HillGiant());
 
         harness.passBothPriorities();
 
@@ -153,7 +152,7 @@ class ScabClanGiantTest extends BaseCardTest {
     @Test
     @DisplayName("No fight happens if the Giant leaves before its trigger resolves")
     void noFightWhenSourceLeaves() {
-        Permanent bears = addCreature(player2, new GrizzlyBears());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
         castGiantAndResolveSpell();
         Permanent source = giant();
         gd.playerBattlefields.get(player1.getId()).remove(source);
@@ -174,12 +173,6 @@ class ScabClanGiantTest extends BaseCardTest {
         return gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(p -> p.getCard().getName().equals("Scab-Clan Giant"))
                 .findFirst().orElseThrow();
-    }
-
-    private Permanent addCreature(Player player, Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
-        return perm;
     }
 
     private void castGiantAndResolveEtb() {

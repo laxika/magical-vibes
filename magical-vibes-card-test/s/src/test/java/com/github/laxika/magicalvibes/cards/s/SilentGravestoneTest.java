@@ -59,9 +59,7 @@ class SilentGravestoneTest extends BaseCardTest {
     }
 
     private Permanent addReadyGravestone() {
-        Permanent gravestone = harness.addToBattlefieldAndReturn(player1, new SilentGravestone());
-        gravestone.setSummoningSick(false);
-        return gravestone;
+        return addCreatureReady(player1, new SilentGravestone());
     }
 
     @Test

@@ -257,8 +257,6 @@ class SlimefootTest extends BaseCardTest {
     }
 
     private Permanent addSlimefootReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new Slimefoot());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new Slimefoot());
     }
 }

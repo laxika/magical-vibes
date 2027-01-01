@@ -80,9 +80,7 @@ class DarkthicketWolfTest extends BaseCardTest {
     }
 
     private Permanent addReadyWolf(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new DarkthicketWolf());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new DarkthicketWolf());
     }
 
     @Test

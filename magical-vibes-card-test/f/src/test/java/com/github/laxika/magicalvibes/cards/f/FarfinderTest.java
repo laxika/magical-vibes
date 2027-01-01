@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.e.EvolvingWilds;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -21,7 +20,7 @@ class FarfinderTest extends BaseCardTest {
     @DisplayName("The ETB may search for a basic land and put it into its controller's hand")
     void maySearchForBasicLand() {
         Forest forest = new Forest();
-        setUpLibrary(forest, new Farfinder());
+        harness.setLibrary(player1, forest, new Farfinder());
         castFarfinder();
 
         resolveToMayChoice();
@@ -42,7 +41,7 @@ class FarfinderTest extends BaseCardTest {
     @DisplayName("Declining the ETB search leaves the library unchanged")
     void mayDeclineSearch() {
         Forest forest = new Forest();
-        setUpLibrary(forest);
+        harness.setLibrary(player1, forest);
         castFarfinder();
 
         resolveToMayChoice();
@@ -57,7 +56,7 @@ class FarfinderTest extends BaseCardTest {
     @DisplayName("The optional search does nothing when the library has no basic land")
     void noBasicLandToFind() {
         Farfinder otherFarfinder = new Farfinder();
-        setUpLibrary(otherFarfinder);
+        harness.setLibrary(player1, otherFarfinder);
         castFarfinder();
 
         resolveToMayChoice();
@@ -72,7 +71,7 @@ class FarfinderTest extends BaseCardTest {
     void excludesNonbasicLandsAndRevealsFoundLand() {
         Forest forest = new Forest();
         EvolvingWilds wilds = new EvolvingWilds();
-        setUpLibrary(wilds, forest);
+        harness.setLibrary(player1, wilds, forest);
         castFarfinder();
         resolveToMayChoice();
         harness.handleMayAbilityChosen(player1, true);
@@ -96,7 +95,7 @@ class FarfinderTest extends BaseCardTest {
     @DisplayName("The controller may fail to find even when a basic land is available")
     void mayFailToFindBasicLand() {
         Forest forest = new Forest();
-        setUpLibrary(forest);
+        harness.setLibrary(player1, forest);
         castFarfinder();
         resolveToMayChoice();
         harness.handleMayAbilityChosen(player1, true);
@@ -113,7 +112,7 @@ class FarfinderTest extends BaseCardTest {
     @Test
     @DisplayName("Accepting the search with an empty library finishes the ability")
     void maySearchEmptyLibrary() {
-        setUpLibrary();
+        harness.setLibrary(player1, List.of());
         castFarfinder();
         resolveToMayChoice();
         harness.handleMayAbilityChosen(player1, true);
@@ -144,9 +143,5 @@ class FarfinderTest extends BaseCardTest {
     private void resolveToMayChoice() {
         resolveAllTriggers();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-    }
-
-    private void setUpLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

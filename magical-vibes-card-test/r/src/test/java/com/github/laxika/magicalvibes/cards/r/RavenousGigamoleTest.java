@@ -22,7 +22,7 @@ class RavenousGigamoleTest extends BaseCardTest {
     @DisplayName("ETB mills three and returns a milled creature to hand")
     void acceptsMilledCreature() {
         GrizzlyBears bears = new GrizzlyBears();
-        setLibrary(bears, new Forest(), new Shock());
+        harness.setLibrary(player1, bears, new Forest(), new Shock());
 
         Permanent gigamole = castAndResolveEtb();
         chooseOfferedCards(player1, 0);
@@ -38,7 +38,7 @@ class RavenousGigamoleTest extends BaseCardTest {
     @DisplayName("Declining a milled creature puts a +1/+1 counter on Ravenous Gigamole")
     void declinesMilledCreatureAndGetsCounter() {
         GrizzlyBears bears = new GrizzlyBears();
-        setLibrary(bears, new Forest(), new Shock());
+        harness.setLibrary(player1, bears, new Forest(), new Shock());
 
         Permanent gigamole = castAndResolveEtb();
         chooseOfferedCards(player1);
@@ -51,7 +51,7 @@ class RavenousGigamoleTest extends BaseCardTest {
     @Test
     @DisplayName("No milled creature automatically puts a +1/+1 counter on Ravenous Gigamole")
     void noMilledCreatureGetsCounter() {
-        setLibrary(new Forest(), new Shock(), new Forest());
+        harness.setLibrary(player1, new Forest(), new Shock(), new Forest());
 
         Permanent gigamole = castAndResolveEtb();
 
@@ -66,7 +66,7 @@ class RavenousGigamoleTest extends BaseCardTest {
         GrizzlyBears first = new GrizzlyBears();
         GrizzlyBears second = new GrizzlyBears();
         Forest remaining = new Forest();
-        setLibrary(first, second, new Shock(), remaining);
+        harness.setLibrary(player1, first, second, new Shock(), remaining);
 
         Permanent gigamole = castAndResolveEtb();
         chooseOfferedCards(player1, 0);
@@ -83,7 +83,7 @@ class RavenousGigamoleTest extends BaseCardTest {
     void canChooseLaterCreature() {
         GrizzlyBears first = new GrizzlyBears();
         GrizzlyBears second = new GrizzlyBears();
-        setLibrary(first, second, new Forest());
+        harness.setLibrary(player1, first, second, new Forest());
 
         Permanent gigamole = castAndResolveEtb();
         assertThat(gigamole.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -99,7 +99,7 @@ class RavenousGigamoleTest extends BaseCardTest {
     void decliningAllCreaturesAddsOneCounter() {
         GrizzlyBears first = new GrizzlyBears();
         GrizzlyBears second = new GrizzlyBears();
-        setLibrary(first, second, new Forest());
+        harness.setLibrary(player1, first, second, new Forest());
 
         Permanent gigamole = castAndResolveEtb();
         chooseOfferedCards(player1);
@@ -114,7 +114,7 @@ class RavenousGigamoleTest extends BaseCardTest {
     void emptyLibraryDoesNotReturnOlderCreature() {
         GrizzlyBears older = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(older));
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         Permanent gigamole = castAndResolveEtb();
 
@@ -128,7 +128,7 @@ class RavenousGigamoleTest extends BaseCardTest {
     @DisplayName("A creature can be returned when fewer than three cards remain")
     void shortLibraryCanReturnCreature() {
         GrizzlyBears bears = new GrizzlyBears();
-        setLibrary(bears);
+        harness.setLibrary(player1, bears);
 
         Permanent gigamole = castAndResolveEtb();
         chooseOfferedCards(player1, 0);
@@ -144,9 +144,5 @@ class RavenousGigamoleTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         return findPermanent(player1, "Ravenous Gigamole");
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

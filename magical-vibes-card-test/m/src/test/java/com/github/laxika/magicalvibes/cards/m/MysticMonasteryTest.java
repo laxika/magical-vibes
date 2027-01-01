@@ -107,9 +107,7 @@ class MysticMonasteryTest extends BaseCardTest {
     }
 
     private Permanent addMonasteryReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new MysticMonastery());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new MysticMonastery());
     }
 
     private Permanent findMonastery(Player player) {

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.z;
 import com.github.laxika.magicalvibes.cards.d.DanceWithDevils;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -24,7 +23,7 @@ class ZurzothChaosRiderTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
 
-        draw(player2);
+        drawCard(player2);
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Devil")).hasSize(1);
@@ -37,7 +36,7 @@ class ZurzothChaosRiderTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
 
-        draw(player2);
+        drawCard(player2);
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Devil")).isEmpty();
@@ -50,9 +49,9 @@ class ZurzothChaosRiderTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
 
-        draw(player2);
+        drawCard(player2);
         resolveAllTriggers();
-        draw(player2);
+        drawCard(player2);
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Devil")).hasSize(1);
@@ -102,7 +101,7 @@ class ZurzothChaosRiderTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        draw(player1);
+        drawCard(player1);
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Devil")).isEmpty();
@@ -113,10 +112,10 @@ class ZurzothChaosRiderTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
-        draw(player2);
+        drawCard(player2);
         harness.addToBattlefield(player1, new ZurzothChaosRider());
 
-        draw(player2);
+        drawCard(player2);
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Devil")).isEmpty();
@@ -201,7 +200,7 @@ class ZurzothChaosRiderTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
-        draw(player2);
+        drawCard(player2);
         resolveAllTriggers();
         return findPermanent(player1, "Devil");
     }
@@ -210,9 +209,5 @@ class ZurzothChaosRiderTest extends BaseCardTest {
         harness.castFromHand(player1, new DanceWithDevils(), "{3}{R}");
         harness.passBothPriorities();
         findPermanent(player1, "Devil").setSummoningSick(false);
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

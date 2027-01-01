@@ -243,8 +243,4 @@ class SusurianDirgecraftTest extends BaseCardTest {
     private void castDirgecraft() {
         harness.castFromHand(player1, new SusurianDirgecraft(), "{4}{B}");
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

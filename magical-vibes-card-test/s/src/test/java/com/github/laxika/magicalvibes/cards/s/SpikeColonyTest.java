@@ -22,10 +22,6 @@ class SpikeColonyTest extends BaseCardTest {
         return findPermanent(player1, "Spike Colony");
     }
 
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("Enters with four +1/+1 counters, making it a 4/4")
     void entersWithFourCounters() {
@@ -44,7 +40,7 @@ class SpikeColonyTest extends BaseCardTest {
         int initialTargetCounters = target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(colony), 0, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(colony), 0, null, target.getId());
         harness.passBothPriorities();
 
         assertThat(colony.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
@@ -59,7 +55,7 @@ class SpikeColonyTest extends BaseCardTest {
         int initialTargetCounters = target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(colony), 0, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(colony), 0, null, target.getId());
         harness.passBothPriorities();
 
         assertThat(colony.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
@@ -74,8 +70,8 @@ class SpikeColonyTest extends BaseCardTest {
         int initialTargetCounters = target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.activateAbility(player1, indexOf(colony), 0, null, target.getId());
-        harness.activateAbility(player1, indexOf(colony), 0, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(colony), 0, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(colony), 0, null, target.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -91,7 +87,7 @@ class SpikeColonyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(colony), 0, null, artifact.getId()))
+                player1, battlefieldIndex(colony), 0, null, artifact.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be a creature");
 
@@ -111,7 +107,7 @@ class SpikeColonyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(colony), 0, null, target.getId()))
+                player1, battlefieldIndex(colony), 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough counters");
 
@@ -124,7 +120,7 @@ class SpikeColonyTest extends BaseCardTest {
         Permanent colony = castColony();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(colony), 0, null, colony.getId());
+        harness.activateAbility(player1, battlefieldIndex(colony), 0, null, colony.getId());
 
         assertThat(colony.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
         harness.passBothPriorities();
@@ -139,7 +135,7 @@ class SpikeColonyTest extends BaseCardTest {
         colony.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(colony), 0, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(colony), 0, null, target.getId());
 
         harness.assertNotOnBattlefield(player1, "Spike Colony");
         harness.assertInGraveyard(player1, "Spike Colony");
@@ -155,7 +151,7 @@ class SpikeColonyTest extends BaseCardTest {
         colony.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(colony), 0, null, colony.getId());
+        harness.activateAbility(player1, battlefieldIndex(colony), 0, null, colony.getId());
         harness.assertInGraveyard(player1, "Spike Colony");
         harness.passBothPriorities();
 

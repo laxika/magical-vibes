@@ -237,10 +237,6 @@ class AvizoaTest extends BaseCardTest {
         assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.UNTAP_STEP)).isEqualTo(1);
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     private void advanceTurn() {
         harness.forceStep(TurnStep.CLEANUP);
         harness.passBothPriorities();

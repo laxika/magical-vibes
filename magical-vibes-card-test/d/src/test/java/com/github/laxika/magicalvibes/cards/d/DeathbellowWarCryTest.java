@@ -40,7 +40,7 @@ class DeathbellowWarCryTest extends BaseCardTest {
         Card duplicateBrawler = new FelhideBrawler();
         Card bears = new GrizzlyBears();
         Card plains = new Plains();
-        setLibrary(mazeWarden, warleader, brawler, duplicateBrawler, bears, plains);
+        harness.setLibrary(player1, mazeWarden, warleader, brawler, duplicateBrawler, bears, plains);
 
         castDeathbellowWarCry();
         harness.passBothPriorities();
@@ -73,7 +73,7 @@ class DeathbellowWarCryTest extends BaseCardTest {
         fourthMinotaur.setPower(2);
         fourthMinotaur.setToughness(2);
         Card felhideBrawler = new FelhideBrawler();
-        setLibrary(mazeWarden, warleader, fourthMinotaur, felhideBrawler);
+        harness.setLibrary(player1, mazeWarden, warleader, fourthMinotaur, felhideBrawler);
 
         castDeathbellowWarCry();
         harness.passBothPriorities();
@@ -95,7 +95,7 @@ class DeathbellowWarCryTest extends BaseCardTest {
     void mayChooseFewerThanFourMinotaurs() {
         Card mazeWarden = new SkophosMazeWarden();
         Card warleader = new SkophosWarleader();
-        setLibrary(mazeWarden, warleader);
+        harness.setLibrary(player1, mazeWarden, warleader);
 
         castDeathbellowWarCry();
         harness.passBothPriorities();
@@ -113,11 +113,6 @@ class DeathbellowWarCryTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DeathbellowWarCry()));
         harness.addMana(player1, ManaColor.RED, 8);
         harness.castSorcery(player1, 0, 0);
-    }
-
-    private void setLibrary(Card... cards) {
-        gd.playerDecks.get(player1.getId()).clear();
-        gd.playerDecks.get(player1.getId()).addAll(List.of(cards));
     }
 
     private PendingInteraction.LibrarySearch activeSearch() {

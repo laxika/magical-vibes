@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.cards.p.PrakhataPillarBug;
 import com.github.laxika.magicalvibes.cards.s.ServoExhibition;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -22,18 +20,12 @@ import static org.assertj.core.api.Assertions.assertThat;
         KeyToTheCity.class, ServoExhibition.class})
 class OvalchaseDaredevilTest extends BaseCardTest {
 
-    private void prepareMain(Player active) {
-        harness.forceActivePlayer(active);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Accepting the artifact trigger returns Ovalchase Daredevil from graveyard to hand")
     void artifactReturnsFromGraveyardOnAccept() {
         OvalchaseDaredevil daredevil = new OvalchaseDaredevil();
         harness.setGraveyard(player1, List.of(daredevil));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.setHand(player1, List.of(new PrakhataPillarBug()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -56,7 +48,7 @@ class OvalchaseDaredevilTest extends BaseCardTest {
     void artifactDeclineKeepsDaredevilInGraveyard() {
         OvalchaseDaredevil daredevil = new OvalchaseDaredevil();
         harness.setGraveyard(player1, List.of(daredevil));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.setHand(player1, List.of(new PrakhataPillarBug()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -73,7 +65,7 @@ class OvalchaseDaredevilTest extends BaseCardTest {
     @DisplayName("A nonartifact permanent entering does not trigger")
     void nonartifactPermanentDoesNotTrigger() {
         harness.setGraveyard(player1, List.of(new OvalchaseDaredevil()));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.setHand(player1, List.of(new Forest()));
         harness.playLand(player1, 0);
@@ -87,7 +79,7 @@ class OvalchaseDaredevilTest extends BaseCardTest {
     void opponentArtifactDoesNotTrigger() {
         OvalchaseDaredevil daredevil = new OvalchaseDaredevil();
         harness.setGraveyard(player1, List.of(daredevil));
-        prepareMain(player2);
+        prepareMainPhase(player2);
 
         harness.setHand(player2, List.of(new PrakhataPillarBug()));
         harness.addMana(player2, ManaColor.COLORLESS, 3);
@@ -101,7 +93,7 @@ class OvalchaseDaredevilTest extends BaseCardTest {
     void daredevilOnBattlefieldOrInHandDoesNotTrigger() {
         addCreatureReady(player1, new OvalchaseDaredevil());
         harness.setHand(player1, List.of(new PrakhataPillarBug(), new OvalchaseDaredevil()));
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
@@ -117,7 +109,7 @@ class OvalchaseDaredevilTest extends BaseCardTest {
         OvalchaseDaredevil first = new OvalchaseDaredevil();
         OvalchaseDaredevil second = new OvalchaseDaredevil();
         harness.setGraveyard(player1, List.of(first, second));
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new PrakhataPillarBug()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castCreature(player1, 0);
@@ -140,7 +132,7 @@ class OvalchaseDaredevilTest extends BaseCardTest {
     void noncreatureArtifactAlsoTriggersReturn() {
         OvalchaseDaredevil daredevil = new OvalchaseDaredevil();
         harness.setGraveyard(player1, List.of(daredevil));
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new KeyToTheCity()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castArtifact(player1, 0);
@@ -157,7 +149,7 @@ class OvalchaseDaredevilTest extends BaseCardTest {
         OvalchaseDaredevil graveyardCard = new OvalchaseDaredevil();
         harness.setGraveyard(player1, List.of(graveyardCard));
         harness.addToBattlefield(player1, new MycosynthLattice());
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new OvalchaseDaredevil()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -177,7 +169,7 @@ class OvalchaseDaredevilTest extends BaseCardTest {
         OvalchaseDaredevil daredevil = new OvalchaseDaredevil();
         harness.setGraveyard(player1, List.of(daredevil));
         addCreatureReady(player1, new KeyToTheCity());
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new ServoExhibition()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);

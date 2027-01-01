@@ -147,8 +147,4 @@ class PiperOfTheSwarmTest extends BaseCardTest {
         card.setSubtypes(List.of(CardSubtype.RAT));
         return addCreatureReady(player, card);
     }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
 }

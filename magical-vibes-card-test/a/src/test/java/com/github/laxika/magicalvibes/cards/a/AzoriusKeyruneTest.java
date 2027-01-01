@@ -184,8 +184,6 @@ class AzoriusKeyruneTest extends BaseCardTest {
     }
 
     private Permanent addReadyKeyrune(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new AzoriusKeyrune());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new AzoriusKeyrune());
     }
 }

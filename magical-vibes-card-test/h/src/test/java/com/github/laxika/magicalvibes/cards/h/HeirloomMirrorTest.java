@@ -31,7 +31,7 @@ class HeirloomMirrorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn, milled));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, mirror), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, mirror), null, null);
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
 
@@ -50,7 +50,7 @@ class HeirloomMirrorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         for (int i = 0; i < 3; i++) {
-            harness.activateAbility(player1, indexOf(player1, mirror), null, null);
+            harness.activateAbility(player1, battlefieldIndex(player1, mirror), null, null);
             harness.handleCardChosen(player1, 0);
             harness.passBothPriorities();
             if (i < 2) {
@@ -70,7 +70,7 @@ class HeirloomMirrorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(player1, fiend), null, target.getId(), com.github.laxika.magicalvibes.model.Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(player1, fiend), null, target.getId(), com.github.laxika.magicalvibes.model.Zone.GRAVEYARD);
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
@@ -87,7 +87,7 @@ class HeirloomMirrorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, fiend), null, target.getId(), com.github.laxika.magicalvibes.model.Zone.GRAVEYARD))
+                player1, battlefieldIndex(player1, fiend), null, target.getId(), com.github.laxika.magicalvibes.model.Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -98,7 +98,7 @@ class HeirloomMirrorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.forceStep(TurnStep.END_STEP);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, mirror), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, mirror), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(mirror.isTapped()).isFalse();
         harness.assertLife(player1, 20);
@@ -113,7 +113,7 @@ class HeirloomMirrorTest extends BaseCardTest {
         harness.setHand(player1, List.of(discarded));
         harness.setLibrary(player1, List.of(drawn, milled));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, mirror), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, mirror), null, null);
         harness.handleCardChosen(player1, 0);
         gd.playerBattlefields.get(player1.getId()).remove(mirror);
         harness.setGraveyard(player1, List.of(discarded, mirror.getCard()));
@@ -132,7 +132,7 @@ class HeirloomMirrorTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, fiend), null, target.getId(),
+        harness.activateAbility(player1, battlefieldIndex(player1, fiend), null, target.getId(),
                 com.github.laxika.magicalvibes.model.Zone.GRAVEYARD);
         harness.setGraveyard(player2, List.of());
         harness.setHand(player2, List.of(target));
@@ -151,7 +151,7 @@ class HeirloomMirrorTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, fiend), null, target.getId(),
+        harness.activateAbility(player1, battlefieldIndex(player1, fiend), null, target.getId(),
                 com.github.laxika.magicalvibes.model.Zone.GRAVEYARD);
         gd.playerBattlefields.get(player1.getId()).remove(fiend);
 
@@ -168,7 +168,7 @@ class HeirloomMirrorTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, mirror), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, mirror), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(mirror.isTapped()).isFalse();
         harness.assertLife(player1, 20);
@@ -183,7 +183,7 @@ class HeirloomMirrorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Island(), new Island()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, mirror), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, mirror), null, null);
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
 
@@ -203,7 +203,7 @@ class HeirloomMirrorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(player1, fiend), null, target.getId(),
+        harness.activateAbility(player1, battlefieldIndex(player1, fiend), null, target.getId(),
                 com.github.laxika.magicalvibes.model.Zone.GRAVEYARD);
         harness.passBothPriorities();
 
@@ -221,9 +221,5 @@ class HeirloomMirrorTest extends BaseCardTest {
         mirror.setCard(card.getBackFaceCard());
         mirror.setTransformed(true);
         return mirror;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

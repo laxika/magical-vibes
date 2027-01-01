@@ -142,8 +142,4 @@ class UthrosTitanicGodcoreTest extends BaseCardTest {
         assertThat(creature.isTapped()).isFalse();
         assertThat(uthros.getCounterCount(CounterType.CHARGE)).isZero();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

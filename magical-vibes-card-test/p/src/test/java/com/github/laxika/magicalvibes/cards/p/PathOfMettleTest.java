@@ -70,7 +70,7 @@ class PathOfMettleTest extends BaseCardTest {
     void metzaliAddsAnyColorMana() {
         Permanent metzali = addTransformedMetzali(player1);
 
-        harness.activateAbility(player1, indexOf(player1, metzali), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, metzali), 0, null, null);
         harness.handleListChoice(player1, "BLUE");
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
@@ -84,7 +84,7 @@ class PathOfMettleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.RED, 1);
 
-        harness.activateAbility(player1, indexOf(player1, metzali), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, metzali), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore - 2);
@@ -99,7 +99,7 @@ class PathOfMettleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, metzali), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, metzali), 2, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(attacker);
@@ -137,7 +137,7 @@ class PathOfMettleTest extends BaseCardTest {
         Permanent defender = harness.addToBattlefieldAndReturn(player2, new FanaticalFirebrand());
 
         declareAttackers(player1, sentinel, firebrand);
-        harness.activateAbility(player2, indexOf(player2, defender), 0, null, firebrand.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, defender), 0, null, firebrand.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -152,7 +152,7 @@ class PathOfMettleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, metzali), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, metzali), 2, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(sentinel);
@@ -169,7 +169,7 @@ class PathOfMettleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, metzali), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, metzali), 2, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(sentinel);
@@ -193,15 +193,14 @@ class PathOfMettleTest extends BaseCardTest {
         harness.beginAttackerDeclarationInput();
 
         List<Integer> indices = java.util.Arrays.stream(attackers)
-                .map(attacker -> indexOf(player, attacker))
+                .map(attacker -> battlefieldIndex(player, attacker))
                 .toList();
         gs.declareAttackers(gd, player, indices, null, null);
     }
 
     private Permanent addTransformedMetzali(Player player) {
         PathOfMettle card = new PathOfMettle();
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(player, card);
         permanent.setCard(card.getBackFaceCard());
         permanent.setTransformed(true);
         return permanent;
@@ -218,12 +217,6 @@ class PathOfMettleTest extends BaseCardTest {
         keywordSet.addAll(List.of(keywords));
         card.setKeywords(keywordSet);
 
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
+        return addCreatureReady(player, card);
     }
 }

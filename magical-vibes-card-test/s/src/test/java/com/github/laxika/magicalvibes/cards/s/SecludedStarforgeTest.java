@@ -217,21 +217,11 @@ class SecludedStarforgeTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private Permanent addStarforge(com.github.laxika.magicalvibes.model.Player player) {
         return harness.addToBattlefieldAndReturn(player, new SecludedStarforge());
     }
 
     private Permanent addArtifact(com.github.laxika.magicalvibes.model.Player player) {
         return addCreatureReady(player, new Ornithopter());
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

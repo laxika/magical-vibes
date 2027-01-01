@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.c.CrawWurm;
 import com.github.laxika.magicalvibes.cards.s.Sacrifice;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -44,7 +43,7 @@ class PersonalIncarnationTest extends BaseCardTest {
         Permanent incarnation = addCreatureReady(player2, card);
         setOwnerAndController(incarnation, player1, player2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player2, indexOf(player2, incarnation), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player2, battlefieldIndex(player2, incarnation), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -75,11 +74,11 @@ class PersonalIncarnationTest extends BaseCardTest {
         Permanent firstSorcerer = addCreatureReady(player1, new ProdigalSorcerer());
         Permanent secondSorcerer = addCreatureReady(player1, new ProdigalSorcerer());
 
-        harness.activateAbility(player1, indexOf(player1, incarnation), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, incarnation), null, null);
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, firstSorcerer), null, incarnation.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, firstSorcerer), null, incarnation.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, secondSorcerer), null, incarnation.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, secondSorcerer), null, incarnation.getId());
         harness.passBothPriorities();
 
         assertThat(incarnation.getMarkedDamage()).isEqualTo(1);
@@ -93,10 +92,10 @@ class PersonalIncarnationTest extends BaseCardTest {
         Permanent incarnation = addCreatureReady(player2, card);
         setOwnerAndController(incarnation, player1, player2);
 
-        harness.activateAbility(player1, indexOf(player2, incarnation), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player2, incarnation), null, null);
         harness.passBothPriorities();
         Permanent sorcerer = addCreatureReady(player1, new ProdigalSorcerer());
-        harness.activateAbility(player1, indexOf(player1, sorcerer), null, incarnation.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sorcerer), null, incarnation.getId());
         harness.passBothPriorities();
 
         assertThat(incarnation.getMarkedDamage()).isZero();
@@ -108,7 +107,7 @@ class PersonalIncarnationTest extends BaseCardTest {
     void repeatedActivationsAccumulateForCombatDamage() {
         Permanent incarnation = addCreatureReady(player1, new PersonalIncarnation());
         for (int i = 0; i < 2; i++) {
-            harness.activateAbility(player1, indexOf(player1, incarnation), null, null);
+            harness.activateAbility(player1, battlefieldIndex(player1, incarnation), null, null);
             harness.passBothPriorities();
         }
 
@@ -124,12 +123,12 @@ class PersonalIncarnationTest extends BaseCardTest {
     void unusedRedirectionExpiresAtEndOfTurn() {
         Permanent incarnation = addCreatureReady(player1, new PersonalIncarnation());
         Permanent sorcerer = addCreatureReady(player1, new ProdigalSorcerer());
-        harness.activateAbility(player1, indexOf(player1, incarnation), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, incarnation), null, null);
         harness.passBothPriorities();
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
         advanceToUpkeep(player2);
-        harness.activateAbility(player1, indexOf(player1, sorcerer), null, incarnation.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sorcerer), null, incarnation.getId());
         harness.passBothPriorities();
 
         assertThat(incarnation.getMarkedDamage()).isEqualTo(1);
@@ -156,11 +155,11 @@ class PersonalIncarnationTest extends BaseCardTest {
         Permanent sorcerer = addCreatureReady(player1, new ProdigalSorcerer());
         int lifeBefore = gd.getLife(player1.getId());
 
-        harness.activateAbility(player1, indexOf(player1, incarnation), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, incarnation), null, null);
         harness.passBothPriorities();
 
         // Sorcerer pings the Incarnation for 1 — that 1 damage is dealt to its owner instead
-        harness.activateAbility(player1, indexOf(player1, sorcerer), null, incarnation.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sorcerer), null, incarnation.getId());
         harness.passBothPriorities();
 
         assertThat(incarnation.getMarkedDamage()).isEqualTo(0);
@@ -206,9 +205,5 @@ class PersonalIncarnationTest extends BaseCardTest {
         blocker.setBlocking(true);
         blockAttackerAt(blocker, 0);
 
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

@@ -265,9 +265,7 @@ class HavengulLaboratoryTest extends BaseCardTest {
     }
 
     private Permanent addLaboratory() {
-        Permanent laboratory = harness.addToBattlefieldAndReturn(player1, new HavengulLaboratory());
-        laboratory.setSummoningSick(false);
-        return laboratory;
+        return addCreatureReady(player1, new HavengulLaboratory());
     }
 
     private void investigate(Permanent laboratory, int count) {

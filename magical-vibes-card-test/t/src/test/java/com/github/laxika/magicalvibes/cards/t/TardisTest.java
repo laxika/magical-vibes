@@ -29,7 +29,7 @@ class TardisTest extends BaseCardTest {
         Permanent crew = addCreatureReady(player1, new GrizzlyBears());
         prepareMainPhase();
 
-        harness.activateAbility(player1, indexOf(player1, tardis), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, tardis), null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, tardis)).isTrue();
@@ -44,7 +44,7 @@ class TardisTest extends BaseCardTest {
         addCreatureReady(player1, new GrizzlyBears());
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> crew(tardis));
 
-        declareAttackers(List.of(indexOf(player1, tardis)));
+        declareAttackers(List.of(battlefieldIndex(player1, tardis)));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -73,7 +73,7 @@ class TardisTest extends BaseCardTest {
         addCreatureReady(player1, new GrizzlyBears());
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> crew(tardis));
 
-        declareAttackers(List.of(indexOf(player1, tardis)));
+        declareAttackers(List.of(battlefieldIndex(player1, tardis)));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -86,7 +86,7 @@ class TardisTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> crew(tardis));
 
-        declareAttackers(List.of(indexOf(player1, tardis)));
+        declareAttackers(List.of(battlefieldIndex(player1, tardis)));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
         harness.setLibrary(player1, List.of());
@@ -110,7 +110,7 @@ class TardisTest extends BaseCardTest {
         addCreatureReady(player1, new GrizzlyBears());
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> crew(tardis));
 
-        declareAttackers(List.of(indexOf(player1, tardis)));
+        declareAttackers(List.of(battlefieldIndex(player1, tardis)));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -138,7 +138,7 @@ class TardisTest extends BaseCardTest {
         addCreatureReady(player1, new GrizzlyBears());
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> crew(tardis));
 
-        declareAttackers(List.of(indexOf(player1, tardis)));
+        declareAttackers(List.of(battlefieldIndex(player1, tardis)));
         harness.setHand(player2, List.of(new DoomBlade()));
         harness.addMana(player2, ManaColor.BLACK, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -166,14 +166,12 @@ class TardisTest extends BaseCardTest {
     }
 
     private Permanent addTardis() {
-        Permanent tardis = harness.addToBattlefieldAndReturn(player1, new Tardis());
-        tardis.setSummoningSick(false);
-        return tardis;
+        return addCreatureReady(player1, new Tardis());
     }
 
     private void crew(Permanent tardis) {
         prepareMainPhase();
-        harness.activateAbility(player1, indexOf(player1, tardis), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, tardis), null, null);
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.PermanentChoice) {
             harness.handlePermanentChosen(player1, findPermanent(player1, "Grizzly Bears").getId());
         }
@@ -184,20 +182,10 @@ class TardisTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void preparePlanechase() {
         gd.planechase = new PlanechaseState();
         gd.planechase.controllerId = player1.getId();
         gd.planechase.deck.add(new Orzhova());
         gd.planechase.faceUp.add(new PlanarObject(new Panopticon(), gd.nextTimestamp()));
-    }
-
-    private int indexOf(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

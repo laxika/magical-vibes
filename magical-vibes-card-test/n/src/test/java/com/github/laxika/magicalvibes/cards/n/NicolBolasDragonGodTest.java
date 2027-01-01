@@ -277,8 +277,4 @@ class NicolBolasDragonGodTest extends BaseCardTest {
         harness.clearPriorityPassed();
         return permanent;
     }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
 }

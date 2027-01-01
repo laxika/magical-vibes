@@ -147,10 +147,4 @@ class TheJollyBalloonManTest extends BaseCardTest {
     private Permanent addJollyReady(Player player) {
         return addCreatureReady(player, new TheJollyBalloonMan());
     }
-
-    private void prepareMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

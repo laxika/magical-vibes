@@ -261,7 +261,6 @@ class ObeliskOfAlaraTest extends BaseCardTest {
     }
 
     private void addReadyObelisk(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ObeliskOfAlara());
-        perm.setSummoningSick(false);
+        addCreatureReady(player, new ObeliskOfAlara());
     }
 }

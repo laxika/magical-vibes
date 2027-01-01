@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +24,7 @@ class PatrolSignalerTest extends BaseCardTest {
         Permanent signaler = addTapped(player1, new PatrolSignaler());
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, null);
 
@@ -58,7 +57,7 @@ class PatrolSignalerTest extends BaseCardTest {
         addCreatureReady(player1, new PatrolSignaler());
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -72,7 +71,7 @@ class PatrolSignalerTest extends BaseCardTest {
         signaler.tap();
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -86,7 +85,7 @@ class PatrolSignalerTest extends BaseCardTest {
     void cannotActivateWithoutEnoughMana() {
         Permanent signaler = addTapped(player1, new PatrolSignaler());
         harness.addMana(player1, ManaColor.WHITE, 1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -102,7 +101,7 @@ class PatrolSignalerTest extends BaseCardTest {
     void canActivateDuringOpponentsTurn() {
         addTapped(player1, new PatrolSignaler());
         harness.addMana(player1, ManaColor.WHITE, 2);
-        enterMainWithPriority(player2);
+        prepareMainPhase(player2);
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -115,11 +114,5 @@ class PatrolSignalerTest extends BaseCardTest {
         Permanent perm = addCreatureReady(player, card);
         perm.tap();
         return perm;
-    }
-
-    private void enterMainWithPriority(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

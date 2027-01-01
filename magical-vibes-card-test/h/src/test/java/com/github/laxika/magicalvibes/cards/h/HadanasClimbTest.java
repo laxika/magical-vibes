@@ -81,7 +81,7 @@ class HadanasClimbTest extends BaseCardTest {
     void wingedTempleAddsAnyColorMana() {
         Permanent temple = addTransformedTemple(player1);
 
-        harness.activateAbility(player1, indexOf(player1, temple), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, temple), 0, null, null);
         harness.handleListChoice(player1, "BLUE");
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
@@ -96,7 +96,7 @@ class HadanasClimbTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, temple), 1, null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, temple), 1, null, creature.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
@@ -114,7 +114,7 @@ class HadanasClimbTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, temple), 1, null, creature.getId()))
+                player1, battlefieldIndex(player1, temple), 1, null, creature.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -195,7 +195,7 @@ class HadanasClimbTest extends BaseCardTest {
         advanceToCombat(player1);
         harness.handlePermanentChosen(player1, creature.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, climb), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, climb), 0, null, null);
         harness.handleListChoice(player1, "GREEN");
 
         assertThat(climb.isTapped()).isTrue();
@@ -211,7 +211,7 @@ class HadanasClimbTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, temple), 1, null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, temple), 1, null, creature.getId());
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
         harness.passBothPriorities();
 
@@ -233,7 +233,7 @@ class HadanasClimbTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, temple), 1, null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, temple), 1, null, creature.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(-1);
@@ -249,7 +249,7 @@ class HadanasClimbTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
-        harness.activateAbility(player1, indexOf(player1, temple), 1, null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, temple), 1, null, creature.getId());
         harness.passBothPriorities();
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.UPKEEP);
@@ -261,14 +261,9 @@ class HadanasClimbTest extends BaseCardTest {
 
     private Permanent addTransformedTemple(Player player) {
         HadanasClimb card = new HadanasClimb();
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(player, card);
         permanent.setCard(card.getBackFaceCard());
         permanent.setTransformed(true);
         return permanent;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

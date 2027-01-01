@@ -196,8 +196,4 @@ class GethThaneOfContractsTest extends BaseCardTest {
         harness.activateAbility(player1, battlefieldIndex(geth), 0, null, card.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

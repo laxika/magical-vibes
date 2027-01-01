@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -55,7 +54,7 @@ class JillShivasDominantTest extends BaseCardTest {
         jill.setSummoningSick(false);
 
         addTransformMana();
-        harness.activateAbility(player1, indexOf(player1, jill), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, jill), 0, null, null);
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice choice =
@@ -128,7 +127,7 @@ class JillShivasDominantTest extends BaseCardTest {
         jill.setSummoningSick(true);
         addTransformMana();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, jill), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, jill), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(jill.isTapped()).isFalse();
     }
@@ -139,7 +138,7 @@ class JillShivasDominantTest extends BaseCardTest {
         harness.forceStep(TurnStep.UPKEEP);
         addTransformMana();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, jill), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, jill), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(jill.isTapped()).isFalse();
     }
@@ -152,7 +151,7 @@ class JillShivasDominantTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         addTransformMana();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, jill), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, jill), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(jill.isTapped()).isFalse();
     }
@@ -212,9 +211,5 @@ class JillShivasDominantTest extends BaseCardTest {
         harness.forceStep(TurnStep.DRAW);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

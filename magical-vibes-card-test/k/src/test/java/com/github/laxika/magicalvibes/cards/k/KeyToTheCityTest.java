@@ -169,9 +169,7 @@ class KeyToTheCityTest extends BaseCardTest {
     }
 
     private Permanent addReadyKey(Player player) {
-        Permanent key = harness.addToBattlefieldAndReturn(player, new KeyToTheCity());
-        key.setSummoningSick(false);
-        return key;
+        return addCreatureReady(player, new KeyToTheCity());
     }
 
     private Permanent addTappedKey(Player player) {

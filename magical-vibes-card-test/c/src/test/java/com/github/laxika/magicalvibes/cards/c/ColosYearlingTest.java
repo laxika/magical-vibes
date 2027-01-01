@@ -5,13 +5,11 @@ import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -55,7 +53,10 @@ class ColosYearlingTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         Permanent yearling = addAttackingYearling();
 
-        assertThatThrownBy(() -> declareBlock(blocker, yearling))
+        assertThatThrownBy(() -> {
+            prepareDeclareBlockers();
+            declareBlock(blocker, yearling);
+        })
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be blocked");
     }
@@ -66,6 +67,7 @@ class ColosYearlingTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         Permanent yearling = addAttackingYearling();
 
+        prepareDeclareBlockers();
         declareBlock(blocker, yearling);
 
         assertThat(blocker.isBlocking()).isTrue();
@@ -78,6 +80,7 @@ class ColosYearlingTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         Permanent yearling = addAttackingYearling();
 
+        prepareDeclareBlockers();
         declareBlock(blocker, yearling);
 
         assertThat(blocker.isBlocking()).isTrue();
@@ -103,13 +106,6 @@ class ColosYearlingTest extends BaseCardTest {
         Permanent yearling = addCreatureReady(player1, new ColosYearling());
         yearling.setAttacking(true);
         return yearling;
-    }
-
-    private void declareBlock(Permanent blocker, Permanent attacker) {
-        prepareDeclareBlockers();
-        int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
-        int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIndex, attackerIndex)));
     }
 
     @Test

@@ -23,12 +23,10 @@ class CarrionThrashTest extends BaseCardTest {
 
     private void killInCombat() {
         harness.addToBattlefield(player1, new Swamp());
-        Permanent blocker = harness.addToBattlefieldAndReturn(player1, new CarrionThrash());
-        blocker.setSummoningSick(false);
+        Permanent blocker = addCreatureReady(player1, new CarrionThrash());
         blocker.setBlocking(true);
 
-        Permanent attacker = harness.addToBattlefieldAndReturn(player2, new CavernThoctar());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player2, new CavernThoctar());
         attacker.setAttacking(true);
         blockAttackerAt(blocker, 0);
 

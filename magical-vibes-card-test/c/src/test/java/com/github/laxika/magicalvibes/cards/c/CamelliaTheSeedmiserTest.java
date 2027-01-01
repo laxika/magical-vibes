@@ -179,9 +179,7 @@ class CamelliaTheSeedmiserTest extends BaseCardTest {
         food.setToken(true);
         food.setSubtypes(List.of(CardSubtype.FOOD));
 
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, food);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, food);
     }
 
     private Permanent addSquirrel(Player player, String name) {
@@ -193,8 +191,6 @@ class CamelliaTheSeedmiserTest extends BaseCardTest {
         squirrel.setToken(true);
         squirrel.setSubtypes(List.of(CardSubtype.SQUIRREL));
 
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, squirrel);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, squirrel);
     }
 }

@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.n;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.l.LeafGilder;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -25,7 +24,7 @@ class NissaVastwoodSeerTest extends BaseCardTest {
     @Test
     @DisplayName("The enter trigger offers only basic Forest cards and puts the chosen one into hand")
     void enterTriggerFetchesBasicForest() {
-        setLibrary(new Forest(), new Mountain(), new LeafGilder());
+        harness.setLibrary(player1, new Forest(), new Mountain(), new LeafGilder());
         castNissa();
 
         harness.handleMayAbilityChosen(player1, true);
@@ -43,7 +42,7 @@ class NissaVastwoodSeerTest extends BaseCardTest {
     @Test
     @DisplayName("Declining the enter trigger leaves the library untouched")
     void decliningEnterTriggerFetchesNothing() {
-        setLibrary(new Forest(), new Mountain());
+        harness.setLibrary(player1, new Forest(), new Mountain());
         castNissa();
 
         harness.handleMayAbilityChosen(player1, false);
@@ -55,7 +54,7 @@ class NissaVastwoodSeerTest extends BaseCardTest {
     @Test
     @DisplayName("A land entering does not transform Nissa while you control fewer than seven lands")
     void landfallBelowSevenLandsDoesNotTransform() {
-        setLibrary(new LeafGilder());
+        harness.setLibrary(player1, new LeafGilder());
         Permanent nissa = addReadyNissa(player1);
         addLands(player1, 5);
         harness.setHand(player1, List.of(new Forest()));
@@ -71,7 +70,7 @@ class NissaVastwoodSeerTest extends BaseCardTest {
     @Test
     @DisplayName("The seventh land counts itself, so Nissa returns transformed as a planeswalker")
     void landfallAtSevenLandsTransforms() {
-        setLibrary(new LeafGilder());
+        harness.setLibrary(player1, new LeafGilder());
         addReadyNissa(player1);
         addLands(player1, 6);
         harness.setHand(player1, List.of(new Forest()));
@@ -91,7 +90,7 @@ class NissaVastwoodSeerTest extends BaseCardTest {
     @Test
     @DisplayName("A land an opponent plays never transforms Nissa")
     void opponentLandDoesNotTransform() {
-        setLibrary(new LeafGilder());
+        harness.setLibrary(player1, new LeafGilder());
         Permanent nissa = addReadyNissa(player1);
         addLands(player1, 6);
         addLands(player2, 6);
@@ -109,7 +108,7 @@ class NissaVastwoodSeerTest extends BaseCardTest {
     @Test
     @DisplayName("The search may fail to find even when a basic Forest is available")
     void searchMayFailToFind() {
-        setLibrary(new Forest(), new Mountain());
+        harness.setLibrary(player1, new Forest(), new Mountain());
         castNissa();
 
         harness.handleMayAbilityChosen(player1, true);
@@ -123,7 +122,7 @@ class NissaVastwoodSeerTest extends BaseCardTest {
     @Test
     @DisplayName("Searching a library with no basic Forest completes without taking a card")
     void searchWithoutForestCompletes() {
-        setLibrary(new Mountain());
+        harness.setLibrary(player1, new Mountain());
         castNissa();
 
         harness.handleMayAbilityChosen(player1, true);
@@ -136,7 +135,7 @@ class NissaVastwoodSeerTest extends BaseCardTest {
     @Test
     @DisplayName("Entering while seven lands are already controlled does not transform Nissa")
     void enteringWithSevenLandsDoesNotTransform() {
-        setLibrary(new Forest());
+        harness.setLibrary(player1, new Forest());
         addLands(player1, 7);
         castNissa();
         harness.handleMayAbilityChosen(player1, false);
@@ -148,7 +147,7 @@ class NissaVastwoodSeerTest extends BaseCardTest {
     @Test
     @DisplayName("Losing the seventh land before resolution prevents transformation")
     void landfallRechecksLandCountOnResolution() {
-        setLibrary(new Forest());
+        harness.setLibrary(player1, new Forest());
         addReadyNissa(player1);
         addLands(player1, 6);
         harness.setHand(player1, List.of(new Mountain()));
@@ -166,7 +165,7 @@ class NissaVastwoodSeerTest extends BaseCardTest {
     @Test
     @DisplayName("A Nissa that leaves before the landfall trigger resolves is not returned")
     void landfallDoesNotReturnNissaThatAlreadyLeft() {
-        setLibrary(new Forest());
+        harness.setLibrary(player1, new Forest());
         Permanent nissa = addReadyNissa(player1);
         addLands(player1, 6);
         harness.setHand(player1, List.of(new Forest()));
@@ -183,7 +182,7 @@ class NissaVastwoodSeerTest extends BaseCardTest {
     @Test
     @DisplayName("A stolen Nissa returns as a new planeswalker under her owner's control")
     void landfallReturnsUnderOwnersControl() {
-        setLibrary(new Forest());
+        harness.setLibrary(player1, new Forest());
         NissaVastwoodSeer card = new NissaVastwoodSeer();
         card.setOwnerId(player2.getId());
         Permanent original = addCreatureReady(player1, card);
@@ -205,7 +204,7 @@ class NissaVastwoodSeerTest extends BaseCardTest {
     @Test
     @DisplayName("Lands entering without being played trigger Nissa only once for the original object")
     void multipleLandfallTriggersDoNotTransformReturnedNissaAgain() {
-        setLibrary(new Forest());
+        harness.setLibrary(player1, new Forest());
         addReadyNissa(player1);
         addLands(player1, 6);
 
@@ -224,7 +223,7 @@ class NissaVastwoodSeerTest extends BaseCardTest {
     @Test
     @DisplayName("An opponent's land does not trigger Nissa even when her controller has seven lands")
     void opponentLandDoesNotTriggerWithSevenLands() {
-        setLibrary(new Forest());
+        harness.setLibrary(player1, new Forest());
         addReadyNissa(player1);
         addLands(player1, 7);
         harness.setHand(player2, List.of(new Forest()));
@@ -257,9 +256,5 @@ class NissaVastwoodSeerTest extends BaseCardTest {
         for (int i = 0; i < count; i++) {
             harness.addToBattlefield(player, new Forest());
         }
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

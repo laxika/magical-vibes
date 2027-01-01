@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.n.Narcissism;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -197,12 +196,6 @@ class SlitheryStalkerTest extends BaseCardTest {
         declareBlock(blocker, attacker);
 
         assertThat(blocker.isBlocking()).isTrue();
-    }
-
-    private void declareBlock(Permanent blocker, Permanent attacker) {
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
-                gd.playerBattlefields.get(player1.getId()).indexOf(attacker))));
     }
 
     private void castAndResolve(UUID targetId) {

@@ -28,7 +28,7 @@ class GrizzledAnglerTest extends BaseCardTest {
         Permanent angler = addCreatureReady(player1, new GrizzledAngler());
         harness.setLibrary(player1, List.of(new Cancel(), new Cancel()));
 
-        harness.activateAbility(player1, indexOf(player1, angler), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, angler), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
@@ -43,7 +43,7 @@ class GrizzledAnglerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new Memnite()));
         harness.setLibrary(player1, List.of(new Cancel(), new Cancel()));
 
-        harness.activateAbility(player1, indexOf(player1, angler), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, angler), null, null);
         harness.passBothPriorities();
 
         assertThat(angler.isTransformed()).isTrue();
@@ -58,7 +58,7 @@ class GrizzledAnglerTest extends BaseCardTest {
         Permanent angler = addCreatureReady(player1, new GrizzledAngler());
         harness.setLibrary(player1, List.of(new Memnite(), new Cancel()));
 
-        harness.activateAbility(player1, indexOf(player1, angler), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, angler), null, null);
         harness.passBothPriorities();
 
         assertThat(angler.isTransformed()).isTrue();
@@ -73,7 +73,7 @@ class GrizzledAnglerTest extends BaseCardTest {
         Permanent ownBear = addCreatureReady(player1, new GrizzlyBears());
 
         harness.addMana(player1, ManaColor.COLORLESS, 6);
-        harness.activateAbility(player1, indexOf(player1, anglerfish), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, anglerfish), null, null);
         harness.passBothPriorities();
 
         assertThat(als.attackRequirements(gd, enemyBear).size()).isPositive();
@@ -86,7 +86,7 @@ class GrizzledAnglerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new GrizzledAngler()));
         harness.setLibrary(player1, List.of(new Cancel(), new Cancel()));
 
-        harness.activateAbility(player1, indexOf(player1, angler), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, angler), null, null);
         harness.passBothPriorities();
 
         assertThat(angler.isTransformed()).isFalse();
@@ -99,7 +99,7 @@ class GrizzledAnglerTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new Memnite()));
         harness.setLibrary(player1, List.of(new Cancel(), new Cancel()));
 
-        harness.activateAbility(player1, indexOf(player1, angler), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, angler), null, null);
         harness.passBothPriorities();
 
         assertThat(angler.isTransformed()).isFalse();
@@ -112,7 +112,7 @@ class GrizzledAnglerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new Memnite()));
         harness.setLibrary(player1, List.of());
 
-        harness.activateAbility(player1, indexOf(player1, angler), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, angler), null, null);
         harness.passBothPriorities();
 
         assertThat(angler.isTransformed()).isTrue();
@@ -126,7 +126,7 @@ class GrizzledAnglerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new Memnite()));
         harness.setLibrary(player1, List.of(new Cancel(), new Cancel()));
 
-        harness.activateAbility(player1, indexOf(player1, angler), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, angler), null, null);
         harness.setGraveyard(player1, List.of());
         harness.passBothPriorities();
 
@@ -140,7 +140,7 @@ class GrizzledAnglerTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
-        harness.activateAbility(player1, indexOf(player1, anglerfish), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, anglerfish), null, null);
         harness.passBothPriorities();
 
         harness.addToBattlefield(player2, new VillageMessenger());
@@ -159,14 +159,10 @@ class GrizzledAnglerTest extends BaseCardTest {
         harness.setGraveyard(player, List.of(new Memnite()));
         harness.setLibrary(player, List.of(new Cancel(), new Cancel()));
 
-        harness.activateAbility(player, indexOf(player, angler), null, null);
+        harness.activateAbility(player, battlefieldIndex(player, angler), null, null);
         harness.passBothPriorities();
 
         assertThat(angler.isTransformed()).isTrue();
         return angler;
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

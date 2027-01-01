@@ -26,7 +26,7 @@ class KazuulsTollCollectorTest extends BaseCardTest {
     void attachesControlledEquipmentToItself() {
         Permanent collector = addReadyCollector(player1);
         Permanent equipment = addEquipment(player1);
-        prepareSorcerySpeedActivation(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, equipment.getId());
         harness.passBothPriorities();
@@ -39,7 +39,7 @@ class KazuulsTollCollectorTest extends BaseCardTest {
     void cannotTargetOpponentsEquipment() {
         addReadyCollector(player1);
         Permanent equipment = addEquipment(player2);
-        prepareSorcerySpeedActivation(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, equipment.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -62,7 +62,7 @@ class KazuulsTollCollectorTest extends BaseCardTest {
     @DisplayName("Cannot target a controlled permanent that is not Equipment")
     void cannotTargetNonEquipment() {
         Permanent collector = addReadyCollector(player1);
-        prepareSorcerySpeedActivation(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, collector.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -73,7 +73,7 @@ class KazuulsTollCollectorTest extends BaseCardTest {
     void cannotActivateDuringCombat() {
         addReadyCollector(player1);
         Permanent equipment = addEquipment(player1);
-        prepareSorcerySpeedActivation(player1);
+        prepareMainPhase(player1);
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, equipment.getId()))
@@ -85,7 +85,7 @@ class KazuulsTollCollectorTest extends BaseCardTest {
     void cannotActivateWithNonemptyStack() {
         addReadyCollector(player1);
         Permanent equipment = addEquipment(player1);
-        prepareSorcerySpeedActivation(player1);
+        prepareMainPhase(player1);
         harness.activateAbility(player1, 0, null, equipment.getId());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, equipment.getId()))
@@ -100,7 +100,7 @@ class KazuulsTollCollectorTest extends BaseCardTest {
         collector.setSummoningSick(true);
         collector.tap();
         Permanent equipment = addEquipment(player1);
-        prepareSorcerySpeedActivation(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, equipment.getId());
         harness.passBothPriorities();
@@ -115,7 +115,7 @@ class KazuulsTollCollectorTest extends BaseCardTest {
         Permanent collector = addReadyCollector(player1);
         Permanent first = addEquipment(player1);
         Permanent second = addEquipment(player1);
-        prepareSorcerySpeedActivation(player1);
+        prepareMainPhase(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
 
         harness.activateAbility(player1, 0, null, first.getId());
@@ -133,7 +133,7 @@ class KazuulsTollCollectorTest extends BaseCardTest {
         Permanent collector = addReadyCollector(player1);
         Permanent otherCollector = addReadyCollector(player1);
         Permanent equipment = addEquipment(player1);
-        prepareSorcerySpeedActivation(player1);
+        prepareMainPhase(player1);
         harness.activateAbility(player1, 1, null, equipment.getId());
         harness.passBothPriorities();
         assertThat(equipment.getAttachedTo()).isEqualTo(otherCollector.getId());
@@ -150,7 +150,7 @@ class KazuulsTollCollectorTest extends BaseCardTest {
         Permanent collector = addReadyCollector(player1);
         Permanent otherCollector = addReadyCollector(player1);
         Permanent equipment = addEquipment(player1);
-        prepareSorcerySpeedActivation(player1);
+        prepareMainPhase(player1);
         harness.activateAbility(player1, 1, null, equipment.getId());
         harness.passBothPriorities();
         harness.activateAbility(player1, 0, null, equipment.getId());
@@ -169,7 +169,7 @@ class KazuulsTollCollectorTest extends BaseCardTest {
     void doesNotAttachEquipmentAfterLosingControl() {
         addReadyCollector(player1);
         Permanent equipment = addEquipment(player1);
-        prepareSorcerySpeedActivation(player1);
+        prepareMainPhase(player1);
         harness.activateAbility(player1, 0, null, equipment.getId());
 
         gd.playerBattlefields.get(player1.getId()).remove(equipment);
@@ -187,12 +187,6 @@ class KazuulsTollCollectorTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player, new StriderHarness());
     }
 
-    private void prepareSorcerySpeedActivation(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @CardUsed({KazuulsTollCollector.class, BludgeonBrawl.class, MindStone.class})
     @DisplayName("Attaches an artifact that Bludgeon Brawl made an Equipment, but not one that stopped being an Equipment")
@@ -201,7 +195,7 @@ class KazuulsTollCollectorTest extends BaseCardTest {
         Permanent brawl = harness.addToBattlefieldAndReturn(player1, new BludgeonBrawl());
         Permanent stone = harness.addToBattlefieldAndReturn(player1, new MindStone());
         Permanent other = harness.addToBattlefieldAndReturn(player1, new MindStone());
-        prepareSorcerySpeedActivation(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, stone.getId());
         harness.passBothPriorities();

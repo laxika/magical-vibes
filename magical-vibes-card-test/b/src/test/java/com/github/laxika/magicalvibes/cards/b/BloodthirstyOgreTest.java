@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.cards.w.WanderingOnes;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -30,9 +29,9 @@ class BloodthirstyOgreTest extends BaseCardTest {
     @DisplayName("Tap ability puts a devotion counter on itself")
     void tapPutsDevotionCounter() {
         Permanent ogre = addCreatureReady(player1, new BloodthirstyOgre());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
-        harness.activateAbility(player1, indexOf(player1, ogre), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ogre), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(ogre.getCounterCount(CounterType.DEVOTION)).isEqualTo(1);
@@ -44,13 +43,13 @@ class BloodthirstyOgreTest extends BaseCardTest {
         Permanent ogre = addCreatureReady(player1, new BloodthirstyOgre());
         harness.addToBattlefield(player1, new KuroPitlord());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new OrderOfTheSacredBell());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
-        harness.activateAbility(player1, indexOf(player1, ogre), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ogre), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(ogre.isTapped()).isTrue();
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, ogre), 1, null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, ogre), 1, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -60,11 +59,11 @@ class BloodthirstyOgreTest extends BaseCardTest {
         Permanent ogre = addCreatureReady(player1, new BloodthirstyOgre());
         harness.addToBattlefield(player1, new KuroPitlord());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new OrderOfTheSacredBell());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         putDevotionCounters(ogre, 2);
 
-        harness.activateAbility(player1, indexOf(player1, ogre), 1, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, ogre), 1, null, target.getId());
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(-2);
@@ -77,11 +76,11 @@ class BloodthirstyOgreTest extends BaseCardTest {
         Permanent ogre = addCreatureReady(player1, new BloodthirstyOgre());
         harness.addToBattlefield(player1, new KuroPitlord());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new WanderingOnes());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         putDevotionCounters(ogre, 2);
 
-        harness.activateAbility(player1, indexOf(player1, ogre), 1, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, ogre), 1, null, target.getId());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Wandering Ones");
@@ -93,9 +92,9 @@ class BloodthirstyOgreTest extends BaseCardTest {
         Permanent ogre = addCreatureReady(player1, new BloodthirstyOgre());
         harness.addToBattlefield(player1, new KuroPitlord());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new WanderingOnes());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
-        harness.activateAbility(player1, indexOf(player1, ogre), 1, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, ogre), 1, null, target.getId());
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, target)).isZero();
@@ -109,9 +108,9 @@ class BloodthirstyOgreTest extends BaseCardTest {
         Permanent ogre = addCreatureReady(player1, new BloodthirstyOgre());
         harness.addToBattlefield(player1, new KuroPitlord());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new NoDachi());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, ogre), 1, null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, ogre), 1, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -121,11 +120,11 @@ class BloodthirstyOgreTest extends BaseCardTest {
         Permanent ogre = addCreatureReady(player1, new BloodthirstyOgre());
         harness.addToBattlefield(player1, new KuroPitlord());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new OrderOfTheSacredBell());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         putDevotionCounters(ogre, 1);
 
-        harness.activateAbility(player1, indexOf(player1, ogre), 1, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, ogre), 1, null, target.getId());
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(-1);
@@ -144,11 +143,11 @@ class BloodthirstyOgreTest extends BaseCardTest {
         Permanent ogre = addCreatureReady(player1, new BloodthirstyOgre());
         harness.addToBattlefield(player2, new KuroPitlord());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new WanderingOnes());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         putDevotionCounters(ogre, 2);
 
-        int index = indexOf(player1, ogre);
+        int index = battlefieldIndex(player1, ogre);
         UUID targetId = target.getId();
         assertThatThrownBy(() -> harness.activateAbility(player1, index, 1, null, targetId))
                 .isInstanceOf(IllegalStateException.class);
@@ -160,10 +159,10 @@ class BloodthirstyOgreTest extends BaseCardTest {
         Permanent ogre = addCreatureReady(player1, new BloodthirstyOgre());
         harness.addToBattlefield(player1, new KuroPitlord());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new OrderOfTheSacredBell());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         putDevotionCounters(ogre, 1);
 
-        harness.activateAbility(player1, indexOf(player1, ogre), 1, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, ogre), 1, null, target.getId());
         putDevotionCounters(ogre, 2);
         harness.passBothPriorities();
 
@@ -182,10 +181,10 @@ class BloodthirstyOgreTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new OrderOfTheSacredBell());
         harness.setHand(player2, List.of(new ConsumingVortex()));
         harness.addMana(player2, ManaColor.BLUE, 2);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         putDevotionCounters(ogre, 2);
 
-        harness.activateAbility(player1, indexOf(player1, ogre), 1, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, ogre), 1, null, target.getId());
         harness.castInstant(player2, 0, demon.getId());
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Kuro, Pitlord");
@@ -203,10 +202,10 @@ class BloodthirstyOgreTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new OrderOfTheSacredBell());
         harness.setHand(player2, List.of(new ConsumingVortex()));
         harness.addMana(player2, ManaColor.BLUE, 2);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         putDevotionCounters(ogre, 1);
 
-        harness.activateAbility(player1, indexOf(player1, ogre), 1, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, ogre), 1, null, target.getId());
         putDevotionCounters(ogre, 2);
         harness.castInstant(player2, 0, ogre.getId());
         harness.passBothPriorities();
@@ -224,11 +223,11 @@ class BloodthirstyOgreTest extends BaseCardTest {
         ogre.setSummoningSick(true);
         harness.addToBattlefield(player1, new KuroPitlord());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new OrderOfTheSacredBell());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, ogre), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, ogre), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, ogre), 1, null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, ogre), 1, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(ogre.isTapped()).isFalse();
         assertThat(ogre.getCounterCount(CounterType.DEVOTION)).isZero();
@@ -236,15 +235,5 @@ class BloodthirstyOgreTest extends BaseCardTest {
 
     private void putDevotionCounters(Permanent ogre, int count) {
         ogre.setCounterCount(CounterType.DEVOTION, count);
-    }
-
-    private void forceMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

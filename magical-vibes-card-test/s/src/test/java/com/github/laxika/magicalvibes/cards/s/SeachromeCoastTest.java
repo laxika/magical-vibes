@@ -196,9 +196,7 @@ class SeachromeCoastTest extends BaseCardTest {
     }
 
     private Permanent addCoastReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SeachromeCoast());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SeachromeCoast());
     }
 
     private void addBasicLand(Player player) {

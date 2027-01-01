@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.m;
 
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -18,7 +17,7 @@ class MoonBlessedClericTest extends BaseCardTest {
     void acceptingMayAbilityOffersOnlyEnchantmentsAndPutsTheChosenCardOnTop() {
         MinimusContainment enchantment = new MinimusContainment();
         MoonBlessedCleric creature = new MoonBlessedCleric();
-        setLibrary(enchantment, creature);
+        harness.setLibrary(player1, enchantment, creature);
         castMoonBlessedCleric();
 
         resolveEtb();
@@ -36,7 +35,7 @@ class MoonBlessedClericTest extends BaseCardTest {
     @Test
     void decliningMayAbilitySkipsTheSearch() {
         MinimusContainment enchantment = new MinimusContainment();
-        setLibrary(enchantment);
+        harness.setLibrary(player1, enchantment);
         castMoonBlessedCleric();
 
         resolveEtb();
@@ -49,7 +48,7 @@ class MoonBlessedClericTest extends BaseCardTest {
     @Test
     void acceptingWithNoEnchantmentDoesNotCreateLibraryInteraction() {
         MoonBlessedCleric creature = new MoonBlessedCleric();
-        setLibrary(creature);
+        harness.setLibrary(player1, creature);
         castMoonBlessedCleric();
 
         resolveEtb();
@@ -63,7 +62,7 @@ class MoonBlessedClericTest extends BaseCardTest {
     void canFailToFindEvenWhenAnEnchantmentIsAvailable() {
         MinimusContainment enchantment = new MinimusContainment();
         MoonBlessedCleric creature = new MoonBlessedCleric();
-        setLibrary(enchantment, creature);
+        harness.setLibrary(player1, enchantment, creature);
         castMoonBlessedCleric();
 
         resolveEtb();
@@ -77,7 +76,7 @@ class MoonBlessedClericTest extends BaseCardTest {
 
     @Test
     void acceptingWithAnEmptyLibraryCompletesTheAbility() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         castMoonBlessedCleric();
 
         resolveEtb();
@@ -93,7 +92,7 @@ class MoonBlessedClericTest extends BaseCardTest {
         MinimusContainment first = new MinimusContainment();
         MinimusContainment second = new MinimusContainment();
         MoonBlessedCleric creature = new MoonBlessedCleric();
-        setLibrary(first, creature, second);
+        harness.setLibrary(player1, first, creature, second);
         castMoonBlessedCleric();
 
         resolveEtb();
@@ -113,9 +112,5 @@ class MoonBlessedClericTest extends BaseCardTest {
     private void resolveEtb() {
         harness.passBothPriorities();
         harness.passBothPriorities();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

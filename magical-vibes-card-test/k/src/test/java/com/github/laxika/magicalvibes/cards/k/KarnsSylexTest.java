@@ -46,7 +46,7 @@ class KarnsSylexTest extends BaseCardTest {
         Permanent opposingSmallCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        forceSorcerySpeed();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 2, null);
         harness.passBothPriorities();
@@ -65,7 +65,7 @@ class KarnsSylexTest extends BaseCardTest {
         addSylexReady();
         Permanent vanguard = addCreatureReady(player1, new AdantoVanguard());
         harness.setLife(player1, 20);
-        forceSorcerySpeed();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(
                 player1, gd.playerBattlefields.get(player1.getId()).indexOf(vanguard), null, null))
@@ -100,7 +100,7 @@ class KarnsSylexTest extends BaseCardTest {
     @DisplayName("Cannot activate while tapped")
     void cannotActivateWhileTapped() {
         Permanent sylex = harness.enterBattlefieldAndReturn(player1, new KarnsSylex());
-        forceSorcerySpeed();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -139,7 +139,7 @@ class KarnsSylexTest extends BaseCardTest {
     @DisplayName("Zero-life spell costs remain payable, but Sylex cannot activate with that spell on the stack")
     void allowsZeroLifePaymentAndRequiresEmptyStack() {
         addSylexReady();
-        forceSorcerySpeed();
+        prepareMainPhase();
         harness.setLife(player1, 20);
         harness.setHand(player1, List.of(new ViciousRivalry()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -167,7 +167,7 @@ class KarnsSylexTest extends BaseCardTest {
         Permanent sylex = addSylexReady();
         harness.addToBattlefield(player1, new InscribedTablet());
         harness.addToBattlefield(player2, new Forest());
-        forceSorcerySpeed();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 0, null);
 
@@ -188,7 +188,7 @@ class KarnsSylexTest extends BaseCardTest {
         harness.addToBattlefield(player1, new InscribedTablet());
         harness.addToBattlefield(player2, new InscribedTablet());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        forceSorcerySpeed();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 1, null);
 
@@ -210,7 +210,7 @@ class KarnsSylexTest extends BaseCardTest {
         harness.addToBattlefield(player2, new AdantoVanguard());
         harness.setLife(player2, 20);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        forceSorcerySpeed();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player2, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -236,11 +236,5 @@ class KarnsSylexTest extends BaseCardTest {
         sylex.untap();
         sylex.setSummoningSick(false);
         return sylex;
-    }
-
-    private void forceSorcerySpeed() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

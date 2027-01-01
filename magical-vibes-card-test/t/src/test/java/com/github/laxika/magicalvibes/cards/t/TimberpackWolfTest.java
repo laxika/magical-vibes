@@ -100,8 +100,6 @@ class TimberpackWolfTest extends BaseCardTest {
     }
 
     private Permanent addWolfReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new TimberpackWolf());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new TimberpackWolf());
     }
 }

@@ -81,9 +81,7 @@ class FontOfProgressTest extends BaseCardTest {
     }
 
     private Permanent addReadyFont(Player player) {
-        Permanent font = harness.addToBattlefieldAndReturn(player, new FontOfProgress());
-        font.setSummoningSick(false);
-        return font;
+        return addCreatureReady(player, new FontOfProgress());
     }
 
     @Test

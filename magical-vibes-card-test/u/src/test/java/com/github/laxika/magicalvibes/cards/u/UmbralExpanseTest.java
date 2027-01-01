@@ -126,8 +126,6 @@ class UmbralExpanseTest extends BaseCardTest {
     }
 
     private Permanent addExpanseReady(Player player) {
-        Permanent land = harness.addToBattlefieldAndReturn(player, new UmbralExpanse());
-        land.setSummoningSick(false);
-        return land;
+        return addCreatureReady(player, new UmbralExpanse());
     }
 }

@@ -114,9 +114,7 @@ class HypnoticGrifterTest extends BaseCardTest {
     }
 
     private Permanent addReadyGrifter() {
-        Permanent grifter = harness.addToBattlefieldAndReturn(player1, new HypnoticGrifter());
-        grifter.setSummoningSick(false);
-        return grifter;
+        return addCreatureReady(player1, new HypnoticGrifter());
     }
 
     private void discardByName(String cardName) {

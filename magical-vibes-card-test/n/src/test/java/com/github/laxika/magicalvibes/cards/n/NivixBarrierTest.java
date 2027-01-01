@@ -24,8 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class NivixBarrierTest extends BaseCardTest {
 
     private Permanent addAttacker() {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player1, new BoggartBrute());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player1, new BoggartBrute());
         attacker.setAttacking(true);
         return attacker;
     }

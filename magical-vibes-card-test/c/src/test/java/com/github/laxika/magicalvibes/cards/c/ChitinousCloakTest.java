@@ -133,8 +133,6 @@ class ChitinousCloakTest extends BaseCardTest {
     }
 
     private Permanent addCloakReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ChitinousCloak());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ChitinousCloak());
     }
 }

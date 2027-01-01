@@ -74,7 +74,7 @@ class SuperVillainLockupTest extends BaseCardTest {
         Permanent target = addTappedCreature(player2);
         castAndResolve(target.getId());
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
         harness.setHand(player2, List.of(new Naturalize()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -140,11 +140,5 @@ class SuperVillainLockupTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, targetId);
         harness.passBothPriorities();
         harness.passBothPriorities();
-    }
-
-    private void resetForFollowUpSpell() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

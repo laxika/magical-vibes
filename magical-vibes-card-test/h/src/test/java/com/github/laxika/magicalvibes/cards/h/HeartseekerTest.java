@@ -209,8 +209,6 @@ class HeartseekerTest extends BaseCardTest {
     }
 
     private Permanent addHeartseekerReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new Heartseeker());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new Heartseeker());
     }
 }

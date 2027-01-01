@@ -77,9 +77,7 @@ class GeistflameReservoirTest extends BaseCardTest {
     }
 
     private Permanent addReadyReservoir(Player player) {
-        Permanent reservoir = harness.addToBattlefieldAndReturn(player, new GeistflameReservoir());
-        reservoir.setSummoningSick(false);
-        return reservoir;
+        return addCreatureReady(player, new GeistflameReservoir());
     }
 
     @Test

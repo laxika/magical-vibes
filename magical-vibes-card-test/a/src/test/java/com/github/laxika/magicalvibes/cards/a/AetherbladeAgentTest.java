@@ -240,10 +240,4 @@ class AetherbladeAgentTest extends BaseCardTest {
     private Permanent addAgent() {
         return harness.addToBattlefieldAndReturn(player1, new AetherbladeAgent());
     }
-
-    private void prepareMainPhase(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

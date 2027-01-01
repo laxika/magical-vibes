@@ -192,8 +192,6 @@ class GustSkimmerTest extends BaseCardTest {
     }
 
     private Permanent addSkimmerReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new GustSkimmer());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new GustSkimmer());
     }
 }

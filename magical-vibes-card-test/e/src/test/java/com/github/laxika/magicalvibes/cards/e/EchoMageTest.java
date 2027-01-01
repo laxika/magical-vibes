@@ -32,13 +32,13 @@ class EchoMageTest extends BaseCardTest {
         levelUp(player1);
 
         assertThat(mage.getCounterCount(CounterType.LEVEL)).isEqualTo(2);
-        assertStats(mage, 2, 4);
+        assertPowerToughness(mage, 2, 4);
 
         levelUp(player1);
         levelUp(player1);
 
         assertThat(mage.getCounterCount(CounterType.LEVEL)).isEqualTo(4);
-        assertStats(mage, 2, 5);
+        assertPowerToughness(mage, 2, 5);
     }
 
     @Test
@@ -137,8 +137,8 @@ class EchoMageTest extends BaseCardTest {
         assertThat(gd.stack.stream().filter(StackEntry::isCopy).map(StackEntry::getTargetId).toList())
                 .containsExactlyInAnyOrder(mage.getId(), otherMage.getId());
         resolveAllTriggers();
-        assertStats(mage, 0, 5);
-        assertStats(otherMage, 1, 3);
+        assertPowerToughness(mage, 0, 5);
+        assertPowerToughness(otherMage, 1, 3);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(distraction);
     }
@@ -168,10 +168,5 @@ class EchoMageTest extends BaseCardTest {
     private void levelUp(Player player) {
         harness.activateAbility(player, 0, 0, null, null);
         harness.passBothPriorities();
-    }
-
-    private void assertStats(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
     }
 }

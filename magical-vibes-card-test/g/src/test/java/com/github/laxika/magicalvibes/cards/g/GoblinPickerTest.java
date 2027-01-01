@@ -112,8 +112,6 @@ class GoblinPickerTest extends BaseCardTest {
     }
 
     private Permanent addReadyPicker() {
-        Permanent picker = harness.addToBattlefieldAndReturn(player1, new GoblinPicker());
-        picker.setSummoningSick(false);
-        return picker;
+        return addCreatureReady(player1, new GoblinPicker());
     }
 }

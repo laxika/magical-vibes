@@ -88,8 +88,6 @@ class StingerquillVoxmancerViciousVerseTest extends BaseCardTest {
     }
 
     private Permanent addVoxmancer() {
-        Permanent voxmancer = harness.addToBattlefieldAndReturn(player1, new StingerquillVoxmancerViciousVerse());
-        voxmancer.setSummoningSick(false);
-        return voxmancer;
+        return addCreatureReady(player1, new StingerquillVoxmancerViciousVerse());
     }
 }

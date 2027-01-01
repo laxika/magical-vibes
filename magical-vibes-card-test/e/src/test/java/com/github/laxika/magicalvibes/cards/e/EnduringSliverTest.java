@@ -21,7 +21,7 @@ class EnduringSliverTest extends BaseCardTest {
     @DisplayName("Enduring Sliver can outlast itself at sorcery speed")
     void outlastsItself() {
         Permanent enduringSliver = addCreatureReady(player1, new EnduringSliver());
-        prepareForSorceryAction();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, 0, null, null);
@@ -43,7 +43,7 @@ class EnduringSliverTest extends BaseCardTest {
         assertThat(gs.getEffectiveActivatedAbilities(gd, opposingSliver)).isEmpty();
         assertThat(gs.getEffectiveActivatedAbilities(gd, nonSliver)).isEmpty();
 
-        prepareForSorceryAction();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 1, 0, null, null);
         harness.passBothPriorities();
@@ -67,7 +67,7 @@ class EnduringSliverTest extends BaseCardTest {
     @Test
     void outlastPaysItsTapCostBeforeTheCounterIsAdded() {
         Permanent sliver = addCreatureReady(player1, new EnduringSliver());
-        prepareForSorceryAction();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.activateAbility(player1, 0, 0, null, null);
@@ -75,7 +75,7 @@ class EnduringSliverTest extends BaseCardTest {
         assertThat(sliver.isTapped()).isTrue();
         assertThat(sliver.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         harness.passBothPriorities();
-        prepareForSorceryAction();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -86,7 +86,7 @@ class EnduringSliverTest extends BaseCardTest {
     void grantedOutlastRequiresTwoMana() {
         addCreatureReady(player1, new EnduringSliver());
         Permanent sliver = addCreatureReady(player1, new UniversalAutomaton());
-        prepareForSorceryAction();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 0, null, null))
@@ -100,7 +100,7 @@ class EnduringSliverTest extends BaseCardTest {
         addCreatureReady(player1, new EnduringSliver());
         Permanent sliver = addCreatureReady(player1, new UniversalAutomaton());
         sliver.setSummoningSick(true);
-        prepareForSorceryAction();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 0, null, null))
@@ -127,7 +127,7 @@ class EnduringSliverTest extends BaseCardTest {
     void grantedOutlastCannotBeUsedWithAnAbilityOnTheStack() {
         addCreatureReady(player1, new EnduringSliver());
         Permanent sliver = addCreatureReady(player1, new UniversalAutomaton());
-        prepareForSorceryAction();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.activateAbility(player1, 0, 0, null, null);
 
@@ -141,7 +141,7 @@ class EnduringSliverTest extends BaseCardTest {
     void activatedOutlastResolvesAfterTheGrantingSliverLeaves() {
         Permanent source = addCreatureReady(player1, new EnduringSliver());
         Permanent sliver = addCreatureReady(player1, new UniversalAutomaton());
-        prepareForSorceryAction();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 1, 0, null, null);
 
@@ -157,7 +157,7 @@ class EnduringSliverTest extends BaseCardTest {
     void anotherEnduringSliverCanUseTheGrantedOutlast() {
         Permanent source = addCreatureReady(player1, new EnduringSliver());
         Permanent recipient = addCreatureReady(player1, new EnduringSliver());
-        prepareForSorceryAction();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 1, 1, null, null);
@@ -167,11 +167,5 @@ class EnduringSliverTest extends BaseCardTest {
         assertThat(recipient.isTapped()).isTrue();
         assertThat(source.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(source.isTapped()).isFalse();
-    }
-
-    private void prepareForSorceryAction() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

@@ -125,10 +125,7 @@ class FinneasAceArcherTest extends BaseCardTest {
         card.setPower(power);
         card.setToughness(toughness);
 
-        Permanent permanent = new Permanent(card);
-        permanent.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(permanent);
-        return permanent;
+        return addCreatureReady(player, card);
     }
 
     private Permanent addToken(Player player, String name, List<CardSubtype> subtypes) {

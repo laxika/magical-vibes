@@ -149,8 +149,4 @@ class DranasChosenTest extends BaseCardTest {
         assertThat(ally.isTapped()).isFalse();
         assertThat(findPermanents(player1, "Zombie")).hasSize(1);
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

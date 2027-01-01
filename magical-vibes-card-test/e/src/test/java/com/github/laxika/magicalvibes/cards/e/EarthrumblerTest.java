@@ -133,8 +133,4 @@ class EarthrumblerTest extends BaseCardTest {
     private Permanent addReadyEarthrumbler() {
         return addCreatureReady(player1, new Earthrumbler());
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

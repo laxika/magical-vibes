@@ -177,8 +177,6 @@ class ChronatogTotemTest extends BaseCardTest {
     }
 
     private Permanent addReadyTotem() {
-        Permanent totem = harness.addToBattlefieldAndReturn(player1, new ChronatogTotem());
-        totem.setSummoningSick(false);
-        return totem;
+        return addCreatureReady(player1, new ChronatogTotem());
     }
 }

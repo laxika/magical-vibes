@@ -29,7 +29,7 @@ class SoulOfInnistradTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(first, second, third));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
-        harness.activateAbilityWithGraveyardTargets(player1, index(soul), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(soul), 0,
                 List.of(first.getId(), second.getId(), third.getId()));
         harness.passBothPriorities();
 
@@ -46,7 +46,7 @@ class SoulOfInnistradTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bears, other));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
-        harness.activateAbilityWithGraveyardTargets(player1, index(soul), 0, List.of(bears.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(soul), 0, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(handIds(player1)).contains(bears.getId()).doesNotContain(other.getId());
@@ -62,7 +62,7 @@ class SoulOfInnistradTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 5);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, index(soul), 0, List.of(spell.getId())))
+                player1, battlefieldIndex(soul), 0, List.of(spell.getId())))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).anyMatch(c -> c.getId().equals(spell.getId()));
@@ -77,7 +77,7 @@ class SoulOfInnistradTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 5);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, index(soul), 0, List.of(bears.getId())))
+                player1, battlefieldIndex(soul), 0, List.of(bears.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -93,7 +93,7 @@ class SoulOfInnistradTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 5);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, index(soul), 0, List.of(a.getId(), b.getId(), c.getId(), d.getId())))
+                player1, battlefieldIndex(soul), 0, List.of(a.getId(), b.getId(), c.getId(), d.getId())))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
@@ -143,7 +143,7 @@ class SoulOfInnistradTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.activateAbilityWithGraveyardTargets(player1, index(soul), 0, List.of());
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(soul), 0, List.of());
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
@@ -179,7 +179,7 @@ class SoulOfInnistradTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 5);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, index(soul), 0, List.of(bear.getId(), bear.getId())))
+                player1, battlefieldIndex(soul), 0, List.of(bear.getId(), bear.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
         assertThat(handIds(player1)).doesNotContain(bear.getId());
@@ -194,7 +194,7 @@ class SoulOfInnistradTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(first, second));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
-        harness.activateAbilityWithGraveyardTargets(player1, index(soul), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(soul), 0,
                 List.of(first.getId(), second.getId()));
         gd.playerGraveyards.get(player1.getId()).remove(first);
         harness.setExile(player1, List.of(first));
@@ -212,7 +212,7 @@ class SoulOfInnistradTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bear));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
-        harness.activateAbilityWithGraveyardTargets(player1, index(soul), 0, List.of(bear.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(soul), 0, List.of(bear.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(soul);
         gd.playerGraveyards.get(player1.getId()).add(soul.getCard());
         harness.passBothPriorities();
@@ -273,13 +273,7 @@ class SoulOfInnistradTest extends BaseCardTest {
     }
 
     private Permanent addReadySoul(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SoulOfInnistrad());
-        perm.setSummoningSick(false);
-        return perm;
-    }
-
-    private int index(Permanent soul) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(soul);
+        return addCreatureReady(player, new SoulOfInnistrad());
     }
 
     private List<UUID> handIds(Player player) {

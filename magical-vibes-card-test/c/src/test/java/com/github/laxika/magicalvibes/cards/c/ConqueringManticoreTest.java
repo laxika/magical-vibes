@@ -106,9 +106,7 @@ class ConqueringManticoreTest extends BaseCardTest {
     }
 
     private Permanent addCreature(Card card, Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, card);
     }
 
     private void castManticore(UUID targetId) {

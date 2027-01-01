@@ -85,7 +85,7 @@ class BloodrootApothecaryTest extends BaseCardTest {
                 null,
                 List.of(new SacrificeSelfCost(), new AwardAnyColorManaEffect()),
                 "{T}, Sacrifice this artifact: Add one mana of any color."));
-        return addToken(player, card);
+        return addCreatureReady(player, card);
     }
 
     private Permanent addCreatureToken(com.github.laxika.magicalvibes.model.Player player) {
@@ -100,13 +100,6 @@ class BloodrootApothecaryTest extends BaseCardTest {
                 null,
                 List.of(new SacrificeSelfCost(), new AwardAnyColorManaEffect()),
                 "Sacrifice this creature: Add one mana of any color."));
-        return addToken(player, card);
-    }
-
-    private Permanent addToken(com.github.laxika.magicalvibes.model.Player player, Card card) {
-        Permanent permanent = new Permanent(card);
-        permanent.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(permanent);
-        return permanent;
+        return addCreatureReady(player, card);
     }
 }

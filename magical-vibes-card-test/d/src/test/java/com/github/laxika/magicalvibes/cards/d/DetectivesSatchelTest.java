@@ -119,9 +119,7 @@ class DetectivesSatchelTest extends BaseCardTest {
     }
 
     private Permanent addReadySatchel() {
-        Permanent satchel = harness.addToBattlefieldAndReturn(player1, new DetectivesSatchel());
-        satchel.setSummoningSick(false);
-        return satchel;
+        return addCreatureReady(player1, new DetectivesSatchel());
     }
 
     private Permanent castSatchel() {

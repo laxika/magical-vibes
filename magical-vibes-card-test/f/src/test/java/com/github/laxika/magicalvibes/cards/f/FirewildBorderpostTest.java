@@ -192,8 +192,6 @@ class FirewildBorderpostTest extends BaseCardTest {
     }
 
     private Permanent addReadyBorderpost(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new FirewildBorderpost());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new FirewildBorderpost());
     }
 }

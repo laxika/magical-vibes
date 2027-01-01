@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -50,7 +49,7 @@ class ParagonOfNewDawnsTest extends BaseCardTest {
         Permanent vanguard = addCreatureReady(player1, new EliteVanguard());
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, paragon), 0, vanguard.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, vanguard.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, vanguard, Keyword.VIGILANCE)).isTrue();
@@ -64,7 +63,7 @@ class ParagonOfNewDawnsTest extends BaseCardTest {
         Permanent vanguard = addCreatureReady(player1, new EliteVanguard());
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, paragon), 0, vanguard.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, vanguard.getId());
         harness.passBothPriorities();
         assertThat(gqs.hasKeyword(gd, vanguard, Keyword.VIGILANCE)).isTrue();
 
@@ -83,13 +82,13 @@ class ParagonOfNewDawnsTest extends BaseCardTest {
         Permanent opponentVanguard = addCreatureReady(player2, new EliteVanguard());
         harness.addMana(player1, ManaColor.WHITE, 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, paragon), 0, paragon.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, paragon.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("another white creature");
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, paragon), 0, bears.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, bears.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("another white creature");
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, paragon), 0, opponentVanguard.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, paragon), 0, opponentVanguard.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("another white creature");
     }
@@ -119,7 +118,7 @@ class ParagonOfNewDawnsTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new ParagonOfNewDawns());
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, source), 0, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), 0, target.getId());
         assertThat(source.isTapped()).isTrue();
         gd.playerBattlefields.get(player1.getId()).remove(source);
         gd.playerGraveyards.get(player1.getId()).add(source.getCard());
@@ -135,15 +134,11 @@ class ParagonOfNewDawnsTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new ParagonOfNewDawns());
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, source), 0, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), 0, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(target);
         gd.playerBattlefields.get(player2.getId()).add(target);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, target, Keyword.VIGILANCE)).isFalse();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

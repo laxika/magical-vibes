@@ -25,10 +25,10 @@ class TomeAnimaTest extends BaseCardTest {
 
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Island(), new Island()));
-        draw(player1);
+        drawCard(player1);
         assertThat(gqs.hasCantBeBlocked(gd, tomeAnima)).isFalse();
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gqs.hasCantBeBlocked(gd, tomeAnima)).isTrue();
     }
 
@@ -39,8 +39,8 @@ class TomeAnimaTest extends BaseCardTest {
 
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, List.of(new Island(), new Island()));
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(gqs.hasCantBeBlocked(gd, tomeAnima)).isFalse();
     }
@@ -48,13 +48,13 @@ class TomeAnimaTest extends BaseCardTest {
     @Test
     void drawsBeforeEnteringBattlefieldCountAndThirdDrawKeepsItUnblockable() {
         harness.setLibrary(player1, List.of(new Island(), new Island(), new Island()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         Permanent tomeAnima = addCreatureReady(player1, new TomeAnima());
         assertThat(gqs.hasCantBeBlocked(gd, tomeAnima)).isTrue();
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gqs.hasCantBeBlocked(gd, tomeAnima)).isTrue();
     }
 
@@ -63,8 +63,8 @@ class TomeAnimaTest extends BaseCardTest {
         addCreatureReady(player1, new TomeAnima());
         addCreatureReady(player2, new TomeAnima());
         harness.setLibrary(player1, List.of(new Island(), new Island()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         declareAttackersAndPrepareBlockers(List.of(0));
 
@@ -78,7 +78,7 @@ class TomeAnimaTest extends BaseCardTest {
         addCreatureReady(player1, new TomeAnima());
         Permanent blocker = addCreatureReady(player2, new TomeAnima());
         harness.setLibrary(player1, List.of(new Island()));
-        draw(player1);
+        drawCard(player1);
 
         declareAttackersAndPrepareBlockers(List.of(0));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
@@ -92,8 +92,8 @@ class TomeAnimaTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Island(), new Island()));
         harness.setLibrary(player2, List.of(new Island(), new Island()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         assertThat(gqs.hasCantBeBlocked(gd, tomeAnima)).isTrue();
 
         harness.forceActivePlayer(player1);
@@ -101,9 +101,5 @@ class TomeAnimaTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
 
         assertThat(gqs.hasCantBeBlocked(gd, tomeAnima)).isFalse();
-    }
-
-    private void draw(com.github.laxika.magicalvibes.model.Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

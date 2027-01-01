@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -39,7 +38,7 @@ class VowOfTormentTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player2, new VowOfTorment());
         aura.setAttachedTo(creature.getId());
 
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1,
                 List.of(0), Map.of(0, player2.getId())))
@@ -54,7 +53,7 @@ class VowOfTormentTest extends BaseCardTest {
         aura.setAttachedTo(creature.getId());
         Permanent planeswalker = addPlaneswalker(player2);
 
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1,
                 List.of(0), Map.of(0, planeswalker.getId())))
@@ -73,13 +72,6 @@ class VowOfTormentTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, creature, Keyword.MENACE)).isFalse();
-    }
-
-    private void beginAttack(Player attacker) {
-        harness.forceActivePlayer(attacker);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 
     private Permanent addPlaneswalker(Player player) {

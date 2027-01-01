@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -104,8 +103,8 @@ class BarbarianGuidesTest extends BaseCardTest {
                 .getBlockableAttackerIndices(gd, player1.getId(), player2.getId());
 
         assertThat(blockable)
-                .contains(indexOf(player1, plainAttacker))
-                .doesNotContain(indexOf(player1, landwalker));
+                .contains(battlefieldIndex(player1, plainAttacker))
+                .doesNotContain(battlefieldIndex(player1, landwalker));
     }
 
     @Test
@@ -120,7 +119,7 @@ class BarbarianGuidesTest extends BaseCardTest {
         prepareDeclareBlockers();
         assertThat(harness.getCombatBlockService()
                 .getBlockableAttackerIndices(gd, player1.getId(), player2.getId()))
-                .doesNotContain(indexOf(player1, attacker));
+                .doesNotContain(battlefieldIndex(player1, attacker));
 
         harness.ensurePriority(player1);
         harness.forceStep(TurnStep.END_STEP);
@@ -134,7 +133,7 @@ class BarbarianGuidesTest extends BaseCardTest {
         prepareDeclareBlockers();
         assertThat(harness.getCombatBlockService()
                 .getBlockableAttackerIndices(gd, player1.getId(), player2.getId()))
-                .contains(indexOf(player1, attacker));
+                .contains(battlefieldIndex(player1, attacker));
     }
 
     @Test
@@ -148,7 +147,7 @@ class BarbarianGuidesTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new BalduvianBears());
 
         harness.addMana(player1, ManaColor.RED, 3);
-        harness.activateAbility(player1, indexOf(player1, guides), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guides), 0, null, bears.getId());
         assertThat(guides.isTapped()).isTrue();
         harness.passBothPriorities();
         harness.handleListChoice(player1, "SWAMP");
@@ -170,7 +169,7 @@ class BarbarianGuidesTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.RED, 3);
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, guides), 0, null, opponentBears.getId()))
+                player1, battlefieldIndex(player1, guides), 0, null, opponentBears.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -180,7 +179,7 @@ class BarbarianGuidesTest extends BaseCardTest {
         Permanent guides = addCreatureReady(player1, new BarbarianGuides());
         Permanent bears = addCreatureReady(player1, new BalduvianBears());
         harness.addMana(player1, ManaColor.RED, 3);
-        harness.activateAbility(player1, indexOf(player1, guides), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guides), 0, null, bears.getId());
         harness.passBothPriorities();
 
         PendingInteraction.ColorChoice choice =
@@ -200,7 +199,7 @@ class BarbarianGuidesTest extends BaseCardTest {
         Permanent guides = addCreatureReady(player1, new BarbarianGuides());
         Permanent bears = addCreatureReady(player1, new BalduvianBears());
         harness.addMana(player1, ManaColor.RED, 3);
-        harness.activateAbility(player1, indexOf(player1, guides), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guides), 0, null, bears.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player1, "SWAMP");
 
@@ -222,7 +221,7 @@ class BarbarianGuidesTest extends BaseCardTest {
         harness.clearPriorityPassed();
         Permanent guides = addCreatureReady(player1, new BarbarianGuides());
         harness.addMana(player1, ManaColor.RED, 3);
-        harness.activateAbility(player1, indexOf(player1, guides), 0, null, guides.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guides), 0, null, guides.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player1, "SWAMP");
 
@@ -242,7 +241,7 @@ class BarbarianGuidesTest extends BaseCardTest {
         Permanent attacker = readyAttacker(player1);
 
         grantSnowLandwalk(attacker, "SWAMP");
-        assertThat(blockableAttackers()).doesNotContain(indexOf(player1, attacker));
+        assertThat(blockableAttackers()).doesNotContain(battlefieldIndex(player1, attacker));
 
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -253,7 +252,7 @@ class BarbarianGuidesTest extends BaseCardTest {
         attacker.setAttackTarget(player2.getId());
 
         assertThat(gqs.getEffectivePower(gd, attacker)).isZero();
-        assertThat(blockableAttackers()).contains(indexOf(player1, attacker));
+        assertThat(blockableAttackers()).contains(battlefieldIndex(player1, attacker));
     }
 
     @Test
@@ -268,12 +267,12 @@ class BarbarianGuidesTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        harness.activateAbility(player1, indexOf(player1, hammerheim), 1, null, dryad.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, hammerheim), 1, null, dryad.getId());
         harness.passBothPriorities();
 
         grantSnowLandwalk(dryad, "SWAMP");
 
-        assertThat(blockableAttackers()).contains(indexOf(player1, dryad));
+        assertThat(blockableAttackers()).contains(battlefieldIndex(player1, dryad));
     }
 
     private List<Integer> blockableAttackers() {
@@ -294,21 +293,12 @@ class BarbarianGuidesTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         harness.addMana(player1, ManaColor.RED, 3);
-        harness.activateAbility(player1, indexOf(player1, guides), 0, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, guides), 0, null, attacker.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player1, landType);
 
         attacker.setAttacking(true);
         attacker.setAttackTarget(player2.getId());
-    }
-
-    private void declareBlock(Permanent blocker, Permanent attacker) {
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, attacker))));
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     /** The creature that will attack; {@link #grantSnowLandwalk} flags it as attacking. */

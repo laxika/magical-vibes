@@ -128,9 +128,7 @@ class VividMeadowTest extends BaseCardTest {
     }
 
     private Permanent addReadyMeadow(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new VividMeadow());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new VividMeadow());
     }
 
     private Permanent meadow(com.github.laxika.magicalvibes.model.Player player) {

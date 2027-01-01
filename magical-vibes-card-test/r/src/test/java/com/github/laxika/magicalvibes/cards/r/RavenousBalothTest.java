@@ -146,10 +146,4 @@ class RavenousBalothTest extends BaseCardTest {
         harness.assertLife(player1, 14);
         harness.assertInGraveyard(player1, "Ravenous Baloth");
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

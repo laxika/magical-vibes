@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -23,20 +22,20 @@ class GleamingSplendorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Plains(), new Plains()));
         harness.setLibrary(player2, List.of(new Plains(), new Plains(), new Plains()));
 
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).isEmpty();
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).hasSize(1);
 
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
     }
@@ -77,10 +76,10 @@ class GleamingSplendorTest extends BaseCardTest {
     @DisplayName("Counts opponent draws made before Gleaming Splendor entered")
     void countsDrawsBeforeEntering() {
         harness.setLibrary(player2, List.of(new Plains(), new Plains()));
-        draw(player2);
+        drawCard(player2);
         harness.addToBattlefield(player1, new GleamingSplendor());
 
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
 
@@ -95,7 +94,7 @@ class GleamingSplendorTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GleamingSplendor());
         harness.setLibrary(player1, List.of(new Plains(), new Plains()));
         harness.setLibrary(player2, List.of(new Plains(), new Plains(), new Plains()));
-        draw(player2);
+        drawCard(player2);
         int player1HandBefore = gd.playerHands.get(player1.getId()).size();
         int player2HandBefore = gd.playerHands.get(player2.getId()).size();
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -118,10 +117,6 @@ class GleamingSplendorTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(player1HandBefore + 2);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(player2HandBefore + 2);
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 
 }

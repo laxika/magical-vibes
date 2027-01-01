@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -36,7 +35,7 @@ class ArgivianWelcomeTest extends BaseCardTest {
                 .isInstanceOf(PendingInteraction.HandCardPick.class);
         harness.handleCardChosen(player1, 0);
 
-        moveToOpponentsMainPhase();
+        prepareMainPhase(player2);
         addManaForBears();
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
@@ -111,7 +110,7 @@ class ArgivianWelcomeTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0);
         harness.handleCardChosen(player1, 1);
 
-        moveToOpponentsMainPhase();
+        prepareMainPhase(player2);
         addManaForBears();
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
@@ -130,7 +129,7 @@ class ArgivianWelcomeTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0);
         harness.handleCardChosen(player1, 0);
 
-        moveToOpponentsMainPhase();
+        prepareMainPhase(player2);
         addManaForBears();
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
@@ -138,7 +137,7 @@ class ArgivianWelcomeTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Grizzly Bears"));
         harness.assertInHand(player1, "Grizzly Bears");
 
-        moveToOpponentsMainPhase();
+        prepareMainPhase(player2);
         addManaForBears();
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
@@ -163,12 +162,6 @@ class ArgivianWelcomeTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player1, "Argivian Welcome");
         harness.assertInHand(player1, "Grizzly Bears");
-    }
-
-    private void moveToOpponentsMainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void addManaForBears() {

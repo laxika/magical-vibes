@@ -25,7 +25,7 @@ class SeeTheUnwrittenTest extends BaseCardTest {
     void withoutFerociousPutsOneCreatureOntoBattlefield() {
         Card bears = new GrizzlyBears();
         Card giant = new HillGiant();
-        setLibrary(bears, giant, new Shock(), new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, bears, giant, new Shock(), new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
 
         castAndResolve();
 
@@ -47,7 +47,7 @@ class SeeTheUnwrittenTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AirElemental());
         Card bears = new GrizzlyBears();
         Card giant = new HillGiant();
-        setLibrary(bears, giant, new Shock(), new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, bears, giant, new Shock(), new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
 
         castAndResolve();
 
@@ -67,7 +67,7 @@ class SeeTheUnwrittenTest extends BaseCardTest {
     @Test
     @DisplayName("With no creature cards revealed, all eight cards go to the graveyard")
     void noCreaturesPutsAllRevealedCardsIntoGraveyard() {
-        setLibrary(new Shock(), new Shock(), new Shock(), new Shock(),
+        harness.setLibrary(player1, new Shock(), new Shock(), new Shock(), new Shock(),
                 new Shock(), new Shock(), new Shock(), new Shock());
 
         castAndResolve();
@@ -81,7 +81,7 @@ class SeeTheUnwrittenTest extends BaseCardTest {
     void mayDeclineWithoutFerocious() {
         Card bears = new GrizzlyBears();
         Card giant = new HillGiant();
-        setLibrary(bears, giant);
+        harness.setLibrary(player1, bears, giant);
 
         castAndResolve();
         harness.handleCardChosen(player1, -1);
@@ -96,7 +96,7 @@ class SeeTheUnwrittenTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AirElemental());
         Card bears = new GrizzlyBears();
         Card giant = new HillGiant();
-        setLibrary(bears, giant);
+        harness.setLibrary(player1, bears, giant);
 
         castAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
@@ -112,7 +112,7 @@ class SeeTheUnwrittenTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AirElemental());
         Card bears = new GrizzlyBears();
         Card giant = new HillGiant();
-        setLibrary(bears, giant);
+        harness.setLibrary(player1, bears, giant);
 
         castAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -125,7 +125,7 @@ class SeeTheUnwrittenTest extends BaseCardTest {
     void revealedFourPowerCreatureDoesNotEnableFerocious() {
         Card elemental = new AirElemental();
         Card bears = new GrizzlyBears();
-        setLibrary(elemental, bears);
+        harness.setLibrary(player1, elemental, bears);
 
         castAndResolve();
         PendingInteraction.LibrarySearch choice =
@@ -142,7 +142,7 @@ class SeeTheUnwrittenTest extends BaseCardTest {
         harness.addToBattlefield(player2, new AirElemental());
         Card bears = new GrizzlyBears();
         Card giant = new HillGiant();
-        setLibrary(bears, giant);
+        harness.setLibrary(player1, bears, giant);
 
         castAndResolve();
         harness.handleCardChosen(player1, -1);
@@ -154,7 +154,7 @@ class SeeTheUnwrittenTest extends BaseCardTest {
     @Test
     void onlyTopEightCardsAreMoved() {
         Card ninth = new GrizzlyBears();
-        setLibrary(new Shock(), new Shock(), new Shock(), new Shock(),
+        harness.setLibrary(player1, new Shock(), new Shock(), new Shock(), new Shock(),
                 new Shock(), new Shock(), new Shock(), new Shock(), ninth);
 
         castAndResolve();
@@ -166,7 +166,7 @@ class SeeTheUnwrittenTest extends BaseCardTest {
 
     @Test
     void emptyLibraryResolvesWithoutChoice() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         castAndResolve();
 
@@ -181,7 +181,7 @@ class SeeTheUnwrittenTest extends BaseCardTest {
         harness.addToBattlefield(player2, new LeylineOfTheVoid());
         Card first = new Shock();
         Card second = new Shock();
-        setLibrary(first, second);
+        harness.setLibrary(player1, first, second);
 
         castAndResolve();
 
@@ -196,9 +196,5 @@ class SeeTheUnwrittenTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castSorcery(player1, 0, 0);
         harness.passBothPriorities();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

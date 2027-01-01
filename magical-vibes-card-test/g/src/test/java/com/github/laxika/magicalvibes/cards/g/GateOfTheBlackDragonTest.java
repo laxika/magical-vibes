@@ -175,9 +175,7 @@ class GateOfTheBlackDragonTest extends BaseCardTest {
     }
 
     private Permanent addReadyGate() {
-        Permanent gate = harness.addToBattlefieldAndReturn(player1, new GateOfTheBlackDragon());
-        gate.setSummoningSick(false);
-        return gate;
+        return addCreatureReady(player1, new GateOfTheBlackDragon());
     }
 
     private void addSeekMana() {

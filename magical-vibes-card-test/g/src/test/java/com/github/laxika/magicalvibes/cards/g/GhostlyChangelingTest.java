@@ -121,8 +121,6 @@ class GhostlyChangelingTest extends BaseCardTest {
     }
 
     private Permanent addChangelingReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new GhostlyChangeling());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new GhostlyChangeling());
     }
 }

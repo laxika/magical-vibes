@@ -111,8 +111,4 @@ class MagicPotTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(other);
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(target);
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

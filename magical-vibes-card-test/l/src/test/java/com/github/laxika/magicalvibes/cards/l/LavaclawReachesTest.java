@@ -171,8 +171,6 @@ class LavaclawReachesTest extends BaseCardTest {
     }
 
     private Permanent addReadyReaches(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new LavaclawReaches());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new LavaclawReaches());
     }
 }

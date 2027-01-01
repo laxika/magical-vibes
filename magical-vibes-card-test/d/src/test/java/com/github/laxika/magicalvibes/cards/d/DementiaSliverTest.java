@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.s.SidewinderSliver;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -208,15 +207,10 @@ class DementiaSliverTest extends BaseCardTest {
     }
 
     private void addReadyDementiaSliver(Player player) {
-        addReadySliver(player, new DementiaSliver());
+        addCreatureReady(player, new DementiaSliver());
     }
 
     private void addReadySliver(Player player) {
-        addReadySliver(player, new SidewinderSliver());
-    }
-
-    private void addReadySliver(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
+        addCreatureReady(player, new SidewinderSliver());
     }
 }

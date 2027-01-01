@@ -124,9 +124,7 @@ class LavaTubesTest extends BaseCardTest {
     }
 
     private Permanent addLavaTubes() {
-        Permanent lavaTubes = harness.addToBattlefieldAndReturn(player1, new LavaTubes());
-        lavaTubes.setSummoningSick(false);
-        return lavaTubes;
+        return addCreatureReady(player1, new LavaTubes());
     }
 
     private int mana(ManaColor color) {

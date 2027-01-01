@@ -23,8 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class GlyphKeeperTest extends BaseCardTest {
 
     private UUID addGlyphKeeper() {
-        Permanent gk = harness.addToBattlefieldAndReturn(player1, new GlyphKeeper());
-        gk.setSummoningSick(false);
+        Permanent gk = addCreatureReady(player1, new GlyphKeeper());
         return gk.getId();
     }
 

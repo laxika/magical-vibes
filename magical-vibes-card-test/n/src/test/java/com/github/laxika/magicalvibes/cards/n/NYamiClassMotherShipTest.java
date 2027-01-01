@@ -142,9 +142,7 @@ class NYamiClassMotherShipTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, ship)).isTrue();
     }
     private Permanent addReadyShip() {
-        Permanent ship = harness.addToBattlefieldAndReturn(player1, new NYamiClassMotherShip());
-        ship.setSummoningSick(false);
-        return ship;
+        return addCreatureReady(player1, new NYamiClassMotherShip());
     }
 
     private Permanent findPermanent(Card card) {

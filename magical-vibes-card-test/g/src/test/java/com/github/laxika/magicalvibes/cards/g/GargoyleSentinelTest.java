@@ -198,8 +198,6 @@ class GargoyleSentinelTest extends BaseCardTest {
     }
 
     private Permanent addSentinelReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new GargoyleSentinel());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new GargoyleSentinel());
     }
 }

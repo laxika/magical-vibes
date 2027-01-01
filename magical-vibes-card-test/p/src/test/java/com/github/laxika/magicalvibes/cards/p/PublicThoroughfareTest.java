@@ -186,9 +186,7 @@ class PublicThoroughfareTest extends BaseCardTest {
     }
 
     private Permanent addThoroughfareReady(Player player) {
-        Permanent thoroughfare = harness.addToBattlefieldAndReturn(player, new PublicThoroughfare());
-        thoroughfare.setSummoningSick(false);
-        return thoroughfare;
+        return addCreatureReady(player, new PublicThoroughfare());
     }
 
     private Permanent findThoroughfare(Player player) {

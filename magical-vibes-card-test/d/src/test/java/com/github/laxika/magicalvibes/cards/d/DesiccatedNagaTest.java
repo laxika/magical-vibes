@@ -25,7 +25,7 @@ class DesiccatedNagaTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        harness.activateAbility(player1, indexOf(naga), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(naga), null, player2.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);
@@ -39,7 +39,7 @@ class DesiccatedNagaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(naga), null, player2.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(naga), null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -49,7 +49,7 @@ class DesiccatedNagaTest extends BaseCardTest {
         Permanent naga = addReadyNaga(player1);
         addReadyLiliana(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(naga), null, player2.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(naga), null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -61,7 +61,7 @@ class DesiccatedNagaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(naga), null, player1.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(naga), null, player1.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -73,7 +73,7 @@ class DesiccatedNagaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(naga), null, player2.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(naga), null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -87,7 +87,7 @@ class DesiccatedNagaTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        harness.activateAbility(player1, indexOf(naga), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(naga), null, player2.getId());
         gd.playerBattlefields.get(player1.getId()).remove(liliana);
         gd.playerGraveyards.get(player1.getId()).add(liliana.getCard());
         harness.passBothPriorities();
@@ -108,7 +108,7 @@ class DesiccatedNagaTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        harness.activateAbility(player1, indexOf(naga), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(naga), null, player2.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 22);
@@ -116,9 +116,7 @@ class DesiccatedNagaTest extends BaseCardTest {
     }
 
     private Permanent addReadyNaga(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new DesiccatedNaga());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new DesiccatedNaga());
     }
 
     private Permanent addReadyLiliana(Player player) {
@@ -126,9 +124,5 @@ class DesiccatedNagaTest extends BaseCardTest {
         perm.setCounterCount(CounterType.LOYALTY, 4);
         perm.setSummoningSick(false);
         return perm;
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

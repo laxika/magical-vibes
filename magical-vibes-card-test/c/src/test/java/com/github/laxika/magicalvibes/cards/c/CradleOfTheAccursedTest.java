@@ -148,8 +148,7 @@ class CradleOfTheAccursedTest extends BaseCardTest {
     }
 
     private Permanent addReadyCradle(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CradleOfTheAccursed());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new CradleOfTheAccursed());
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return perm;

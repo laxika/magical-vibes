@@ -143,8 +143,4 @@ class RavingVisionaryTest extends BaseCardTest {
     private Permanent addReadyVisionary() {
         return addCreatureReady(player1, new RavingVisionary());
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

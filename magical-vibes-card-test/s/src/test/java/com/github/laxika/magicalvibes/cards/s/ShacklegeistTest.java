@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.c.ConcordiaPegasus;
 import com.github.laxika.magicalvibes.cards.w.WalkingCorpse;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -20,7 +19,7 @@ class ShacklegeistTest extends BaseCardTest {
 
     @Test
     void tapsTwoSpiritsIncludingItselfAndTapsOpponentCreature() {
-        Permanent shacklegeist = addReady(player1, new Shacklegeist());
+        Permanent shacklegeist = addCreatureReady(player1, new Shacklegeist());
         Permanent spirit = harness.addToBattlefieldAndReturn(player1, new SpiritOfMalevolence());
         Permanent extraSpirit = harness.addToBattlefieldAndReturn(player1, new SpiritOfMalevolence());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new WalkingCorpse());
@@ -40,7 +39,7 @@ class ShacklegeistTest extends BaseCardTest {
 
     @Test
     void cannotTargetCreatureYouControl() {
-        addReady(player1, new Shacklegeist());
+        addCreatureReady(player1, new Shacklegeist());
         harness.addToBattlefield(player1, new SpiritOfMalevolence());
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new WalkingCorpse());
 
@@ -50,8 +49,8 @@ class ShacklegeistTest extends BaseCardTest {
 
     @Test
     void canBlockFlyingCreature() {
-        Permanent shacklegeist = addReady(player2, new Shacklegeist());
-        Permanent attacker = addReady(player1, new ConcordiaPegasus());
+        Permanent shacklegeist = addCreatureReady(player2, new Shacklegeist());
+        Permanent attacker = addCreatureReady(player1, new ConcordiaPegasus());
         attacker.setAttacking(true);
 
         prepareDeclareBlockers();
@@ -63,8 +62,8 @@ class ShacklegeistTest extends BaseCardTest {
 
     @Test
     void cannotBlockGroundCreature() {
-        addReady(player2, new Shacklegeist());
-        Permanent attacker = addReady(player1, new WalkingCorpse());
+        addCreatureReady(player2, new Shacklegeist());
+        Permanent attacker = addCreatureReady(player1, new WalkingCorpse());
         attacker.setAttacking(true);
 
         prepareDeclareBlockers();
@@ -129,11 +128,5 @@ class ShacklegeistTest extends BaseCardTest {
         assertThat(nonSpirit.isTapped()).isFalse();
         assertThat(opposingSpirit.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private Permanent addReady(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

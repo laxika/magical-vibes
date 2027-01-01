@@ -5,13 +5,11 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.d.DryadArbor;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.cards.s.SongOfTheDryads;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -27,12 +25,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 
 @CardUsed({LiegeOfTheTangle.class, Forest.class, Mountain.class})
 class LiegeOfTheTangleTest extends BaseCardTest {
-
-    private Permanent addLand(Player player, Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
-        return perm;
-    }
 
     private void resolveLiegeCombat() {
         resolveCombat();
@@ -51,8 +43,8 @@ class LiegeOfTheTangleTest extends BaseCardTest {
     void combatDamageTriggersLandChoice() {
         Permanent liege = addCreatureReady(player1, new LiegeOfTheTangle());
         liege.setAttacking(true);
-        addLand(player1, new Forest());
-        addLand(player1, new Forest());
+        addCreatureReady(player1, new Forest());
+        addCreatureReady(player1, new Forest());
 
         resolveLiegeCombat();
 
@@ -67,8 +59,8 @@ class LiegeOfTheTangleTest extends BaseCardTest {
     void choosingLandsPutsAwakeningCounters() {
         Permanent liege = addCreatureReady(player1, new LiegeOfTheTangle());
         liege.setAttacking(true);
-        Permanent forest1 = addLand(player1, new Forest());
-        Permanent forest2 = addLand(player1, new Forest());
+        Permanent forest1 = addCreatureReady(player1, new Forest());
+        Permanent forest2 = addCreatureReady(player1, new Forest());
 
         resolveLiegeCombat();
 
@@ -83,7 +75,7 @@ class LiegeOfTheTangleTest extends BaseCardTest {
     void awakenedLandsAre8_8Creatures() {
         Permanent liege = addCreatureReady(player1, new LiegeOfTheTangle());
         liege.setAttacking(true);
-        Permanent forest = addLand(player1, new Forest());
+        Permanent forest = addCreatureReady(player1, new Forest());
 
         resolveLiegeCombat();
         targetLands(List.of(forest.getId()));
@@ -99,7 +91,7 @@ class LiegeOfTheTangleTest extends BaseCardTest {
     void awakenedLandsAreStillLands() {
         Permanent liege = addCreatureReady(player1, new LiegeOfTheTangle());
         liege.setAttacking(true);
-        Permanent forest = addLand(player1, new Forest());
+        Permanent forest = addCreatureReady(player1, new Forest());
 
         resolveLiegeCombat();
         targetLands(List.of(forest.getId()));
@@ -112,7 +104,7 @@ class LiegeOfTheTangleTest extends BaseCardTest {
     void awakeningCountersPersistAcrossTurns() {
         Permanent liege = addCreatureReady(player1, new LiegeOfTheTangle());
         liege.setAttacking(true);
-        Permanent forest = addLand(player1, new Forest());
+        Permanent forest = addCreatureReady(player1, new Forest());
 
         resolveLiegeCombat();
         targetLands(List.of(forest.getId()));
@@ -131,7 +123,7 @@ class LiegeOfTheTangleTest extends BaseCardTest {
     void choosingNoLandsIsAllowed() {
         Permanent liege = addCreatureReady(player1, new LiegeOfTheTangle());
         liege.setAttacking(true);
-        Permanent forest = addLand(player1, new Forest());
+        Permanent forest = addCreatureReady(player1, new Forest());
 
         resolveLiegeCombat();
 
@@ -146,7 +138,7 @@ class LiegeOfTheTangleTest extends BaseCardTest {
     void noTriggerWhenBlocked() {
         Permanent liege = addCreatureReady(player1, new LiegeOfTheTangle());
         liege.setAttacking(true);
-        addLand(player1, new Forest());
+        addCreatureReady(player1, new Forest());
 
         Permanent blocker = addCreatureReady(player2, new LiegeOfTheTangle());
         blocker.setBlocking(true);
@@ -174,8 +166,8 @@ class LiegeOfTheTangleTest extends BaseCardTest {
     void canChooseSubsetOfLands() {
         Permanent liege = addCreatureReady(player1, new LiegeOfTheTangle());
         liege.setAttacking(true);
-        Permanent forest1 = addLand(player1, new Forest());
-        Permanent forest2 = addLand(player1, new Forest());
+        Permanent forest1 = addCreatureReady(player1, new Forest());
+        Permanent forest2 = addCreatureReady(player1, new Forest());
 
         resolveLiegeCombat();
 
@@ -193,7 +185,7 @@ class LiegeOfTheTangleTest extends BaseCardTest {
         harness.setLife(player2, 20);
         Permanent liege = addCreatureReady(player1, new LiegeOfTheTangle());
         liege.setAttacking(true);
-        addLand(player1, new Forest());
+        addCreatureReady(player1, new Forest());
 
         resolveLiegeCombat();
 
@@ -207,7 +199,7 @@ class LiegeOfTheTangleTest extends BaseCardTest {
     void gameAdvancesAfterChoice() {
         Permanent liege = addCreatureReady(player1, new LiegeOfTheTangle());
         liege.setAttacking(true);
-        Permanent forest = addLand(player1, new Forest());
+        Permanent forest = addCreatureReady(player1, new Forest());
 
         resolveLiegeCombat();
 
@@ -222,8 +214,8 @@ class LiegeOfTheTangleTest extends BaseCardTest {
     void differentLandTypesAllBecome8_8() {
         Permanent liege = addCreatureReady(player1, new LiegeOfTheTangle());
         liege.setAttacking(true);
-        Permanent forest = addLand(player1, new Forest());
-        Permanent mountain = addLand(player1, new Mountain());
+        Permanent forest = addCreatureReady(player1, new Forest());
+        Permanent mountain = addCreatureReady(player1, new Mountain());
 
         resolveLiegeCombat();
 
@@ -241,7 +233,7 @@ class LiegeOfTheTangleTest extends BaseCardTest {
     void awakenedLandIsGreenElementalAfterLiegeLeaves() {
         Permanent liege = addCreatureReady(player1, new LiegeOfTheTangle());
         liege.setAttacking(true);
-        Permanent mountain = addLand(player1, new Mountain());
+        Permanent mountain = addCreatureReady(player1, new Mountain());
 
         resolveLiegeCombat();
         targetLands(List.of(mountain.getId()));
@@ -259,7 +251,7 @@ class LiegeOfTheTangleTest extends BaseCardTest {
     void existingLandCreatureBecomesEightEightElemental() {
         Permanent liege = addCreatureReady(player1, new LiegeOfTheTangle());
         liege.setAttacking(true);
-        Permanent arbor = addLand(player1, new DryadArbor());
+        Permanent arbor = addCreatureReady(player1, new DryadArbor());
 
         resolveLiegeCombat();
         targetLands(List.of(arbor.getId()));
@@ -274,8 +266,8 @@ class LiegeOfTheTangleTest extends BaseCardTest {
     void opponentsLandsAreNotOfferedForAwakening() {
         Permanent liege = addCreatureReady(player1, new LiegeOfTheTangle());
         liege.setAttacking(true);
-        Permanent ownLand = addLand(player1, new Forest());
-        Permanent opposingLand = addLand(player2, new Forest());
+        Permanent ownLand = addCreatureReady(player1, new Forest());
+        Permanent opposingLand = addCreatureReady(player2, new Forest());
 
         resolveLiegeCombat();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).maxCount())
@@ -292,7 +284,7 @@ class LiegeOfTheTangleTest extends BaseCardTest {
     void targetsAreChosenAsTheAbilityGoesOnTheStack() {
         Permanent liege = addCreatureReady(player1, new LiegeOfTheTangle());
         liege.setAttacking(true);
-        Permanent forest = addLand(player1, new Forest());
+        Permanent forest = addCreatureReady(player1, new Forest());
 
         resolveCombat();
 
@@ -310,7 +302,7 @@ class LiegeOfTheTangleTest extends BaseCardTest {
     private Permanent awakenedForest() {
         Permanent liege = addCreatureReady(player1, new LiegeOfTheTangle());
         liege.setAttacking(true);
-        Permanent forest = addLand(player1, new Forest());
+        Permanent forest = addCreatureReady(player1, new Forest());
         resolveLiegeCombat();
         targetLands(List.of(forest.getId()));
         return forest;
@@ -346,7 +338,7 @@ class LiegeOfTheTangleTest extends BaseCardTest {
     @DisplayName("An awakening counter moved to another land doesn't make that land a creature")
     void movedCounterDoesNotAnimateItsNewLand() {
         Permanent forest = awakenedForest();
-        Permanent mountain = addLand(player1, new Mountain());
+        Permanent mountain = addCreatureReady(player1, new Mountain());
 
         forest.setCounterCount(CounterType.AWAKENING, 0);
         mountain.setCounterCount(CounterType.AWAKENING, 1);

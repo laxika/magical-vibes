@@ -129,10 +129,4 @@ class TarkirDuneshaperTest extends BaseCardTest {
     private Permanent addDuneshaper() {
         return harness.addToBattlefieldAndReturn(player1, new TarkirDuneshaper());
     }
-
-    private void prepareMainPhase(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

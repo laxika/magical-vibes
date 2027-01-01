@@ -86,7 +86,7 @@ class AplanMortariumTest extends BaseCardTest {
             assertThat(gqs.hasKeyword(gd, token, Keyword.VIGILANCE)).isTrue();
         });
 
-        startMainPhaseOfPlayer2();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new GrizzlyBears(), "{1}{G}");
         resolveAllTriggers();
 
@@ -100,7 +100,7 @@ class AplanMortariumTest extends BaseCardTest {
     @DisplayName("The tokens lose Alien and Angel while they aren't creatures and regain them as the turn ends")
     void tokensLoseCreatureTypesUntilEndOfTurn() {
         List<Permanent> tokens = createTokens();
-        startMainPhaseOfPlayer2();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new CybermanPatrol(), "{2}");
         resolveAllTriggers();
 
@@ -127,7 +127,7 @@ class AplanMortariumTest extends BaseCardTest {
         List<Permanent> tokens = createTokens();
         harness.addToBattlefield(player1, new EnchantedEvening());
         assertThat(tokens).hasSize(2).allSatisfy(token -> assertThat(gqs.isEnchantment(gd, token)).isTrue());
-        startMainPhaseOfPlayer2();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new CybermanPatrol(), "{2}");
         resolveAllTriggers();
@@ -174,7 +174,7 @@ class AplanMortariumTest extends BaseCardTest {
     @DisplayName("An opponent's noncreature spell doesn't trigger the tokens")
     void opponentsNoncreatureSpellDoesNotTrigger() {
         List<Permanent> tokens = createTokens();
-        startMainPhaseOfPlayer2();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new Blink(), "{2}{U}{B}");
 
@@ -186,12 +186,6 @@ class AplanMortariumTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.passBothPriorities();
         return findPermanents(player1, "Alien Angel");
-    }
-
-    private void startMainPhaseOfPlayer2() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void triggerUpkeep(StepTriggerService steps) {

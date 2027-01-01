@@ -152,9 +152,7 @@ class VentSentinelTest extends BaseCardTest {
     }
 
     private Permanent addReadySentinel() {
-        Permanent sentinel = harness.addToBattlefieldAndReturn(player1, new VentSentinel());
-        sentinel.setSummoningSick(false);
-        return sentinel;
+        return addCreatureReady(player1, new VentSentinel());
     }
 
     private void addActivationMana() {

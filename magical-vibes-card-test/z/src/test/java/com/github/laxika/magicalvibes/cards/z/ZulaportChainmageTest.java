@@ -47,10 +47,6 @@ class ZulaportChainmageTest extends BaseCardTest {
         assertThat(chainmage.isTapped()).isFalse();
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("A summoning-sick Ally can pay the additional cohort tap cost")
     void summoningSickAllyCanPayCohortCost() {

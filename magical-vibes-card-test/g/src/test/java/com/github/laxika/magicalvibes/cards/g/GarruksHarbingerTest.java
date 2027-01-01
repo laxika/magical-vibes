@@ -74,8 +74,7 @@ class GarruksHarbingerTest extends BaseCardTest {
     }
 
     private Permanent addAttacker(java.util.UUID targetId) {
-        Permanent harbinger = harness.addToBattlefieldAndReturn(player1, new GarruksHarbinger());
-        harbinger.setSummoningSick(false);
+        Permanent harbinger = addCreatureReady(player1, new GarruksHarbinger());
         harbinger.setAttacking(true);
         harbinger.setAttackTarget(targetId);
         return harbinger;

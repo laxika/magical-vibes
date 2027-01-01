@@ -24,9 +24,9 @@ class BladebackSliverTest extends BaseCardTest {
         Permanent sliver = addCreatureReady(player1, new BonescytheSliver());
         harness.setHand(player1, List.of());
 
-        harness.activateAbility(player1, indexOf(bladeback), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(bladeback), null, player2.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(sliver), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(sliver), null, player2.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
@@ -94,7 +94,7 @@ class BladebackSliverTest extends BaseCardTest {
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
         harness.setHand(player1, List.of());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(bear), null, player2.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(bear), null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -146,7 +146,7 @@ class BladebackSliverTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.setHand(player1, List.of(new BladebackSliver()));
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(sliver), null, player2.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(sliver), null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
         harness.passBothPriorities();
 
@@ -160,14 +160,14 @@ class BladebackSliverTest extends BaseCardTest {
         Permanent sliver = addCreatureReady(player1, new BonescytheSliver());
         harness.setHand(player1, List.of());
 
-        harness.activateAbility(player1, indexOf(sliver), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(sliver), null, player2.getId());
         gd.playerBattlefields.get(player1.getId()).remove(bladeback);
         gd.playerGraveyards.get(player1.getId()).add(bladeback.getCard());
         harness.passBothPriorities();
 
         harness.assertLife(player2, 19);
         sliver.untap();
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(sliver), null, player2.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(sliver), null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -197,9 +197,5 @@ class BladebackSliverTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertLife(player2, 20);
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

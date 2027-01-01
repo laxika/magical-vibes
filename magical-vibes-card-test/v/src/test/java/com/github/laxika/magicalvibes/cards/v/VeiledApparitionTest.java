@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -27,14 +25,8 @@ class VeiledApparitionTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player1, new VeiledApparition());
     }
 
-    private void prepareCast(Player caster) {
-        harness.forceActivePlayer(caster);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void animate(Permanent apparition) {
-        prepareCast(player2);
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new WornPowerstone(), "{3}");
         harness.passBothPriorities();
 
@@ -58,7 +50,7 @@ class VeiledApparitionTest extends BaseCardTest {
     @DisplayName("Does not trigger when its controller casts a spell")
     void doesNotTriggerWhenItsControllerCastsSpell() {
         Permanent apparition = addVeiledApparition();
-        prepareCast(player1);
+        prepareMainPhase(player1);
 
         harness.castFromHand(player1, new WornPowerstone(), "{3}");
         harness.passBothPriorities();
@@ -71,7 +63,7 @@ class VeiledApparitionTest extends BaseCardTest {
     @DisplayName("Triggers when the opponent casts a spell even if that spell is countered")
     void triggersWhenOpponentSpellIsCountered() {
         Permanent apparition = addVeiledApparition();
-        prepareCast(player2);
+        prepareMainPhase(player2);
 
         WornPowerstone powerstone = new WornPowerstone();
         harness.castFromHand(player2, powerstone, "{3}");
@@ -149,7 +141,7 @@ class VeiledApparitionTest extends BaseCardTest {
     @DisplayName("Transformation resolves before the spell that triggered it")
     void transformsBeforeOpponentSpellResolves() {
         Permanent apparition = addVeiledApparition();
-        prepareCast(player2);
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new WornPowerstone(), "{3}");
 
         harness.passBothPriorities();
@@ -167,7 +159,7 @@ class VeiledApparitionTest extends BaseCardTest {
         Permanent apparition = addVeiledApparition();
         animate(apparition);
         resolveAllTriggers();
-        prepareCast(player2);
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new WornPowerstone(), "{3}");
         harness.passBothPriorities();
@@ -202,7 +194,7 @@ class VeiledApparitionTest extends BaseCardTest {
         Permanent apparition = addVeiledApparition();
         animate(apparition);
         resolveAllTriggers();
-        prepareCast(player1);
+        prepareMainPhase(player1);
         harness.castFromHand(player1, new Conspiracy(), "{3}{B}{B}");
         harness.passBothPriorities();
         harness.handleListChoice(player1, CardSubtype.GOBLIN.name());
@@ -222,7 +214,7 @@ class VeiledApparitionTest extends BaseCardTest {
         Permanent apparition = addVeiledApparition();
         animate(apparition);
         resolveAllTriggers();
-        prepareCast(player2);
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new Clone(), "{3}{U}");
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);

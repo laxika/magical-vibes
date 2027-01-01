@@ -223,8 +223,6 @@ class MemorialToFollyTest extends BaseCardTest {
     }
 
     private Permanent addMemorialReady(Player player) {
-        Permanent memorial = harness.addToBattlefieldAndReturn(player, new MemorialToFolly());
-        memorial.setSummoningSick(false);
-        return memorial;
+        return addCreatureReady(player, new MemorialToFolly());
     }
 }

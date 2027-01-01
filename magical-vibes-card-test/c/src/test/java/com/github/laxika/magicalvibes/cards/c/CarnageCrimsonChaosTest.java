@@ -55,7 +55,7 @@ class CarnageCrimsonChaosTest extends BaseCardTest {
 
         Permanent returned = findPermanents(player1, "Grizzly Bears").getFirst();
         returned.setSummoningSick(false);
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -159,7 +159,7 @@ class CarnageCrimsonChaosTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(eligible));
         castCarnageFromHand();
         chooseReturnedCreature(eligible);
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
         gs.declareAttackers(gd, player1, List.of(), null, null);
 
@@ -244,7 +244,7 @@ class CarnageCrimsonChaosTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.departures().destroy(gd, carnage));
         Permanent returned = findPermanents(player1, "Grizzly Bears").getFirst();
         returned.setSummoningSick(false);
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -272,18 +272,5 @@ class CarnageCrimsonChaosTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
         harness.passBothPriorities();
-    }
-
-    private void beginDeclareAttackers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-    }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

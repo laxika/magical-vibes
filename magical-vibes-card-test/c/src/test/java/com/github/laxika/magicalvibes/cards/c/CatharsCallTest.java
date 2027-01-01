@@ -28,9 +28,7 @@ class CatharsCallTest extends BaseCardTest {
     }
 
     private Permanent addCreature(Player owner) {
-        Permanent perm = harness.addToBattlefieldAndReturn(owner, new GrizzlyBears());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(owner, new GrizzlyBears());
     }
 
     private void runEndStep(Player player) {

@@ -251,8 +251,7 @@ class TumbleMagnetTest extends BaseCardTest {
     }
 
     private Permanent addReadyMagnet(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new TumbleMagnet());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new TumbleMagnet());
         perm.setCounterCount(CounterType.CHARGE, 3);
         return perm;
     }

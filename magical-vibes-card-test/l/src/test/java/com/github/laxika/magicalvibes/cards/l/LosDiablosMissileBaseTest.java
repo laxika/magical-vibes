@@ -89,8 +89,6 @@ class LosDiablosMissileBaseTest extends BaseCardTest {
     }
 
     private Permanent addReadyLand() {
-        Permanent land = harness.addToBattlefieldAndReturn(player1, new LosDiablosMissileBase());
-        land.setSummoningSick(false);
-        return land;
+        return addCreatureReady(player1, new LosDiablosMissileBase());
     }
 }

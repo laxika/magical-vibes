@@ -168,9 +168,7 @@ class ShieldOfTheRighteousTest extends BaseCardTest {
     }
 
     private Permanent addShield(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ShieldOfTheRighteous());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ShieldOfTheRighteous());
     }
 
     private Permanent addReadyAttacker(Player player) {

@@ -292,15 +292,10 @@ class AvacynGuardianAngelTest extends BaseCardTest {
     }
 
     private Permanent addAvacyn() {
-        Permanent avacyn = harness.addToBattlefieldAndReturn(player1, new AvacynGuardianAngel());
-        avacyn.setSummoningSick(false);
+        Permanent avacyn = addCreatureReady(player1, new AvacynGuardianAngel());
         harness.forceActivePlayer(player1);
         harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.PRECOMBAT_MAIN);
         return avacyn;
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 
     private void addManaForFirstAbility() {

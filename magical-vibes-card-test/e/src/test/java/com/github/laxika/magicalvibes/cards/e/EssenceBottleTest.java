@@ -195,8 +195,6 @@ class EssenceBottleTest extends BaseCardTest {
     }
 
     private Permanent addReadyBottle(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new EssenceBottle());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new EssenceBottle());
     }
 }

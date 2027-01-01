@@ -78,9 +78,7 @@ class HeartPiercerBowTest extends BaseCardTest {
     }
 
     private Permanent addBowReady(Player player) {
-        Permanent bow = harness.addToBattlefieldAndReturn(player, new HeartPiercerBow());
-        bow.setSummoningSick(false);
-        return bow;
+        return addCreatureReady(player, new HeartPiercerBow());
     }
 
     @Test

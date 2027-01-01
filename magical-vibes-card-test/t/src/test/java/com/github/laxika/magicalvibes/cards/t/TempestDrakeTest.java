@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.l.LongbowArcher;
 import com.github.laxika.magicalvibes.cards.w.Warthog;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -40,7 +39,7 @@ class TempestDrakeTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, warthog), indexOf(player1, drake)))))
+                battlefieldIndex(player2, warthog), battlefieldIndex(player1, drake)))))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -54,7 +53,7 @@ class TempestDrakeTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, drake))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, drake))));
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -69,7 +68,7 @@ class TempestDrakeTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, archer), indexOf(player1, drake))));
+                battlefieldIndex(player2, archer), battlefieldIndex(player1, drake))));
 
         assertThat(archer.isBlocking()).isTrue();
     }
@@ -107,12 +106,8 @@ class TempestDrakeTest extends BaseCardTest {
         declareAttackersAndPrepareBlockers(List.of(0));
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, drake), indexOf(player1, attacker))));
+                battlefieldIndex(player2, drake), battlefieldIndex(player1, attacker))));
 
         assertThat(drake.isBlocking()).isTrue();
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

@@ -98,8 +98,7 @@ class GodFavoredGeneralTest extends BaseCardTest {
     }
 
     private Permanent addTappedGeneral() {
-        Permanent general = harness.addToBattlefieldAndReturn(player1, new GodFavoredGeneral());
-        general.setSummoningSick(false);
+        Permanent general = addCreatureReady(player1, new GodFavoredGeneral());
         general.tap();
         return general;
     }

@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -20,17 +18,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({MuseSeeker.class, Island.class, Shock.class, Hurricane.class, GrizzlyBears.class})
 class MuseSeekerTest extends BaseCardTest {
 
-    private void setUpMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-    }
-
     @Test
     @DisplayName("Casting a cheap instant draws a card then requires a discard")
     void cheapSpellDrawsThenDiscards() {
         harness.addToBattlefield(player1, new MuseSeeker());
         harness.setLibrary(player1, List.of(new Island(), new Island()));
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
@@ -56,7 +49,7 @@ class MuseSeekerTest extends BaseCardTest {
     void fiveManaSpellDrawsOnly() {
         harness.addToBattlefield(player1, new MuseSeeker());
         harness.setLibrary(player1, List.of(new Island(), new Island()));
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -76,7 +69,7 @@ class MuseSeekerTest extends BaseCardTest {
     void creatureSpellDoesNotTrigger() {
         harness.addToBattlefield(player1, new MuseSeeker());
         harness.setLibrary(player1, List.of(new Island(), new Island()));
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.setHand(player1, List.of(new GrizzlyBears()));
@@ -95,7 +88,7 @@ class MuseSeekerTest extends BaseCardTest {
     void fourManaSpellRequiresDiscard() {
         harness.addToBattlefield(player1, new MuseSeeker());
         harness.setLibrary(player1, List.of(new Island(), new Island()));
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Hurricane(), new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 6);
 
@@ -117,7 +110,7 @@ class MuseSeekerTest extends BaseCardTest {
     void opponentSpellDoesNotTrigger() {
         harness.addToBattlefield(player1, new MuseSeeker());
         harness.setLibrary(player1, List.of(new Island(), new Island()));
-        setUpMainPhase(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -134,7 +127,7 @@ class MuseSeekerTest extends BaseCardTest {
     void triggerSurvivesSourceRemoval() {
         harness.addToBattlefield(player1, new MuseSeeker());
         harness.setLibrary(player1, List.of(new Island(), new Island()));
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Shock()));
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);

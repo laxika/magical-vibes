@@ -182,8 +182,6 @@ class LilianasShadeTest extends BaseCardTest {
     }
 
     private Permanent addShadeReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new LilianasShade());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new LilianasShade());
     }
 }

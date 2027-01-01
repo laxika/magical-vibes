@@ -161,10 +161,6 @@ class LitaMechanicalEngineerTest extends BaseCardTest {
         return addCreatureReady(player, new GrizzlyBears());
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     private void addLitaMana() {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);

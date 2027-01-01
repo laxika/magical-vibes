@@ -45,13 +45,13 @@ class MindCarverTest extends BaseCardTest {
         mindCarver.setAttachedTo(bears.getId());
 
         setGraveyardSize(player2, 7);
-        assertStats(bears, 3, 2);
+        assertPowerToughness(bears, 3, 2);
 
         setGraveyardSize(player2, 8);
-        assertStats(bears, 5, 3);
+        assertPowerToughness(bears, 5, 3);
 
         gd.playerGraveyards.get(player2.getId()).removeFirst();
-        assertStats(bears, 3, 2);
+        assertPowerToughness(bears, 3, 2);
     }
 
     @Test
@@ -62,7 +62,7 @@ class MindCarverTest extends BaseCardTest {
         mindCarver.setAttachedTo(bears.getId());
         setGraveyardSize(player1, 8);
 
-        assertStats(bears, 3, 2);
+        assertPowerToughness(bears, 3, 2);
     }
 
     @Test
@@ -118,8 +118,8 @@ class MindCarverTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(mindCarver.getAttachedTo()).isEqualTo(second.getId());
-        assertStats(first, 2, 2);
-        assertStats(second, 5, 3);
+        assertPowerToughness(first, 2, 2);
+        assertPowerToughness(second, 5, 3);
     }
 
     private void setGraveyardSize(Player player, int size) {
@@ -128,10 +128,5 @@ class MindCarverTest extends BaseCardTest {
             cards.add(new Spellbook());
         }
         harness.setGraveyard(player, cards);
-    }
-
-    private void assertStats(Permanent creature, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(toughness);
     }
 }

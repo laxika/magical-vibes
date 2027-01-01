@@ -25,7 +25,7 @@ class IngeniousSmithTest extends BaseCardTest {
     @Test
     @DisplayName("ETB offers one artifact from the top four and randomly bottoms the rest")
     void etbOffersArtifactFromTopFour() {
-        setupTopCards(List.of(new Ornithopter(), new GrizzlyBears(), new Plains(), new GrizzlyBears()));
+        harness.setLibrary(player1, List.of(new Ornithopter(), new GrizzlyBears(), new Plains(), new GrizzlyBears()));
         castAndResolveEtb();
 
         PendingInteraction.LibraryRevealChoice search =
@@ -224,10 +224,6 @@ class IngeniousSmithTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(smith.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private void castAndResolveEtb() {

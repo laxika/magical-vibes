@@ -23,9 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class StillmoonCavalierTest extends BaseCardTest {
 
     private Permanent addCavalierReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new StillmoonCavalier());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new StillmoonCavalier());
     }
 
     @Test

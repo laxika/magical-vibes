@@ -66,9 +66,7 @@ class FloodfarmVergeTest extends BaseCardTest {
     }
 
     private Permanent addReadyVerge(Player player) {
-        Permanent verge = harness.addToBattlefieldAndReturn(player, new FloodfarmVerge());
-        verge.setSummoningSick(false);
-        return verge;
+        return addCreatureReady(player, new FloodfarmVerge());
     }
 
     @Test

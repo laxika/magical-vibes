@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -27,7 +26,7 @@ class EtherealChampionTest extends BaseCardTest {
         Permanent champion = addCreatureReady(player1, new EtherealChampion());
         int lifeBefore = gd.getLife(player1.getId());
 
-        harness.activateAbility(player1, indexOf(player1, champion), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, champion), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore - 1);
@@ -40,11 +39,11 @@ class EtherealChampionTest extends BaseCardTest {
         Permanent champion = addCreatureReady(player1, new EtherealChampion());
         Permanent damageSource = addCreatureReady(player1, new ProdigalSorcerer());
 
-        harness.activateAbility(player1, indexOf(player1, champion), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, champion), null, null);
         harness.passBothPriorities();
 
         // Prodigal Sorcerer pings the Champion for 1; that 1 damage is prevented.
-        harness.activateAbility(player1, indexOf(player1, damageSource), null, champion.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, damageSource), null, champion.getId());
         harness.passBothPriorities();
 
         assertThat(champion.getMarkedDamage()).isEqualTo(0);
@@ -58,10 +57,10 @@ class EtherealChampionTest extends BaseCardTest {
         Permanent damageSource = addCreatureReady(player1, new ProdigalSorcerer());
         int opponentLifeBefore = gd.getLife(player2.getId());
 
-        harness.activateAbility(player1, indexOf(player1, champion), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, champion), null, null);
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, damageSource), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, damageSource), null, player2.getId());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(opponentLifeBefore - 1);
@@ -75,10 +74,10 @@ class EtherealChampionTest extends BaseCardTest {
         Permanent otherCreature = addCreatureReady(player1, new FemerefArchers());
         Permanent damageSource = addCreatureReady(player1, new ProdigalSorcerer());
 
-        harness.activateAbility(player1, indexOf(player1, champion), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, champion), null, null);
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, damageSource), null, otherCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, damageSource), null, otherCreature.getId());
         harness.passBothPriorities();
 
         assertThat(otherCreature.getMarkedDamage()).isEqualTo(1);
@@ -90,9 +89,9 @@ class EtherealChampionTest extends BaseCardTest {
     void multipleActivationsAccumulateShields() {
         Permanent champion = addCreatureReady(player1, new EtherealChampion());
 
-        harness.activateAbility(player1, indexOf(player1, champion), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, champion), null, null);
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, champion), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, champion), null, null);
         harness.passBothPriorities();
 
         harness.setHand(player1, List.of(new Shock()));
@@ -109,13 +108,13 @@ class EtherealChampionTest extends BaseCardTest {
         Permanent champion = addCreatureReady(player1, new EtherealChampion());
         Permanent attacker = addCreatureReady(player2, new FemerefArchers());
 
-        harness.activateAbility(player1, indexOf(player1, champion), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, champion), null, null);
         harness.passBothPriorities();
 
         // player2 attacks with a 2/2; the Champion blocks and takes 2 combat damage
         attacker.setAttacking(true);
         prepareDeclareBlockers(player2);
-        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(indexOf(player1, champion), 0)));
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(battlefieldIndex(player1, champion), 0)));
         harness.passBothPriorities();
 
         // 1 of the 2 combat damage is prevented; 1 remains marked on the Champion
@@ -127,7 +126,7 @@ class EtherealChampionTest extends BaseCardTest {
     void shieldClearedAtEndOfTurn() {
         Permanent champion = addCreatureReady(player1, new EtherealChampion());
 
-        harness.activateAbility(player1, indexOf(player1, champion), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, champion), null, null);
         harness.passBothPriorities();
 
         assertThat(Prevention.next(gd, champion.getId())).isEqualTo(1);
@@ -143,7 +142,7 @@ class EtherealChampionTest extends BaseCardTest {
         Permanent champion = addCreatureReady(player1, new EtherealChampion());
         int lifeBefore = gd.getLife(player1.getId());
 
-        harness.activateAbility(player1, indexOf(player1, champion), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, champion), null, null);
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore - 1);
 
         harness.setHand(player2, List.of(new Shock()));
@@ -166,7 +165,7 @@ class EtherealChampionTest extends BaseCardTest {
     @DisplayName("A spent shield does not prevent a later damage event")
     void shieldIsConsumedByFirstDamageEvent() {
         Permanent champion = addCreatureReady(player1, new EtherealChampion());
-        harness.activateAbility(player1, indexOf(player1, champion), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, champion), null, null);
         harness.passBothPriorities();
 
         harness.setHand(player2, List.of(new Shock(), new Shock()));
@@ -186,7 +185,7 @@ class EtherealChampionTest extends BaseCardTest {
         champion.tap();
         int lifeBefore = gd.getLife(player1.getId());
 
-        harness.activateAbility(player1, indexOf(player1, champion), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, champion), null, null);
         harness.passBothPriorities();
 
         harness.setHand(player2, List.of(new Shock()));
@@ -196,9 +195,5 @@ class EtherealChampionTest extends BaseCardTest {
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore - 1);
         assertThat(champion.isTapped()).isTrue();
         assertThat(champion.getMarkedDamage()).isEqualTo(1);
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

@@ -67,8 +67,7 @@ class GatewaySneakTest extends BaseCardTest {
     }
 
     private Permanent addSneakReady() {
-        Permanent sneak = harness.addToBattlefieldAndReturn(player1, new GatewaySneak());
-        sneak.setSummoningSick(false);
+        Permanent sneak = addCreatureReady(player1, new GatewaySneak());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return sneak;

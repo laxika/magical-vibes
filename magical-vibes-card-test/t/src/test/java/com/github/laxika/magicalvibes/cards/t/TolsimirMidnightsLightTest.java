@@ -2,14 +2,12 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.y.YoungWolf;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -43,9 +41,9 @@ class TolsimirMidnightsLightTest extends BaseCardTest {
 
     @Test
     void wolfAttackAfterTolsimirAttacksMakesChosenOpponentCreatureBlockIt() {
-        readyCreature(player1, new TolsimirMidnightsLight());
-        Permanent wolf = readyCreature(player1, new YoungWolf());
-        Permanent blocker = readyCreature(player2, new GrizzlyBears());
+        addCreatureReady(player1, new TolsimirMidnightsLight());
+        Permanent wolf = addCreatureReady(player1, new YoungWolf());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0, 1));
 
@@ -71,9 +69,9 @@ class TolsimirMidnightsLightTest extends BaseCardTest {
 
     @Test
     void wolfAttackDoesNotTriggerUnlessTolsimirAttacked() {
-        readyCreature(player1, new TolsimirMidnightsLight());
-        Permanent wolf = readyCreature(player1, new YoungWolf());
-        Permanent blocker = readyCreature(player2, new GrizzlyBears());
+        addCreatureReady(player1, new TolsimirMidnightsLight());
+        Permanent wolf = addCreatureReady(player1, new YoungWolf());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(1));
 
@@ -84,9 +82,9 @@ class TolsimirMidnightsLightTest extends BaseCardTest {
 
     @Test
     void nonWolfAttackDoesNotTriggerEvenWhenTolsimirAttacks() {
-        readyCreature(player1, new TolsimirMidnightsLight());
-        readyCreature(player1, new GrizzlyBears());
-        Permanent blocker = readyCreature(player2, new GrizzlyBears());
+        addCreatureReady(player1, new TolsimirMidnightsLight());
+        addCreatureReady(player1, new GrizzlyBears());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0, 1));
 
@@ -96,9 +94,9 @@ class TolsimirMidnightsLightTest extends BaseCardTest {
 
     @Test
     void tappedTargetIsNotRequiredToBlockWhileUnable() {
-        readyCreature(player1, new TolsimirMidnightsLight());
-        readyCreature(player1, new YoungWolf());
-        Permanent blocker = readyCreature(player2, new GrizzlyBears());
+        addCreatureReady(player1, new TolsimirMidnightsLight());
+        addCreatureReady(player1, new YoungWolf());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0, 1));
         harness.handlePermanentChosen(player1, blocker.getId());
@@ -113,9 +111,9 @@ class TolsimirMidnightsLightTest extends BaseCardTest {
 
     @Test
     void blockingRequirementExpiresBeforeAnotherCombatThisTurn() {
-        Permanent tolsimir = readyCreature(player1, new TolsimirMidnightsLight());
-        Permanent wolf = readyCreature(player1, new YoungWolf());
-        Permanent blocker = readyCreature(player2, new GrizzlyBears());
+        Permanent tolsimir = addCreatureReady(player1, new TolsimirMidnightsLight());
+        Permanent wolf = addCreatureReady(player1, new YoungWolf());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
         declareAttackers(player1, List.of(0, 1));
         harness.handlePermanentChosen(player1, blocker.getId());
@@ -138,7 +136,7 @@ class TolsimirMidnightsLightTest extends BaseCardTest {
 
     @Test
     void unblockedTolsimirGainsLifeFromCombatDamage() {
-        readyCreature(player1, new TolsimirMidnightsLight());
+        addCreatureReady(player1, new TolsimirMidnightsLight());
         harness.setLife(player1, 10);
         harness.setLife(player2, 20);
 
@@ -147,12 +145,6 @@ class TolsimirMidnightsLightTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(13);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);
-    }
-
-    private Permanent readyCreature(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 
     private void castTolsimir() {

@@ -43,7 +43,7 @@ class StingingLicidTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        declareAttackers(player2, java.util.List.of(indexOf(player2, host)));
+        declareAttackers(player2, java.util.List.of(battlefieldIndex(player2, host)));
         resolveAllTriggers();
 
         // Damage goes to the tapped creature's controller, not the Licid's controller.
@@ -68,7 +68,7 @@ class StingingLicidTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, licid)).isTrue();
 
         harness.setLife(player2, 20);
-        declareAttackers(player2, java.util.List.of(indexOf(player2, host)));
+        declareAttackers(player2, java.util.List.of(battlefieldIndex(player2, host)));
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
@@ -135,10 +135,6 @@ class StingingLicidTest extends BaseCardTest {
         assertThat(licid.getAttachedTo()).isEqualTo(host.getId());
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
         assertThat(gd.stack).isEmpty();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     private Permanent addReadyLand(Player player) {

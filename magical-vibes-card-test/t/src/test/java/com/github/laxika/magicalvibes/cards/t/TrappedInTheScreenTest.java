@@ -34,7 +34,7 @@ class TrappedInTheScreenTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         assertThatExiled(player2, "Grizzly Bears");
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
         destroySourceWithNaturalize();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -184,12 +184,6 @@ class TrappedInTheScreenTest extends BaseCardTest {
         harness.setHand(player1, List.of(new TrappedInTheScreen()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-    }
-
-    private void resetForFollowUpSpell() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void destroySourceWithNaturalize() {

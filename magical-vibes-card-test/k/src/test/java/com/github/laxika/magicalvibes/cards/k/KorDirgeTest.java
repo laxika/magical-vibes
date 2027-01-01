@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.s.ShivanMeteor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -31,7 +30,7 @@ class KorDirgeTest extends BaseCardTest {
         castKorDirge(protectedCreature, redirectCreature);
 
         harness.handlePermanentChosen(player1, pyromancer.getId());
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(protectedCreature.getMarkedDamage()).isZero();
@@ -48,7 +47,7 @@ class KorDirgeTest extends BaseCardTest {
         castKorDirge(protectedCreature, redirectCreature);
 
         harness.handlePermanentChosen(player1, chosenSource.getId());
-        harness.activateAbility(player1, indexOf(player1, otherSource), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, otherSource), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(protectedCreature.getMarkedDamage()).isEqualTo(1);
@@ -65,10 +64,10 @@ class KorDirgeTest extends BaseCardTest {
 
         harness.handlePermanentChosen(player1, pyromancer.getId());
 
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, protectedCreature.getId());
         harness.passBothPriorities();
         pyromancer.untap();
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(protectedCreature.getMarkedDamage()).isZero();
@@ -87,7 +86,7 @@ class KorDirgeTest extends BaseCardTest {
         attacker.setAttacking(true);
         prepareDeclareBlockers(player2);
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, protectedCreature), indexOf(player2, attacker))));
+                battlefieldIndex(player1, protectedCreature), battlefieldIndex(player2, attacker))));
         resolveCombat(player2);
 
         assertThat(protectedCreature.getMarkedDamage()).isZero();
@@ -149,7 +148,7 @@ class KorDirgeTest extends BaseCardTest {
         castKorDirge(secondCreature, finalCreature);
         harness.handlePermanentChosen(player1, pyromancer.getId());
 
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, firstCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, firstCreature.getId());
         harness.passBothPriorities();
 
         assertThat(firstCreature.getMarkedDamage()).isZero();
@@ -188,10 +187,10 @@ class KorDirgeTest extends BaseCardTest {
         castKorDirge(protectedCreature, redirectCreature);
         harness.handlePermanentChosen(player1, chosenSource.getId());
 
-        harness.activateAbility(player1, indexOf(player1, otherSource), null, redirectCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, otherSource), null, redirectCreature.getId());
         harness.passBothPriorities();
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(redirectCreature);
-        harness.activateAbility(player1, indexOf(player1, chosenSource), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, chosenSource), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(protectedCreature.getMarkedDamage()).isEqualTo(1);
@@ -209,7 +208,7 @@ class KorDirgeTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(TurnStep.UPKEEP);
 
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(protectedCreature.getMarkedDamage()).isEqualTo(1);
@@ -225,9 +224,5 @@ class KorDirgeTest extends BaseCardTest {
     private void addCastMana() {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLACK, 1);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

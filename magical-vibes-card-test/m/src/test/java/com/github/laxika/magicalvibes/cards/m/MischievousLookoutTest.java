@@ -168,10 +168,4 @@ class MischievousLookoutTest extends BaseCardTest {
         assertThat(gqs.getEffectiveCardPower(gd, card)).isEqualTo(2);
         assertThat(gqs.getEffectiveCardToughness(gd, card)).isEqualTo(1);
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

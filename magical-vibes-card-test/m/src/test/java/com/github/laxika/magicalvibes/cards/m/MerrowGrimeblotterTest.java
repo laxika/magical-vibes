@@ -25,7 +25,7 @@ class MerrowGrimeblotterTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.BLUE, 2);
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
         harness.passBothPriorities();
@@ -43,7 +43,7 @@ class MerrowGrimeblotterTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.BLUE, 2);
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
         harness.passBothPriorities();
@@ -62,7 +62,7 @@ class MerrowGrimeblotterTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.BLUE, 2);
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -78,7 +78,7 @@ class MerrowGrimeblotterTest extends BaseCardTest {
         enchantment.setAttachedTo(enchantedCreature.getId());
         harness.addMana(player1, ManaColor.BLUE, 2);
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, enchantment.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -90,7 +90,7 @@ class MerrowGrimeblotterTest extends BaseCardTest {
     void blackManaAndSelfTarget() {
         Permanent merrow = addTapped(player1, new MerrowGrimeblotter());
         harness.addMana(player1, ManaColor.BLACK, 2);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, merrow.getId());
 
@@ -107,7 +107,7 @@ class MerrowGrimeblotterTest extends BaseCardTest {
         Permanent merrow = addTapped(player1, new MerrowGrimeblotter());
         merrow.setSummoningSick(true);
         harness.addMana(player1, ManaColor.BLUE, 2);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, merrow.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -122,7 +122,7 @@ class MerrowGrimeblotterTest extends BaseCardTest {
         Permanent merrow = addTapped(player1, new MerrowGrimeblotter());
         Permanent target = addCreatureReady(player2, new MerrowGrimeblotter());
         harness.addMana(player1, ManaColor.BLUE, 4);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
         harness.passBothPriorities();
@@ -138,11 +138,5 @@ class MerrowGrimeblotterTest extends BaseCardTest {
         Permanent perm = addCreatureReady(player, card);
         perm.tap();
         return perm;
-    }
-
-    private void enterMainWithPriority(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

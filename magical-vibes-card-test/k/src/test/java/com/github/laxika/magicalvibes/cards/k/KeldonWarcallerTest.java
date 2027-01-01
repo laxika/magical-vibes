@@ -184,9 +184,7 @@ class KeldonWarcallerTest extends BaseCardTest {
     }
 
     private Permanent addWarcallerReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new KeldonWarcaller());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new KeldonWarcaller());
     }
 
     private Permanent addSagaWithLoreCounters(Player player, int loreCounters) {

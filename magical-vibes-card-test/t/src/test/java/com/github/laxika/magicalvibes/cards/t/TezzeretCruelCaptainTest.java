@@ -40,8 +40,8 @@ class TezzeretCruelCaptainTest extends BaseCardTest {
     @DisplayName("The zero ability untaps an artifact and adds a counter only to an artifact creature")
     void zeroAbilityUntapsAndCountersArtifactCreature() {
         addReadyTezzeret(player1, 4);
-        Permanent artifactCreature = addReadyPermanent(player1, new GlazeFiend());
-        Permanent creature = addReadyPermanent(player1, new GrizzlyBears());
+        Permanent artifactCreature = addCreatureReady(player1, new GlazeFiend());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         artifactCreature.tap();
         creature.tap();
 
@@ -80,9 +80,9 @@ class TezzeretCruelCaptainTest extends BaseCardTest {
     @DisplayName("The emblem buffs your artifact and animates it as a Robot creature")
     void minusSevenEmblemTargetsYourArtifact() {
         Permanent tezzeret = addReadyTezzeret(player1, 7);
-        Permanent firstArtifact = addReadyPermanent(player1, new MindStone());
-        Permanent secondArtifact = addReadyPermanent(player1, new MindStone());
-        Permanent opponentArtifact = addReadyPermanent(player2, new MindStone());
+        Permanent firstArtifact = addCreatureReady(player1, new MindStone());
+        Permanent secondArtifact = addCreatureReady(player1, new MindStone());
+        Permanent opponentArtifact = addCreatureReady(player2, new MindStone());
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
@@ -110,7 +110,7 @@ class TezzeretCruelCaptainTest extends BaseCardTest {
     @Test
     void zeroAbilityUntapsNoncreatureArtifactWithoutAddingCounter() {
         addReadyTezzeret(player1, 4);
-        Permanent artifact = addReadyPermanent(player2, new MindStone());
+        Permanent artifact = addCreatureReady(player2, new MindStone());
         artifact.tap();
 
         harness.activateAbility(player1, 0, 0, null, artifact.getId());
@@ -123,7 +123,7 @@ class TezzeretCruelCaptainTest extends BaseCardTest {
     @Test
     void zeroAbilityUntapsNonartifactCreatureWithoutAddingCounter() {
         addReadyTezzeret(player1, 4);
-        Permanent creature = addReadyPermanent(player2, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
         creature.tap();
 
         harness.activateAbility(player1, 0, 0, null, creature.getId());
@@ -136,7 +136,7 @@ class TezzeretCruelCaptainTest extends BaseCardTest {
     @Test
     void zeroAbilityCountersAlreadyUntappedOpposingArtifactCreature() {
         addReadyTezzeret(player1, 4);
-        Permanent creature = addReadyPermanent(player2, new GlazeFiend());
+        Permanent creature = addCreatureReady(player2, new GlazeFiend());
 
         harness.activateAbility(player1, 0, 0, null, creature.getId());
         harness.passBothPriorities();
@@ -148,7 +148,7 @@ class TezzeretCruelCaptainTest extends BaseCardTest {
     @Test
     void emblemPreservesExistingArtifactCreatureBaseStatsAndSubtype() {
         addReadyTezzeret(player1, 7);
-        Permanent creature = addReadyPermanent(player1, new GlazeFiend());
+        Permanent creature = addCreatureReady(player1, new GlazeFiend());
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
@@ -171,12 +171,6 @@ class TezzeretCruelCaptainTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        return permanent;
-    }
-
-    private Permanent addReadyPermanent(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
         return permanent;
     }
 }

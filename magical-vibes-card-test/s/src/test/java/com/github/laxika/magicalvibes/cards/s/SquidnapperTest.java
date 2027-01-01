@@ -47,7 +47,7 @@ class SquidnapperTest extends BaseCardTest {
         int startingLife = gd.getLife(player2.getId());
 
         harness.addMana(player2, ManaColor.COLORLESS, 6);
-        harness.activateAbility(player2, indexOf(player1, bear), 0, null, null);
+        harness.activateAbility(player2, battlefieldIndex(player1, bear), 0, null, null);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(startingLife - 2);
         assertThat(gd.stack).isEmpty();
@@ -60,11 +60,11 @@ class SquidnapperTest extends BaseCardTest {
     void ransomAbilityEndsWhenPaid() {
         Permanent bear = castSquidnapper();
         harness.addMana(player2, ManaColor.COLORLESS, 6);
-        harness.activateAbility(player2, indexOf(player1, bear), 0, null, null);
+        harness.activateAbility(player2, battlefieldIndex(player1, bear), 0, null, null);
         int lifeAfterRansom = gd.getLife(player2.getId());
 
         harness.addMana(player2, ManaColor.COLORLESS, 6);
-        assertThatThrownBy(() -> harness.activateAbility(player2, indexOf(player2, bear), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player2, battlefieldIndex(player2, bear), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.getLife(player2.getId())).isEqualTo(lifeAfterRansom);
     }
@@ -75,7 +75,7 @@ class SquidnapperTest extends BaseCardTest {
         Permanent bear = castSquidnapper();
 
         harness.addMana(player1, ManaColor.COLORLESS, 6);
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, bear), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, bear), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -116,7 +116,7 @@ class SquidnapperTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 6);
         int startingLife = gd.getLife(player2.getId());
 
-        assertThatThrownBy(() -> harness.activateAbility(player2, indexOf(player1, bear), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player2, battlefieldIndex(player1, bear), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(startingLife);
@@ -133,7 +133,7 @@ class SquidnapperTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 6);
         int startingLife = gd.getLife(player2.getId());
 
-        harness.activateAbility(player2, indexOf(player1, bear), 0, null, null);
+        harness.activateAbility(player2, battlefieldIndex(player1, bear), 0, null, null);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(startingLife - 2);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(bear);
@@ -147,7 +147,7 @@ class SquidnapperTest extends BaseCardTest {
         harness.setLife(player2, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 6);
 
-        assertThatThrownBy(() -> harness.activateAbility(player2, indexOf(player1, bear), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player2, battlefieldIndex(player1, bear), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(1);
@@ -186,7 +186,7 @@ class SquidnapperTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bear);
 
         harness.addMana(player2, ManaColor.COLORLESS, 6);
-        harness.activateAbility(player2, indexOf(player1, bear), 0, null, null);
+        harness.activateAbility(player2, battlefieldIndex(player1, bear), 0, null, null);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(bear);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(bear);
@@ -205,10 +205,6 @@ class SquidnapperTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Squidnapper()));
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-    }
-
-    private int indexOf(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
 }

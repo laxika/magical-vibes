@@ -201,8 +201,6 @@ class PersistentPetitionersTest extends BaseCardTest {
     }
 
     private Permanent addReadyPetitioners() {
-        Permanent petitioners = harness.addToBattlefieldAndReturn(player1, new PersistentPetitioners());
-        petitioners.setSummoningSick(false);
-        return petitioners;
+        return addCreatureReady(player1, new PersistentPetitioners());
     }
 }

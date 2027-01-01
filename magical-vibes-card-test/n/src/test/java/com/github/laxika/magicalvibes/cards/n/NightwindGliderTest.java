@@ -44,7 +44,7 @@ class NightwindGliderTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, glider)))))
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, glider)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("flying");
     }
@@ -59,7 +59,7 @@ class NightwindGliderTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, glider))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, glider))));
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -74,7 +74,7 @@ class NightwindGliderTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, glider)))))
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, glider)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
     }
@@ -86,7 +86,7 @@ class NightwindGliderTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent glider = addCreatureReady(player2, new NightwindGlider());
         glider.setBlocking(true);
-        blockAttackerAt(glider, indexOf(player1, attacker));
+        blockAttackerAt(glider, battlefieldIndex(player1, attacker));
 
         resolveCombat(player1);
 
@@ -131,7 +131,7 @@ class NightwindGliderTest extends BaseCardTest {
         Permanent wumpus = addCreatureReady(player1, new ThrashingWumpus());
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        harness.activateAbility(player1, indexOf(player1, wumpus), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, wumpus), null, null);
         harness.passBothPriorities();
 
         assertThat(glider.getMarkedDamage()).isZero();
@@ -180,9 +180,5 @@ class NightwindGliderTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Nightwind Glider");
         harness.assertInGraveyard(player2, "Nightwind Glider");
-    }
-
-    private int indexOf(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

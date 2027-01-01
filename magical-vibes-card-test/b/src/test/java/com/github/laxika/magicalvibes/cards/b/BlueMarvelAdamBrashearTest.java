@@ -10,7 +10,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -24,11 +23,11 @@ class BlueMarvelAdamBrashearTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(
                 new BlueMarvelAdamBrashear(), new BlueMarvelAdamBrashear(), new BlueMarvelAdamBrashear()));
 
-        draw(player1.getId());
+        drawCard(player1);
         assertThat(blueMarvel.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         resolveAllTriggers();
 
         assertThat(blueMarvel.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -40,8 +39,8 @@ class BlueMarvelAdamBrashearTest extends BaseCardTest {
         Permanent blueMarvel = harness.addToBattlefieldAndReturn(player1, new BlueMarvelAdamBrashear());
         harness.setLibrary(player2, List.of(new BlueMarvelAdamBrashear(), new BlueMarvelAdamBrashear()));
 
-        draw(player2.getId());
-        draw(player2.getId());
+        drawCard(player2);
+        drawCard(player2);
         resolveAllTriggers();
 
         assertThat(blueMarvel.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -52,10 +51,10 @@ class BlueMarvelAdamBrashearTest extends BaseCardTest {
     @DisplayName("A first draw before Blue Marvel enters still counts toward the second draw")
     void firstDrawBeforeEnteringCounts() {
         harness.setLibrary(player1, List.of(new BlueMarvelAdamBrashear(), new BlueMarvelAdamBrashear()));
-        draw(player1.getId());
+        drawCard(player1);
         Permanent blueMarvel = harness.addToBattlefieldAndReturn(player1, new BlueMarvelAdamBrashear());
 
-        draw(player1.getId());
+        drawCard(player1);
         resolveAllTriggers();
 
         assertThat(blueMarvel.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -68,15 +67,11 @@ class BlueMarvelAdamBrashearTest extends BaseCardTest {
         Permanent blueMarvel = harness.addToBattlefieldAndReturn(player1, new BlueMarvelAdamBrashear());
         harness.setLibrary(player1, List.of(new BlueMarvelAdamBrashear(), new BlueMarvelAdamBrashear()));
 
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         resolveAllTriggers();
 
         assertThat(blueMarvel.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-    }
-
-    private void draw(UUID playerId) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, playerId));
     }
 
     @Test

@@ -39,7 +39,7 @@ class DeadIronSledgeTest extends BaseCardTest {
         Permanent sledge = harness.addToBattlefieldAndReturn(player2, new DeadIronSledge());
         sledge.setAttachedTo(blocker.getId());
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.passBothPriorities();
 
         assertDestroyed(player1, attacker, "Copper Myr");
@@ -54,7 +54,7 @@ class DeadIronSledgeTest extends BaseCardTest {
         sledge.setAttachedTo(attacker.getId());
         Permanent blocker = addCreatureReady(player2, new CopperMyr());
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.passBothPriorities();
 
         assertDestroyed(player1, attacker, "Copper Myr");
@@ -69,7 +69,7 @@ class DeadIronSledgeTest extends BaseCardTest {
         sledge.setAttachedTo(attacker.getId());
         Permanent blocker = addCreatureReady(player2, new CopperMyr());
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         sledge.setAttachedTo(null);
         harness.passBothPriorities();
 
@@ -101,7 +101,7 @@ class DeadIronSledgeTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new CopperMyr());
         harness.addToBattlefieldAndReturn(player2, new DeadIronSledge());
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Dead-Iron Sledge"));
     }
@@ -114,7 +114,7 @@ class DeadIronSledgeTest extends BaseCardTest {
         Permanent sledge = harness.addToBattlefieldAndReturn(player2, new DeadIronSledge());
         sledge.setAttachedTo(attacker.getId());
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player2.getId());
@@ -131,7 +131,7 @@ class DeadIronSledgeTest extends BaseCardTest {
         sledge.setAttachedTo(attacker.getId());
         Permanent blocker = addCreatureReady(player2, new TrollAscetic());
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         resolveAllTriggers();
 
         assertDestroyed(player1, attacker, "Copper Myr");
@@ -147,7 +147,7 @@ class DeadIronSledgeTest extends BaseCardTest {
         sledge.setAttachedTo(attacker.getId());
         Permanent blocker = addCreatureReady(player2, new TrollAscetic());
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.activateAbility(player2, 0, null, null);
@@ -158,10 +158,6 @@ class DeadIronSledgeTest extends BaseCardTest {
         harness.assertNotInGraveyard(player2, "Troll Ascetic");
         assertThat(blocker.isTapped()).isTrue();
         assertThat(gd.regenerationShieldCount(blocker.getId())).isZero();
-    }
-
-    private void declareBlock(Permanent attacker, Permanent blocker) {
-        declareBlocks(attacker, List.of(blocker));
     }
 
     private void declareBlocks(Permanent attacker, List<Permanent> blockers) {

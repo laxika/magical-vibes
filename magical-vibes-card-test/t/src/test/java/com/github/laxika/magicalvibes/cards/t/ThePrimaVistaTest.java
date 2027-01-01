@@ -21,7 +21,7 @@ class ThePrimaVistaTest extends BaseCardTest {
     @Test
     void fourManaNoncreatureSpellAnimatesPrimaVista() {
         Permanent primaVista = addPrimaVistaReady(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -35,7 +35,7 @@ class ThePrimaVistaTest extends BaseCardTest {
     @Test
     void fewerThanFourManaDoesNotAnimatePrimaVista() {
         Permanent primaVista = addPrimaVistaReady(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -60,7 +60,7 @@ class ThePrimaVistaTest extends BaseCardTest {
     @Test
     void creatureSpellDoesNotAnimatePrimaVista() {
         Permanent primaVista = addPrimaVistaReady(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.setHand(player1, List.of(new GrizzlyBears()));
@@ -73,7 +73,7 @@ class ThePrimaVistaTest extends BaseCardTest {
     @Test
     void fiveManaCreatureSpellDoesNotAnimatePrimaVista() {
         Permanent primaVista = addPrimaVistaReady(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new KavuClimber()));
@@ -86,7 +86,7 @@ class ThePrimaVistaTest extends BaseCardTest {
     @Test
     void opponentsFourManaSpellDoesNotAnimatePrimaVista() {
         Permanent primaVista = addPrimaVistaReady(player1);
-        setUpMainPhase(player2);
+        prepareMainPhase(player2);
 
         harness.addMana(player2, ManaColor.GREEN, 4);
         harness.setHand(player2, List.of(new Hurricane()));
@@ -100,7 +100,7 @@ class ThePrimaVistaTest extends BaseCardTest {
     @Test
     void animationResolvesBeforeTheSpellThatTriggeredIt() {
         Permanent primaVista = addPrimaVistaReady(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -131,7 +131,7 @@ class ThePrimaVistaTest extends BaseCardTest {
     void crewAnimationExpiresAtEndOfTurn() {
         Permanent primaVista = addPrimaVistaReady(player1);
         addCreatureReady(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -144,19 +144,10 @@ class ThePrimaVistaTest extends BaseCardTest {
     }
 
     private Permanent addPrimaVistaReady(Player player) {
-        Permanent primaVista = harness.addToBattlefieldAndReturn(player, new ThePrimaVista());
-        primaVista.setSummoningSick(false);
-        return primaVista;
+        return addCreatureReady(player, new ThePrimaVista());
     }
 
     private Permanent addCreatureReady(Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        creature.setSummoningSick(false);
-        return creature;
-    }
-
-    private void setUpMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        return addCreatureReady(player, new GrizzlyBears());
     }
 }

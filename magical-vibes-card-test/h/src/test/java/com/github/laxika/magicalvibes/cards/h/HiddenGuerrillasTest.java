@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -24,7 +23,7 @@ class HiddenGuerrillasTest extends BaseCardTest {
     @DisplayName("An opponent's artifact spell makes Hidden Guerrillas a 5/3 Soldier creature with trample")
     void becomesSoldierCreatureWhenOpponentCastsArtifact() {
         Permanent hiddenGuerrillas = harness.addToBattlefieldAndReturn(player1, new HiddenGuerrillas());
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new VoltaicKey(), "{1}");
         harness.passBothPriorities();
 
@@ -40,7 +39,7 @@ class HiddenGuerrillasTest extends BaseCardTest {
     @DisplayName("A non-artifact spell does not trigger Hidden Guerrillas")
     void doesNotTriggerForNonArtifactSpell() {
         Permanent hiddenGuerrillas = harness.addToBattlefieldAndReturn(player1, new HiddenGuerrillas());
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new Telepathy(), "{U}");
         harness.passBothPriorities();
 
@@ -63,7 +62,7 @@ class HiddenGuerrillasTest extends BaseCardTest {
     @DisplayName("Hidden Guerrillas does not trigger again after becoming a creature")
     void doesNotTriggerAfterBecomingCreature() {
         Permanent hiddenGuerrillas = harness.addToBattlefieldAndReturn(player1, new HiddenGuerrillas());
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new VoltaicKey(), "{1}");
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -79,7 +78,7 @@ class HiddenGuerrillasTest extends BaseCardTest {
     @DisplayName("A queued trigger does nothing if Hidden Guerrillas leaves before it resolves")
     void checksEnchantmentConditionAgainAtResolution() {
         Permanent hiddenGuerrillas = harness.addToBattlefieldAndReturn(player1, new HiddenGuerrillas());
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new VoltaicKey(), "{1}");
         harness.setHand(player1, List.of(new Rescind()));
@@ -96,7 +95,7 @@ class HiddenGuerrillasTest extends BaseCardTest {
     @DisplayName("The transformation resolves before the artifact spell enters the battlefield")
     void transformsBeforeArtifactResolves() {
         Permanent hiddenGuerrillas = harness.addToBattlefieldAndReturn(player1, new HiddenGuerrillas());
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new VoltaicKey(), "{1}");
 
         assertThat(gd.stack).hasSize(2);
@@ -114,7 +113,7 @@ class HiddenGuerrillasTest extends BaseCardTest {
     @DisplayName("Returning and recasting the animated card restores its enchantment form")
     void recastingRestoresEnchantmentAndCanTriggerAgain() {
         Permanent hiddenGuerrillas = harness.addToBattlefieldAndReturn(player1, new HiddenGuerrillas());
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new VoltaicKey(), "{1}");
         resolveAllTriggers();
 
@@ -135,17 +134,11 @@ class HiddenGuerrillasTest extends BaseCardTest {
         assertThat(gqs.isEnchantment(gd, recast)).isTrue();
         assertThat(gqs.isCreature(gd, recast)).isFalse();
 
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new VoltaicKey(), "{1}");
         resolveAllTriggers();
         assertThat(gqs.isCreature(gd, recast)).isTrue();
         assertThat(gqs.hasKeyword(gd, recast, Keyword.TRAMPLE)).isTrue();
-    }
-
-    private void prepareOpponentCast() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
 }

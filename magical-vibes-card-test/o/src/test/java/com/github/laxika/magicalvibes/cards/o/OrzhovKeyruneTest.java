@@ -153,8 +153,6 @@ class OrzhovKeyruneTest extends BaseCardTest {
     }
 
     private Permanent addReadyKeyrune(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new OrzhovKeyrune());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new OrzhovKeyrune());
     }
 }

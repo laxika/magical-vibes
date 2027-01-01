@@ -70,8 +70,6 @@ class InfernalIdolTest extends BaseCardTest {
     }
 
     private Permanent addReadyInfernalIdol() {
-        Permanent idol = harness.addToBattlefieldAndReturn(player1, new InfernalIdol());
-        idol.setSummoningSick(false);
-        return idol;
+        return addCreatureReady(player1, new InfernalIdol());
     }
 }

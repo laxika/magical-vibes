@@ -35,7 +35,7 @@ class SkyblinderStaffTest extends BaseCardTest {
         Permanent attacker = equipStaffTo(new GrizzlyBears());
         Permanent blocker = addBlocker(new SuntailHawk());
 
-        assertThatThrownBy(() -> declareBlock(blocker, attacker))
+        assertThatThrownBy(() -> attackAndBlock(blocker, attacker))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -45,7 +45,7 @@ class SkyblinderStaffTest extends BaseCardTest {
         Permanent attacker = equipStaffTo(new GrizzlyBears());
         Permanent blocker = addBlocker(new GrizzlyBears());
 
-        declareBlock(blocker, attacker);
+        attackAndBlock(blocker, attacker);
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -59,7 +59,7 @@ class SkyblinderStaffTest extends BaseCardTest {
         Permanent blocker = addBlocker(new SuntailHawk());
 
         attacker.setAttacking(true);
-        declareBlock(blocker, attacker);
+        attackAndBlock(blocker, attacker);
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -78,10 +78,10 @@ class SkyblinderStaffTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, original)).isEqualTo(2);
         assertThat(gqs.getEffectivePower(gd, next)).isEqualTo(3);
         Permanent blocker = addBlocker(new SuntailHawk());
-        assertThatThrownBy(() -> declareBlock(blocker, next))
+        assertThatThrownBy(() -> attackAndBlock(blocker, next))
                 .isInstanceOf(IllegalStateException.class);
         next.setAttacking(false);
-        declareBlock(blocker, original);
+        attackAndBlock(blocker, original);
         assertThat(blocker.isBlocking()).isTrue();
     }
 
@@ -112,8 +112,7 @@ class SkyblinderStaffTest extends BaseCardTest {
 
     private Permanent equipStaffTo(Card creatureCard) {
         addStaffReady(player1);
-        Permanent creature = harness.addToBattlefieldAndReturn(player1, creatureCard);
-        creature.setSummoningSick(false);
+        Permanent creature = addCreatureReady(player1, creatureCard);
         harness.addMana(player1, ManaColor.WHITE, 3);
 
         harness.activateAbility(player1, 0, null, creature.getId());
@@ -123,18 +122,14 @@ class SkyblinderStaffTest extends BaseCardTest {
     }
 
     private Permanent addStaffReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SkyblinderStaff());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SkyblinderStaff());
     }
 
     private Permanent addBlocker(Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player2, card);
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player2, card);
     }
 
-    private void declareBlock(Permanent blocker, Permanent attacker) {
+    private void attackAndBlock(Permanent blocker, Permanent attacker) {
         attacker.setAttacking(true);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);

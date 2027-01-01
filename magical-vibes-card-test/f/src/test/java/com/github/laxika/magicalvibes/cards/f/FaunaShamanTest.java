@@ -293,9 +293,7 @@ class FaunaShamanTest extends BaseCardTest {
     }
 
     private Permanent addReadyFaunaShaman(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new FaunaShaman());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new FaunaShaman());
     }
 
     private void setupLibraryWithCreatures() {

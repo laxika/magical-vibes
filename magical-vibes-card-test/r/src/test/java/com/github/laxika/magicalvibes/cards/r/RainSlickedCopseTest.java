@@ -63,9 +63,7 @@ class RainSlickedCopseTest extends BaseCardTest {
     }
 
     private Permanent addReadyCopse() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new RainSlickedCopse());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new RainSlickedCopse());
     }
 
     @Test

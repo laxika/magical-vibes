@@ -174,9 +174,7 @@ class MalevolentChandelierTest extends BaseCardTest {
     }
 
     private Permanent addReadyChandelier() {
-        Permanent chandelier = harness.addToBattlefieldAndReturn(player1, new MalevolentChandelier());
-        chandelier.setSummoningSick(false);
-        return chandelier;
+        return addCreatureReady(player1, new MalevolentChandelier());
     }
 
     private void activate(Permanent chandelier, Card target) {

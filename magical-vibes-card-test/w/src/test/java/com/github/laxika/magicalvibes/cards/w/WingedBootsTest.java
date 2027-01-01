@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -29,7 +28,7 @@ class WingedBootsTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, bears, Keyword.FLYING)).isTrue();
 
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castAndResolveInstant(player2, 0, bears.getId());
@@ -45,7 +44,7 @@ class WingedBootsTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1);
         boots.setAttachedTo(bears.getId());
 
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 4);
@@ -91,7 +90,7 @@ class WingedBootsTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1);
         boots.setAttachedTo(bears.getId());
         addCreatureReady(player2, new ProdigalPyromancer());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.activateAbility(player2, 0, null, bears.getId());
         harness.passBothPriorities();
@@ -106,7 +105,7 @@ class WingedBootsTest extends BaseCardTest {
         Permanent boots = addReadyBoots(player1);
         Permanent bears = addCreatureReady(player1);
         boots.setAttachedTo(bears.getId());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 4);
@@ -126,7 +125,7 @@ class WingedBootsTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1);
         boots.setAttachedTo(bears.getId());
         addCreatureReady(player2, new ProdigalPyromancer());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.COLORLESS, 4);
 
         harness.activateAbility(player2, 0, null, bears.getId());
@@ -152,7 +151,7 @@ class WingedBootsTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, first, Keyword.FLYING)).isFalse();
         assertThat(gqs.hasKeyword(gd, second, Keyword.FLYING)).isTrue();
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock(), new Shock()));
         harness.addMana(player2, ManaColor.RED, 2);
         harness.castAndResolveInstant(player2, 0, first.getId());
@@ -163,18 +162,10 @@ class WingedBootsTest extends BaseCardTest {
     }
 
     private Permanent addReadyBoots(Player player) {
-        Permanent boots = harness.addToBattlefieldAndReturn(player, new WingedBoots());
-        boots.setSummoningSick(false);
-        return boots;
+        return addCreatureReady(player, new WingedBoots());
     }
 
     private Permanent addCreatureReady(Player player) {
         return addCreatureReady(player, new GrizzlyBears());
-    }
-
-    private void prepareOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

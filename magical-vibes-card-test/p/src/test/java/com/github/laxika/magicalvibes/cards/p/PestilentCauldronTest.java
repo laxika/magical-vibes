@@ -276,8 +276,6 @@ class PestilentCauldronTest extends BaseCardTest {
     }
 
     private Permanent addReadyCauldron() {
-        Permanent cauldron = harness.addToBattlefieldAndReturn(player1, new PestilentCauldron());
-        cauldron.setSummoningSick(false);
-        return cauldron;
+        return addCreatureReady(player1, new PestilentCauldron());
     }
 }

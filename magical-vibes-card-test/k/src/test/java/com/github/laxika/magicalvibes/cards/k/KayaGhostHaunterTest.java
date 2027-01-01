@@ -185,10 +185,6 @@ class KayaGhostHaunterTest extends BaseCardTest {
         return addCreatureReady(player, new GrizzlyBears());
     }
 
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("Each card of a merged Kaya haunts the creature and returns when it leaves")
     void eachCardOfAMergedKayaHaunts() {

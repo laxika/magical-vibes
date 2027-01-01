@@ -26,7 +26,7 @@ class HandOfVecnaTest extends BaseCardTest {
     @DisplayName("At the beginning of combat, equipped creature gets +X/+X for hand size")
     void boostsEquippedCreatureByHandSize() {
         Permanent hand = harness.addToBattlefieldAndReturn(player1, new HandOfVecna());
-        Permanent bears = addCreatureReady(new HillGiantHerdgorger());
+        Permanent bears = addCreatureReady(player1, new HillGiantHerdgorger());
         hand.setAttachedTo(bears.getId());
         harness.setHand(player1, List.of(new HillGiantHerdgorger(), new HillGiantHerdgorger(), new HillGiantHerdgorger()));
 
@@ -70,7 +70,7 @@ class HandOfVecnaTest extends BaseCardTest {
     @DisplayName("The life equip ability pays one life for each card in hand")
     void lifeEquipPaysForHandSize() {
         Permanent hand = harness.addToBattlefieldAndReturn(player1, new HandOfVecna());
-        Permanent bears = addCreatureReady(new HillGiantHerdgorger());
+        Permanent bears = addCreatureReady(player1, new HillGiantHerdgorger());
         harness.setHand(player1, List.of(new HillGiantHerdgorger(), new HillGiantHerdgorger(), new HillGiantHerdgorger()));
         harness.setLife(player1, 20);
         harness.forceActivePlayer(player1);
@@ -88,7 +88,7 @@ class HandOfVecnaTest extends BaseCardTest {
     @DisplayName("The life equip ability cannot be activated without enough life")
     void lifeEquipRequiresEnoughLife() {
         Permanent hand = harness.addToBattlefieldAndReturn(player1, new HandOfVecna());
-        Permanent bears = addCreatureReady(new HillGiantHerdgorger());
+        Permanent bears = addCreatureReady(player1, new HillGiantHerdgorger());
         harness.setHand(player1, List.of(new HillGiantHerdgorger(), new HillGiantHerdgorger(), new HillGiantHerdgorger()));
         harness.setLife(player1, 2);
         harness.forceActivePlayer(player1);
@@ -106,7 +106,7 @@ class HandOfVecnaTest extends BaseCardTest {
     void lifeEquipCantBePaidWhileLifeTotalCantChange() {
         Permanent hand = harness.addToBattlefieldAndReturn(player1, new HandOfVecna());
         harness.addToBattlefield(player1, new PlatinumEmperion());
-        Permanent bears = addCreatureReady(new HillGiantHerdgorger());
+        Permanent bears = addCreatureReady(player1, new HillGiantHerdgorger());
         harness.setHand(player1, List.of(new HillGiantHerdgorger(), new HillGiantHerdgorger()));
         harness.setLife(player1, 20);
         harness.forceActivePlayer(player1);
@@ -124,7 +124,7 @@ class HandOfVecnaTest extends BaseCardTest {
     @DisplayName("With an empty hand the life equip ability costs no life")
     void lifeEquipWithEmptyHandCostsNoLife() {
         Permanent hand = harness.addToBattlefieldAndReturn(player1, new HandOfVecna());
-        Permanent bears = addCreatureReady(new HillGiantHerdgorger());
+        Permanent bears = addCreatureReady(player1, new HillGiantHerdgorger());
         harness.setHand(player1, List.of());
         harness.setLife(player1, 20);
         harness.forceActivePlayer(player1);
@@ -141,7 +141,7 @@ class HandOfVecnaTest extends BaseCardTest {
     @Test
     void choosesOnlyOneCreatureWhenVecnaAndAnotherEquippedCreatureAreAvailable() {
         Permanent hand = harness.addToBattlefieldAndReturn(player1, new HandOfVecna());
-        Permanent equipped = addCreatureReady(new HillGiantHerdgorger());
+        Permanent equipped = addCreatureReady(player1, new HillGiantHerdgorger());
         Permanent vecna = addVecna();
         hand.setAttachedTo(equipped.getId());
         harness.setHand(player1, List.of(new HillGiantHerdgorger(), new HillGiantHerdgorger()));
@@ -174,7 +174,7 @@ class HandOfVecnaTest extends BaseCardTest {
     @Test
     void usesHandSizeAtResolutionAndKeepsTheBonusWhenHandSizeChangesLater() {
         Permanent hand = harness.addToBattlefieldAndReturn(player1, new HandOfVecna());
-        Permanent equipped = addCreatureReady(new HillGiantHerdgorger());
+        Permanent equipped = addCreatureReady(player1, new HillGiantHerdgorger());
         hand.setAttachedTo(equipped.getId());
         harness.setHand(player1, List.of(new HillGiantHerdgorger()));
         enterBeginningOfCombat();
@@ -191,8 +191,8 @@ class HandOfVecnaTest extends BaseCardTest {
     @DisplayName("Boosts the creature the Equipment is attached to as the ability resolves, not as it triggered")
     void boostsCreatureEquippedAtResolution() {
         Permanent hand = harness.addToBattlefieldAndReturn(player1, new HandOfVecna());
-        Permanent first = addCreatureReady(new HillGiantHerdgorger());
-        Permanent second = addCreatureReady(new HillGiantHerdgorger());
+        Permanent first = addCreatureReady(player1, new HillGiantHerdgorger());
+        Permanent second = addCreatureReady(player1, new HillGiantHerdgorger());
         hand.setAttachedTo(first.getId());
         harness.setHand(player1, List.of(new HillGiantHerdgorger()));
         enterBeginningOfCombat();
@@ -207,7 +207,7 @@ class HandOfVecnaTest extends BaseCardTest {
     @Test
     void doesNotBoostCreaturesOnOpponentsCombat() {
         Permanent hand = harness.addToBattlefieldAndReturn(player1, new HandOfVecna());
-        Permanent equipped = addCreatureReady(new HillGiantHerdgorger());
+        Permanent equipped = addCreatureReady(player1, new HillGiantHerdgorger());
         Permanent vecna = addVecna();
         hand.setAttachedTo(equipped.getId());
         harness.setHand(player1, List.of(new HillGiantHerdgorger()));
@@ -225,7 +225,7 @@ class HandOfVecnaTest extends BaseCardTest {
     @Test
     void manaEquipAttachesWithoutPayingLife() {
         Permanent hand = harness.addToBattlefieldAndReturn(player1, new HandOfVecna());
-        Permanent creature = addCreatureReady(new HillGiantHerdgorger());
+        Permanent creature = addCreatureReady(player1, new HillGiantHerdgorger());
         harness.setHand(player1, List.of(new HillGiantHerdgorger()));
         harness.setLife(player1, 20);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -243,7 +243,7 @@ class HandOfVecnaTest extends BaseCardTest {
     @Test
     void lifeEquipWithEmptyHandPaysNoLife() {
         Permanent hand = harness.addToBattlefieldAndReturn(player1, new HandOfVecna());
-        Permanent creature = addCreatureReady(new HillGiantHerdgorger());
+        Permanent creature = addCreatureReady(player1, new HillGiantHerdgorger());
         harness.setHand(player1, List.of());
         harness.setLife(player1, 20);
         harness.forceActivePlayer(player1);
@@ -280,7 +280,7 @@ class HandOfVecnaTest extends BaseCardTest {
     @Test
     void combatBonusExpiresAtEndOfTurn() {
         Permanent hand = harness.addToBattlefieldAndReturn(player1, new HandOfVecna());
-        Permanent creature = addCreatureReady(new HillGiantHerdgorger());
+        Permanent creature = addCreatureReady(player1, new HillGiantHerdgorger());
         hand.setAttachedTo(creature.getId());
         harness.setHand(player1, List.of(new HillGiantHerdgorger()));
         enterBeginningOfCombat();
@@ -296,17 +296,13 @@ class HandOfVecnaTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(6);
     }
 
-    private Permanent addCreatureReady(Card card) {
-        return addCreatureReady(player1, card);
-    }
-
     private Permanent addVecna() {
         Card vecna = new Card();
         vecna.setName("Vecna");
         vecna.setType(CardType.CREATURE);
         vecna.setPower(8);
         vecna.setToughness(8);
-        return addCreatureReady(vecna);
+        return addCreatureReady(player1, vecna);
     }
 
     private void enterBeginningOfCombat() {

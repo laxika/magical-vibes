@@ -34,10 +34,10 @@ class WardOfPietyTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player2, new FrostOgre());
 
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(player1, aura), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, destination.getId());
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, frostling), null, enchanted.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, frostling), null, enchanted.getId());
         harness.passBothPriorities();
 
         assertThat(enchanted.getMarkedDamage()).isEqualTo(0);
@@ -53,10 +53,10 @@ class WardOfPietyTest extends BaseCardTest {
         int lifeBefore = gd.getLife(player2.getId());
 
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(player1, aura), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, player2.getId());
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, frostling), null, enchanted.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, frostling), null, enchanted.getId());
         harness.passBothPriorities();
 
         assertThat(enchanted.getMarkedDamage()).isEqualTo(0);
@@ -73,12 +73,12 @@ class WardOfPietyTest extends BaseCardTest {
         Permanent secondFrostling = addCreatureReady(player1, new Frostling());
 
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(player1, aura), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, destination.getId());
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, firstFrostling), null, enchanted.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, firstFrostling), null, enchanted.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, secondFrostling), null, enchanted.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, secondFrostling), null, enchanted.getId());
         harness.passBothPriorities();
 
         assertThat(destination.getMarkedDamage()).isEqualTo(1);
@@ -95,7 +95,7 @@ class WardOfPietyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.activateAbility(player1, indexOf(player1, aura), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, destination.getId());
         harness.passBothPriorities();
 
         harness.setHand(player1, List.of(new TorrentOfStone()));
@@ -116,10 +116,10 @@ class WardOfPietyTest extends BaseCardTest {
         planeswalker.setCounterCount(CounterType.LOYALTY, 3);
 
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(player1, aura), null, planeswalker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, planeswalker.getId());
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, frostling), null, enchanted.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, frostling), null, enchanted.getId());
         harness.passBothPriorities();
 
         assertThat(enchanted.getMarkedDamage()).isZero();
@@ -137,10 +137,10 @@ class WardOfPietyTest extends BaseCardTest {
         battle.setCounterCount(CounterType.DEFENSE, 3);
 
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(player1, aura), null, battle.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, battle.getId());
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, frostling), null, enchanted.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, frostling), null, enchanted.getId());
         harness.passBothPriorities();
 
         assertThat(enchanted.getMarkedDamage()).isZero();
@@ -156,10 +156,10 @@ class WardOfPietyTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player1, new FrostOgre());
 
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(player1, aura), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, destination.getId());
         harness.passBothPriorities();
 
-        harness.activateAbility(player2, indexOf(player2, frostling), null, enchanted.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, frostling), null, enchanted.getId());
         harness.passBothPriorities();
 
         assertThat(enchanted.getMarkedDamage()).isZero();
@@ -175,14 +175,14 @@ class WardOfPietyTest extends BaseCardTest {
         Permanent frostling = addCreatureReady(player1, new Frostling());
 
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(player1, aura), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, destination.getId());
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, frostling), null, enchanted.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, frostling), null, enchanted.getId());
         harness.passBothPriorities();
 
         assertThat(enchanted.getMarkedDamage()).isEqualTo(1);
@@ -199,7 +199,7 @@ class WardOfPietyTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player2, new FrostOgre());
 
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(player1, aura), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, destination.getId());
         harness.setHand(player2, List.of(new Scour()));
         harness.addMana(player2, ManaColor.WHITE, 4);
         harness.castAndResolveInstant(player2, 0, aura.getId());
@@ -207,7 +207,7 @@ class WardOfPietyTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(aura);
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, frostling), null, enchanted.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, frostling), null, enchanted.getId());
         harness.passBothPriorities();
 
         assertThat(enchanted.getMarkedDamage()).isZero();
@@ -224,13 +224,13 @@ class WardOfPietyTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player2, new FrostOgre());
 
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(player1, aura), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, destination.getId());
         harness.passBothPriorities();
         harness.setHand(player2, List.of(new Scour()));
         harness.addMana(player2, ManaColor.WHITE, 4);
         harness.castAndResolveInstant(player2, 0, aura.getId());
 
-        harness.activateAbility(player1, indexOf(player1, frostling), null, enchanted.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, frostling), null, enchanted.getId());
         harness.passBothPriorities();
 
         assertThat(enchanted.getMarkedDamage()).isZero();
@@ -247,12 +247,12 @@ class WardOfPietyTest extends BaseCardTest {
         Permanent secondDestination = addCreatureReady(player1, new FrostOgre());
 
         harness.addMana(player1, ManaColor.WHITE, 4);
-        harness.activateAbility(player1, indexOf(player1, aura), null, firstDestination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, firstDestination.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, aura), null, secondDestination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, secondDestination.getId());
         harness.passBothPriorities();
 
-        harness.activateAbility(player2, indexOf(player2, frostling), null, enchanted.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, frostling), null, enchanted.getId());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
@@ -269,12 +269,12 @@ class WardOfPietyTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player1, new FrostOgre());
 
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(player1, aura), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, destination.getId());
         harness.passBothPriorities();
 
-        declareAttackersAndPrepareBlockers(player2, List.of(indexOf(player2, attacker)));
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, attacker)));
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, enchanted), indexOf(player2, attacker))));
+                battlefieldIndex(player1, enchanted), battlefieldIndex(player2, attacker))));
         resolveCombat(player2);
 
         assertThat(enchanted.getMarkedDamage()).isZero();
@@ -285,9 +285,5 @@ class WardOfPietyTest extends BaseCardTest {
         aura.setAttachedTo(enchanted.getId());
         aura.setSummoningSick(false);
         return aura;
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

@@ -158,8 +158,6 @@ class RangersRefuelerTest extends BaseCardTest {
     }
 
     private Permanent addReadyRefueler() {
-        Permanent refueler = harness.addToBattlefieldAndReturn(player1, new RangersRefueler());
-        refueler.setSummoningSick(false);
-        return refueler;
+        return addCreatureReady(player1, new RangersRefueler());
     }
 }

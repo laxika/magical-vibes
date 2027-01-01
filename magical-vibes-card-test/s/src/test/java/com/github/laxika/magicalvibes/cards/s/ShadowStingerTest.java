@@ -119,8 +119,4 @@ class ShadowStingerTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(controllersCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

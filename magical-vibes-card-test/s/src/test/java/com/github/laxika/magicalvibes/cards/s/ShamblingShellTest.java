@@ -54,7 +54,7 @@ class ShamblingShellTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(shell));
         harness.setLibrary(player1, milled);
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
         harness.handleGraveyardCardChosen(player1, 0);
@@ -76,7 +76,7 @@ class ShamblingShellTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(shell));
         harness.setLibrary(player1, List.of(topCard, secondCard, thirdCard, fourthCard));
 
-        resolveDraw();
+        drawCard(player1);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
         harness.handleGraveyardCardChosen(player1, -1);
 
@@ -95,17 +95,13 @@ class ShamblingShellTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(shell));
         harness.setLibrary(player1, List.of(topCard, remainingCard));
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(shell);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(remainingCard);
         assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isEqualTo(1);
-    }
-
-    private void resolveDraw() {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
     }
 
     @Test
@@ -150,7 +146,7 @@ class ShamblingShellTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(selected));
         harness.setLibrary(player1, List.of(milled.get(0), milled.get(1), milled.get(2), remaining));
 
-        resolveDraw();
+        drawCard(player1);
         harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(selected).doesNotContain(milledShell, remaining);

@@ -25,7 +25,7 @@ class SeekTheWildsTest extends BaseCardTest {
     @Test
     @DisplayName("Offers creature and land cards among the top four")
     void offersCreatureAndLandCards() {
-        setupTopCards(new OranRiefInvoker(), new Outnumber(), new EvolvingWilds(), new Plains());
+        harness.setLibrary(player1, new OranRiefInvoker(), new Outnumber(), new EvolvingWilds(), new Plains());
 
         resolveSeekTheWilds();
 
@@ -39,7 +39,7 @@ class SeekTheWildsTest extends BaseCardTest {
         Card shock = new Outnumber();
         Card forest = new EvolvingWilds();
         Card plains = new Plains();
-        setupTopCards(elves, shock, forest, plains);
+        harness.setLibrary(player1, elves, shock, forest, plains);
 
         resolveSeekTheWilds();
         chooseCard(searchCards(gd).indexOf("Oran-Rief Invoker"));
@@ -53,7 +53,7 @@ class SeekTheWildsTest extends BaseCardTest {
     @Test
     @DisplayName("Declining the optional card puts all four cards on the library bottom")
     void decliningPutsAllCardsOnBottom() {
-        setupTopCards(new OranRiefInvoker(), new Outnumber(), new EvolvingWilds(), new Plains());
+        harness.setLibrary(player1, new OranRiefInvoker(), new Outnumber(), new EvolvingWilds(), new Plains());
 
         resolveSeekTheWilds();
         chooseCard(-1);
@@ -65,7 +65,7 @@ class SeekTheWildsTest extends BaseCardTest {
     @Test
     @DisplayName("With no creature or land among the top four, all cards go directly to the bottom")
     void noMatchingCardsGoDirectlyToBottom() {
-        setupTopCards(new Outnumber(), new Outnumber(), new Outnumber(), new Outnumber());
+        harness.setLibrary(player1, new Outnumber(), new Outnumber(), new Outnumber(), new Outnumber());
 
         resolveSeekTheWilds();
 
@@ -81,7 +81,7 @@ class SeekTheWildsTest extends BaseCardTest {
         Card land = new EvolvingWilds();
         Card plains = new Plains();
         Card untouched = new OranRiefInvoker();
-        setupTopCards(creature, instant, land, plains, untouched);
+        harness.setLibrary(player1, creature, instant, land, plains, untouched);
 
         resolveSeekTheWilds();
         chooseCard(searchCards(gd).indexOf("Evolving Wilds"));
@@ -100,7 +100,7 @@ class SeekTheWildsTest extends BaseCardTest {
         Card third = new Outnumber();
         Card fourth = new Outnumber();
         Card fifth = new Plains();
-        setupTopCards(first, second, third, fourth, fifth);
+        harness.setLibrary(player1, first, second, third, fourth, fifth);
 
         resolveSeekTheWilds();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
@@ -115,7 +115,7 @@ class SeekTheWildsTest extends BaseCardTest {
     void shortLibraryAllowsLandChoice() {
         Card instant = new Outnumber();
         Card land = new Plains();
-        setupTopCards(instant, land);
+        harness.setLibrary(player1, instant, land);
 
         resolveSeekTheWilds();
         chooseCard(0);
@@ -129,7 +129,7 @@ class SeekTheWildsTest extends BaseCardTest {
     @DisplayName("The only eligible card in a one-card library may still be declined")
     void singleEligibleCardCanBeDeclined() {
         Card creature = new OranRiefInvoker();
-        setupTopCards(creature);
+        harness.setLibrary(player1, creature);
 
         resolveSeekTheWilds();
         chooseCard(-1);
@@ -142,7 +142,7 @@ class SeekTheWildsTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library resolves without drawing or requesting a choice")
     void emptyLibraryResolvesWithoutChoice() {
-        setupTopCards();
+        harness.setLibrary(player1, List.of());
 
         resolveSeekTheWilds();
 
@@ -166,9 +166,5 @@ class SeekTheWildsTest extends BaseCardTest {
     private List<String> searchCards(GameData data) {
         return data.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards()
                 .stream().map(Card::getName).toList();
-    }
-
-    private void setupTopCards(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

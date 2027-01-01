@@ -179,8 +179,7 @@ class ColossalWhaleTest extends BaseCardTest {
     }
 
     private void addReadyWhale(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ColossalWhale());
-        perm.setSummoningSick(false);
+        addCreatureReady(player, new ColossalWhale());
     }
 
     private void killWhale() {

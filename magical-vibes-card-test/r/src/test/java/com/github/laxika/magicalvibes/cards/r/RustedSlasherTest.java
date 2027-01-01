@@ -279,9 +279,7 @@ class RustedSlasherTest extends BaseCardTest {
     }
 
     private Permanent addReadySlasher(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new RustedSlasher());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new RustedSlasher());
     }
 
 }

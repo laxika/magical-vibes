@@ -250,9 +250,7 @@ class LuminarchAscensionTest extends BaseCardTest {
     }
 
     private Permanent addAscension() {
-        Permanent ascension = harness.addToBattlefieldAndReturn(player1, new LuminarchAscension());
-        ascension.setSummoningSick(false);
-        return ascension;
+        return addCreatureReady(player1, new LuminarchAscension());
     }
 
     private void advanceToEndStep(Player activePlayer) {

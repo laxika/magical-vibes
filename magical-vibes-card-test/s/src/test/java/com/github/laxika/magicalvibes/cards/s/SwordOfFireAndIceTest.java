@@ -175,8 +175,6 @@ class SwordOfFireAndIceTest extends BaseCardTest {
     }
 
     private Permanent addSwordReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new SwordOfFireAndIce());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new SwordOfFireAndIce());
     }
 }

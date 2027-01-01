@@ -246,14 +246,4 @@ class KingTChallaTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
         resolveAllTriggers();
     }
-
-    private void prepareMainPhase() {
-        prepareMainPhase(player1);
-    }
-
-    private void prepareMainPhase(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

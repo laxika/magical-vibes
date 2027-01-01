@@ -52,7 +52,7 @@ class AshesOfTheAbhorrentTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         // Kill own creature with opponent's Shock
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -72,7 +72,7 @@ class AshesOfTheAbhorrentTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
         // Player 2 should not be able to cast flashback
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         assertThatThrownBy(() -> harness.castFlashback(player2, 0))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -98,7 +98,7 @@ class AshesOfTheAbhorrentTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         List<Integer> playable = harness.getGameActionAvailabilityService()
                 .getPlayableFlashbackIndices(gd, player2.getId());
         assertThat(playable).isEmpty();
@@ -112,7 +112,7 @@ class AshesOfTheAbhorrentTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         assertThatThrownBy(() -> harness.activateGraveyardAbility(player2, 0))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -264,11 +264,5 @@ class AshesOfTheAbhorrentTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertInGraveyard(player1, "Shock");
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

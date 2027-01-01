@@ -177,8 +177,4 @@ class SlingGangLieutenantTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Goblin")).hasSize(2);
         harness.assertNotOnBattlefield(player1, "Sling-Gang Lieutenant");
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

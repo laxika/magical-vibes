@@ -78,7 +78,7 @@ class ArterialAlchemyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(blood), EQUIP_ABILITY, null, bears.getId()))
+                player1, battlefieldIndex(blood), EQUIP_ABILITY, null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
     }
@@ -93,7 +93,7 @@ class ArterialAlchemyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(blood), EQUIP_ABILITY, null, bears.getId()))
+                player1, battlefieldIndex(blood), EQUIP_ABILITY, null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
     }
@@ -109,7 +109,7 @@ class ArterialAlchemyTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new SculptingSteel()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(blood), BLOOD_ABILITY, null, null);
+        harness.activateAbility(player1, battlefieldIndex(blood), BLOOD_ABILITY, null, null);
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
 
@@ -184,11 +184,7 @@ class ArterialAlchemyTest extends BaseCardTest {
 
     private void equip(Permanent blood, Permanent creature) {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(blood), EQUIP_ABILITY, null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(blood), EQUIP_ABILITY, null, creature.getId());
         harness.passBothPriorities();
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

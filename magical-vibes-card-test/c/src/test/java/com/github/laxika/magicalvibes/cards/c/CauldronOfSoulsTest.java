@@ -37,8 +37,7 @@ class CauldronOfSoulsTest extends BaseCardTest {
 
     /** Adds Cauldron of Souls, ready to tap, at battlefield index 0. */
     private Permanent addCauldronReady() {
-        Permanent cauldron = harness.addToBattlefieldAndReturn(player1, new CauldronOfSouls());
-        cauldron.setSummoningSick(false); // artifacts aren't affected, but keeps activation clean
+        Permanent cauldron = addCreatureReady(player1, new CauldronOfSouls()); // artifacts aren't affected, but keeps activation clean
         return cauldron;
     }
 

@@ -81,9 +81,7 @@ class NessianAspTest extends BaseCardTest {
     }
 
     private Permanent addReadyAsp() {
-        Permanent asp = harness.addToBattlefieldAndReturn(player1, new NessianAsp());
-        asp.setSummoningSick(false);
-        return asp;
+        return addCreatureReady(player1, new NessianAsp());
     }
 
     private void addMonstrosityMana() {

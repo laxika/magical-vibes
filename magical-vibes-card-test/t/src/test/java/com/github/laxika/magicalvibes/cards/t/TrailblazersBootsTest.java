@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.o.OranRiefSurvivalist;
 import com.github.laxika.magicalvibes.cards.k.KazanduRefuge;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -30,7 +29,7 @@ class TrailblazersBootsTest extends BaseCardTest {
         boots.setAttachedTo(attacker.getId());
         attacker.setAttacking(true);
 
-        prepareBlockers();
+        prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
                 gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
@@ -49,7 +48,7 @@ class TrailblazersBootsTest extends BaseCardTest {
         boots.setAttachedTo(attacker.getId());
         attacker.setAttacking(true);
 
-        prepareBlockers();
+        prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
                 gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
@@ -69,7 +68,7 @@ class TrailblazersBootsTest extends BaseCardTest {
         boots.setAttachedTo(null);
         attacker.setAttacking(true);
 
-        prepareBlockers();
+        prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
                 gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
@@ -104,7 +103,7 @@ class TrailblazersBootsTest extends BaseCardTest {
         Permanent boots = harness.addToBattlefieldAndReturn(player1, new TrailblazersBoots());
         boots.setAttachedTo(attacker.getId());
         attacker.setAttacking(true);
-        prepareBlockers();
+        prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
                 gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
@@ -121,7 +120,7 @@ class TrailblazersBootsTest extends BaseCardTest {
         Permanent boots = harness.addToBattlefieldAndReturn(player1, new TrailblazersBoots());
         boots.setAttachedTo(attacker.getId());
         attacker.setAttacking(true);
-        prepareBlockers();
+        prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
                 gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
@@ -132,12 +131,5 @@ class TrailblazersBootsTest extends BaseCardTest {
 
     private Permanent addCreature(com.github.laxika.magicalvibes.model.Player player) {
         return addCreatureReady(player, new OranRiefSurvivalist());
-    }
-
-    private void prepareBlockers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
     }
 }

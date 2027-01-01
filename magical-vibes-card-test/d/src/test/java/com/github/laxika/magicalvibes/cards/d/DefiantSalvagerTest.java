@@ -21,7 +21,7 @@ class DefiantSalvagerTest extends BaseCardTest {
     void sacrificesAnArtifactAndPutsACounterOnItself() {
         Permanent salvager = addCreatureReady(player1, new DefiantSalvager());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new RenegadeMap());
-        prepareForSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, null);
 
@@ -42,7 +42,7 @@ class DefiantSalvagerTest extends BaseCardTest {
     void sacrificesACreatureAndPutsACounterOnItself() {
         Permanent salvager = addCreatureReady(player1, new DefiantSalvager());
         Permanent creature = addCreatureReady(player1, new AetherPoisoner());
-        prepareForSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.handlePermanentChosen(player1, creature.getId());
@@ -71,7 +71,7 @@ class DefiantSalvagerTest extends BaseCardTest {
         salvager.tap();
         Permanent artifactCreature = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
         Permanent opposingArtifact = harness.addToBattlefieldAndReturn(player2, new RenegadeMap());
-        prepareForSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, null);
         PendingInteraction.PermanentChoice choice =
@@ -97,7 +97,7 @@ class DefiantSalvagerTest extends BaseCardTest {
     void canSacrificeItselfWithoutPuttingACounterOnAnotherSalvager() {
         Permanent salvager = addCreatureReady(player1, new DefiantSalvager());
         Permanent otherSalvager = addCreatureReady(player1, new DefiantSalvager());
-        prepareForSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.handlePermanentChosen(player1, salvager.getId());
@@ -113,7 +113,7 @@ class DefiantSalvagerTest extends BaseCardTest {
     @Test
     void cannotActivateDuringOpponentsMainPhase() {
         addCreatureReady(player1, new DefiantSalvager());
-        prepareForSorcerySpeed(player2);
+        prepareMainPhase(player2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -125,7 +125,7 @@ class DefiantSalvagerTest extends BaseCardTest {
         Permanent salvager = addCreatureReady(player1, new DefiantSalvager());
         Permanent first = harness.addToBattlefieldAndReturn(player1, new RenegadeMap());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new RenegadeMap());
-        prepareForSorcerySpeed(player1);
+        prepareMainPhase(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
 
         harness.activateAbility(player1, 0, 0, null, null);
@@ -138,11 +138,5 @@ class DefiantSalvagerTest extends BaseCardTest {
         assertThat(salvager.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .contains(first.getOriginalCard(), second.getOriginalCard());
-    }
-
-    private void prepareForSorcerySpeed(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

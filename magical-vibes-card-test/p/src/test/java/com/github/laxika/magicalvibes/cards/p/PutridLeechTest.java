@@ -162,8 +162,6 @@ class PutridLeechTest extends BaseCardTest {
     }
 
     private Permanent addReadyLeech(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new PutridLeech());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new PutridLeech());
     }
 }

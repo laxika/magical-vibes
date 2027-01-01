@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -160,16 +159,10 @@ class MagitekScytheTest extends BaseCardTest {
     }
 
     private Permanent addReadyScythe(Player player) {
-        return addReady(player, new MagitekScythe());
+        return addCreatureReady(player, new MagitekScythe());
     }
 
     private Permanent addReadyCreature(Player player) {
-        return addReady(player, new GrizzlyBears());
-    }
-
-    private Permanent addReady(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 }

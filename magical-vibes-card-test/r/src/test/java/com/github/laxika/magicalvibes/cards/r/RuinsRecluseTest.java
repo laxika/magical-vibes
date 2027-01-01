@@ -51,10 +51,7 @@ class RuinsRecluseTest extends BaseCardTest {
     }
 
     private Permanent addReadyRecluse(Player player) {
-        Permanent recluse = new Permanent(new RuinsRecluse());
-        recluse.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(recluse);
-        return recluse;
+        return addCreatureReady(player, new RuinsRecluse());
     }
 
     private void addAbilityMana(Player player) {

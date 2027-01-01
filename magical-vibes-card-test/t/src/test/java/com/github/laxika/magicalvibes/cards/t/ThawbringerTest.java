@@ -113,9 +113,7 @@ class ThawbringerTest extends BaseCardTest {
     }
 
     private Permanent addReadyThawbringer(Player player) {
-        Permanent thawbringer = harness.addToBattlefieldAndReturn(player, new Thawbringer());
-        thawbringer.setSummoningSick(false);
-        return thawbringer;
+        return addCreatureReady(player, new Thawbringer());
     }
 
     private void killWithShock(Player caster, UUID targetId) {

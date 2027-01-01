@@ -22,7 +22,7 @@ class BeastriderVanguardTest extends BaseCardTest {
         Card permanent = new BeastriderVanguard();
         Card instant = new LightningStrike();
         Card land = new Plains();
-        setLibrary(permanent, instant, land);
+        harness.setLibrary(player1, permanent, instant, land);
         activateAbility();
 
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
@@ -37,7 +37,7 @@ class BeastriderVanguardTest extends BaseCardTest {
         Card instant = new LightningStrike();
         Card land = new Plains();
         Card belowTopThree = new BeastriderVanguard();
-        setLibrary(permanent, instant, land, belowTopThree);
+        harness.setLibrary(player1, permanent, instant, land, belowTopThree);
         activateAbility();
 
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
@@ -57,7 +57,7 @@ class BeastriderVanguardTest extends BaseCardTest {
         Card permanent = new BeastriderVanguard();
         Card instant = new LightningStrike();
         Card land = new Plains();
-        setLibrary(permanent, instant, land);
+        harness.setLibrary(player1, permanent, instant, land);
         activateAbility();
 
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(-1));
@@ -75,7 +75,7 @@ class BeastriderVanguardTest extends BaseCardTest {
     void canChooseALandWithFewerThanThreeCardsInLibrary() {
         Card instant = new LightningStrike();
         Card land = new Plains();
-        setLibrary(instant, land);
+        harness.setLibrary(player1, instant, land);
         activateAbility();
 
         harness.handleCardChosen(player1, 0);
@@ -89,7 +89,7 @@ class BeastriderVanguardTest extends BaseCardTest {
     @Test
     void mayDeclineTheOnlyCardInLibrary() {
         Card land = new Plains();
-        setLibrary(land);
+        harness.setLibrary(player1, land);
         activateAbility();
 
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(land);
@@ -106,7 +106,7 @@ class BeastriderVanguardTest extends BaseCardTest {
         Card second = new LightningStrike();
         Card third = new LightningStrike();
         Card fourth = new Plains();
-        setLibrary(first, second, third, fourth);
+        harness.setLibrary(player1, first, second, third, fourth);
         activateAbility();
 
         PendingInteraction.LibraryReorder reorder = gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class);
@@ -121,7 +121,7 @@ class BeastriderVanguardTest extends BaseCardTest {
 
     @Test
     void emptyLibraryResolvesWithoutAChoiceOrDrawing() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         List<Card> originalHand = List.copyOf(gd.playerHands.get(player1.getId()));
         activateAbility();
 
@@ -137,9 +137,5 @@ class BeastriderVanguardTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

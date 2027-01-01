@@ -104,8 +104,6 @@ class BloodfellCavesTest extends BaseCardTest {
     }
 
     private Permanent addReadyCaves(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new BloodfellCaves());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new BloodfellCaves());
     }
 }

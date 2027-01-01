@@ -183,9 +183,7 @@ class HeartfireImmolatorTest extends BaseCardTest {
     }
 
     private Permanent addReadyImmolator() {
-        Permanent immolator = harness.addToBattlefieldAndReturn(player1, new HeartfireImmolator());
-        immolator.setSummoningSick(false);
-        return immolator;
+        return addCreatureReady(player1, new HeartfireImmolator());
     }
 
     private Permanent addPlaneswalker(int loyalty) {

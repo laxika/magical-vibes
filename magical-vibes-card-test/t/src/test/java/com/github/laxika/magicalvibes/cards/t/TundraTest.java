@@ -86,8 +86,6 @@ class TundraTest extends BaseCardTest {
     }
 
     private Permanent addTundraReady() {
-        Permanent tundra = harness.addToBattlefieldAndReturn(player1, new Tundra());
-        tundra.setSummoningSick(false);
-        return tundra;
+        return addCreatureReady(player1, new Tundra());
     }
 }

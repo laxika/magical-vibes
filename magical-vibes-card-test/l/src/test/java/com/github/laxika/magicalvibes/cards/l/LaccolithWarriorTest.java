@@ -29,10 +29,6 @@ class LaccolithWarriorTest extends BaseCardTest {
         return addCreatureReady(player2, new FlowstoneCrusher());
     }
 
-    private void declareBlock(Permanent attacker, Permanent blocker) {
-        declareBlocks(attacker, List.of(blocker));
-    }
-
     private void declareBlocks(Permanent attacker, List<Permanent> blockers) {
         prepareDeclareBlockers();
         int attackerIdx = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
@@ -49,7 +45,7 @@ class LaccolithWarriorTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         Permanent blocker = addBlocker();
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, blocker.getId());
@@ -67,7 +63,7 @@ class LaccolithWarriorTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         Permanent blocker = addBlocker();
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, blocker.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -84,7 +80,7 @@ class LaccolithWarriorTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         Permanent blocker = addBlocker();
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
 
         harness.handlePermanentChosen(player1, blocker.getId());
         harness.passBothPriorities();
@@ -99,7 +95,7 @@ class LaccolithWarriorTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         Permanent blocker = addBlocker();
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, blocker.getId());
         harness.passBothPriorities();
         PermanentGrants.setPowerBoost(gd, attacker, -1);
@@ -135,7 +131,7 @@ class LaccolithWarriorTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         Permanent blocker = addBlocker();
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, blocker.getId());
@@ -164,7 +160,7 @@ class LaccolithWarriorTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         Permanent blocker = addBlocker();
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, blocker.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -185,7 +181,7 @@ class LaccolithWarriorTest extends BaseCardTest {
         Permanent blocker = addBlocker();
         Permanent target = addCreatureReady(player1, new FlowstoneCrusher());
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -202,7 +198,7 @@ class LaccolithWarriorTest extends BaseCardTest {
         Permanent blocker = addBlocker();
         PermanentGrants.setPowerBoost(gd, attacker, -3);
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, blocker.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -218,7 +214,7 @@ class LaccolithWarriorTest extends BaseCardTest {
         Permanent blocker = addBlocker();
         Permanent target = addCreatureReady(player2, new FlowstoneCrusher());
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player2.getId()).remove(target);
         gd.playerGraveyards.get(player2.getId()).add(target.getCard());

@@ -59,9 +59,7 @@ class SlagwoodsBridgeTest extends BaseCardTest {
     }
 
     private Permanent addReadyBridge() {
-        Permanent bridge = harness.addToBattlefieldAndReturn(player1, new SlagwoodsBridge());
-        bridge.setSummoningSick(false);
-        return bridge;
+        return addCreatureReady(player1, new SlagwoodsBridge());
     }
 
     @Test

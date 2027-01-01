@@ -26,7 +26,7 @@ class TrackersInstinctsTest extends BaseCardTest {
     @Test
     @DisplayName("Resolving enters library reveal choice when multiple creatures are revealed")
     void resolvingEntersRevealChoiceState() {
-        setupTopCards(List.of(new DawntreaderElk(), new DawntreaderElk(), new FaithlessLooting(), new EvolvingWilds()));
+        harness.setLibrary(player1, List.of(new DawntreaderElk(), new DawntreaderElk(), new FaithlessLooting(), new EvolvingWilds()));
 
         harness.setHand(player1, List.of(new TrackersInstincts()));
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -43,7 +43,7 @@ class TrackersInstinctsTest extends BaseCardTest {
         Card bears1 = new DawntreaderElk();
         Card shock = new FaithlessLooting();
         Card forest = new EvolvingWilds();
-        setupTopCards(List.of(bears0, bears1, shock, forest));
+        harness.setLibrary(player1, List.of(bears0, bears1, shock, forest));
 
         harness.setHand(player1, List.of(new TrackersInstincts()));
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -62,7 +62,7 @@ class TrackersInstinctsTest extends BaseCardTest {
         Card bears = new DawntreaderElk();
         Card shock = new FaithlessLooting();
         Card forest = new EvolvingWilds();
-        setupTopCards(List.of(shock, forest, bears, new FaithlessLooting()));
+        harness.setLibrary(player1, List.of(shock, forest, bears, new FaithlessLooting()));
 
         harness.setHand(player1, List.of(new TrackersInstincts()));
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -80,7 +80,7 @@ class TrackersInstinctsTest extends BaseCardTest {
         Card shock0 = new FaithlessLooting();
         Card shock1 = new FaithlessLooting();
         Card forest = new EvolvingWilds();
-        setupTopCards(List.of(shock0, shock1, forest, new FaithlessLooting()));
+        harness.setLibrary(player1, List.of(shock0, shock1, forest, new FaithlessLooting()));
 
         harness.setHand(player1, List.of(new TrackersInstincts()));
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -95,7 +95,7 @@ class TrackersInstinctsTest extends BaseCardTest {
     @Test
     @DisplayName("Spell goes to graveyard after resolving")
     void goesToGraveyardAfterResolving() {
-        setupTopCards(List.of(new DawntreaderElk(), new FaithlessLooting(), new EvolvingWilds(), new FaithlessLooting()));
+        harness.setLibrary(player1, List.of(new DawntreaderElk(), new FaithlessLooting(), new EvolvingWilds(), new FaithlessLooting()));
 
         harness.setHand(player1, List.of(new TrackersInstincts()));
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -109,7 +109,7 @@ class TrackersInstinctsTest extends BaseCardTest {
     @DisplayName("Flashback from graveyard works correctly")
     void flashbackFromGraveyard() {
         Card bears = new DawntreaderElk();
-        setupTopCards(List.of(bears, new FaithlessLooting(), new EvolvingWilds(), new FaithlessLooting()));
+        harness.setLibrary(player1, List.of(bears, new FaithlessLooting(), new EvolvingWilds(), new FaithlessLooting()));
 
         harness.setGraveyard(player1, List.of(new TrackersInstincts()));
         harness.addMana(player1, ManaColor.BLUE, 3);
@@ -125,7 +125,7 @@ class TrackersInstinctsTest extends BaseCardTest {
     @Test
     @DisplayName("Game log records reveal")
     void gameLogRecordsReveal() {
-        setupTopCards(List.of(new DawntreaderElk(), new FaithlessLooting(), new EvolvingWilds(), new FaithlessLooting()));
+        harness.setLibrary(player1, List.of(new DawntreaderElk(), new FaithlessLooting(), new EvolvingWilds(), new FaithlessLooting()));
 
         harness.setHand(player1, List.of(new TrackersInstincts()));
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -140,7 +140,7 @@ class TrackersInstinctsTest extends BaseCardTest {
     void mustChooseCreatureWhenAvailable() {
         Card first = new DawntreaderElk();
         Card second = new DawntreaderElk();
-        setupTopCards(List.of(first, second, new FaithlessLooting(), new EvolvingWilds()));
+        harness.setLibrary(player1, List.of(first, second, new FaithlessLooting(), new EvolvingWilds()));
         harness.setHand(player1, List.of(new TrackersInstincts()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
@@ -158,7 +158,7 @@ class TrackersInstinctsTest extends BaseCardTest {
     void shortLibraryResolvesWithAvailableCards() {
         Card creature = new DawntreaderElk();
         Card land = new EvolvingWilds();
-        setupTopCards(List.of(land, creature));
+        harness.setLibrary(player1, List.of(land, creature));
         harness.setHand(player1, List.of(new TrackersInstincts()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
@@ -173,7 +173,7 @@ class TrackersInstinctsTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library still allows flashback to resolve and exile the spell")
     void emptyLibraryFlashbackResolves() {
-        setupTopCards(List.of());
+        harness.setLibrary(player1, List.of());
         harness.setHand(player1, List.of());
         Card spell = new TrackersInstincts();
         harness.setGraveyard(player1, List.of(spell));
@@ -184,9 +184,5 @@ class TrackersInstinctsTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(spell);
         assertThat(gd.interaction.activeInteraction()).isNull();
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 }

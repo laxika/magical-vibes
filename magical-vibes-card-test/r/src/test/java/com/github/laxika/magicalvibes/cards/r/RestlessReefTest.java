@@ -157,9 +157,7 @@ class RestlessReefTest extends BaseCardTest {
     }
 
     private Permanent addReadyReef(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new RestlessReef());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new RestlessReef());
     }
 
     private List<Card> libraryWithFiveCards() {

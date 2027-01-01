@@ -128,20 +128,17 @@ class KnockoutBlowTest extends BaseCardTest {
     }
 
     private Permanent addAttacker(Card card) {
-        Permanent target = harness.addToBattlefieldAndReturn(player2, card);
-        target.setSummoningSick(false);
+        Permanent target = addCreatureReady(player2, card);
         target.setAttacking(true);
         target.setAttackTarget(player1.getId());
         return target;
     }
 
     private Permanent addBlocker(Card card) {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player1, new AirElemental());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player1, new AirElemental());
         attacker.setAttacking(true);
         attacker.setAttackTarget(player2.getId());
-        Permanent target = harness.addToBattlefieldAndReturn(player2, card);
-        target.setSummoningSick(false);
+        Permanent target = addCreatureReady(player2, card);
         target.setBlocking(true);
         target.addBlockingTargetId(attacker.getId());
         return target;

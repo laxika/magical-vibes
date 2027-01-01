@@ -179,8 +179,7 @@ class CrypticTrilobiteTest extends BaseCardTest {
     }
 
     private Permanent addReadyTrilobite(Player player, int counters) {
-        Permanent trilobite = harness.addToBattlefieldAndReturn(player, new CrypticTrilobite());
-        trilobite.setSummoningSick(false);
+        Permanent trilobite = addCreatureReady(player, new CrypticTrilobite());
         trilobite.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, counters);
         return trilobite;
     }

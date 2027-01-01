@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.p.Pillage;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,7 +27,7 @@ class IzzetChemisterTest extends BaseCardTest {
         Card creature = new CrimsonMage();
         harness.setGraveyard(player1, List.of(creature));
         harness.addMana(player1, ManaColor.RED, 1);
-        preparePriority();
+        prepareMainPhase();
 
         int chemisterIndex = gd.playerBattlefields.get(player1.getId()).indexOf(chemister);
         assertThatThrownBy(() -> harness.activateAbility(
@@ -45,7 +44,7 @@ class IzzetChemisterTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bolt, secondBolt));
         harness.addMana(player1, ManaColor.RED, 3);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        preparePriority();
+        prepareMainPhase();
 
         int chemisterIndex = gd.playerBattlefields.get(player1.getId()).indexOf(chemister);
         harness.activateAbility(player1, chemisterIndex, 0, null, bolt.getId(), Zone.GRAVEYARD);
@@ -74,7 +73,7 @@ class IzzetChemisterTest extends BaseCardTest {
         Pillage pillage = new Pillage();
         harness.setGraveyard(player1, List.of(pillage));
         harness.addMana(player1, ManaColor.RED, 1);
-        preparePriority();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 0, null, pillage.getId(), Zone.GRAVEYARD);
         assertThat(chemister.isTapped()).isTrue();
@@ -91,7 +90,7 @@ class IzzetChemisterTest extends BaseCardTest {
         LightningBolt bolt = new LightningBolt();
         harness.setGraveyard(player2, List.of(bolt));
         harness.addMana(player1, ManaColor.RED, 1);
-        preparePriority();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(
                 player1, 0, 0, null, bolt.getId(), Zone.GRAVEYARD))
@@ -105,7 +104,7 @@ class IzzetChemisterTest extends BaseCardTest {
         addReadyChemister();
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        preparePriority();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.assertNotOnBattlefield(player1, "Izzet Chemister");
@@ -117,14 +116,6 @@ class IzzetChemisterTest extends BaseCardTest {
     }
 
     private Permanent addReadyChemister() {
-        Permanent chemister = harness.addToBattlefieldAndReturn(player1, new IzzetChemister());
-        chemister.setSummoningSick(false);
-        return chemister;
-    }
-
-    private void preparePriority() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
+        return addCreatureReady(player1, new IzzetChemister());
     }
 }

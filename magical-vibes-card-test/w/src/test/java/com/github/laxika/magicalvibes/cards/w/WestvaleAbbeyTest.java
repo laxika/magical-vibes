@@ -29,7 +29,7 @@ class WestvaleAbbeyTest extends BaseCardTest {
         Permanent abbey = harness.addToBattlefieldAndReturn(player1, new WestvaleAbbey());
         abbey.setSummoningSick(true);
 
-        harness.activateAbility(player1, indexOf(abbey), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(abbey), 0, null, null);
 
         assertThat(abbey.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
@@ -41,7 +41,7 @@ class WestvaleAbbeyTest extends BaseCardTest {
         Permanent abbey = addAbbey(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        harness.activateAbility(player1, indexOf(abbey), TOKEN_ABILITY, null, null);
+        harness.activateAbility(player1, battlefieldIndex(abbey), TOKEN_ABILITY, null, null);
 
         assertThat(abbey.isTapped()).isTrue();
         assertThat(gd.getLife(player1.getId())).isEqualTo(GameData.STARTING_LIFE_TOTAL - 1);
@@ -63,7 +63,7 @@ class WestvaleAbbeyTest extends BaseCardTest {
         Permanent abbey = addAbbey(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(abbey), TOKEN_ABILITY, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(abbey), TOKEN_ABILITY, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(abbey.isTapped()).isFalse();
         assertThat(gd.getLife(player1.getId())).isEqualTo(GameData.STARTING_LIFE_TOTAL);
@@ -79,7 +79,7 @@ class WestvaleAbbeyTest extends BaseCardTest {
         }
         harness.addToBattlefield(player2, new DevilthornFox());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(abbey), TRANSFORM_ABILITY, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(abbey), TRANSFORM_ABILITY, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(countPermanents(player1, "Devilthorn Fox")).isEqualTo(4);
         assertThat(countPermanents(player2, "Devilthorn Fox")).isEqualTo(1);
@@ -95,7 +95,7 @@ class WestvaleAbbeyTest extends BaseCardTest {
         }
         List<Permanent> foxes = findPermanents(player1, "Devilthorn Fox");
 
-        harness.activateAbility(player1, indexOf(abbey), TRANSFORM_ABILITY, null, null);
+        harness.activateAbility(player1, battlefieldIndex(abbey), TRANSFORM_ABILITY, null, null);
         harness.handlePermanentChosen(player1, foxes.getFirst().getId());
 
         assertThat(countPermanents(player1, "Devilthorn Fox")).isEqualTo(6);
@@ -125,12 +125,12 @@ class WestvaleAbbeyTest extends BaseCardTest {
         }
         Permanent blocker = addCreatureReady(player2, new DevilthornFox());
 
-        harness.activateAbility(player1, indexOf(abbey), TRANSFORM_ABILITY, null, null);
+        harness.activateAbility(player1, battlefieldIndex(abbey), TRANSFORM_ABILITY, null, null);
         harness.passBothPriorities();
 
         assertThat(als.canAttack(gd, abbey, player1.getId())).isTrue();
         assertThat(bls.canBlockAttacker(gd, blocker, abbey, gd.playerBattlefields.get(player2.getId()))).isFalse();
-        declareAttackers(List.of(indexOf(abbey)));
+        declareAttackers(List.of(battlefieldIndex(abbey)));
         resolveCombat();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(GameData.STARTING_LIFE_TOTAL - 9);
@@ -147,7 +147,7 @@ class WestvaleAbbeyTest extends BaseCardTest {
         harness.setLife(player1, GameData.STARTING_LIFE_TOTAL);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        harness.activateAbility(player1, indexOf(abbey), TOKEN_ABILITY, null, null);
+        harness.activateAbility(player1, battlefieldIndex(abbey), TOKEN_ABILITY, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(GameData.STARTING_LIFE_TOTAL - 1);
@@ -165,7 +165,7 @@ class WestvaleAbbeyTest extends BaseCardTest {
             harness.addToBattlefield(player1, new DevilthornFox());
         }
 
-        harness.activateAbility(player1, indexOf(abbey), TRANSFORM_ABILITY, null, null);
+        harness.activateAbility(player1, battlefieldIndex(abbey), TRANSFORM_ABILITY, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -184,7 +184,7 @@ class WestvaleAbbeyTest extends BaseCardTest {
             harness.addToBattlefield(player1, new DevilthornFox());
         }
 
-        int index = indexOf(abbey);
+        int index = battlefieldIndex(abbey);
         assertThatThrownBy(() -> harness.activateAbility(player1, index, TRANSFORM_ABILITY, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(abbey.isTransformed()).isFalse();
@@ -192,9 +192,5 @@ class WestvaleAbbeyTest extends BaseCardTest {
 
     private Permanent addAbbey(Player player) {
         return addCreatureReady(player, new WestvaleAbbey());
-    }
-
-    private int indexOf(Permanent perm) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(perm);
     }
 }

@@ -112,9 +112,7 @@ class ParadoxShaperOmitVariablesTest extends BaseCardTest {
     }
 
     private Permanent addShaper() {
-        Permanent shaper = harness.addToBattlefieldAndReturn(player1, new ParadoxShaperOmitVariables());
-        shaper.setSummoningSick(false);
-        return shaper;
+        return addCreatureReady(player1, new ParadoxShaperOmitVariables());
     }
 
     private List<Card> cards(int n) {

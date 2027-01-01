@@ -30,10 +30,6 @@ class LaccolithWhelpTest extends BaseCardTest {
         return addCreatureReady(player2, new SkyshroudRidgeback());
     }
 
-    private void declareBlock(Permanent attacker, Permanent blocker) {
-        declareBlocks(attacker, List.of(blocker));
-    }
-
     private void declareBlocks(Permanent attacker, List<Permanent> blockers) {
         prepareDeclareBlockers();
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
@@ -50,7 +46,7 @@ class LaccolithWhelpTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         Permanent blocker = addBlocker();
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, blocker.getId());
 
         harness.passBothPriorities();
@@ -67,7 +63,7 @@ class LaccolithWhelpTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         Permanent blocker = addBlocker();
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, blocker.getId());
 
         harness.passBothPriorities();
@@ -83,7 +79,7 @@ class LaccolithWhelpTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         Permanent blocker = addBlocker();
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, blocker.getId());
 
         harness.passBothPriorities();
@@ -101,7 +97,7 @@ class LaccolithWhelpTest extends BaseCardTest {
         Permanent blocker = addBlocker();
         Permanent otherCreature = addBlocker();
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, otherCreature.getId());
 
         harness.passBothPriorities();
@@ -119,7 +115,7 @@ class LaccolithWhelpTest extends BaseCardTest {
         Permanent blocker = addBlocker();
         PermanentGrants.setPowerBoost(gd, attacker, 1);
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, blocker.getId());
 
         harness.passBothPriorities();
@@ -136,7 +132,7 @@ class LaccolithWhelpTest extends BaseCardTest {
         Permanent blocker = addBlocker();
         Permanent otherCreature = addBlocker();
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, otherCreature.getId());
 
         harness.passBothPriorities();
@@ -172,7 +168,7 @@ class LaccolithWhelpTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         Permanent blocker = addBlocker();
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
 
         harness.handlePermanentChosen(player1, blocker.getId());
 
@@ -205,7 +201,7 @@ class LaccolithWhelpTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         Permanent blocker = addBlocker();
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, blocker.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -228,7 +224,7 @@ class LaccolithWhelpTest extends BaseCardTest {
         Permanent blocker = addBlocker();
         Permanent otherCreature = addBlocker();
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, otherCreature.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -244,7 +240,7 @@ class LaccolithWhelpTest extends BaseCardTest {
     void acceptingWithZeroPowerStillSuppressesCombatDamage() {
         Permanent attacker = addAttacker();
         Permanent blocker = addBlocker();
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, blocker.getId());
         PermanentGrants.setPowerBoost(gd, attacker, -1);
 
@@ -262,7 +258,7 @@ class LaccolithWhelpTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         Permanent blocker = addBlocker();
         Permanent target = addBlocker();
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, target.getId());
         target.setMarkedDamage(3);
         harness.runStateBasedActions();

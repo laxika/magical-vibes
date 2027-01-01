@@ -29,14 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AmbitiousAugmenterTest extends BaseCardTest {
 
     private Permanent addAugmenter(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new AmbitiousAugmenter());
-        perm.setSummoningSick(false);
-        return perm;
-    }
-
-    private void setUpMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        return addCreatureReady(player, new AmbitiousAugmenter());
     }
 
     
@@ -50,7 +43,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
         @DisplayName("Casting a two-mana spell puts a +1/+1 counter on the 1/1 (2 > 1)")
         void twoManaSpellAddsCounter() {
             Permanent augmenter = addAugmenter(player1);
-            setUpMainPhase(player1);
+            prepareMainPhase(player1);
 
             harness.addMana(player1, ManaColor.GREEN, 2);
             harness.setHand(player1, List.of(new GrizzlyBears()));
@@ -64,7 +57,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
         @DisplayName("Casting a one-mana spell adds no counter (1 is not greater than power or toughness)")
         void oneManaSpellAddsNoCounter() {
             Permanent augmenter = addAugmenter(player1);
-            setUpMainPhase(player1);
+            prepareMainPhase(player1);
 
             harness.addMana(player1, ManaColor.RED, 1);
             harness.setHand(player1, List.of(new Shock()));
@@ -78,7 +71,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
         void comparesAgainstCurrentStats() {
             Permanent augmenter = addAugmenter(player1);
             augmenter.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1); // now a 2/2
-            setUpMainPhase(player1);
+            prepareMainPhase(player1);
 
             // Two-mana spell: 2 is not greater than 2 power or 2 toughness -> no counter.
             harness.addMana(player1, ManaColor.GREEN, 2);
@@ -99,7 +92,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
         void powerOrToughness() {
             Permanent augmenter = addAugmenter(player1);
             PermanentGrants.setToughnessBoost(gd, augmenter, 2); // now a 1/3
-            setUpMainPhase(player1);
+            prepareMainPhase(player1);
 
             // Two-mana spell: 2 > power (1) even though 2 is not greater than toughness (3).
             harness.addMana(player1, ManaColor.GREEN, 2);
@@ -167,7 +160,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
         augmenter.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         augmenter.setCounterCount(CounterType.FLYING, 1);
         augmenter.setCounterCount(CounterType.STUN, 3);
-        setUpMainPhase(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new WrathOfGod()));
         harness.addMana(player2, ManaColor.WHITE, 4);
         harness.castAndResolveSorcery(player2, 0, 0);
@@ -185,7 +178,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
     void deathWithOnlyNonStatCountersStillTriggers() {
         Permanent augmenter = addAugmenter(player1);
         augmenter.setCounterCount(CounterType.STUN, 1);
-        setUpMainPhase(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new WrathOfGod()));
         harness.addMana(player2, ManaColor.WHITE, 4);
         harness.castAndResolveSorcery(player2, 0, 0);
@@ -200,7 +193,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
     @DisplayName("Increment does nothing if the mana spent no longer exceeds either stat as it resolves")
     void incrementRechecksStatsAtResolution() {
         Permanent augmenter = addAugmenter(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castCreature(player1, 0);
@@ -216,7 +209,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
     void incrementCanCompareAgainstToughnessAlone() {
         Permanent augmenter = addAugmenter(player1);
         PermanentGrants.setPowerBoost(gd, augmenter, 2);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castCreature(player1, 0);
@@ -229,7 +222,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
     @DisplayName("An opponent's spell doesn't trigger increment")
     void opponentSpellDoesNotTriggerIncrement() {
         Permanent augmenter = addAugmenter(player1);
-        setUpMainPhase(player2);
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new GrizzlyBears(), "{1}{G}");
 
         assertThat(gd.stack).hasSize(1);
@@ -241,7 +234,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
     @DisplayName("Increment still resolves after the spell that triggered it is countered")
     void incrementResolvesAfterSpellIsCountered() {
         Permanent augmenter = addAugmenter(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         GrizzlyBears bears = new GrizzlyBears();
         harness.castFromHand(player1, bears, "{1}{G}");
         harness.setHand(player2, List.of(new Counterspell()));
@@ -261,7 +254,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
         Permanent augmenter = addAugmenter(player1);
         augmenter.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         harness.addToBattlefield(player1, new AnointedProcession());
-        setUpMainPhase(player2);
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new WrathOfGod(), "{2}{W}{W}");
         resolveAllTriggers();
 
@@ -275,7 +268,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
         Permanent augmenter = addAugmenter(player1);
         augmenter.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 4);
         PermanentGrants.setToughnessBoost(gd, augmenter, -2); // now a 5/3
-        setUpMainPhase(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Skinrender()));
         harness.addMana(player2, ManaColor.BLACK, 4);
         harness.castCreature(player2, 0, augmenter.getId());
@@ -296,7 +289,7 @@ class AmbitiousAugmenterTest extends BaseCardTest {
         Permanent augmenter = addAugmenter(player1);
         augmenter.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
         harness.addToBattlefield(player1, new ElementalBond());
-        setUpMainPhase(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new WrathOfGod()));
         harness.addMana(player2, ManaColor.WHITE, 4);
         harness.castAndResolveSorcery(player2, 0, 0);

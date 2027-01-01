@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.p.Python;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -26,7 +25,7 @@ class LongbowArcherTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, archer), indexOf(player1, flyer))));
+                battlefieldIndex(player2, archer), battlefieldIndex(player1, flyer))));
 
         assertThat(archer.isBlocking()).isTrue();
     }
@@ -41,7 +40,7 @@ class LongbowArcherTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, python), indexOf(player1, flyer)))))
+                battlefieldIndex(player2, python), battlefieldIndex(player1, flyer)))))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -122,9 +121,5 @@ class LongbowArcherTest extends BaseCardTest {
         resolveCombat();
 
         harness.assertLife(player2, 18);
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

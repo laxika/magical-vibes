@@ -213,13 +213,8 @@ class LazotepQuarryTest extends BaseCardTest {
     private Permanent addReadyQuarry() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        Permanent quarry = harness.addToBattlefieldAndReturn(player1, new LazotepQuarry());
-        quarry.setSummoningSick(false);
+        Permanent quarry = addCreatureReady(player1, new LazotepQuarry());
         harness.clearPriorityPassed();
         return quarry;
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

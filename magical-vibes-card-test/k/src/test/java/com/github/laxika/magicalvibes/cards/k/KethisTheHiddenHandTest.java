@@ -241,10 +241,4 @@ class KethisTheHiddenHandTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Mox Amber");
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyInAnyOrder(kethis, murder);
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

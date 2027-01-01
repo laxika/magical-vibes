@@ -146,9 +146,7 @@ class VulshokSplitterTest extends BaseCardTest {
     }
 
     private Permanent addSplitterReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new VulshokSplitter());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new VulshokSplitter());
     }
 
     private void addManaForVulshokSplitter() {

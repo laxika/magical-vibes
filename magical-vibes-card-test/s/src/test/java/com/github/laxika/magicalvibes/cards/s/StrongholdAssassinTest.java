@@ -17,10 +17,6 @@ class StrongholdAssassinTest extends BaseCardTest {
         return addCreatureReady(player1, new StrongholdAssassin());
     }
 
-    private int idxOf(Permanent p) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(p);
-    }
-
     @Test
     @DisplayName("Taps, sacrifices a creature, and destroys the target nonblack creature")
     void destroysNonblackTarget() {
@@ -28,7 +24,7 @@ class StrongholdAssassinTest extends BaseCardTest {
         Permanent fodder = addCreatureReady(player1, new SkyshroudTroopers());
         Permanent target = addCreatureReady(player2, new SkyshroudTroopers());
 
-        harness.activateAbility(player1, idxOf(assassin), 0, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(assassin), 0, null, target.getId());
         harness.handlePermanentChosen(player1, fodder.getId());
         harness.passBothPriorities();
 
@@ -48,7 +44,7 @@ class StrongholdAssassinTest extends BaseCardTest {
         Permanent fodder = addCreatureReady(player1, new SkyshroudTroopers());
         Permanent target = addCreatureReady(player1, new SkyshroudTroopers());
 
-        harness.activateAbility(player1, idxOf(assassin), 0, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(assassin), 0, null, target.getId());
         harness.handlePermanentChosen(player1, fodder.getId());
         harness.passBothPriorities();
 
@@ -62,7 +58,7 @@ class StrongholdAssassinTest extends BaseCardTest {
         Permanent assassin = setup();
         Permanent blackCreature = addCreatureReady(player2, new StrongholdAssassin());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(assassin), 0, null, blackCreature.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(assassin), 0, null, blackCreature.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -72,7 +68,7 @@ class StrongholdAssassinTest extends BaseCardTest {
         Permanent assassin = setup();
         Permanent land = harness.addToBattlefieldAndReturn(player2, new VolrathsStronghold());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(assassin), 0, null, land.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(assassin), 0, null, land.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -81,7 +77,7 @@ class StrongholdAssassinTest extends BaseCardTest {
     void cannotTargetPlayer() {
         Permanent assassin = setup();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(assassin), 0, null, player2.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(assassin), 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -91,7 +87,7 @@ class StrongholdAssassinTest extends BaseCardTest {
         Permanent assassin = setup();
         Permanent target = addCreatureReady(player1, new SkyshroudTroopers());
 
-        harness.activateAbility(player1, idxOf(assassin), 0, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(assassin), 0, null, target.getId());
         harness.handlePermanentChosen(player1, assassin.getId());
         harness.passBothPriorities();
 
@@ -108,7 +104,7 @@ class StrongholdAssassinTest extends BaseCardTest {
         Permanent fodder = addCreatureReady(player1, new SkyshroudTroopers());
         Permanent target = addCreatureReady(player2, new SkyshroudTroopers());
 
-        harness.activateAbility(player1, idxOf(assassin), 0, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(assassin), 0, null, target.getId());
         harness.handlePermanentChosen(player1, fodder.getId());
 
         assertThat(assassin.isTapped()).isTrue();
@@ -129,7 +125,7 @@ class StrongholdAssassinTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new SkyshroudTroopers());
         Permanent otherCreature = addCreatureReady(player2, new SkyshroudTroopers());
 
-        harness.activateAbility(player1, idxOf(assassin), 0, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(assassin), 0, null, target.getId());
         harness.handlePermanentChosen(player1, target.getId());
         harness.assertInGraveyard(player1, "Skyshroud Troopers");
         harness.passBothPriorities();
@@ -147,7 +143,7 @@ class StrongholdAssassinTest extends BaseCardTest {
         assassin.tap();
         Permanent target = addCreatureReady(player2, new SkyshroudTroopers());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(assassin), 0, null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(assassin), 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertOnBattlefield(player1, "Stronghold Assassin");
@@ -162,7 +158,7 @@ class StrongholdAssassinTest extends BaseCardTest {
         assassin.setSummoningSick(true);
         Permanent target = addCreatureReady(player2, new SkyshroudTroopers());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(assassin), 0, null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(assassin), 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(assassin.isTapped()).isFalse();

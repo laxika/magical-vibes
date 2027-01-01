@@ -60,9 +60,7 @@ class YotianCourierTest extends BaseCardTest {
     }
 
     private Permanent addReadyCourier() {
-        Permanent courier = harness.addToBattlefieldAndReturn(player1, new YotianCourier());
-        courier.setSummoningSick(false);
-        return courier;
+        return addCreatureReady(player1, new YotianCourier());
     }
 
     private void declareAttack() {

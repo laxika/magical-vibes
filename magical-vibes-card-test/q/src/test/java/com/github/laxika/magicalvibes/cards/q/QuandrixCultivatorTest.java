@@ -5,15 +5,14 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.p.Plains;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
 import java.util.List;
+
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -25,7 +24,7 @@ class QuandrixCultivatorTest extends BaseCardTest {
     void etbSearchesForBasicForestOrIsland() {
         Forest forest = new Forest();
         Island island = new Island();
-        setUpLibrary(new Plains(), new BreedingPool(), forest, island, new GrizzlyBears());
+        harness.setLibrary(player1, new Plains(), new BreedingPool(), forest, island, new GrizzlyBears());
         castCultivator();
 
         harness.passBothPriorities();
@@ -48,7 +47,7 @@ class QuandrixCultivatorTest extends BaseCardTest {
     void mayDeclineSearch() {
         Forest forest = new Forest();
         Island island = new Island();
-        setUpLibrary(forest, island);
+        harness.setLibrary(player1, forest, island);
         castCultivator();
 
         harness.passBothPriorities();
@@ -66,7 +65,7 @@ class QuandrixCultivatorTest extends BaseCardTest {
     void mayFailToFind() {
         Forest forest = new Forest();
         Plains plains = new Plains();
-        setUpLibrary(forest, plains);
+        harness.setLibrary(player1, forest, plains);
         castCultivator();
 
         harness.passBothPriorities();
@@ -90,7 +89,7 @@ class QuandrixCultivatorTest extends BaseCardTest {
     void mayChooseForest() {
         Forest forest = new Forest();
         Island island = new Island();
-        setUpLibrary(forest, island);
+        harness.setLibrary(player1, forest, island);
         castCultivator();
 
         harness.passBothPriorities();
@@ -111,7 +110,7 @@ class QuandrixCultivatorTest extends BaseCardTest {
     void noEligibleLands() {
         Plains plains = new Plains();
         BreedingPool pool = new BreedingPool();
-        setUpLibrary(plains, pool);
+        harness.setLibrary(player1, plains, pool);
         castCultivator();
 
         harness.passBothPriorities();
@@ -128,7 +127,7 @@ class QuandrixCultivatorTest extends BaseCardTest {
     @Test
     @DisplayName("Accepting a search of an empty library completes the trigger")
     void emptyLibrary() {
-        setUpLibrary();
+        harness.setLibrary(player1, List.of());
         castCultivator();
 
         harness.passBothPriorities();
@@ -142,9 +141,5 @@ class QuandrixCultivatorTest extends BaseCardTest {
 
     private void castCultivator() {
         harness.castFromHand(player1, new QuandrixCultivator(), "{1}{G}{G}{U}");
-    }
-
-    private void setUpLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

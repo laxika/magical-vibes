@@ -129,8 +129,7 @@ class OriqLoremageTest extends BaseCardTest {
     }
 
     private Permanent setUpLoremage(List<Card> library) {
-        Permanent loremage = harness.addToBattlefieldAndReturn(player1, new OriqLoremage());
-        loremage.setSummoningSick(false);
+        Permanent loremage = addCreatureReady(player1, new OriqLoremage());
         harness.setLibrary(player1, library);
         return loremage;
     }

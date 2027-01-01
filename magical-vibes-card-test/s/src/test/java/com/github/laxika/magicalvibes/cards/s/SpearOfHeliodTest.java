@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -39,12 +38,12 @@ class SpearOfHeliodTest extends BaseCardTest {
         Permanent spear = harness.addToBattlefieldAndReturn(player1, new SpearOfHeliod());
         Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
 
-        harness.activateAbility(player2, indexOf(player2, sorcerer), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, sorcerer), null, player1.getId());
         harness.passBothPriorities();
 
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, spear), null, sorcerer.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, spear), null, sorcerer.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(sorcerer);
@@ -62,7 +61,7 @@ class SpearOfHeliodTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, indexOf(player1, spear), null, bears.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, spear), null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -71,13 +70,13 @@ class SpearOfHeliodTest extends BaseCardTest {
         Permanent spear = harness.addToBattlefieldAndReturn(player1, new SpearOfHeliod());
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
 
-        declareAttackers(player2, List.of(indexOf(player2, bears)));
+        declareAttackers(player2, List.of(battlefieldIndex(player2, bears)));
         resolveCombat(player2);
         harness.assertLife(player1, 18);
 
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, spear), null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, spear), null, bears.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(bears);
@@ -88,14 +87,14 @@ class SpearOfHeliodTest extends BaseCardTest {
     void cannotTargetCreatureThatDamagedAnotherPlayer() {
         Permanent spear = harness.addToBattlefieldAndReturn(player1, new SpearOfHeliod());
         Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
-        harness.activateAbility(player2, indexOf(player2, sorcerer), null, player2.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, sorcerer), null, player2.getId());
         harness.passBothPriorities();
         harness.assertLife(player2, 19);
 
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, spear), null, sorcerer.getId()))
+                player1, battlefieldIndex(player1, spear), null, sorcerer.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(spear.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -105,13 +104,13 @@ class SpearOfHeliodTest extends BaseCardTest {
     void canDestroyOwnCreatureThatDamagedYou() {
         Permanent spear = harness.addToBattlefieldAndReturn(player1, new SpearOfHeliod());
         Permanent sorcerer = addCreatureReady(player1, new ProdigalSorcerer());
-        harness.activateAbility(player1, indexOf(player1, sorcerer), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sorcerer), null, player1.getId());
         harness.passBothPriorities();
         harness.assertLife(player1, 19);
 
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, spear), null, sorcerer.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, spear), null, sorcerer.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(sorcerer);
@@ -122,13 +121,13 @@ class SpearOfHeliodTest extends BaseCardTest {
     void cannotActivateWithoutEnoughWhiteMana() {
         Permanent spear = harness.addToBattlefieldAndReturn(player1, new SpearOfHeliod());
         Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
-        harness.activateAbility(player2, indexOf(player2, sorcerer), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, sorcerer), null, player1.getId());
         harness.passBothPriorities();
 
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, spear), null, sorcerer.getId()))
+                player1, battlefieldIndex(player1, spear), null, sorcerer.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(spear.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -138,14 +137,14 @@ class SpearOfHeliodTest extends BaseCardTest {
     void cannotActivateTappedSpear() {
         Permanent spear = harness.addToBattlefieldAndReturn(player1, new SpearOfHeliod());
         Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
-        harness.activateAbility(player2, indexOf(player2, sorcerer), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, sorcerer), null, player1.getId());
         harness.passBothPriorities();
         spear.tap();
 
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, spear), null, sorcerer.getId()))
+                player1, battlefieldIndex(player1, spear), null, sorcerer.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
     }
@@ -155,7 +154,7 @@ class SpearOfHeliodTest extends BaseCardTest {
         Permanent spear = harness.addToBattlefieldAndReturn(player1, new SpearOfHeliod());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
-        harness.activateAbility(player2, indexOf(player2, sorcerer), null, bears.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, sorcerer), null, bears.getId());
         harness.passBothPriorities();
         harness.assertLife(player1, 20);
         assertThat(bears.getMarkedDamage()).isEqualTo(1);
@@ -163,7 +162,7 @@ class SpearOfHeliodTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, spear), null, sorcerer.getId()))
+                player1, battlefieldIndex(player1, spear), null, sorcerer.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
     }
@@ -173,7 +172,7 @@ class SpearOfHeliodTest extends BaseCardTest {
         Permanent spear = harness.addToBattlefieldAndReturn(player1, new SpearOfHeliod());
         Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
         harness.forceActivePlayer(player1);
-        harness.activateAbility(player2, indexOf(player2, sorcerer), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, sorcerer), null, player1.getId());
         harness.passBothPriorities();
         harness.assertLife(player1, 19);
 
@@ -181,14 +180,10 @@ class SpearOfHeliodTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, spear), null, sorcerer.getId()))
+                player1, battlefieldIndex(player1, spear), null, sorcerer.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(spear.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     @Test

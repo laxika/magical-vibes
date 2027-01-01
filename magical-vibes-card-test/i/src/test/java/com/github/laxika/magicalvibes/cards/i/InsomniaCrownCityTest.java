@@ -90,8 +90,6 @@ class InsomniaCrownCityTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
     private Permanent addLandReady(Player player) {
-        Permanent land = harness.addToBattlefieldAndReturn(player, new InsomniaCrownCity());
-        land.setSummoningSick(false);
-        return land;
+        return addCreatureReady(player, new InsomniaCrownCity());
     }
 }

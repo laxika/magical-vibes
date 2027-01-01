@@ -152,8 +152,7 @@ class HorizonCanopyTest extends BaseCardTest {
     }
 
     private void addReadyCanopy(Player player) {
-        var permanent = harness.addToBattlefieldAndReturn(player, new HorizonCanopy());
-        permanent.setSummoningSick(false);
+        addCreatureReady(player, new HorizonCanopy());
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

@@ -175,8 +175,6 @@ class RestlessVentsTest extends BaseCardTest {
     }
 
     private Permanent addReadyVents(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new RestlessVents());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new RestlessVents());
     }
 }

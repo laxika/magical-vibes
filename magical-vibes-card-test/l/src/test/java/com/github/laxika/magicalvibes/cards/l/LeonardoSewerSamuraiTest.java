@@ -30,7 +30,7 @@ class LeonardoSewerSamuraiTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LeonardoSewerSamurai());
         harness.setGraveyard(player1, List.of(creature));
         harness.setHand(player1, List.of());
-        prepareMainPhaseFor(player1);
+        prepareMainPhase(player1);
 
         harness.castFromGraveyard(player1, 0);
         harness.passBothPriorities();
@@ -48,7 +48,7 @@ class LeonardoSewerSamuraiTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        prepareMainPhaseFor(player1);
+        prepareMainPhase(player1);
 
         harness.castFromGraveyard(player1, 0);
         harness.passBothPriorities();
@@ -65,7 +65,7 @@ class LeonardoSewerSamuraiTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        prepareMainPhaseFor(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
@@ -77,7 +77,7 @@ class LeonardoSewerSamuraiTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LeonardoSewerSamurai());
         harness.setGraveyard(player1, List.of(new Ornithopter()));
         harness.setHand(player1, List.of());
-        prepareMainPhaseFor(player2);
+        prepareMainPhase(player2);
 
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
@@ -89,7 +89,7 @@ class LeonardoSewerSamuraiTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new Shock()));
         harness.setHand(player1, List.of());
         harness.addMana(player1, ManaColor.RED, 1);
-        prepareMainPhaseFor(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.castFromGraveyardTargeting(player1, 0, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -101,7 +101,7 @@ class LeonardoSewerSamuraiTest extends BaseCardTest {
         harness.addToBattlefield(player2, new LeonardoSewerSamurai());
         harness.setGraveyard(player1, List.of(new Ornithopter()));
         harness.setHand(player1, List.of());
-        prepareMainPhaseFor(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
@@ -112,7 +112,7 @@ class LeonardoSewerSamuraiTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LeonardoSewerSamurai());
         harness.setGraveyard(player1, List.of(new GoblinPiker()));
         harness.setHand(player1, List.of());
-        prepareMainPhaseFor(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
@@ -139,7 +139,7 @@ class LeonardoSewerSamuraiTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        prepareMainPhaseFor(player1);
+        prepareMainPhase(player1);
         harness.castFromGraveyard(player1, 0);
         harness.passBothPriorities();
 
@@ -156,7 +156,7 @@ class LeonardoSewerSamuraiTest extends BaseCardTest {
         Permanent leonardo = harness.addToBattlefieldAndReturn(player1, new LeonardoSewerSamurai());
         harness.setGraveyard(player1, List.of(new Ornithopter()));
         harness.setHand(player1, List.of());
-        prepareMainPhaseFor(player1);
+        prepareMainPhase(player1);
         harness.castFromGraveyard(player1, 0);
 
         harness.inMutationScope(() -> harness.departures().destroy(gd, leonardo));
@@ -171,7 +171,7 @@ class LeonardoSewerSamuraiTest extends BaseCardTest {
     void handCastDoesNotReceiveFinalityCounter() {
         harness.addToBattlefield(player1, new LeonardoSewerSamurai());
         harness.setHand(player1, List.of(new Ornithopter()));
-        prepareMainPhaseFor(player1);
+        prepareMainPhase(player1);
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
@@ -185,7 +185,7 @@ class LeonardoSewerSamuraiTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LeonardoSewerSamurai());
         harness.setGraveyard(player1, List.of(new Ornithopter(), new Ornithopter()));
         harness.setHand(player1, List.of());
-        prepareMainPhaseFor(player1);
+        prepareMainPhase(player1);
 
         harness.castFromGraveyard(player1, 0);
         harness.passBothPriorities();
@@ -274,12 +274,6 @@ class LeonardoSewerSamuraiTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-    }
-
-    private void prepareMainPhaseFor(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
 }

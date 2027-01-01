@@ -194,10 +194,7 @@ class WayfaringTempleTest extends BaseCardTest {
     }
 
     private Permanent addReadyTemple() {
-        Permanent temple = harness.addToBattlefieldAndReturn(player1, new WayfaringTemple());
-        temple.setSummoningSick(false);
-
-        return temple;
+        return addCreatureReady(player1, new WayfaringTemple());
     }
 
     private static Card creatureToken(String name) {

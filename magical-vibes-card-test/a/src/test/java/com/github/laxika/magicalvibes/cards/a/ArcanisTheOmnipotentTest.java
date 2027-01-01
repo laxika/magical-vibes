@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.t.Terror;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +24,7 @@ class ArcanisTheOmnipotentTest extends BaseCardTest {
         Permanent arcanis = addCreatureReady(player1, card);
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of(new Terror()));
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player2, ManaColor.BLACK, 1);
@@ -55,7 +54,7 @@ class ArcanisTheOmnipotentTest extends BaseCardTest {
                 new ArcanisTheOmnipotent(), new ArcanisTheOmnipotent(), new ArcanisTheOmnipotent()));
         harness.setLibrary(player2, List.of(new ArcanisTheOmnipotent()));
         Permanent arcanis = addCreatureReady(player1, new ArcanisTheOmnipotent());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -71,7 +70,7 @@ class ArcanisTheOmnipotentTest extends BaseCardTest {
     @DisplayName("Tap ability requires Arcanis to be untapped and free of summoning sickness")
     void tapAbilityRequiresUntappedReadyCreature() {
         Permanent arcanis = harness.addToBattlefieldAndReturn(player1, new ArcanisTheOmnipotent());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -95,7 +94,7 @@ class ArcanisTheOmnipotentTest extends BaseCardTest {
         arcanis.tap();
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
-        forceMainPhase(player2);
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.BLUE, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
@@ -114,7 +113,7 @@ class ArcanisTheOmnipotentTest extends BaseCardTest {
         card.setOwnerId(player1.getId());
         harness.addToBattlefieldAndReturn(player1, card);
         harness.setHand(player1, List.of());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -135,7 +134,7 @@ class ArcanisTheOmnipotentTest extends BaseCardTest {
         List<ArcanisTheOmnipotent> library = List.of(
                 new ArcanisTheOmnipotent(), new ArcanisTheOmnipotent(), new ArcanisTheOmnipotent());
         harness.setLibrary(player1, library);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -161,7 +160,7 @@ class ArcanisTheOmnipotentTest extends BaseCardTest {
     void returnAbilityRejectsInsufficientBlueMana() {
         Permanent arcanis = harness.addToBattlefieldAndReturn(player1, new ArcanisTheOmnipotent());
         harness.setHand(player1, List.of());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
@@ -171,10 +170,5 @@ class ArcanisTheOmnipotentTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(arcanis);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
-    }
-    private void forceMainPhase(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

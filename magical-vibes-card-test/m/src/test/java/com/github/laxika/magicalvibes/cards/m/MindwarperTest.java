@@ -43,7 +43,7 @@ class MindwarperTest extends BaseCardTest {
     void removesCounterAndMakesTargetPlayerDiscard() {
         harness.setHand(player1, List.of(new FoulImp()));
         Permanent mindwarper = addReadyMindwarper(player1, 3);
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.activateAbility(player1, 0, null, player1.getId());
@@ -61,7 +61,7 @@ class MindwarperTest extends BaseCardTest {
     void targetsOpponentToDiscardOneCard() {
         harness.setHand(player2, List.of(new FoulImp(), new FoulImp()));
         Permanent mindwarper = addReadyMindwarper(player1, 3);
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.activateAbility(player1, 0, null, player2.getId());
@@ -79,7 +79,7 @@ class MindwarperTest extends BaseCardTest {
     void resolvesAfterRemovingLastCounter() {
         harness.setHand(player2, List.of(new FoulImp()));
         Permanent mindwarper = addReadyMindwarper(player1, 1);
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.activateAbility(player1, 0, null, player2.getId());
@@ -100,7 +100,7 @@ class MindwarperTest extends BaseCardTest {
         conviction.setAttachedTo(mindwarper.getId());
         harness.runStateBasedActions();
         harness.assertOnBattlefield(player1, "Mindwarper");
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
@@ -113,7 +113,7 @@ class MindwarperTest extends BaseCardTest {
     @DisplayName("Cannot activate outside sorcery speed")
     void cannotActivateOutsideSorcerySpeed() {
         addReadyMindwarper(player1, 1);
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.addMana(player1, ManaColor.BLACK, 3);
 
@@ -127,7 +127,7 @@ class MindwarperTest extends BaseCardTest {
     void cannotTargetPermanent() {
         addReadyMindwarper(player1, 1);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new FurnaceSpirit());
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, creature.getId()))
@@ -139,7 +139,7 @@ class MindwarperTest extends BaseCardTest {
     void targetsPlayerWithEmptyHand() {
         harness.setHand(player2, List.of());
         Permanent mindwarper = addReadyMindwarper(player1, 3);
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.activateAbility(player1, 0, null, player2.getId());
@@ -158,7 +158,7 @@ class MindwarperTest extends BaseCardTest {
         Permanent mindwarper = addReadyMindwarper(player1, 3);
         mindwarper.setSummoningSick(true);
         mindwarper.tap();
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.activateAbility(player1, 0, null, player2.getId());
@@ -173,7 +173,7 @@ class MindwarperTest extends BaseCardTest {
     @DisplayName("Cannot activate during the opponent's main phase")
     void cannotActivateDuringOpponentsMainPhase() {
         Permanent mindwarper = addReadyMindwarper(player1, 3);
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         harness.forceActivePlayer(player2);
         harness.addMana(player1, ManaColor.BLACK, 3);
 
@@ -188,7 +188,7 @@ class MindwarperTest extends BaseCardTest {
     void cannotActivateWithNonemptyStack() {
         harness.setHand(player2, List.of());
         Permanent mindwarper = addReadyMindwarper(player1, 3);
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 6);
         harness.activateAbility(player1, 0, null, player2.getId());
 
@@ -204,7 +204,7 @@ class MindwarperTest extends BaseCardTest {
     void targetedPlayerChoosesDiscard() {
         harness.setHand(player2, List.of(new FoulImp(), new FurnaceSpirit()));
         addReadyMindwarper(player1, 3);
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.activateAbility(player1, 0, null, player2.getId());
@@ -221,11 +221,5 @@ class MindwarperTest extends BaseCardTest {
         Permanent perm = addCreatureReady(player, new Mindwarper());
         perm.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, counters);
         return perm;
-    }
-
-    private void prepareSorcerySpeedActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

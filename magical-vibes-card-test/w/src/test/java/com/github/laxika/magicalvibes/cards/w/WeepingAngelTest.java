@@ -159,8 +159,7 @@ class WeepingAngelTest extends BaseCardTest {
     }
 
     private Permanent addAttacker(Player player) {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player, new WeepingAngel());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player, new WeepingAngel());
         attacker.setAttacking(true);
         return attacker;
     }
@@ -170,8 +169,7 @@ class WeepingAngelTest extends BaseCardTest {
         Card blockerCard = new GrizzlyBears();
         blockerCard.setPower(power);
         blockerCard.setToughness(toughness);
-        Permanent blocker = harness.addToBattlefieldAndReturn(player, blockerCard);
-        blocker.setSummoningSick(false);
+        Permanent blocker = addCreatureReady(player, blockerCard);
         blocker.setBlocking(true);
         blockAttackerAt(blocker, 0);
         return blocker;

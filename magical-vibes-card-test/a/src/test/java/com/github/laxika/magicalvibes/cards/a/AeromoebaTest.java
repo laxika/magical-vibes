@@ -60,7 +60,7 @@ class AeromoebaTest extends BaseCardTest {
 
     @Test
     void canActivateWhileSummoningSickBecauseAbilityDoesNotTap() {
-        prepareAeromoebaActivation();
+        prepareMainPhase();
         Permanent aeromoeba = harness.addToBattlefieldAndReturn(player1, new Aeromoeba());
         harness.setHand(player1, List.of(new Aeromoeba()));
 
@@ -169,14 +169,8 @@ class AeromoebaTest extends BaseCardTest {
     }
 
     private Permanent addReadyAeromoeba() {
-        prepareAeromoebaActivation();
+        prepareMainPhase();
         return addCreatureReady(player1, new Aeromoeba());
-    }
-
-    private void prepareAeromoebaActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void activateAndDiscard() {

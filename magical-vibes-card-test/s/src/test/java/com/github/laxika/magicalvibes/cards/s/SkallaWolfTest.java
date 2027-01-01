@@ -25,7 +25,7 @@ class SkallaWolfTest extends BaseCardTest {
     void offersGreenCardFromTopFive() {
         Card green = new DruidOfTheCowl();
         List<Card> topFive = List.of(new Shock(), green, new Island(), new Plains(), new Mountain());
-        setLibrary(topFive);
+        harness.setLibrary(player1, topFive);
 
         castAndResolve();
 
@@ -47,7 +47,7 @@ class SkallaWolfTest extends BaseCardTest {
     void mayDeclineGreenCard() {
         Card green = new DruidOfTheCowl();
         List<Card> topFive = List.of(green, new Shock(), new Island(), new Plains(), new Mountain());
-        setLibrary(topFive);
+        harness.setLibrary(player1, topFive);
 
         castAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -61,7 +61,7 @@ class SkallaWolfTest extends BaseCardTest {
     @DisplayName("ETB has no choice when the top five contain no green card")
     void noGreenCardMeansNoChoice() {
         List<Card> topFive = List.of(new Shock(), new Island(), new Plains(), new Mountain(), new Shock());
-        setLibrary(topFive);
+        harness.setLibrary(player1, topFive);
 
         castAndResolve();
 
@@ -77,7 +77,7 @@ class SkallaWolfTest extends BaseCardTest {
         Card sixth = new DruidOfTheCowl();
         Card seventh = new Island();
         List<Card> topFive = List.of(firstGreen, new Shock(), secondGreen, new Plains(), new Mountain());
-        setLibrary(List.of(topFive.get(0), topFive.get(1), topFive.get(2), topFive.get(3), topFive.get(4), sixth, seventh));
+        harness.setLibrary(player1, List.of(topFive.get(0), topFive.get(1), topFive.get(2), topFive.get(3), topFive.get(4), sixth, seventh));
 
         castAndResolve();
 
@@ -97,7 +97,7 @@ class SkallaWolfTest extends BaseCardTest {
     @DisplayName("Declining with a short library still leaves the green card in the library")
     void mayDeclineWithOneCardLibrary() {
         Card green = new DruidOfTheCowl();
-        setLibrary(List.of(green));
+        harness.setLibrary(player1, List.of(green));
 
         castAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -112,7 +112,7 @@ class SkallaWolfTest extends BaseCardTest {
     void selectsFromShortLibrary() {
         Card green = new DruidOfTheCowl();
         Card other = new Shock();
-        setLibrary(List.of(other, green));
+        harness.setLibrary(player1, List.of(other, green));
 
         castAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of(green.getId()));
@@ -125,7 +125,7 @@ class SkallaWolfTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library resolves without a choice or drawing a card")
     void emptyLibrary() {
-        setLibrary(List.of());
+        harness.setLibrary(player1, List.of());
 
         castAndResolve();
 
@@ -140,7 +140,7 @@ class SkallaWolfTest extends BaseCardTest {
     void acceptsAnyGreenCard() {
         Card instant = new TitanicGrowth();
         Card multicolored = new SatyrEnchanter();
-        setLibrary(List.of(instant, multicolored, new Shock()));
+        harness.setLibrary(player1, List.of(instant, multicolored, new Shock()));
 
         castAndResolve();
 
@@ -159,7 +159,7 @@ class SkallaWolfTest extends BaseCardTest {
     void noMatchKeepsUnseenGreenCardOnTop() {
         List<Card> topFive = List.of(new Shock(), new Island(), new Plains(), new Mountain(), new Shock());
         Card sixth = new DruidOfTheCowl();
-        setLibrary(List.of(topFive.get(0), topFive.get(1), topFive.get(2), topFive.get(3), topFive.get(4), sixth));
+        harness.setLibrary(player1, List.of(topFive.get(0), topFive.get(1), topFive.get(2), topFive.get(3), topFive.get(4), sixth));
 
         castAndResolve();
 
@@ -176,9 +176,5 @@ class SkallaWolfTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-    }
-
-    private void setLibrary(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 }

@@ -193,8 +193,7 @@ class MagusOfTheWillTest extends BaseCardTest {
     }
 
     private Permanent addReadyMagus() {
-        Permanent magus = harness.addToBattlefieldAndReturn(player1, new MagusOfTheWill());
-        magus.setSummoningSick(false);
+        Permanent magus = addCreatureReady(player1, new MagusOfTheWill());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

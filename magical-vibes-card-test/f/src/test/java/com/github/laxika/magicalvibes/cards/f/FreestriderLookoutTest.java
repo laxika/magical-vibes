@@ -24,7 +24,7 @@ class FreestriderLookoutTest extends BaseCardTest {
     void crimeTriggerPutsChosenLandOntoBattlefieldTapped() {
         FreestriderLookout lookout = new FreestriderLookout();
         Forest forest = new Forest();
-        setLibrary(new Shock(), forest, new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, new Shock(), forest, new Shock(), new Shock(), new Shock());
         harness.addToBattlefield(player1, lookout);
 
         commitCrime();
@@ -45,7 +45,7 @@ class FreestriderLookoutTest extends BaseCardTest {
     @Test
     @DisplayName("Crime trigger puts all five cards on the bottom when no land is chosen")
     void crimeTriggerDoesNothingWithoutLand() {
-        setLibrary(new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
         harness.addToBattlefield(player1, new FreestriderLookout());
 
         commitCrime();
@@ -59,7 +59,7 @@ class FreestriderLookoutTest extends BaseCardTest {
     @Test
     @DisplayName("Crime trigger fires only once each turn")
     void crimeTriggerFiresOnlyOnceEachTurn() {
-        setLibrary(new Forest(), new Forest(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, new Forest(), new Forest(), new Shock(), new Shock(), new Shock());
         harness.addToBattlefield(player1, new FreestriderLookout());
 
         commitCrime();
@@ -77,7 +77,7 @@ class FreestriderLookoutTest extends BaseCardTest {
         Forest forest = new Forest();
         Shock sixthCard = new Shock();
         List<Card> topFive = List.of(forest, new Shock(), new Shock(), new Shock(), new Shock());
-        setLibrary(topFive.get(0), topFive.get(1), topFive.get(2), topFive.get(3), topFive.get(4), sixthCard);
+        harness.setLibrary(player1, topFive.get(0), topFive.get(1), topFive.get(2), topFive.get(3), topFive.get(4), sixthCard);
         harness.addToBattlefield(player1, new FreestriderLookout());
 
         commitCrime();
@@ -98,7 +98,7 @@ class FreestriderLookoutTest extends BaseCardTest {
     void handlesShortLibrary() {
         Forest forest = new Forest();
         Shock otherCard = new Shock();
-        setLibrary(otherCard, forest);
+        harness.setLibrary(player1, otherCard, forest);
         harness.addToBattlefield(player1, new FreestriderLookout());
 
         commitCrime();
@@ -111,7 +111,7 @@ class FreestriderLookoutTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library completes the crime trigger without a choice")
     void handlesEmptyLibrary() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         harness.addToBattlefield(player1, new FreestriderLookout());
 
         commitCrime();
@@ -125,7 +125,7 @@ class FreestriderLookoutTest extends BaseCardTest {
     void targetingSelfDoesNotCommitCrime() {
         Forest forest = new Forest();
         Shock otherCard = new Shock();
-        setLibrary(forest, otherCard);
+        harness.setLibrary(player1, forest, otherCard);
         harness.addToBattlefield(player1, new FreestriderLookout());
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -146,7 +146,7 @@ class FreestriderLookoutTest extends BaseCardTest {
     @DisplayName("Targeting an opponent's creature commits a crime")
     void targetingOpposingCreatureCommitsCrime() {
         Forest forest = new Forest();
-        setLibrary(forest, new Shock());
+        harness.setLibrary(player1, forest, new Shock());
         harness.addToBattlefield(player1, new FreestriderLookout());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new FreestriderLookout());
         harness.setHand(player1, List.of(new Shock()));
@@ -165,7 +165,7 @@ class FreestriderLookoutTest extends BaseCardTest {
     void triggersAgainOnOpponentsTurn() {
         Forest firstLand = new Forest();
         Forest secondLand = new Forest();
-        setLibrary(firstLand, secondLand, new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, firstLand, secondLand, new Shock(), new Shock(), new Shock(), new Shock());
         harness.addToBattlefield(player1, new FreestriderLookout());
 
         commitCrime();
@@ -183,7 +183,7 @@ class FreestriderLookoutTest extends BaseCardTest {
     @DisplayName("An enters-the-battlefield ability targeting an opponent triggers Lookout")
     void targetedTriggeredAbilityCommitsCrime() {
         Forest forest = new Forest();
-        setLibrary(forest, new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, forest, new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
         harness.addToBattlefield(player1, new FreestriderLookout());
         harness.setHand(player1, List.of(new HollowMarauder()));
         harness.setHand(player2, List.of());
@@ -207,9 +207,5 @@ class FreestriderLookoutTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, player2.getId());
         harness.passBothPriorities();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

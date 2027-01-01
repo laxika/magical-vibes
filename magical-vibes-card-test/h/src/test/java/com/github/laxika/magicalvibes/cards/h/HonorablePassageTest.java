@@ -93,7 +93,7 @@ class HonorablePassageTest extends BaseCardTest {
 
         harness.forceActivePlayer(player2);
         harness.clearPriorityPassed();
-        harness.activateAbility(player2, indexOf(player2, pyromancer), null, victim.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, pyromancer), null, victim.getId());
         harness.passBothPriorities();
 
         assertThat(victim.getMarkedDamage()).isEqualTo(0);
@@ -115,7 +115,7 @@ class HonorablePassageTest extends BaseCardTest {
 
         harness.forceActivePlayer(player2);
         harness.clearPriorityPassed();
-        harness.activateAbility(player2, indexOf(player2, pyromancer), null, planeswalker.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, pyromancer), null, planeswalker.getId());
         harness.passBothPriorities();
 
         assertThat(planeswalker.getCounterCount(CounterType.LOYALTY)).isEqualTo(6);
@@ -136,11 +136,11 @@ class HonorablePassageTest extends BaseCardTest {
 
         harness.forceActivePlayer(player2);
         harness.clearPriorityPassed();
-        harness.activateAbility(player2, indexOf(player2, pyromancer), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, pyromancer), null, player1.getId());
         harness.passBothPriorities();
 
         harness.performUntapStep(player2);
-        harness.activateAbility(player2, indexOf(player2, pyromancer), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, pyromancer), null, player1.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 19);
@@ -243,7 +243,7 @@ class HonorablePassageTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, hauler.getId());
 
         harness.addMana(player2, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player2, indexOf(player2, hauler), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, hauler), null, player1.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
@@ -262,7 +262,7 @@ class HonorablePassageTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, hauler.getId());
 
         harness.addMana(player2, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player2, indexOf(player2, hauler), null, victim.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, hauler), null, victim.getId());
         harness.passBothPriorities();
 
         assertThat(victim.getMarkedDamage()).isZero();
@@ -284,7 +284,7 @@ class HonorablePassageTest extends BaseCardTest {
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.activateAbility(player2, indexOf(player2, chandra), 2, null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, chandra), 2, null, player1.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
@@ -310,7 +310,7 @@ class HonorablePassageTest extends BaseCardTest {
 
         Permanent pyromancer = findPermanent(player2, "Prodigal Pyromancer");
         pyromancer.setSummoningSick(false);
-        harness.activateAbility(player2, indexOf(player2, pyromancer), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, pyromancer), null, player1.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
@@ -319,10 +319,6 @@ class HonorablePassageTest extends BaseCardTest {
 
     private void castPassage(Player player) {
         harness.castFromHand(player, new HonorablePassage(), "{1}{W}");
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 
     @Test

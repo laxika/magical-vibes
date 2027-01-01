@@ -22,8 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class EsperBattlemageTest extends BaseCardTest {
 
     private void addBattlemageReady() {
-        Permanent mage = harness.addToBattlefieldAndReturn(player1, new EsperBattlemage());
-        mage.setSummoningSick(false);
+        addCreatureReady(player1, new EsperBattlemage());
     }
 
     @Test

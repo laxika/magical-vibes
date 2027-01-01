@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.v.VandalsEdit;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.ExilePlayPermissions;
@@ -24,10 +23,10 @@ class DefacingDuskmageVandalsEditTest extends BaseCardTest {
         Permanent duskmage = addDuskmage();
         harness.setLibrary(player2, List.of(new DefacingDuskmageVandalsEdit(), new DefacingDuskmageVandalsEdit(), new DefacingDuskmageVandalsEdit()));
 
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).isEmpty();
 
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
@@ -48,8 +47,8 @@ class DefacingDuskmageVandalsEditTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new DefacingDuskmageVandalsEdit(), new DefacingDuskmageVandalsEdit()));
         harness.setLibrary(player2, List.of(new DefacingDuskmageVandalsEdit(), new DefacingDuskmageVandalsEdit(), new DefacingDuskmageVandalsEdit()));
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
         harness.passBothPriorities();
 
         UUID preparedSpellId = duskmage.getPreparedSpellCardId();
@@ -73,8 +72,8 @@ class DefacingDuskmageVandalsEditTest extends BaseCardTest {
         Permanent duskmage = addDuskmage();
         harness.setLibrary(player1, List.of(new DefacingDuskmageVandalsEdit(), new DefacingDuskmageVandalsEdit()));
 
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(duskmage.isPrepared()).isFalse();
@@ -87,12 +86,12 @@ class DefacingDuskmageVandalsEditTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new DefacingDuskmageVandalsEdit(),
                 new DefacingDuskmageVandalsEdit(), new DefacingDuskmageVandalsEdit()));
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
         harness.passBothPriorities();
         UUID preparedSpellId = duskmage.getPreparedSpellCardId();
 
-        draw(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(duskmage.isPrepared()).isTrue();
@@ -103,10 +102,10 @@ class DefacingDuskmageVandalsEditTest extends BaseCardTest {
     @DisplayName("The first draw counts even when the creature enters afterward")
     void firstDrawBeforeEnteringStillCounts() {
         harness.setLibrary(player2, List.of(new DefacingDuskmageVandalsEdit(), new DefacingDuskmageVandalsEdit()));
-        draw(player2);
+        drawCard(player2);
         Permanent duskmage = addDuskmage();
 
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
@@ -119,8 +118,8 @@ class DefacingDuskmageVandalsEditTest extends BaseCardTest {
         Permanent duskmage = addDuskmage();
         harness.setLibrary(player2, List.of(new DefacingDuskmageVandalsEdit(), new DefacingDuskmageVandalsEdit()));
         harness.setLibrary(player1, List.of(new DefacingDuskmageVandalsEdit(), new DefacingDuskmageVandalsEdit()));
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
         harness.passBothPriorities();
         UUID preparedSpellId = duskmage.getPreparedSpellCardId();
         harness.forceActivePlayer(player1);
@@ -140,9 +139,5 @@ class DefacingDuskmageVandalsEditTest extends BaseCardTest {
 
     private Permanent addDuskmage() {
         return harness.addToBattlefieldAndReturn(player1, new DefacingDuskmageVandalsEdit());
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

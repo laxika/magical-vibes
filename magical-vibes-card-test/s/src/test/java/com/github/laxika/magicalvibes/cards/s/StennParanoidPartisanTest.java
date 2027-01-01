@@ -198,8 +198,7 @@ class StennParanoidPartisanTest extends BaseCardTest {
     }
 
     private Permanent addReadyStenn(Player player, CardType chosenType) {
-        Permanent stenn = harness.addToBattlefieldAndReturn(player, new StennParanoidPartisan());
-        stenn.setSummoningSick(false);
+        Permanent stenn = addCreatureReady(player, new StennParanoidPartisan());
         stenn.setChosenCardType(chosenType);
         return stenn;
     }

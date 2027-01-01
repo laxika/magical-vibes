@@ -33,7 +33,7 @@ class DulcetSirensTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(sirens), 0,
+        harness.activateAbilityWithMultiTargets(player1, indexUnderItsController(sirens), 0,
                 List.of(creature.getId(), player2.getId()));
         harness.passBothPriorities();
 
@@ -43,7 +43,7 @@ class DulcetSirensTest extends BaseCardTest {
         assertThatThrownBy(() -> declareAttackers(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
 
-        declareAttackers(player1, List.of(battlefieldIndex(creature)));
+        declareAttackers(player1, List.of(indexUnderItsController(creature)));
         assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), creature.getId())).isTrue();
     }
 
@@ -54,7 +54,7 @@ class DulcetSirensTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(sirens), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, indexUnderItsController(sirens), 0,
                 List.of(creature.getId(), player1.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be an opponent");
@@ -67,7 +67,7 @@ class DulcetSirensTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(sirens), 0,
+        harness.activateAbilityWithMultiTargets(player1, indexUnderItsController(sirens), 0,
                 List.of(creature.getId(), player2.getId()));
         harness.addToBattlefield(player2, new LeylineOfSanctity());
         harness.passBothPriorities();
@@ -84,7 +84,7 @@ class DulcetSirensTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(sirens), 0,
+        harness.activateAbilityWithMultiTargets(player1, indexUnderItsController(sirens), 0,
                 List.of(creature.getId(), player2.getId()));
         harness.passBothPriorities();
 
@@ -106,10 +106,10 @@ class DulcetSirensTest extends BaseCardTest {
             Permanent second = addCreatureReady(player1, new DulcetSirens());
             creature = addCreatureReady(player1, new GrizzlyBears());
             harness.addMana(player1, ManaColor.BLUE, 2);
-            harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(first), 0,
+            harness.activateAbilityWithMultiTargets(player1, indexUnderItsController(first), 0,
                     List.of(creature.getId(), player2.getId()));
             harness.passBothPriorities();
-            harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(second), 0,
+            harness.activateAbilityWithMultiTargets(player1, indexUnderItsController(second), 0,
                     List.of(creature.getId(), player3.getId()));
             harness.passBothPriorities();
             harness.forceActivePlayer(player1);
@@ -121,7 +121,7 @@ class DulcetSirensTest extends BaseCardTest {
         @Test
         @DisplayName("Attacking the opponent the first requirement names obeys as many requirements as possible")
         void attackingTheFirstNamedOpponentIsLegal() {
-            int index = battlefieldIndex(creature);
+            int index = indexUnderItsController(creature);
             harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                     () -> gs.declareAttackers(gd, player1, List.of(index), Map.of(index, player2.getId())));
 
@@ -131,7 +131,7 @@ class DulcetSirensTest extends BaseCardTest {
         @Test
         @DisplayName("Attacking the opponent the second requirement names is legal too")
         void attackingTheSecondNamedOpponentIsLegal() {
-            int index = battlefieldIndex(creature);
+            int index = indexUnderItsController(creature);
             harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                     () -> gs.declareAttackers(gd, player1, List.of(index), Map.of(index, player3.getId())));
 
@@ -154,7 +154,7 @@ class DulcetSirensTest extends BaseCardTest {
         Permanent sirens = addCreatureReady(player1, new DulcetSirens());
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.BLUE, 1);
-        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(sirens), 0,
+        harness.activateAbilityWithMultiTargets(player1, indexUnderItsController(sirens), 0,
                 List.of(creature.getId(), player2.getId()));
         harness.passBothPriorities();
         harness.forceActivePlayer(player1);
@@ -162,7 +162,7 @@ class DulcetSirensTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
 
-        int index = battlefieldIndex(creature);
+        int index = indexUnderItsController(creature);
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index), Map.of(index, player3.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Grizzly Bears must attack " + player2.getUsername());
@@ -176,7 +176,7 @@ class DulcetSirensTest extends BaseCardTest {
         creature.tap();
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(sirens), 0,
+        harness.activateAbilityWithMultiTargets(player1, indexUnderItsController(sirens), 0,
                 List.of(creature.getId(), player2.getId()));
         harness.passBothPriorities();
 
@@ -191,7 +191,7 @@ class DulcetSirensTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new DulcetSirens());
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(sirens), 0,
+        harness.activateAbilityWithMultiTargets(player1, indexUnderItsController(sirens), 0,
                 List.of(creature.getId(), player2.getId()));
         harness.passBothPriorities();
 
@@ -206,7 +206,7 @@ class DulcetSirensTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new DulcetSirens());
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(sirens), 0,
+        harness.activateAbilityWithMultiTargets(player1, indexUnderItsController(sirens), 0,
                 List.of(creature.getId(), player2.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(creature);
         gd.playerGraveyards.get(player1.getId()).add(creature.getCard());
@@ -228,24 +228,24 @@ class DulcetSirensTest extends BaseCardTest {
         Permanent sirens = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(sirens.isFaceDown()).isTrue();
         harness.addMana(player1, ManaColor.BLUE, 1);
-        harness.turnFaceUp(player1, battlefieldIndex(sirens));
+        harness.turnFaceUp(player1, indexUnderItsController(sirens));
         assertThat(sirens.isFaceDown()).isFalse();
 
         sirens.setSummoningSick(false);
         Permanent creature = addCreatureReady(player1, new DulcetSirens());
         harness.addMana(player1, ManaColor.BLUE, 1);
-        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(sirens), 0,
+        harness.activateAbilityWithMultiTargets(player1, indexUnderItsController(sirens), 0,
                 List.of(creature.getId(), player2.getId()));
         harness.passBothPriorities();
 
         assertThat(sirens.isTapped()).isTrue();
         assertThatThrownBy(() -> declareAttackers(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
-        declareAttackers(player1, List.of(battlefieldIndex(creature)));
+        declareAttackers(player1, List.of(indexUnderItsController(creature)));
         assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), creature.getId())).isTrue();
     }
 
-    private int battlefieldIndex(Permanent permanent) {
+    private int indexUnderItsController(Permanent permanent) {
         for (Player player : List.of(player1, player2)) {
             int index = gd.playerBattlefields.get(player.getId()).indexOf(permanent);
             if (index >= 0) {

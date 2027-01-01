@@ -170,9 +170,7 @@ class KeldonOverseerTest extends BaseCardTest {
 
 
     private Permanent addCreature(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new BalothGorger());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new BalothGorger());
     }
 
     private void castKicked(java.util.UUID targetId) {

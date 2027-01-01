@@ -23,7 +23,7 @@ class RapidAugmenterTest extends BaseCardTest {
     @DisplayName("A cast creature with base power 1 gains haste but does not augment Rapid Augmenter")
     void castBasePowerOneCreatureGainsHasteOnly() {
         Permanent augmenter = harness.addToBattlefieldAndReturn(player1, new RapidAugmenter());
-        setUpMainPhase();
+        prepareMainPhase();
         harness.setHand(player1, List.of(new LlanowarElves()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -41,7 +41,7 @@ class RapidAugmenterTest extends BaseCardTest {
     @DisplayName("A creature with base power other than 1 does not gain haste")
     void otherBasePowerDoesNotGainHaste() {
         Permanent augmenter = harness.addToBattlefieldAndReturn(player1, new RapidAugmenter());
-        setUpMainPhase();
+        prepareMainPhase();
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
@@ -58,7 +58,7 @@ class RapidAugmenterTest extends BaseCardTest {
     @DisplayName("Uncast creature tokens put counters on Rapid Augmenter and make it unblockable")
     void uncastTokensAugmentAndMakeItUnblockable() {
         Permanent augmenter = harness.addToBattlefieldAndReturn(player1, new RapidAugmenter());
-        setUpMainPhase();
+        prepareMainPhase();
         harness.setHand(player1, List.of(new KrenkosCommand()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -79,11 +79,5 @@ class RapidAugmenterTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, augmenter)).isEqualTo(3);
         assertThat(gqs.hasCantBeBlocked(gd, augmenter)).isFalse();
         assertThat(tokens).allSatisfy(token -> assertThat(gqs.hasKeyword(gd, token, Keyword.HASTE)).isFalse());
-    }
-
-    private void setUpMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

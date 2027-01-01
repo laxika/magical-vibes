@@ -121,8 +121,6 @@ class TramwayStationTest extends BaseCardTest {
     }
 
     private Permanent addReadyStation(Player player) {
-        Permanent station = harness.addToBattlefieldAndReturn(player, new TramwayStation());
-        station.setSummoningSick(false);
-        return station;
+        return addCreatureReady(player, new TramwayStation());
     }
 }

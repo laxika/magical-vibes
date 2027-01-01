@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -31,7 +30,7 @@ class WordsOfWindTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawnCard));
 
         activateWordsOfWind();
-        draw(player1);
+        drawCard(player1);
 
         PendingInteraction.PermanentChoice firstChoice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -58,7 +57,7 @@ class WordsOfWindTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).contains(player2FirstIsland.getCard());
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(player1SecondIsland.getCard(), drawnCard);
     }
@@ -71,7 +70,7 @@ class WordsOfWindTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Island()));
 
         activateWordsOfWind();
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(wordsOfWind.getCard());
@@ -91,13 +90,13 @@ class WordsOfWindTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(player2Draw));
 
         activateWordsOfWind();
-        draw(player2);
+        drawCard(player2);
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(player2Draw);
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(player1Draw);
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(wordsOfWind.getCard());
@@ -114,15 +113,15 @@ class WordsOfWindTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(firstDraw, new Island(), new Island()));
 
         activateWordsOfWind(2);
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(wordsOfWind.getCard());
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(wordsOfWind.getCard());
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(3);
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(wordsOfWind.getCard(), firstDraw);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
     }
@@ -140,7 +139,7 @@ class WordsOfWindTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(drawnCard);
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(wordsOfWind);
@@ -158,7 +157,7 @@ class WordsOfWindTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Island()));
         activateWordsOfWind();
 
-        draw(player1);
+        drawCard(player1);
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN,
                 () -> harness.handlePermanentChosen(player1, devotion.getId()));
 
@@ -184,7 +183,7 @@ class WordsOfWindTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNotNull();
         assertThat(gd.interaction.activeInteraction())
@@ -208,7 +207,7 @@ class WordsOfWindTest extends BaseCardTest {
         activateWordsOfWind();
         harness.forceActivePlayer(player2);
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
@@ -233,7 +232,7 @@ class WordsOfWindTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         activateWordsOfWind();
 
-        draw(player1);
+        drawCard(player1);
         harness.runStateBasedActions();
 
         assertThat(gd.status).isEqualTo(com.github.laxika.magicalvibes.model.GameStatus.RUNNING);
@@ -276,9 +275,5 @@ class WordsOfWindTest extends BaseCardTest {
             harness.activateAbility(player1, 0, null, null);
             harness.passBothPriorities();
         }
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

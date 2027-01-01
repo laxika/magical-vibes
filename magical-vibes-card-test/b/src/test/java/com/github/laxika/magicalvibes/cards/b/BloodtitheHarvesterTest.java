@@ -52,10 +52,10 @@ class BloodtitheHarvesterTest extends BaseCardTest {
         addBloodToken(player1);
         addBloodToken(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         // 2 Blood ⇒ X = 4 ⇒ -4/-4
-        harness.activateAbility(player1, indexOf(player1, harvester), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, harvester), null, target.getId());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Bloodtithe Harvester");
@@ -69,9 +69,9 @@ class BloodtitheHarvesterTest extends BaseCardTest {
         Permanent harvester = addReadyHarvester();
         addBloodToken(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
-        harness.activateAbility(player1, indexOf(player1, harvester), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, harvester), null, target.getId());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -82,9 +82,9 @@ class BloodtitheHarvesterTest extends BaseCardTest {
     void zeroBloodIsNoDebuff() {
         Permanent harvester = addReadyHarvester();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
-        harness.activateAbility(player1, indexOf(player1, harvester), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, harvester), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
@@ -99,9 +99,9 @@ class BloodtitheHarvesterTest extends BaseCardTest {
         Permanent harvester = addReadyHarvester();
         addBloodToken(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
-        harness.activateAbility(player1, indexOf(player1, harvester), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, harvester), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(-2);
@@ -127,7 +127,7 @@ class BloodtitheHarvesterTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         UUID targetId = target.getId();
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, harvester), null, targetId))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, harvester), null, targetId))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -137,10 +137,10 @@ class BloodtitheHarvesterTest extends BaseCardTest {
         Permanent harvester = addReadyHarvester();
         addBloodToken(player1);
         Permanent blood = findPermanent(player1, "Blood");
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         UUID bloodId = blood.getId();
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, harvester), null, bloodId))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, harvester), null, bloodId))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -149,9 +149,9 @@ class BloodtitheHarvesterTest extends BaseCardTest {
         Permanent harvester = addReadyHarvester();
         addBloodToken(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
-        harness.activateAbility(player1, indexOf(player1, harvester), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, harvester), null, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(findPermanent(player1, "Blood"));
         harness.passBothPriorities();
 
@@ -167,9 +167,9 @@ class BloodtitheHarvesterTest extends BaseCardTest {
         addBloodToken(player2);
         addBloodToken(player2);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
-        harness.activateAbility(player1, indexOf(player1, harvester), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, harvester), null, target.getId());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player2, "Hill Giant");
@@ -182,9 +182,9 @@ class BloodtitheHarvesterTest extends BaseCardTest {
         Permanent harvester = harness.addToBattlefieldAndReturn(player1, new BloodtitheHarvester());
         harvester.setSummoningSick(true);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, harvester), null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, harvester), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player1, "Bloodtithe Harvester");
     }
@@ -194,9 +194,9 @@ class BloodtitheHarvesterTest extends BaseCardTest {
         Permanent harvester = addReadyHarvester();
         harvester.tap();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, harvester), null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, harvester), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player1, "Bloodtithe Harvester");
     }
@@ -206,9 +206,9 @@ class BloodtitheHarvesterTest extends BaseCardTest {
         Permanent harvester = addReadyHarvester();
         addBloodToken(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new HillGiant());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
-        harness.activateAbility(player1, indexOf(player1, harvester), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, harvester), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(1);
@@ -229,7 +229,7 @@ class BloodtitheHarvesterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, blood), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, blood), null, null);
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
@@ -243,9 +243,9 @@ class BloodtitheHarvesterTest extends BaseCardTest {
     void cannotActivateDuringOpponentsMainPhase() {
         Permanent harvester = addReadyHarvester();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BloodtitheHarvester());
-        forceMainPhase(player2);
+        prepareMainPhase(player2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, harvester), null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, harvester), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player1, "Bloodtithe Harvester");
     }
@@ -253,13 +253,13 @@ class BloodtitheHarvesterTest extends BaseCardTest {
     @Test
     void cannotActivateWithNonemptyStack() {
         Permanent harvester = addReadyHarvester();
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new BloodtitheHarvester()));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castCreature(player1, 0);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, harvester), null, harvester.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, harvester), null, harvester.getId()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player1, "Bloodtithe Harvester");
         resolveAllTriggers();
@@ -269,18 +269,8 @@ class BloodtitheHarvesterTest extends BaseCardTest {
         return addCreatureReady(player1, new BloodtitheHarvester());
     }
 
-    private void forceMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private long bloodTokenCount(Player owner) {
         return countPermanents(owner, "Blood");
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     private void addBloodToken(Player player) {
@@ -297,8 +287,6 @@ class BloodtitheHarvesterTest extends BaseCardTest {
                 List.of(new DiscardCardTypeCost(null, null), new SacrificeSelfCost(), new DrawCardEffect()),
                 "{1}, {T}, Discard a card, Sacrifice this token: Draw a card."
         ));
-        Permanent blood = new Permanent(bloodCard);
-        blood.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(blood);
+        addCreatureReady(player, bloodCard);
     }
 }

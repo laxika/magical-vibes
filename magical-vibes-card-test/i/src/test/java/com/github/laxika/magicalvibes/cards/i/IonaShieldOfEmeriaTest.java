@@ -36,12 +36,6 @@ class IonaShieldOfEmeriaTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()).getId();
     }
 
-    private void prepareOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Opponent cannot cast a spell of the chosen color")
     void opponentCannotCastChosenColorSpell() {
@@ -49,7 +43,7 @@ class IonaShieldOfEmeriaTest extends BaseCardTest {
         harness.setHand(player2, List.of(new VaporSnag()));
         harness.addMana(player2, ManaColor.BLUE, 1);
         UUID targetId = addTarget();
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
 
         assertThatThrownBy(() -> harness.castInstant(player2, 0, targetId))
                 .isInstanceOf(IllegalStateException.class)
@@ -63,7 +57,7 @@ class IonaShieldOfEmeriaTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         UUID targetId = addTarget();
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.castInstant(player2, 0, targetId);
 
@@ -103,7 +97,7 @@ class IonaShieldOfEmeriaTest extends BaseCardTest {
         harness.setHand(player2, List.of(new VaporSnag()));
         harness.addMana(player2, ManaColor.BLUE, 1);
         UUID targetId = addTarget();
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
 
         assertThatThrownBy(() -> harness.castInstant(player2, 0, targetId))
                 .isInstanceOf(IllegalStateException.class)
@@ -115,7 +109,7 @@ class IonaShieldOfEmeriaTest extends BaseCardTest {
     void opponentCanCastColorlessSpell() {
         addIona(CardColor.BLUE);
         harness.setHand(player2, List.of(new Spellbook()));
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.castArtifact(player2, 0);
 
@@ -134,7 +128,7 @@ class IonaShieldOfEmeriaTest extends BaseCardTest {
         harness.setHand(player2, List.of(new VaporSnag()));
         harness.addMana(player2, ManaColor.BLUE, 1);
         UUID targetId = addTarget();
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.castInstant(player2, 0, targetId);
 
@@ -148,7 +142,7 @@ class IonaShieldOfEmeriaTest extends BaseCardTest {
         harness.setHand(player2, List.of(new TurnToFrog(), new Shock()));
         harness.addMana(player2, ManaColor.BLUE, 2);
         harness.addMana(player2, ManaColor.RED, 1);
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.castAndResolveInstant(player2, 0, iona.getId());
         harness.castInstant(player2, 0, player1.getId());

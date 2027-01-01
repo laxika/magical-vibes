@@ -4,9 +4,7 @@ import com.github.laxika.magicalvibes.cards.e.EnchantedEvening;
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -99,14 +97,7 @@ class BespokeBattlewagonTest extends BaseCardTest {
     }
 
     private Permanent addReadyWagon() {
-        return addReady(player1, new BespokeBattlewagon());
-    }
-
-    private Permanent addReady(Player player, Card card) {
-        Permanent permanent = new Permanent(card);
-        permanent.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(permanent);
-        return permanent;
+        return addCreatureReady(player1, new BespokeBattlewagon());
     }
 
     @Test

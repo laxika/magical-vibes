@@ -213,8 +213,6 @@ class UlvenwaldMysteriesTest extends BaseCardTest {
                 List.of(new SacrificeSelfCost(), new DrawCardEffect()),
                 "{2}, Sacrifice this token: Draw a card."
         ));
-        Permanent clue = new Permanent(clueCard);
-        clue.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(clue);
+        addCreatureReady(player, clueCard);
     }
 }

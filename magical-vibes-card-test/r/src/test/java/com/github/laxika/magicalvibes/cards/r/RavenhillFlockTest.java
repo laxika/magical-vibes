@@ -8,7 +8,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -21,8 +20,8 @@ class RavenhillFlockTest extends BaseCardTest {
         Permanent flock = harness.addToBattlefieldAndReturn(player1, new RavenhillFlock());
         harness.setLibrary(player1, List.of(new RavenhillFlock(), new RavenhillFlock()));
 
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         resolveAllTriggers();
 
         assertThat(flock.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -34,7 +33,7 @@ class RavenhillFlockTest extends BaseCardTest {
         Permanent flock = harness.addToBattlefieldAndReturn(player1, new RavenhillFlock());
         harness.setLibrary(player2, List.of(new RavenhillFlock()));
 
-        draw(player2.getId());
+        drawCard(player2);
         resolveAllTriggers();
 
         assertThat(flock.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -46,7 +45,7 @@ class RavenhillFlockTest extends BaseCardTest {
         Permanent flock = harness.addToBattlefieldAndReturn(player1, new RavenhillFlock());
         harness.setLibrary(player1, List.of(new RavenhillFlock()));
 
-        draw(player1.getId());
+        drawCard(player1);
 
         assertThat(flock.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         resolveAllTriggers();
@@ -75,7 +74,7 @@ class RavenhillFlockTest extends BaseCardTest {
         Permanent original = harness.addToBattlefieldAndReturn(player1, new RavenhillFlock());
         harness.setLibrary(player1, List.of(new RavenhillFlock()));
 
-        draw(player1.getId());
+        drawCard(player1);
         gd.playerBattlefields.get(player1.getId()).remove(original);
         gd.playerGraveyards.get(player1.getId()).add(original.getCard());
         Permanent replacement = harness.addToBattlefieldAndReturn(player1, new RavenhillFlock());
@@ -83,9 +82,5 @@ class RavenhillFlockTest extends BaseCardTest {
 
         assertThat(replacement.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(original.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-    }
-
-    private void draw(UUID playerId) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, playerId));
     }
 }

@@ -146,8 +146,6 @@ class BeastcallerSavantTest extends BaseCardTest {
     }
 
     private Permanent addReadySavant() {
-        Permanent savant = harness.addToBattlefieldAndReturn(player1, new BeastcallerSavant());
-        savant.setSummoningSick(false);
-        return savant;
+        return addCreatureReady(player1, new BeastcallerSavant());
     }
 }

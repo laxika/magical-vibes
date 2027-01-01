@@ -26,14 +26,14 @@ class FieldSurgeonTest extends BaseCardTest {
         Permanent surgeon = addSurgeonWithCostCreature();
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
-        harness.activateAbility(player1, indexOf(player1, surgeon), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, surgeon), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Grizzly Bears").isTapped()).isTrue();
         assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
 
         Permanent pyromancer = addCreatureReady(player2, new ProdigalPyromancer());
-        harness.activateAbility(player2, indexOf(player2, pyromancer), null, target.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, pyromancer), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(Prevention.next(gd, target.getId())).isZero();
@@ -47,7 +47,7 @@ class FieldSurgeonTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new GrizzlyBears());
         target.tap();
 
-        harness.activateAbility(player1, indexOf(player1, surgeon), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, surgeon), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(surgeon.isTapped()).isTrue();
@@ -61,7 +61,7 @@ class FieldSurgeonTest extends BaseCardTest {
         findPermanent(player1, "Grizzly Bears").tap();
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, surgeon), null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, surgeon), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -72,7 +72,7 @@ class FieldSurgeonTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
 
         UUID forestId = forest.getId();
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, surgeon), null, forestId))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, surgeon), null, forestId))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be a creature");
     }
@@ -83,13 +83,13 @@ class FieldSurgeonTest extends BaseCardTest {
         Permanent surgeon = harness.addToBattlefieldAndReturn(player1, new FieldSurgeon());
         surgeon.setSummoningSick(true);
 
-        harness.activateAbility(player1, indexOf(player1, surgeon), null, surgeon.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, surgeon), null, surgeon.getId());
         harness.passBothPriorities();
 
         assertThat(surgeon.isTapped()).isTrue();
         assertThat(Prevention.next(gd, surgeon.getId())).isEqualTo(1);
         Permanent pyromancer = addCreatureReady(player2, new ProdigalPyromancer());
-        harness.activateAbility(player2, indexOf(player2, pyromancer), null, surgeon.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, pyromancer), null, surgeon.getId());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Field Surgeon");
@@ -106,7 +106,7 @@ class FieldSurgeonTest extends BaseCardTest {
         costCreature.setSummoningSick(true);
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
-        harness.activateAbility(player1, indexOf(player1, surgeon), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, surgeon), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(costCreature.isTapped()).isTrue();
@@ -121,23 +121,23 @@ class FieldSurgeonTest extends BaseCardTest {
         Permanent secondCost = addCreatureReady(player1, new GrizzlyBears());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
-        harness.activateAbility(player1, indexOf(player1, surgeon), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, surgeon), null, target.getId());
         harness.handlePermanentChosen(player1, secondCost.getId());
         assertThat(secondCost.isTapped()).isTrue();
         assertThat(firstCost.isTapped()).isFalse();
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, surgeon), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, surgeon), null, target.getId());
         harness.passBothPriorities();
         assertThat(firstCost.isTapped()).isTrue();
         assertThat(Prevention.next(gd, target.getId())).isEqualTo(2);
 
         Permanent firstPyromancer = addCreatureReady(player2, new ProdigalPyromancer());
         Permanent secondPyromancer = addCreatureReady(player2, new ProdigalPyromancer());
-        harness.activateAbility(player2, indexOf(player2, firstPyromancer), null, target.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, firstPyromancer), null, target.getId());
         harness.passBothPriorities();
         assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
-        harness.activateAbility(player2, indexOf(player2, secondPyromancer), null, target.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, secondPyromancer), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(Prevention.next(gd, target.getId())).isZero();
@@ -152,11 +152,11 @@ class FieldSurgeonTest extends BaseCardTest {
         Permanent firstPyromancer = addCreatureReady(player2, new ProdigalPyromancer());
         Permanent secondPyromancer = addCreatureReady(player2, new ProdigalPyromancer());
 
-        harness.activateAbility(player1, indexOf(player1, surgeon), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, surgeon), null, target.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player2, indexOf(player2, firstPyromancer), null, target.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, firstPyromancer), null, target.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player2, indexOf(player2, secondPyromancer), null, target.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, secondPyromancer), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isEqualTo(1);
@@ -168,7 +168,7 @@ class FieldSurgeonTest extends BaseCardTest {
     void unusedShieldExpiresAtEndOfTurn() {
         Permanent surgeon = addSurgeonWithCostCreature();
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
-        harness.activateAbility(player1, indexOf(player1, surgeon), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, surgeon), null, target.getId());
         harness.passBothPriorities();
         assertThat(Prevention.next(gd, target.getId())).isEqualTo(1);
 
@@ -178,7 +178,7 @@ class FieldSurgeonTest extends BaseCardTest {
 
         assertThat(Prevention.next(gd, target.getId())).isZero();
         Permanent pyromancer = addCreatureReady(player2, new ProdigalPyromancer());
-        harness.activateAbility(player2, indexOf(player2, pyromancer), null, target.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, pyromancer), null, target.getId());
         harness.passBothPriorities();
         assertThat(target.getMarkedDamage()).isEqualTo(1);
     }
@@ -191,7 +191,7 @@ class FieldSurgeonTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, surgeon), null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, surgeon), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough untapped permanents");
         assertThat(target.isTapped()).isFalse();
@@ -205,13 +205,13 @@ class FieldSurgeonTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
-        harness.activateAbility(player1, indexOf(player1, surgeon), null, blocker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, surgeon), null, blocker.getId());
         harness.handlePermanentChosen(player1, costCreature.getId());
         harness.passBothPriorities();
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, attacker)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, attacker)));
         gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, blocker), indexOf(player1, attacker))));
+                List.of(new BlockerAssignment(battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker))));
         resolveCombat();
 
         harness.assertOnBattlefield(player2, "Grizzly Bears");
@@ -225,9 +225,5 @@ class FieldSurgeonTest extends BaseCardTest {
         surgeon.tap();
         addCreatureReady(player1, new GrizzlyBears());
         return surgeon;
-    }
-
-    private int indexOf(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

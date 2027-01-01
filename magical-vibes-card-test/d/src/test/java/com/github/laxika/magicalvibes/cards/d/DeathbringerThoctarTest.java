@@ -27,8 +27,7 @@ class DeathbringerThoctarTest extends BaseCardTest {
     }
 
     private Permanent addReadyThoctar(Player player, int counters) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new DeathbringerThoctar());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new DeathbringerThoctar());
         perm.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, counters);
         return perm;
     }

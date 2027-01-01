@@ -49,7 +49,7 @@ class RiveteersOverlookTest extends BaseCardTest {
         Card swamp = new Swamp();
         Card mountain = new Mountain();
         Card forest = new Forest();
-        setLibrary(swamp, mountain, forest, new CivicGardener(), new Island(), new Plains(), new JetmirsGarden());
+        harness.setLibrary(player1, swamp, mountain, forest, new CivicGardener(), new Island(), new Plains(), new JetmirsGarden());
 
         resolveToSearchPrompt();
 
@@ -68,7 +68,7 @@ class RiveteersOverlookTest extends BaseCardTest {
         harness.setLife(player1, 20);
         playOverlook();
         Card swamp = new Swamp();
-        setLibrary(swamp, new Mountain(), new Forest());
+        harness.setLibrary(player1, swamp, new Mountain(), new Forest());
 
         resolveToSearchPrompt();
         harness.handleCardChosen(player1, 0);
@@ -86,7 +86,7 @@ class RiveteersOverlookTest extends BaseCardTest {
     void noMatchingLandDoesNotPrompt() {
         harness.setLife(player1, 20);
         playOverlook();
-        setLibrary(new CivicGardener());
+        harness.setLibrary(player1, new CivicGardener());
 
         resolveToSearchPrompt();
 
@@ -97,7 +97,7 @@ class RiveteersOverlookTest extends BaseCardTest {
     @Test
     void sacrificeQueuesSeparateSearchTrigger() {
         harness.setLife(player1, 20);
-        setLibrary(new Swamp());
+        harness.setLibrary(player1, new Swamp());
         playOverlook();
 
         harness.passBothPriorities();
@@ -120,7 +120,7 @@ class RiveteersOverlookTest extends BaseCardTest {
     void failingToFindStillGainsLife() {
         harness.setLife(player1, 20);
         Card swamp = new Swamp();
-        setLibrary(swamp);
+        harness.setLibrary(player1, swamp);
         playOverlook();
         resolveToSearchPrompt();
 
@@ -135,7 +135,7 @@ class RiveteersOverlookTest extends BaseCardTest {
     @Test
     void emptyLibraryStillGainsLife() {
         harness.setLife(player1, 20);
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         playOverlook();
 
         resolveToSearchPrompt();
@@ -148,7 +148,7 @@ class RiveteersOverlookTest extends BaseCardTest {
     @Test
     void sourceLeavingBeforeTriggerResolvesPreventsSearchAndLifeGain() {
         harness.setLife(player1, 20);
-        setLibrary(new Swamp());
+        harness.setLibrary(player1, new Swamp());
         playOverlook();
         Card overlook = gd.playerBattlefields.get(player1.getId()).getFirst().getCard();
         gd.playerBattlefields.get(player1.getId()).clear();
@@ -170,9 +170,5 @@ class RiveteersOverlookTest extends BaseCardTest {
     private void resolveToSearchPrompt() {
         harness.passBothPriorities();
         harness.passBothPriorities();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

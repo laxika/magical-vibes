@@ -176,8 +176,6 @@ class SalvagingStationTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
     private Permanent addReadyStation(Player player) {
-        Permanent station = harness.addToBattlefieldAndReturn(player, new SalvagingStation());
-        station.setSummoningSick(false);
-        return station;
+        return addCreatureReady(player, new SalvagingStation());
     }
 }

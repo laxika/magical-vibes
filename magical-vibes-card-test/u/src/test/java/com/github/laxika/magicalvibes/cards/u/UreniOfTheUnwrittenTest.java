@@ -23,7 +23,7 @@ class UreniOfTheUnwrittenTest extends BaseCardTest {
     @DisplayName("ETB offers a Dragon creature from the top eight cards")
     void etbOffersDragonFromTopEight() {
         ShivanDragon dragon = new ShivanDragon();
-        setLibrary(new GrizzlyBears(), new Forest(), new Forest(), new Forest(),
+        harness.setLibrary(player1, new GrizzlyBears(), new Forest(), new Forest(), new Forest(),
                 new Forest(), new Forest(), new Forest(), dragon);
 
         harness.enterBattlefieldAndReturn(player1, new UreniOfTheUnwritten());
@@ -47,7 +47,7 @@ class UreniOfTheUnwrittenTest extends BaseCardTest {
     void attackOffersDragonFromTopEight() {
         Permanent ureni = addCreatureReady(player1, new UreniOfTheUnwritten());
         ShivanDragon dragon = new ShivanDragon();
-        setLibrary(new Forest(), new GrizzlyBears(), new Forest(), new Forest(),
+        harness.setLibrary(player1, new Forest(), new GrizzlyBears(), new Forest(), new Forest(),
                 new Forest(), new Forest(), new Forest(), dragon);
 
         declareAttackers(List.of(0));
@@ -141,7 +141,7 @@ class UreniOfTheUnwrittenTest extends BaseCardTest {
     void shortLibraryStillOffersDragon() {
         ShivanDragon dragon = new ShivanDragon();
         Forest forest = new Forest();
-        setLibrary(forest, dragon);
+        harness.setLibrary(player1, forest, dragon);
 
         harness.enterBattlefieldAndReturn(player1, new UreniOfTheUnwritten());
         harness.passBothPriorities();
@@ -156,7 +156,7 @@ class UreniOfTheUnwrittenTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library resolves without a choice or drawing cards")
     void emptyLibraryResolvesWithoutChoice() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         harness.enterBattlefieldAndReturn(player1, new UreniOfTheUnwritten());
         harness.passBothPriorities();
@@ -171,7 +171,7 @@ class UreniOfTheUnwrittenTest extends BaseCardTest {
     void cannotChooseMultipleDragons() {
         ShivanDragon first = new ShivanDragon();
         ShivanDragon second = new ShivanDragon();
-        setLibrary(first, second);
+        harness.setLibrary(player1, first, second);
 
         harness.enterBattlefieldAndReturn(player1, new UreniOfTheUnwritten());
         harness.passBothPriorities();
@@ -191,7 +191,7 @@ class UreniOfTheUnwrittenTest extends BaseCardTest {
         ShivanDragon dragon = new ShivanDragon();
         GrizzlyBears bear = new GrizzlyBears();
         Forest forest = new Forest();
-        setLibrary(dragon, bear, forest);
+        harness.setLibrary(player1, dragon, bear, forest);
         harness.clearMessages();
 
         harness.enterBattlefieldAndReturn(player1, new UreniOfTheUnwritten());
@@ -204,9 +204,5 @@ class UreniOfTheUnwrittenTest extends BaseCardTest {
                 bear.getId().toString(), forest.getId().toString());
         assertThat(opponentMessages).doesNotContain(dragon.getId().toString(),
                 bear.getId().toString(), forest.getId().toString());
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

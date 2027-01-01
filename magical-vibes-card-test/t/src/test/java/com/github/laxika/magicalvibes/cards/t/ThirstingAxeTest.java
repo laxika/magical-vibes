@@ -175,8 +175,6 @@ class ThirstingAxeTest extends BaseCardTest {
     }
 
     private Permanent addAxeReady(Player player) {
-        Permanent axe = harness.addToBattlefieldAndReturn(player, new ThirstingAxe());
-        axe.setSummoningSick(false);
-        return axe;
+        return addCreatureReady(player, new ThirstingAxe());
     }
 }

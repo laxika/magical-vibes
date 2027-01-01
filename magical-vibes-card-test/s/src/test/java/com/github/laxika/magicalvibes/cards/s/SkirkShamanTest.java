@@ -28,7 +28,7 @@ class SkirkShamanTest extends BaseCardTest {
 
         prepareDeclareBlockers();
 
-        assertThatThrownBy(() -> declareBlocker(blocker, shaman))
+        assertThatThrownBy(() -> declareBlock(blocker, shaman))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("artifact creatures or red creatures");
     }
@@ -40,7 +40,7 @@ class SkirkShamanTest extends BaseCardTest {
         Permanent blocker = addReadyPermanent(player2, new RagingGoblin(), false);
 
         prepareDeclareBlockers();
-        declareBlocker(blocker, shaman);
+        declareBlock(blocker, shaman);
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -52,7 +52,7 @@ class SkirkShamanTest extends BaseCardTest {
         Permanent blocker = addReadyPermanent(player2, new Ornithopter(), false);
 
         prepareDeclareBlockers();
-        declareBlocker(blocker, shaman);
+        declareBlock(blocker, shaman);
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -66,8 +66,8 @@ class SkirkShamanTest extends BaseCardTest {
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(
-                new BlockerAssignment(indexOf(player2, redBlocker), indexOf(player1, shaman)),
-                new BlockerAssignment(indexOf(player2, artifactBlocker), indexOf(player1, shaman))));
+                new BlockerAssignment(battlefieldIndex(player2, redBlocker), battlefieldIndex(player1, shaman)),
+                new BlockerAssignment(battlefieldIndex(player2, artifactBlocker), battlefieldIndex(player1, shaman))));
 
         assertThat(redBlocker.isBlocking()).isTrue();
         assertThat(artifactBlocker.isBlocking()).isTrue();
@@ -83,24 +83,15 @@ class SkirkShamanTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(
-                new BlockerAssignment(indexOf(player2, redBlocker), indexOf(player1, shaman)),
-                new BlockerAssignment(indexOf(player2, illegalBlocker), indexOf(player1, shaman)))))
+                new BlockerAssignment(battlefieldIndex(player2, redBlocker), battlefieldIndex(player1, shaman)),
+                new BlockerAssignment(battlefieldIndex(player2, illegalBlocker), battlefieldIndex(player1, shaman)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("artifact creatures or red creatures");
-    }
-
-    private void declareBlocker(Permanent blocker, Permanent attacker) {
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, attacker))));
     }
 
     private Permanent addReadyPermanent(Player player, Card card, boolean attacking) {
         Permanent permanent = addCreatureReady(player, card);
         permanent.setAttacking(attacking);
         return permanent;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

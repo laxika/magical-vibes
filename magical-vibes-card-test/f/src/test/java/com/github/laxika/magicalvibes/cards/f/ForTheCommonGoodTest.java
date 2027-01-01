@@ -141,8 +141,6 @@ class ForTheCommonGoodTest extends BaseCardTest {
         card.setToughness(1);
         card.setToken(token);
 
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, card);
     }
 }

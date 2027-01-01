@@ -177,10 +177,6 @@ class ChronatogTest extends BaseCardTest {
         assertThat(FloatingCombatRules.skipNextCount(gd, player1.getId(), SkipKind.TURN)).isEqualTo(2);
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     private void advanceTurn(Player expectedActivePlayer) {
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();

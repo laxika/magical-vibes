@@ -28,7 +28,7 @@ class PlarggDeanOfChaosTest extends BaseCardTest {
         harness.setHand(player1, List.of(discard));
         harness.setLibrary(player1, List.of(drawn));
 
-        harness.activateAbility(player1, indexOf(plargg), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(plargg), 0, null, null);
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
 
@@ -47,7 +47,7 @@ class PlarggDeanOfChaosTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.activateAbility(player1, indexOf(plargg), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(plargg), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
@@ -79,7 +79,7 @@ class PlarggDeanOfChaosTest extends BaseCardTest {
         selected.tap();
         notSelected.tap();
 
-        declareAttackers(player1, List.of(indexOf(augusta)));
+        declareAttackers(player1, List.of(battlefieldIndex(augusta)));
         harness.passBothPriorities();
 
         PendingInteraction.MultiPermanentChoice choice =
@@ -105,7 +105,7 @@ class PlarggDeanOfChaosTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.activateAbility(player1, indexOf(plargg), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(plargg), 1, null, null);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, -1);
 
@@ -128,7 +128,7 @@ class PlarggDeanOfChaosTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.activateAbility(player1, indexOf(plargg), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(plargg), 1, null, null);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
@@ -149,7 +149,7 @@ class PlarggDeanOfChaosTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.activateAbility(player1, indexOf(plargg), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(plargg), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId()))
@@ -180,7 +180,7 @@ class PlarggDeanOfChaosTest extends BaseCardTest {
         opponent.tap();
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            declareAttackers(player1, List.of(indexOf(attacker)));
+            declareAttackers(player1, List.of(battlefieldIndex(attacker)));
             harness.passBothPriorities();
             harness.handleMultiplePermanentsChosen(player1, List.of());
         });
@@ -202,10 +202,6 @@ class PlarggDeanOfChaosTest extends BaseCardTest {
         return augusta;
     }
 
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("Augusta doesn't offer a creature that can't become tapped")
     void augustaDoesNotOfferACreatureThatCantBecomeTapped() {
@@ -213,7 +209,7 @@ class PlarggDeanOfChaosTest extends BaseCardTest {
         Permanent restricted = addCreatureReady(player1, new GrizzlyBears());
         restricted.addTapRestriction(java.util.UUID.randomUUID());
 
-        declareAttackers(player1, List.of(indexOf(augusta)));
+        declareAttackers(player1, List.of(battlefieldIndex(augusta)));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())

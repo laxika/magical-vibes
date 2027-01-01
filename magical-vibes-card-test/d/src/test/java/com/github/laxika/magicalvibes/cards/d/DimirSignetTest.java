@@ -95,8 +95,6 @@ class DimirSignetTest extends BaseCardTest {
     }
 
     private Permanent addReadySignet() {
-        Permanent signet = harness.addToBattlefieldAndReturn(player1, new DimirSignet());
-        signet.setSummoningSick(false);
-        return signet;
+        return addCreatureReady(player1, new DimirSignet());
     }
 }

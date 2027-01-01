@@ -106,8 +106,7 @@ class BuiltToSmashTest extends BaseCardTest {
     }
 
     private Permanent addAttacker(com.github.laxika.magicalvibes.model.Card card) {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player1, card);
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player1, card);
         attacker.setAttacking(true);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);

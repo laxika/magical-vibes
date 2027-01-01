@@ -25,7 +25,7 @@ class RegalBunnicornTest extends BaseCardTest {
     void countsItself() {
         Permanent bunnicorn = addBunnicorn(player1);
 
-        assertStats(bunnicorn, 1, 1);
+        assertPowerToughness(bunnicorn, 1, 1);
     }
 
     @Test
@@ -36,7 +36,7 @@ class RegalBunnicornTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        assertStats(bunnicorn, 3, 3);
+        assertPowerToughness(bunnicorn, 3, 3);
     }
 
     @Test
@@ -46,7 +46,7 @@ class RegalBunnicornTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        assertStats(bunnicorn, 1, 1);
+        assertPowerToughness(bunnicorn, 1, 1);
     }
 
     @Test
@@ -55,10 +55,10 @@ class RegalBunnicornTest extends BaseCardTest {
         Permanent bunnicorn = addBunnicorn(player1);
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        assertStats(bunnicorn, 2, 2);
+        assertPowerToughness(bunnicorn, 2, 2);
 
         gd.playerBattlefields.get(player1.getId()).remove(bears);
-        assertStats(bunnicorn, 1, 1);
+        assertPowerToughness(bunnicorn, 1, 1);
     }
 
     @Test
@@ -71,7 +71,7 @@ class RegalBunnicornTest extends BaseCardTest {
         aura.setAttachedTo(bunnicorn.getId());
         harness.addToBattlefield(player2, new PropheticPrism());
 
-        assertStats(bunnicorn, 4, 4);
+        assertPowerToughness(bunnicorn, 4, 4);
     }
 
     @Test
@@ -80,13 +80,13 @@ class RegalBunnicornTest extends BaseCardTest {
         Permanent bunnicorn = addBunnicorn(player1);
         bunnicorn.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        assertStats(bunnicorn, 3, 3);
+        assertPowerToughness(bunnicorn, 3, 3);
 
         Permanent prism = harness.addToBattlefieldAndReturn(player1, new PropheticPrism());
-        assertStats(bunnicorn, 4, 4);
+        assertPowerToughness(bunnicorn, 4, 4);
 
         gd.playerBattlefields.get(player1.getId()).remove(prism);
-        assertStats(bunnicorn, 3, 3);
+        assertPowerToughness(bunnicorn, 3, 3);
     }
 
     @Test
@@ -96,12 +96,12 @@ class RegalBunnicornTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PropheticPrism());
         harness.addToBattlefield(player1, new Gingerbrute());
         harness.addToBattlefield(player2, new PropheticPrism());
-        assertStats(bunnicorn, 3, 3);
+        assertPowerToughness(bunnicorn, 3, 3);
 
         gd.playerBattlefields.get(player1.getId()).remove(bunnicorn);
         gd.playerBattlefields.get(player2.getId()).add(bunnicorn);
 
-        assertStats(bunnicorn, 2, 2);
+        assertPowerToughness(bunnicorn, 2, 2);
     }
 
     @Test
@@ -133,13 +133,6 @@ class RegalBunnicornTest extends BaseCardTest {
     }
 
     private Permanent addBunnicorn(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new RegalBunnicorn());
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
-    private void assertStats(Permanent bunnicorn, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, bunnicorn)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, bunnicorn)).isEqualTo(toughness);
+        return addCreatureReady(player, new RegalBunnicorn());
     }
 }

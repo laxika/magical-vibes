@@ -60,7 +60,7 @@ class TormentorsTridentTest extends BaseCardTest {
         Permanent trident = addTridentReady();
         trident.setAttachedTo(creature.getId());
 
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -73,7 +73,7 @@ class TormentorsTridentTest extends BaseCardTest {
         Permanent creature = addCreatureReady();
         addTridentReady();
 
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
         gs.declareAttackers(gd, player1, List.of(), null, null);
 
@@ -88,7 +88,7 @@ class TormentorsTridentTest extends BaseCardTest {
         Permanent trident = addTridentReady();
         trident.setAttachedTo(creature.getId());
 
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
         gs.declareAttackers(gd, player1, List.of(), null, null);
 
@@ -114,7 +114,7 @@ class TormentorsTridentTest extends BaseCardTest {
         Permanent trident = addTridentReady();
         trident.setAttachedTo(creature.getId());
 
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
         gs.declareAttackers(gd, player1, List.of(), null, null);
 
         assertThat(creature.isAttacking()).isFalse();
@@ -137,7 +137,7 @@ class TormentorsTridentTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, replacement)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, replacement)).isEqualTo(2);
 
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(gd.playerBattlefields.get(player1.getId()).indexOf(original)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
@@ -198,22 +198,11 @@ class TormentorsTridentTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, original)).isEqualTo(5);
     }
 
-    private void beginDeclareAttackers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-    }
-
     private Permanent addTridentReady() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new TormentorsTrident());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player1, new TormentorsTrident());
     }
 
     private Permanent addCreatureReady() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new MoorlandInquisitor());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player1, new MoorlandInquisitor());
     }
 }

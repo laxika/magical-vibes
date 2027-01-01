@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HowlpackAvenger;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.cards.s.Shock;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DayNight;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -192,11 +191,11 @@ class IllTemperedLonerTest extends BaseCardTest {
 
     @Test
     void bothFacesCanActivateTheirBoostAbility() {
-        Permanent loner = addReady(player1, new IllTemperedLoner());
+        Permanent loner = addCreatureReady(player1, new IllTemperedLoner());
         activateBoost(loner);
         assertThat(gqs.getEffectivePower(gd, loner)).isEqualTo(loner.getBasePower() + 2);
 
-        Permanent avenger = addReady(player2, new HowlpackAvenger());
+        Permanent avenger = addCreatureReady(player2, new HowlpackAvenger());
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.forceActivePlayer(player2);
@@ -205,12 +204,6 @@ class IllTemperedLonerTest extends BaseCardTest {
         harness.activateAbility(player2, 0, 0, null, null);
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, avenger)).isEqualTo(avenger.getBasePower() + 2);
-    }
-
-    private Permanent addReady(com.github.laxika.magicalvibes.model.Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 
     private void activateBoost(Permanent permanent) {

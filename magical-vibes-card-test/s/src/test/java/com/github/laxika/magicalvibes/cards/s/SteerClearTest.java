@@ -143,8 +143,7 @@ class SteerClearTest extends BaseCardTest {
     }
 
     private Permanent addAttackingSpider() {
-        Permanent target = harness.addToBattlefieldAndReturn(player1, new GiantSpider());
-        target.setSummoningSick(false);
+        Permanent target = addCreatureReady(player1, new GiantSpider());
         target.setAttacking(true);
         return target;
     }

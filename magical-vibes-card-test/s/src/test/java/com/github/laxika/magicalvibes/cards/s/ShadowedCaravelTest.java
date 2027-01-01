@@ -218,9 +218,7 @@ class ShadowedCaravelTest extends BaseCardTest {
     }
 
     private Permanent addCaravelReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ShadowedCaravel());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ShadowedCaravel());
     }
 
     private void castExplorerAndResolveExplore() {

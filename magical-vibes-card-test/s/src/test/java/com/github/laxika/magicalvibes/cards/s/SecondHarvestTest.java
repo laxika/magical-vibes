@@ -45,9 +45,7 @@ class SecondHarvestTest extends BaseCardTest {
             card.setToughness(1);
         }
         card.setSubtypes(subtypes);
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, card);
     }
 
     @Test

@@ -128,8 +128,7 @@ class GrimMonolithTest extends BaseCardTest {
     }
 
     private Permanent addReadyMonolith(Player player, boolean tapped) {
-        Permanent monolith = harness.addToBattlefieldAndReturn(player, new GrimMonolith());
-        monolith.setSummoningSick(false);
+        Permanent monolith = addCreatureReady(player, new GrimMonolith());
         if (tapped) {
             monolith.tap();
         }

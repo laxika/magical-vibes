@@ -56,7 +56,7 @@ class SaheeliSublimeArtificerTest extends BaseCardTest {
         Permanent powerstone = harness.addToBattlefieldAndReturn(player1, new WornPowerstone());
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(saheeli), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(saheeli), 0,
                 List.of(powerstone.getId(), bear.getId()));
         harness.passBothPriorities();
 
@@ -80,13 +80,13 @@ class SaheeliSublimeArtificerTest extends BaseCardTest {
         Permanent powerstone = harness.addToBattlefieldAndReturn(player1, new WornPowerstone());
         Permanent servo = createServo();
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(saheeli), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(saheeli), 0,
                 List.of(servo.getId(), powerstone.getId()));
         harness.passBothPriorities();
 
         assertThat(servo.getCard().isToken()).isTrue();
         assertThat(gqs.isArtifact(gd, servo)).isTrue();
-        harness.activateAbility(player1, indexOf(servo), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(servo), 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(2);
     }
@@ -141,7 +141,7 @@ class SaheeliSublimeArtificerTest extends BaseCardTest {
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         source.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(saheeli), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(saheeli), 0,
                 List.of(target.getId(), source.getId()));
         resolveAllTriggers();
 
@@ -155,7 +155,7 @@ class SaheeliSublimeArtificerTest extends BaseCardTest {
         Permanent saheeli = addReadySaheeli(5);
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Prismite());
 
-        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, indexOf(saheeli), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(saheeli), 0,
                 List.of(artifact.getId(), artifact.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(saheeli.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
@@ -169,7 +169,7 @@ class SaheeliSublimeArtificerTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(saheeli), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(saheeli), 0,
                 List.of(target.getId(), source.getId()));
         harness.passPriority(player1);
         harness.castInstant(player2, 0, source.getId());
@@ -186,7 +186,7 @@ class SaheeliSublimeArtificerTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new Prismite());
         Permanent source = harness.addToBattlefieldAndReturn(player2, new Prismite());
 
-        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, indexOf(saheeli), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(saheeli), 0,
                 List.of(target.getId(), source.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(saheeli.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
@@ -199,10 +199,10 @@ class SaheeliSublimeArtificerTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Prismite());
         Permanent opposingArtifact = harness.addToBattlefieldAndReturn(player2, new Prismite());
 
-        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, indexOf(saheeli), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(saheeli), 0,
                 List.of(creature.getId(), artifact.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, indexOf(saheeli), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(saheeli), 0,
                 List.of(opposingArtifact.getId(), artifact.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(saheeli.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
@@ -224,9 +224,5 @@ class SaheeliSublimeArtificerTest extends BaseCardTest {
         harness.castInstant(player1, 0, player2.getId());
         resolveAllTriggers();
         return findPermanents(player1, "Servo").getFirst();
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

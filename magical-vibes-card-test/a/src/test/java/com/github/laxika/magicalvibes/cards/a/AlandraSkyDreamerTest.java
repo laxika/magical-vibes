@@ -27,8 +27,8 @@ class AlandraSkyDreamerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new AlandraSkyDreamer(), new AlandraSkyDreamer(),
                 new AlandraSkyDreamer(), new AlandraSkyDreamer(), new AlandraSkyDreamer(), new AlandraSkyDreamer()));
 
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         assertThat(findPermanents(player1, "Drake")).isEmpty();
 
         harness.passBothPriorities();
@@ -37,9 +37,9 @@ class AlandraSkyDreamerTest extends BaseCardTest {
         assertThat(drakes).hasSize(1);
         assertThat(gqs.getEffectivePower(gd, drakes.get(0))).isEqualTo(2);
 
-        draw(player1);
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
 
         harness.passBothPriorities();
@@ -49,7 +49,7 @@ class AlandraSkyDreamerTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, drakes.get(0))).isEqualTo(7);
         assertThat(gqs.getEffectiveToughness(gd, drakes.get(0))).isEqualTo(7);
 
-        draw(player1);
+        drawCard(player1);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, alandra)).isEqualTo(7);
@@ -65,21 +65,21 @@ class AlandraSkyDreamerTest extends BaseCardTest {
                 new AlandraSkyDreamer(), new AlandraSkyDreamer(), new AlandraSkyDreamer(),
                 new AlandraSkyDreamer(), new AlandraSkyDreamer()));
 
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         Permanent drake = findPermanents(player1, "Drake").getFirst();
         assertThat(gqs.hasKeyword(gd, drake, Keyword.FLYING)).isTrue();
-        draw(player1);
-        draw(player1);
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
+        drawCard(player1);
+        drawCard(player1);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, alandra)).isEqualTo(8);
         assertThat(gqs.getEffectiveToughness(gd, alandra)).isEqualTo(10);
         assertThat(gqs.getEffectivePower(gd, drake)).isEqualTo(8);
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.getEffectivePower(gd, alandra)).isEqualTo(8);
         assertThat(gqs.getEffectivePower(gd, drake)).isEqualTo(8);
@@ -91,9 +91,9 @@ class AlandraSkyDreamerTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new AlandraSkyDreamer(), new AlandraSkyDreamer(),
                 new AlandraSkyDreamer(), new AlandraSkyDreamer(), new AlandraSkyDreamer()));
-        draw(player1);
+        drawCard(player1);
         harness.addToBattlefield(player1, new AlandraSkyDreamer());
-        draw(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         assertThat(findPermanents(player1, "Drake")).hasSize(1);
     }
@@ -106,7 +106,7 @@ class AlandraSkyDreamerTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new AlandraSkyDreamer(), new AlandraSkyDreamer(),
                 new AlandraSkyDreamer(), new AlandraSkyDreamer(), new AlandraSkyDreamer()));
         for (int i = 0; i < 5; i++) {
-            draw(player2);
+            drawCard(player2);
         }
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Drake")).isEmpty();
@@ -121,13 +121,13 @@ class AlandraSkyDreamerTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new AlandraSkyDreamer(), new AlandraSkyDreamer(),
                 new AlandraSkyDreamer(), new AlandraSkyDreamer(), new AlandraSkyDreamer()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         Permanent drake = findPermanents(player1, "Drake").getFirst();
-        draw(player1);
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
+        drawCard(player1);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, alandra)).isEqualTo(7);
@@ -144,13 +144,13 @@ class AlandraSkyDreamerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new AlandraSkyDreamer(), new AlandraSkyDreamer(),
                 new AlandraSkyDreamer(), new AlandraSkyDreamer(), new AlandraSkyDreamer(),
                 new AlandraSkyDreamer(), new AlandraSkyDreamer()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         Permanent drake = findPermanents(player1, "Drake").getFirst();
-        draw(player1);
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, alandra)).isEqualTo(7);
 
@@ -161,9 +161,9 @@ class AlandraSkyDreamerTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, alandra)).isEqualTo(4);
         assertThat(gqs.getEffectivePower(gd, drake)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, drake)).isEqualTo(2);
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
-        draw(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         assertThat(findPermanents(player1, "Drake")).hasSize(2);
     }
@@ -175,10 +175,10 @@ class AlandraSkyDreamerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new AlandraSkyDreamer(), new AlandraSkyDreamer(),
                 new AlandraSkyDreamer(), new AlandraSkyDreamer(), new AlandraSkyDreamer()));
         for (int i = 0; i < 4; i++) {
-            draw(player1);
+            drawCard(player1);
         }
         Permanent alandra = harness.addToBattlefieldAndReturn(player1, new AlandraSkyDreamer());
-        draw(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         assertThat(findPermanents(player1, "Drake")).isEmpty();
         assertThat(gqs.getEffectivePower(gd, alandra)).isEqualTo(7);
@@ -192,10 +192,10 @@ class AlandraSkyDreamerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new AlandraSkyDreamer(), new AlandraSkyDreamer(),
                 new AlandraSkyDreamer(), new AlandraSkyDreamer(), new AlandraSkyDreamer(), new AlandraSkyDreamer()));
         for (int i = 0; i < 5; i++) {
-            draw(player1);
+            drawCard(player1);
         }
         Permanent alandra = harness.addToBattlefieldAndReturn(player1, new AlandraSkyDreamer());
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Drake")).isEmpty();
         assertThat(gqs.getEffectivePower(gd, alandra)).isEqualTo(2);
@@ -208,8 +208,8 @@ class AlandraSkyDreamerTest extends BaseCardTest {
         Permanent opponentsAlandra = harness.addToBattlefieldAndReturn(player2, new AlandraSkyDreamer());
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, List.of(new AlandraSkyDreamer(), new AlandraSkyDreamer()));
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
         harness.passBothPriorities();
         Permanent opponentsDrake = findPermanents(player2, "Drake").getFirst();
 
@@ -261,18 +261,14 @@ class AlandraSkyDreamerTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new AlandraSkyDreamer(), new AlandraSkyDreamer(),
                 new AlandraSkyDreamer(), new AlandraSkyDreamer(), new AlandraSkyDreamer()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         Permanent drake = findPermanents(player1, "Drake").getFirst();
-        draw(player1);
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         return drake;
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

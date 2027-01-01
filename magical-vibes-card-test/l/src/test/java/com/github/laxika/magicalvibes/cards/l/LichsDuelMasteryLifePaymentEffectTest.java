@@ -110,7 +110,7 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player1);
         Permanent poet = addCreatureReady(player1, new ArrogantPoet());
 
-        declareAttackers(List.of(indexOf(player1, poet)));
+        declareAttackers(List.of(battlefieldIndex(player1, poet)));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -227,7 +227,7 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        harness.activateAbility(player1, indexOf(player1, wand), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, wand), null, player2.getId());
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player2, true);
@@ -250,7 +250,7 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
         tablet.untap();
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 4);
-        harness.activateAbility(player1, indexOf(player1, tablet), null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, tablet), null, bears.getId());
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player2, true);
@@ -274,7 +274,7 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
         harness.setHand(player1, new ArrayList<>());
         harness.setHand(player2, new ArrayList<>(List.of(new GrizzlyBears())));
         Permanent efreet = addCreatureReady(player1, new TempestEfreet());
-        harness.activateAbility(player1, indexOf(player1, efreet), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, efreet), null, player2.getId());
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player2, true);
@@ -374,7 +374,7 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
         Permanent wand = harness.addToBattlefieldAndReturn(player1, new WandOfDenial());
         Card topCard = new GrizzlyBears();
         harness.setLibrary(player2, List.of(topCard));
-        harness.activateAbility(player1, indexOf(player1, wand), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, wand), null, player2.getId());
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
@@ -424,7 +424,7 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        declareAttackers(List.of(indexOf(player1, elenda)));
+        declareAttackers(List.of(battlefieldIndex(player1, elenda)));
         harness.passBothPriorities();
         harness.handleXValueChosen(player1, 1);
 
@@ -1047,10 +1047,6 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(controller, new WheelOfSunAndMoon()).setAttachedTo(controller.getId());
         harness.addToBattlefield(other, new KalitasTraitorOfGhet());
         return mastery;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     private boolean controls(Player player, UUID permanentId) {

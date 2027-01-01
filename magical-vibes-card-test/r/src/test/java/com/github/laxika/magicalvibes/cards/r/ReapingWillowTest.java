@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -37,7 +36,7 @@ class ReapingWillowTest extends BaseCardTest {
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.WHITE, 2);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
@@ -56,7 +55,7 @@ class ReapingWillowTest extends BaseCardTest {
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.WHITE, 2);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
@@ -72,7 +71,7 @@ class ReapingWillowTest extends BaseCardTest {
         Card target = new AngelOfMercy();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.WHITE, 2);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
@@ -86,7 +85,7 @@ class ReapingWillowTest extends BaseCardTest {
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.WHITE, 2);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
@@ -100,7 +99,7 @@ class ReapingWillowTest extends BaseCardTest {
         Card target = new GrizzlyBears();
         harness.setGraveyard(player2, List.of(target));
         harness.addMana(player1, ManaColor.WHITE, 2);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
@@ -113,7 +112,7 @@ class ReapingWillowTest extends BaseCardTest {
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.WHITE, 2);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
         harness.forceStep(TurnStep.UPKEEP);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD))
@@ -127,7 +126,7 @@ class ReapingWillowTest extends BaseCardTest {
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 2);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD);
         assertThat(willow.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
@@ -148,7 +147,7 @@ class ReapingWillowTest extends BaseCardTest {
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.BLACK, 2);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
@@ -163,7 +162,7 @@ class ReapingWillowTest extends BaseCardTest {
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.WHITE, 2);
-        enterMainWithPriority(player2);
+        prepareMainPhase(player2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, target.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
@@ -175,7 +174,7 @@ class ReapingWillowTest extends BaseCardTest {
         Permanent willow = castWillow();
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -185,11 +184,6 @@ class ReapingWillowTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(willow.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
         harness.passBothPriorities();
-    }
-    private void enterMainWithPriority(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private Permanent castWillow() {

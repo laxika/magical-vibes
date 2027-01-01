@@ -241,8 +241,4 @@ class AtmosphericGreenhouseTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, greenhouse, Keyword.FLYING)).isFalse();
         assertThat(gqs.hasKeyword(gd, greenhouse, Keyword.TRAMPLE)).isFalse();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

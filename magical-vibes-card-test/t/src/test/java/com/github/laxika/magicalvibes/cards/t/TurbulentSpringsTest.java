@@ -133,9 +133,7 @@ class TurbulentSpringsTest extends BaseCardTest {
     }
 
     private Permanent addReadySprings(Player player) {
-        Permanent springs = harness.addToBattlefieldAndReturn(player, new TurbulentSprings());
-        springs.setSummoningSick(false);
-        return springs;
+        return addCreatureReady(player, new TurbulentSprings());
     }
 
     private void addLands(Player player, int count) {

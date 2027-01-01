@@ -126,8 +126,6 @@ class CrawlingBarrensTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
     }
     private Permanent addReadyBarrens(Player player) {
-        Permanent barrens = harness.addToBattlefieldAndReturn(player, new CrawlingBarrens());
-        barrens.setSummoningSick(false);
-        return barrens;
+        return addCreatureReady(player, new CrawlingBarrens());
     }
 }

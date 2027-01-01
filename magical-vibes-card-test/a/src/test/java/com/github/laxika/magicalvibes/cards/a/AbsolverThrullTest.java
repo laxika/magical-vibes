@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.r.Reclaim;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +25,7 @@ class AbsolverThrullTest extends BaseCardTest {
 
     @Test
     void entersWithoutAnyEnchantmentToTarget() {
-        setupPlayer1Active();
+        prepareMainPhase();
         harness.setHand(player1, List.of(new AbsolverThrull()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -217,7 +216,7 @@ class AbsolverThrullTest extends BaseCardTest {
     }
 
     private void castAbsolver(UUID targetId) {
-        setupPlayer1Active();
+        prepareMainPhase();
         harness.setHand(player1, List.of(new AbsolverThrull()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -226,23 +225,11 @@ class AbsolverThrullTest extends BaseCardTest {
     }
 
     private void destroyWithMortify(UUID targetId) {
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Mortify()));
         harness.addMana(player2, ManaColor.WHITE, 1);
         harness.addMana(player2, ManaColor.BLACK, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player2, 0, targetId);
-    }
-
-    private void setupPlayer1Active() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

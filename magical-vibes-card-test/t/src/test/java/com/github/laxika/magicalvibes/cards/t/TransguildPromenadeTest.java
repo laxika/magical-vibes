@@ -83,9 +83,7 @@ class TransguildPromenadeTest extends BaseCardTest {
     }
 
     private Permanent addPromenadeReady(Player player) {
-        Permanent promenade = harness.addToBattlefieldAndReturn(player, new TransguildPromenade());
-        promenade.setSummoningSick(false);
-        return promenade;
+        return addCreatureReady(player, new TransguildPromenade());
     }
 
     @ParameterizedTest

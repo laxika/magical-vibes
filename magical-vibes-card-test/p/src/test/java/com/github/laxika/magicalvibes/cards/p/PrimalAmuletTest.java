@@ -187,7 +187,7 @@ class PrimalAmuletTest extends BaseCardTest {
     @DisplayName("Only the mana the Wellspring adds carries its copy rider, not mana of that color already in the pool")
     void wellspringCopyRiderLeavesManaAlreadyInThePoolAlone() {
         Permanent wellspring = addTransformedWellspring(player1);
-        harness.activateAbility(player1, indexOf(player1, wellspring), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, wellspring), 0, null, null);
         harness.addMana(player1, ManaColor.RED, 2);
 
         harness.handleListChoice(player1, ManaColor.RED.name());
@@ -364,7 +364,7 @@ class PrimalAmuletTest extends BaseCardTest {
 
     private void activateWellspringMana(ManaColor color) {
         Permanent wellspring = addTransformedWellspring(player1);
-        harness.activateAbility(player1, indexOf(player1, wellspring), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, wellspring), 0, null, null);
         harness.handleListChoice(player1, color.name());
     }
 
@@ -404,22 +404,15 @@ class PrimalAmuletTest extends BaseCardTest {
     }
 
     private Permanent addAmuletReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new PrimalAmulet());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new PrimalAmulet());
     }
 
     private Permanent addTransformedWellspring(Player player) {
         PrimalAmulet card = new PrimalAmulet();
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, card);
         // Transform to back face
         perm.setCard(card.getBackFaceCard());
         perm.setTransformed(true);
         return perm;
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

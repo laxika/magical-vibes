@@ -96,8 +96,7 @@ class SatyrNyxSmithTest extends BaseCardTest {
     }
 
     private Permanent addTappedSatyrNyxSmith() {
-        Permanent satyr = harness.addToBattlefieldAndReturn(player1, new SatyrNyxSmith());
-        satyr.setSummoningSick(false);
+        Permanent satyr = addCreatureReady(player1, new SatyrNyxSmith());
         satyr.tap();
         return satyr;
     }

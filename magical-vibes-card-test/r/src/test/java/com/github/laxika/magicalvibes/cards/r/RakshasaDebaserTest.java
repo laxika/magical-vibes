@@ -96,10 +96,7 @@ class RakshasaDebaserTest extends BaseCardTest {
     }
 
     private Permanent addReadyDebaser() {
-        Permanent debaser = new Permanent(new RakshasaDebaser());
-        debaser.setSummoningSick(false);
-        gd.playerBattlefields.get(player1.getId()).add(debaser);
-        return debaser;
+        return addCreatureReady(player1, new RakshasaDebaser());
     }
 
     private void declareAttack() {

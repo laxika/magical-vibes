@@ -5,8 +5,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -19,16 +17,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({SosukesSummons.class, SakuraTribeSpringcaller.class, PetalmaneBaku.class})
 class SosukesSummonsTest extends BaseCardTest {
 
-    private void prepareMain(Player active) {
-        harness.forceActivePlayer(active);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Casting creates two 1/1 green Snake creature tokens")
     void createsTwoSnakeTokens() {
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.castFromHand(player1, new SosukesSummons(), "{2}{G}");
 
         harness.passBothPriorities();
@@ -46,7 +38,7 @@ class SosukesSummonsTest extends BaseCardTest {
     @Test
     @DisplayName("Created Snake tokens are green")
     void createsGreenSnakeTokens() {
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.castFromHand(player1, new SosukesSummons(), "{2}{G}");
 
         harness.passBothPriorities();
@@ -61,7 +53,7 @@ class SosukesSummonsTest extends BaseCardTest {
     void nontokenSnakeReturnsSummons() {
         SosukesSummons summons = new SosukesSummons();
         harness.setGraveyard(player1, List.of(summons));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.castFromHand(player1, new SakuraTribeSpringcaller(), "{3}{G}");
         resolveAllTriggers();
@@ -78,7 +70,7 @@ class SosukesSummonsTest extends BaseCardTest {
     void decliningReturnLeavesSummonsInGraveyard() {
         SosukesSummons summons = new SosukesSummons();
         harness.setGraveyard(player1, List.of(summons));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.castFromHand(player1, new SakuraTribeSpringcaller(), "{3}{G}");
         resolveAllTriggers();
@@ -110,7 +102,7 @@ class SosukesSummonsTest extends BaseCardTest {
     void snakeTokensDoNotTrigger() {
         SosukesSummons summonsInGraveyard = new SosukesSummons();
         harness.setGraveyard(player1, List.of(summonsInGraveyard));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.castFromHand(player1, new SosukesSummons(), "{2}{G}");
         harness.passBothPriorities();
@@ -155,7 +147,7 @@ class SosukesSummonsTest extends BaseCardTest {
         SosukesSummons second = new SosukesSummons();
         harness.setHand(player1, List.of());
         harness.setGraveyard(player1, List.of(first, second));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.enterBattlefieldAndReturn(player1, new SakuraTribeSpringcaller());
         resolveAllTriggers();
@@ -182,7 +174,7 @@ class SosukesSummonsTest extends BaseCardTest {
         SosukesSummons summons = new SosukesSummons();
         harness.setHand(player1, List.of());
         harness.setGraveyard(player1, List.of(summons));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.enterBattlefieldAndReturn(player1, new SakuraTribeSpringcaller());
         harness.setGraveyard(player1, List.of());
@@ -204,7 +196,7 @@ class SosukesSummonsTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setGraveyard(player1, List.of(summons));
         gd.markGraveyardEntry(summons);
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.enterBattlefieldAndReturn(player1, new SakuraTribeSpringcaller());
 

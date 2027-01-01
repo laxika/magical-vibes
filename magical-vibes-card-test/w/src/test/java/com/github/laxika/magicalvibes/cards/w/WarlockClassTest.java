@@ -51,7 +51,7 @@ class WarlockClassTest extends BaseCardTest {
         Card restOne = new Shock();
         Card restTwo = new Shock();
         harness.setLibrary(player1, List.of(chosen, restOne, restTwo));
-        prepareForSorcery(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -117,7 +117,7 @@ class WarlockClassTest extends BaseCardTest {
         Card chosen = new GrizzlyBears();
         Card remaining = new Shock();
         harness.setLibrary(player1, List.of(chosen, remaining));
-        prepareForSorcery(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         harness.activateAbility(player1, battlefieldIndex(warlockClass), 0, null, null);
@@ -160,7 +160,7 @@ class WarlockClassTest extends BaseCardTest {
     @Test
     void cannotSkipLevelTwo() {
         Permanent warlockClass = harness.addToBattlefieldAndReturn(player1, new WarlockClass());
-        prepareForSorcery(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.BLACK, 7);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(warlockClass), 1, null, null))
@@ -221,25 +221,15 @@ class WarlockClassTest extends BaseCardTest {
     }
 
     private void levelUpToThree(Permanent warlockClass) {
-        prepareForSorcery(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.BLACK, 8);
         harness.activateAbility(player1, battlefieldIndex(warlockClass), 0, null, null);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        prepareForSorcery(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.BLACK, 7);
         harness.activateAbility(player1, battlefieldIndex(warlockClass), 1, null, null);
         harness.passBothPriorities();
-    }
-
-    private void prepareForSorcery(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 
     private void resolveEndStep(Player activePlayer) {

@@ -30,7 +30,7 @@ class CycleOfRenewalTest extends BaseCardTest {
         Card forest = new Forest();
         Card island = new Island();
         Card otherCard = new CatOwl();
-        setLibrary(plains, forest, island, otherCard);
+        harness.setLibrary(player1, plains, forest, island, otherCard);
         castSpell();
 
         harness.passBothPriorities();
@@ -74,7 +74,7 @@ class CycleOfRenewalTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         Card plains = new Plains();
         Card nonland = new CycleOfRenewal();
-        setLibrary(plains, nonland);
+        harness.setLibrary(player1, plains, nonland);
         castSpell();
 
         harness.passBothPriorities();
@@ -91,7 +91,7 @@ class CycleOfRenewalTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CatOwl());
         Card plains = new Plains();
         Card island = new Island();
-        setLibrary(plains, island);
+        harness.setLibrary(player1, plains, island);
         castSpell();
         harness.passBothPriorities();
 
@@ -113,7 +113,7 @@ class CycleOfRenewalTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         Card plains = new Plains();
         Card island = new Island();
-        setLibrary(plains, island);
+        harness.setLibrary(player1, plains, island);
         castSpell();
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
@@ -134,7 +134,7 @@ class CycleOfRenewalTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         Card plains = new Plains();
         Card island = new Island();
-        setLibrary(plains, island);
+        harness.setLibrary(player1, plains, island);
         castSpell();
         harness.passBothPriorities();
         harness.handleCardChosen(player1, -1);
@@ -149,9 +149,5 @@ class CycleOfRenewalTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CycleOfRenewal()));
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.castInstant(player1, 0);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

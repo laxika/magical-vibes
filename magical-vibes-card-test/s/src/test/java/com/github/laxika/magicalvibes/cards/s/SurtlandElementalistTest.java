@@ -95,9 +95,7 @@ class SurtlandElementalistTest extends BaseCardTest {
     }
 
     private Permanent addAttacker() {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player1, new SurtlandElementalist());
-        attacker.setSummoningSick(false);
-        return attacker;
+        return addCreatureReady(player1, new SurtlandElementalist());
     }
 
     private void advanceToAttackTrigger() {

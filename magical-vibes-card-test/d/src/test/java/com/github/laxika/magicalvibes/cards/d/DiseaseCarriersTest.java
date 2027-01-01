@@ -172,7 +172,7 @@ class DiseaseCarriersTest extends BaseCardTest {
     }
 
     private void destroyDiseaseCarriers() {
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         UUID diseaseCarriersId = harness.getPermanentId(player1, "Disease Carriers");
         castScentOfCinder(player2, diseaseCarriersId);
     }
@@ -188,11 +188,5 @@ class DiseaseCarriersTest extends BaseCardTest {
         harness.castAndResolveSorcery(player, 0, 0, targetId);
         harness.handleMultipleCardsChosen(player, List.of(firstRevealedCard.getId(), secondRevealedCard.getId(),
                 thirdRevealedCard.getId()));
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

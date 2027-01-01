@@ -230,8 +230,7 @@ class ChimericMassTest extends BaseCardTest {
     }
 
     private Permanent addMassReady(Player player, int chargeCounters) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ChimericMass());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new ChimericMass());
         perm.setCounterCount(CounterType.CHARGE, chargeCounters);
         return perm;
     }

@@ -155,8 +155,7 @@ class BorosFuryShieldTest extends BaseCardTest {
         Card card = new ConclaveEquenaut();
         card.setPower(power);
         card.setToughness(toughness);
-        Permanent permanent = harness.addToBattlefieldAndReturn(owner, card);
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(owner, card);
         permanent.setAttacking(true);
         permanent.setAttackTarget(owner.equals(player1) ? player2.getId() : player1.getId());
         return permanent;
@@ -166,8 +165,7 @@ class BorosFuryShieldTest extends BaseCardTest {
         Card card = new ConclaveEquenaut();
         card.setPower(power);
         card.setToughness(toughness);
-        Permanent permanent = harness.addToBattlefieldAndReturn(owner, card);
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(owner, card);
         permanent.setBlocking(true);
         blockAttackerAt(permanent, attackerIndex);
         return permanent;

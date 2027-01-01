@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.h.HolyStrength;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,9 +22,9 @@ class NoviceKnightTest extends BaseCardTest {
     void cannotAttackBare() {
         Permanent knight = setupKnight();
 
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(battlefieldIndex(knight)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -36,8 +35,8 @@ class NoviceKnightTest extends BaseCardTest {
         Permanent knight = setupKnight();
         attach(new HolyStrength(), knight);
 
-        beginDeclareAttackers();
-        gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null);
+        prepareDeclareAttackers();
+        gs.declareAttackers(gd, player1, List.of(battlefieldIndex(knight)), null, null);
 
         assertThat(knight.isAttacking()).isTrue();
     }
@@ -48,8 +47,8 @@ class NoviceKnightTest extends BaseCardTest {
         Permanent knight = setupKnight();
         attach(new LeoninScimitar(), knight);
 
-        beginDeclareAttackers();
-        gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null);
+        prepareDeclareAttackers();
+        gs.declareAttackers(gd, player1, List.of(battlefieldIndex(knight)), null, null);
 
         assertThat(knight.isAttacking()).isTrue();
     }
@@ -62,9 +61,9 @@ class NoviceKnightTest extends BaseCardTest {
 
         gd.playerBattlefields.get(player1.getId()).remove(aura);
 
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(battlefieldIndex(knight)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -76,9 +75,9 @@ class NoviceKnightTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         attach(new HolyStrength(), findPermanent(player1, "Grizzly Bears"));
 
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(battlefieldIndex(knight)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -90,9 +89,9 @@ class NoviceKnightTest extends BaseCardTest {
         Permanent equipment = attach(new LeoninScimitar(), knight);
         equipment.setAttachedTo(null);
 
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(battlefieldIndex(knight)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -105,8 +104,8 @@ class NoviceKnightTest extends BaseCardTest {
         attach(new LeoninScimitar(), knight);
         gd.playerBattlefields.get(player1.getId()).remove(aura);
 
-        beginDeclareAttackers();
-        gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null);
+        prepareDeclareAttackers();
+        gs.declareAttackers(gd, player1, List.of(battlefieldIndex(knight)), null, null);
 
         assertThat(knight.isAttacking()).isTrue();
     }
@@ -119,8 +118,8 @@ class NoviceKnightTest extends BaseCardTest {
         Permanent equipment = attach(new LeoninScimitar(), knight);
         equipment.setAttachedTo(null);
 
-        beginDeclareAttackers();
-        gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null);
+        prepareDeclareAttackers();
+        gs.declareAttackers(gd, player1, List.of(battlefieldIndex(knight)), null, null);
 
         assertThat(knight.isAttacking()).isTrue();
     }
@@ -132,8 +131,8 @@ class NoviceKnightTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player2, new HolyStrength());
         aura.setAttachedTo(knight.getId());
 
-        beginDeclareAttackers();
-        gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null);
+        prepareDeclareAttackers();
+        gs.declareAttackers(gd, player1, List.of(battlefieldIndex(knight)), null, null);
 
         assertThat(knight.isAttacking()).isTrue();
     }
@@ -145,9 +144,9 @@ class NoviceKnightTest extends BaseCardTest {
         knight.setSummoningSick(true);
         attach(new LeoninScimitar(), knight);
 
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(battlefieldIndex(knight)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -159,16 +158,15 @@ class NoviceKnightTest extends BaseCardTest {
         knight.tap();
         attach(new HolyStrength(), knight);
 
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(knight)), null, null))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(battlefieldIndex(knight)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
 
     private Permanent setupKnight() {
-        Permanent knight = harness.addToBattlefieldAndReturn(player1, new NoviceKnight());
-        knight.setSummoningSick(false);
+        Permanent knight = addCreatureReady(player1, new NoviceKnight());
         harness.addToBattlefield(player2, new GrizzlyBears());
         return knight;
     }
@@ -177,16 +175,5 @@ class NoviceKnightTest extends BaseCardTest {
         Permanent permanent = harness.addToBattlefieldAndReturn(player1, card);
         permanent.setAttachedTo(host.getId());
         return permanent;
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
-    private void beginDeclareAttackers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 }

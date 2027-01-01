@@ -199,10 +199,6 @@ class KnightOfValorTest extends BaseCardTest {
                 .toList());
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     private void setupBlocked(Permanent knight, Permanent... blockers) {
         knight.setAttacking(true);
         for (Permanent blocker : blockers) {

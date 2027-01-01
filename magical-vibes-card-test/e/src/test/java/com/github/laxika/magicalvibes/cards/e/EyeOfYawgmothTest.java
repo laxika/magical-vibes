@@ -234,9 +234,7 @@ class EyeOfYawgmothTest extends BaseCardTest {
     }
 
     private Permanent addReadyEye() {
-        Permanent eye = harness.addToBattlefieldAndReturn(player1, new EyeOfYawgmoth());
-        eye.setSummoningSick(false);
-        return eye;
+        return addCreatureReady(player1, new EyeOfYawgmoth());
     }
 
 }

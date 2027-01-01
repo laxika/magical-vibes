@@ -155,8 +155,6 @@ class BlossomDryadTest extends BaseCardTest {
     }
 
     private Permanent addReadyDryad(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new BlossomDryad());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new BlossomDryad());
     }
 }

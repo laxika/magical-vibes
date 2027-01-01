@@ -93,8 +93,6 @@ class BountifulPromenadeTest extends BaseCardTest {
     }
 
     private Permanent addReadyBountifulPromenade() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new BountifulPromenade());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new BountifulPromenade());
     }
 }

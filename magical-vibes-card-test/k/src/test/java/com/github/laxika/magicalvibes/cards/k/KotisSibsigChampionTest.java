@@ -157,10 +157,4 @@ class KotisSibsigChampionTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         assertThat(kotis.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

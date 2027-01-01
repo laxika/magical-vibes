@@ -158,8 +158,6 @@ class HazezonTamarTest extends BaseCardTest {
         card.setSubtypes(List.of(subtypes));
         card.setToken(true);
 
-        Permanent token = harness.addToBattlefieldAndReturn(player, card);
-        token.setSummoningSick(false);
-        return token;
+        return addCreatureReady(player, card);
     }
 }

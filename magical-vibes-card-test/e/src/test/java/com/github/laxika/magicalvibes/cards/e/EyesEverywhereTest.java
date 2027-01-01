@@ -47,7 +47,7 @@ class EyesEverywhereTest extends BaseCardTest {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new EyesEverywhere());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SauroformHybrid());
         addActivationMana();
-        prepareForSorcerySpeedActivation();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
@@ -77,7 +77,7 @@ class EyesEverywhereTest extends BaseCardTest {
         harness.addToBattlefield(player1, new EyesEverywhere());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SimicGuildgate());
         addActivationMana();
-        prepareForSorcerySpeedActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -117,7 +117,7 @@ class EyesEverywhereTest extends BaseCardTest {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new EyesEverywhere());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new SauroformHybrid());
         addActivationMana();
-        prepareForSorcerySpeedActivation();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
@@ -132,7 +132,7 @@ class EyesEverywhereTest extends BaseCardTest {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new EyesEverywhere());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SauroformHybrid());
         addActivationMana();
-        prepareForSorcerySpeedActivation();
+        prepareMainPhase();
         harness.activateAbility(player1, 0, null, target.getId());
         harness.setHand(player2, List.of(new GrotesqueDemise()));
         harness.addMana(player2, ManaColor.COLORLESS, 2);
@@ -152,7 +152,7 @@ class EyesEverywhereTest extends BaseCardTest {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new EyesEverywhere());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SauroformHybrid());
         addActivationMana();
-        prepareForSorcerySpeedActivation();
+        prepareMainPhase();
         harness.activateAbility(player1, 0, null, target.getId());
         harness.setHand(player2, List.of(new FlickerOfFate()));
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -176,7 +176,7 @@ class EyesEverywhereTest extends BaseCardTest {
         Card bottom = new SimicGuildgate();
         harness.setLibrary(player2, List.of(top, bottom));
         addActivationMana();
-        prepareForSorcerySpeedActivation();
+        prepareMainPhase();
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
@@ -208,7 +208,7 @@ class EyesEverywhereTest extends BaseCardTest {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new EyesEverywhere());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SauroformHybrid());
         addActivationMana();
-        prepareForSorcerySpeedActivation();
+        prepareMainPhase();
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
 
@@ -227,11 +227,5 @@ class EyesEverywhereTest extends BaseCardTest {
     private void addActivationMana() {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.addMana(player1, ManaColor.BLUE, 1);
-    }
-
-    private void prepareForSorcerySpeedActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

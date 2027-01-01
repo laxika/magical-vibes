@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
-import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({SpurGrappler.class, Forest.class})
 class SpurGrapplerTest extends BaseCardTest {
@@ -15,7 +14,7 @@ class SpurGrapplerTest extends BaseCardTest {
     void getsBoostWithNoLands() {
         Permanent spurGrappler = addSpurGrappler();
 
-        assertStats(spurGrappler, 4, 2);
+        assertPowerToughness(spurGrappler, 4, 2);
     }
 
     @Test
@@ -23,7 +22,7 @@ class SpurGrapplerTest extends BaseCardTest {
         Permanent spurGrappler = addSpurGrappler();
         harness.addToBattlefield(player1, new Forest());
 
-        assertStats(spurGrappler, 2, 1);
+        assertPowerToughness(spurGrappler, 2, 1);
     }
 
     @Test
@@ -32,7 +31,7 @@ class SpurGrapplerTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         forest.tap();
 
-        assertStats(spurGrappler, 4, 2);
+        assertPowerToughness(spurGrappler, 4, 2);
     }
 
     @Test
@@ -40,13 +39,13 @@ class SpurGrapplerTest extends BaseCardTest {
         Permanent spurGrappler = addSpurGrappler();
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
 
-        assertStats(spurGrappler, 2, 1);
+        assertPowerToughness(spurGrappler, 2, 1);
 
         forest.tap();
-        assertStats(spurGrappler, 4, 2);
+        assertPowerToughness(spurGrappler, 4, 2);
 
         forest.untap();
-        assertStats(spurGrappler, 2, 1);
+        assertPowerToughness(spurGrappler, 2, 1);
     }
 
     @Test
@@ -54,7 +53,7 @@ class SpurGrapplerTest extends BaseCardTest {
         Permanent spurGrappler = addSpurGrappler();
         harness.addToBattlefield(player2, new Forest());
 
-        assertStats(spurGrappler, 4, 2);
+        assertPowerToughness(spurGrappler, 4, 2);
     }
 
     @Test
@@ -64,10 +63,10 @@ class SpurGrapplerTest extends BaseCardTest {
         tappedForest.tap();
         Permanent otherForest = harness.addToBattlefieldAndReturn(player1, new Forest());
 
-        assertStats(spurGrappler, 2, 1);
+        assertPowerToughness(spurGrappler, 2, 1);
 
         otherForest.tap();
-        assertStats(spurGrappler, 4, 2);
+        assertPowerToughness(spurGrappler, 4, 2);
     }
 
     @Test
@@ -77,8 +76,8 @@ class SpurGrapplerTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         forest.tap();
 
-        assertStats(spurGrappler, 4, 2);
-        assertStats(otherGrappler, 4, 2);
+        assertPowerToughness(spurGrappler, 4, 2);
+        assertPowerToughness(otherGrappler, 4, 2);
     }
 
     @Test
@@ -87,16 +86,11 @@ class SpurGrapplerTest extends BaseCardTest {
         Permanent opponentGrappler = harness.addToBattlefieldAndReturn(player2, new SpurGrappler());
         harness.addToBattlefield(player1, new Forest());
 
-        assertStats(spurGrappler, 2, 1);
-        assertStats(opponentGrappler, 4, 2);
+        assertPowerToughness(spurGrappler, 2, 1);
+        assertPowerToughness(opponentGrappler, 4, 2);
     }
 
     private Permanent addSpurGrappler() {
         return harness.addToBattlefieldAndReturn(player1, new SpurGrappler());
-    }
-
-    private void assertStats(Permanent spurGrappler, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, spurGrappler)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, spurGrappler)).isEqualTo(toughness);
     }
 }

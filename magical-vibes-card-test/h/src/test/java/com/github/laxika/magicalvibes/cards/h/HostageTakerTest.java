@@ -46,12 +46,6 @@ class HostageTakerTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve ETB trigger -> target is exiled
     }
 
-    private void resetForFollowUpSpell() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("ETB exiles target creature")
     void etbExilesTargetCreature() {
@@ -86,7 +80,7 @@ class HostageTakerTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .anyMatch(c -> c.getName().equals("Goblin Piker"));
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Kill Hostage Taker with Lightning Bolt
         harness.setHand(player2, List.of(new LightningBolt()));
@@ -111,7 +105,7 @@ class HostageTakerTest extends BaseCardTest {
         UUID creatureId = harness.getPermanentId(player2, "Goblin Piker");
         castAndExileTarget(creatureId);
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Bounce Hostage Taker with Unsummon
         harness.setHand(player2, List.of(new Unsummon()));
@@ -144,7 +138,7 @@ class HostageTakerTest extends BaseCardTest {
         UUID creatureId = harness.getPermanentId(player2, "Goblin Piker");
         castAndExileTarget(creatureId);
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Add only white mana — Goblin Piker costs {1}{R} but any mana can be spent
         Card exiledPiker = gd.getPlayerExiledCards(player2.getId()).stream()
@@ -165,7 +159,7 @@ class HostageTakerTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GoblinPiker());
         UUID creatureId = harness.getPermanentId(player2, "Goblin Piker");
         castAndExileTarget(creatureId);
-        resetForFollowUpSpell();
+        prepareMainPhase();
         Card exiledPiker = gd.getPlayerExiledCards(player2.getId()).stream()
                 .filter(c -> c.getName().equals("Goblin Piker"))
                 .findFirst().orElseThrow();
@@ -187,7 +181,7 @@ class HostageTakerTest extends BaseCardTest {
         UUID artifactId = harness.getPermanentId(player2, "Rod of Ruin");
         castAndExileTarget(artifactId);
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Rod of Ruin costs {4} — use any mana
         Card exiledRod = gd.getPlayerExiledCards(player2.getId()).stream()
@@ -208,7 +202,7 @@ class HostageTakerTest extends BaseCardTest {
         UUID creatureId = harness.getPermanentId(player2, "Goblin Piker");
         castAndExileTarget(creatureId);
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Cast the exiled creature
         Card exiledPiker = gd.getPlayerExiledCards(player2.getId()).stream()
@@ -221,7 +215,7 @@ class HostageTakerTest extends BaseCardTest {
         // Piker is now on player1's battlefield
         harness.assertOnBattlefield(player1, "Goblin Piker");
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Now kill Hostage Taker
         harness.setHand(player2, List.of(new LightningBolt()));
@@ -245,7 +239,7 @@ class HostageTakerTest extends BaseCardTest {
 
         assertThat(gd.exileReturnOnPermanentLeave).isNotEmpty();
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Kill Hostage Taker
         harness.setHand(player2, List.of(new LightningBolt()));
@@ -276,7 +270,7 @@ class HostageTakerTest extends BaseCardTest {
     @DisplayName("The original trigger controller retains casting permission after Hostage Taker changes control")
     void originalControllerCanStillCastAfterControlChange() {
         UUID exiledId = exileCreatureThenStealHostageTaker();
-        resetForFollowUpSpell();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.castFromExile(player1, exiledId);
@@ -355,7 +349,7 @@ class HostageTakerTest extends BaseCardTest {
         UUID arborId = harness.getPermanentId(player2, "Dryad Arbor");
         castAndExileTarget(arborId);
         Card arbor = gd.getPlayerExiledCards(player2.getId()).getFirst();
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         assertThat(harness.publishedGameState(player1).playableExileCards())
                 .noneMatch(view -> view.id().equals(arbor.getId()));
@@ -371,7 +365,7 @@ class HostageTakerTest extends BaseCardTest {
         UUID mammothId = harness.getPermanentId(player2, "Kazandu Mammoth");
         castAndExileTarget(mammothId);
         Card mammoth = gd.getPlayerExiledCards(player2.getId()).getFirst();
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> gs.playCardFromExile(gd, player1,
                 CastRequest.forCard(mammoth.getId()).xValue(1).build()))

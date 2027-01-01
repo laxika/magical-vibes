@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -30,7 +29,7 @@ class PuresightMerrowTest extends BaseCardTest {
         Card top = new GrizzlyBears();
         harness.setLibrary(player1, List.of(top, new LlanowarElves()));
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -56,7 +55,7 @@ class PuresightMerrowTest extends BaseCardTest {
         Card top = new GrizzlyBears();
         harness.setLibrary(player1, List.of(top, new LlanowarElves()));
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -77,7 +76,7 @@ class PuresightMerrowTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -92,7 +91,7 @@ class PuresightMerrowTest extends BaseCardTest {
         Card top = new PuresightMerrow();
         harness.setLibrary(player1, List.of(top));
         harness.addMana(player1, ManaColor.BLUE, 1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, null);
 
@@ -112,7 +111,7 @@ class PuresightMerrowTest extends BaseCardTest {
         merrow.setSummoningSick(true);
         merrow.tap();
         harness.addMana(player1, ManaColor.WHITE, 1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -127,7 +126,7 @@ class PuresightMerrowTest extends BaseCardTest {
         Permanent merrow = addTapped(player1, new PuresightMerrow());
         harness.setLibrary(player1, List.of());
         harness.addMana(player1, ManaColor.WHITE, 1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -148,7 +147,7 @@ class PuresightMerrowTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(ownTop));
         harness.setLibrary(player2, List.of(opposingTop));
         harness.addMana(player1, ManaColor.BLUE, 1);
-        enterMainWithPriority(player2);
+        prepareMainPhase(player2);
         harness.ensurePriority(player1);
 
         harness.activateAbility(player1, 0, 0, null, null);
@@ -165,11 +164,5 @@ class PuresightMerrowTest extends BaseCardTest {
         Permanent perm = addCreatureReady(player, card);
         perm.tap();
         return perm;
-    }
-
-    private void enterMainWithPriority(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

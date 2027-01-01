@@ -246,8 +246,7 @@ class TobyBeastieBefrienderTest extends BaseCardTest {
         token.setPower(1);
         token.setToughness(1);
         token.setToken(true);
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, token);
-        permanent.setSummoningSick(false);
+        addCreatureReady(player1, token);
     }
 
     @Test

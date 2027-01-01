@@ -82,8 +82,6 @@ class MistvaultBridgeTest extends BaseCardTest {
     }
 
     private Permanent addReadyBridge() {
-        Permanent bridge = harness.addToBattlefieldAndReturn(player1, new MistvaultBridge());
-        bridge.setSummoningSick(false);
-        return bridge;
+        return addCreatureReady(player1, new MistvaultBridge());
     }
 }

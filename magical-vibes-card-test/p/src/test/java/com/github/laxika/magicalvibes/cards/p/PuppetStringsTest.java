@@ -111,9 +111,7 @@ class PuppetStringsTest extends BaseCardTest {
     }
 
     private Permanent addStrings(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new PuppetStrings());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new PuppetStrings());
     }
 
     @Test

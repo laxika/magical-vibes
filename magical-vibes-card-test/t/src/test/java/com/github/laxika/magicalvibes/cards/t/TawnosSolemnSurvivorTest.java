@@ -93,13 +93,7 @@ class TawnosSolemnSurvivorTest extends BaseCardTest {
     }
 
     private Permanent addReadyTawnos() {
-        Permanent tawnos = harness.addToBattlefieldAndReturn(player1, new TawnosSolemnSurvivor());
-        tawnos.setSummoningSick(false);
-        return tawnos;
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
+        return addCreatureReady(player1, new TawnosSolemnSurvivor());
     }
 
     private void addWubManaAndGeneric() {

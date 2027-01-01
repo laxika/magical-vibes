@@ -85,14 +85,11 @@ class NetcasterSpiderTest extends BaseCardTest {
     }
 
     private Permanent addReadySpider(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new NetcasterSpider());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new NetcasterSpider());
     }
 
     private Permanent addReadyAttacker(Player player, Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, card);
         perm.setAttacking(true);
         return perm;
     }

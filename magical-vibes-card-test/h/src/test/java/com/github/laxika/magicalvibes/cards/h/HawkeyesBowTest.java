@@ -152,8 +152,6 @@ class HawkeyesBowTest extends BaseCardTest {
     }
 
     private Permanent addReadyBow(Player player) {
-        Permanent bow = harness.addToBattlefieldAndReturn(player, new HawkeyesBow());
-        bow.setSummoningSick(false);
-        return bow;
+        return addCreatureReady(player, new HawkeyesBow());
     }
 }

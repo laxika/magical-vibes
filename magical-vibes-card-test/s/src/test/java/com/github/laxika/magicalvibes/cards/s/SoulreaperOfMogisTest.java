@@ -136,15 +136,11 @@ class SoulreaperOfMogisTest extends BaseCardTest {
     }
 
     private Permanent addSoulreaper(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new SoulreaperOfMogis());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new SoulreaperOfMogis());
     }
 
     private Permanent addCreature(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new NyxbornColossus());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new NyxbornColossus());
     }
 
     private void addAbilityMana(Player player) {

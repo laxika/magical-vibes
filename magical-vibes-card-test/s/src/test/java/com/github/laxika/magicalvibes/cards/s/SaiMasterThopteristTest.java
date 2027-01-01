@@ -59,7 +59,7 @@ class SaiMasterThopteristTest extends BaseCardTest {
 
         int handBefore = gd.playerHands.get(player1.getId()).size();
         harness.addMana(player1, ManaColor.BLUE, 3);
-        harness.activateAbility(player1, indexOf(sai), null, null);
+        harness.activateAbility(player1, battlefieldIndex(sai), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
@@ -75,7 +75,7 @@ class SaiMasterThopteristTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Memnite());
 
         harness.addMana(player1, ManaColor.BLUE, 3);
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(sai), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(sai), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough permanents to sacrifice");
     }
@@ -141,7 +141,7 @@ class SaiMasterThopteristTest extends BaseCardTest {
         assertThat(tokens).hasSize(2);
         harness.addMana(player1, ManaColor.BLUE, 2);
 
-        harness.activateAbility(player1, indexOf(sai), null, null);
+        harness.activateAbility(player1, battlefieldIndex(sai), null, null);
         harness.handlePermanentChosen(player1, tokens.get(0).getId());
         harness.handlePermanentChosen(player1, tokens.get(1).getId());
 
@@ -161,14 +161,10 @@ class SaiMasterThopteristTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Memnite());
         harness.addMana(player1, ManaColor.BLUE, 2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(sai), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(sai), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough permanents to sacrifice");
         harness.assertOnBattlefield(player1, "Memnite");
         harness.assertOnBattlefield(player2, "Memnite");
-    }
-
-    private int indexOf(Permanent perm) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(perm);
     }
 }

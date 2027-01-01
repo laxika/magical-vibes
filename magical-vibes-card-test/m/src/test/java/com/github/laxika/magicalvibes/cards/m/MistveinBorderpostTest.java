@@ -167,8 +167,6 @@ class MistveinBorderpostTest extends BaseCardTest {
     }
 
     private Permanent addReadyBorderpost(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new MistveinBorderpost());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new MistveinBorderpost());
     }
 }

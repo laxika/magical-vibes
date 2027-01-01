@@ -83,7 +83,7 @@ class RelicAmuletTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(player1, amulet), null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, amulet), null, bears.getId());
 
         assertThat(amulet.getCounterCount(CounterType.CHARGE)).isZero();
         harness.passBothPriorities();
@@ -100,7 +100,7 @@ class RelicAmuletTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, amulet), null, otherAmulet.getId()))
+                player1, battlefieldIndex(player1, amulet), null, otherAmulet.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -122,7 +122,7 @@ class RelicAmuletTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(player1, amulet), null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, amulet), null, bears.getId());
         assertThat(amulet.isTapped()).isTrue();
         harness.passBothPriorities();
 
@@ -136,7 +136,7 @@ class RelicAmuletTest extends BaseCardTest {
         amulet.setCounterCount(CounterType.CHARGE, 1);
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, amulet), null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, amulet), null, bears.getId());
 
         harness.setHand(player1, List.of(new LightningBolt()));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -157,7 +157,7 @@ class RelicAmuletTest extends BaseCardTest {
         amulet.setCounterCount(CounterType.CHARGE, 2);
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, amulet), null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, amulet), null, bears.getId());
 
         gd.playerBattlefields.get(player1.getId()).remove(amulet);
         harness.passBothPriorities();
@@ -174,18 +174,12 @@ class RelicAmuletTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, amulet), null, bears.getId()))
+                player1, battlefieldIndex(player1, amulet), null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(amulet.getCounterCount(CounterType.CHARGE)).isEqualTo(2);
     }
 
     private Permanent addReadyAmulet(Player player) {
-        Permanent amulet = harness.addToBattlefieldAndReturn(player, new RelicAmulet());
-        amulet.setSummoningSick(false);
-        return amulet;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
+        return addCreatureReady(player, new RelicAmulet());
     }
 }

@@ -237,8 +237,7 @@ class CarnifexDemonTest extends BaseCardTest {
     }
 
     private Permanent addReadyDemon(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CarnifexDemon());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new CarnifexDemon());
         perm.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 2);
         return perm;
     }

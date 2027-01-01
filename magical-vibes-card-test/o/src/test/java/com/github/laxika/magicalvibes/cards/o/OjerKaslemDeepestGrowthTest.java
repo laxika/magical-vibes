@@ -62,7 +62,7 @@ class OjerKaslemDeepestGrowthTest extends BaseCardTest {
         Permanent temple = returnOjerAsTemple();
         temple.untap();
         addForests(9);
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         addTransformMana();
 
         harness.activateAbility(player1, battlefieldIndex(temple), 1, null, null);
@@ -78,7 +78,7 @@ class OjerKaslemDeepestGrowthTest extends BaseCardTest {
         Permanent temple = returnOjerAsTemple();
         temple.untap();
         addForests(8);
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         addTransformMana();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(temple), 1, null, null))
@@ -152,7 +152,7 @@ class OjerKaslemDeepestGrowthTest extends BaseCardTest {
     void templeAddsGreenMana() {
         Permanent temple = returnOjerAsTemple();
         temple.untap();
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
 
         harness.activateAbility(player1, battlefieldIndex(temple), 0, null, null);
 
@@ -167,7 +167,7 @@ class OjerKaslemDeepestGrowthTest extends BaseCardTest {
         Permanent temple = returnOjerAsTemple();
         temple.untap();
         addForests(9);
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         addTransformMana();
 
@@ -184,7 +184,7 @@ class OjerKaslemDeepestGrowthTest extends BaseCardTest {
         temple.untap();
         addForests(8);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         addTransformMana();
         harness.activateAbility(player1, battlefieldIndex(temple), 1, null, null);
         harness.setHand(player2, List.of(new Murder()));
@@ -221,18 +221,8 @@ class OjerKaslemDeepestGrowthTest extends BaseCardTest {
         }
     }
 
-    private void prepareSorcerySpeedActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void addTransformMana() {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

@@ -17,21 +17,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RakishHeirTest extends BaseCardTest {
 
     private Permanent addReadyRakishHeir() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new RakishHeir());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player1, new RakishHeir());
     }
 
     private Permanent addReadyVampire() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new BloodcrazedNeonate());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player1, new BloodcrazedNeonate());
     }
 
     private Permanent addReadyNonVampire() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player1, new GrizzlyBears());
     }
 
     @Test

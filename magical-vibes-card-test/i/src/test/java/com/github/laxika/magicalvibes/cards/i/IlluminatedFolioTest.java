@@ -151,8 +151,6 @@ class IlluminatedFolioTest extends BaseCardTest {
     }
 
     private Permanent addReadyFolio(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new IlluminatedFolio());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new IlluminatedFolio());
     }
 }

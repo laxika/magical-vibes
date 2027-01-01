@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -27,7 +26,7 @@ class KaitoCunningInfiltratorTest extends BaseCardTest {
     @DisplayName("Combat damage from a creature you control adds a loyalty counter")
     void combatDamageAddsLoyalty() {
         Permanent kaito = addReadyKaito(3);
-        Permanent attacker = addReadyCreature(player1, new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         attacker.setAttacking(true);
         harness.setLife(player2, 20);
 
@@ -56,7 +55,7 @@ class KaitoCunningInfiltratorTest extends BaseCardTest {
     @DisplayName("+1 makes a target creature unable to be blocked this turn")
     void plusOneMakesCreatureUnblockable() {
         addReadyKaito(3);
-        Permanent creature = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
 
         harness.activateAbility(player1, 0, 0, creature.getId(), null);
         harness.passBothPriorities();
@@ -127,8 +126,8 @@ class KaitoCunningInfiltratorTest extends BaseCardTest {
     @DisplayName("Each creature dealing combat damage adds one loyalty, regardless of damage amount")
     void multipleAttackersAddSeparateLoyaltyCounters() {
         Permanent kaito = addReadyKaito(3);
-        addReadyCreature(player1, new GrizzlyBears()).setAttacking(true);
-        addReadyCreature(player1, new GrizzlyBears()).setAttacking(true);
+        addCreatureReady(player1, new GrizzlyBears()).setAttacking(true);
+        addCreatureReady(player1, new GrizzlyBears()).setAttacking(true);
         harness.setLife(player2, 20);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
@@ -144,7 +143,7 @@ class KaitoCunningInfiltratorTest extends BaseCardTest {
     @DisplayName("An opponent's creature dealing combat damage does not add loyalty")
     void opponentCombatDamageDoesNotAddLoyalty() {
         Permanent kaito = addReadyKaito(3);
-        addReadyCreature(player2, new GrizzlyBears()).setAttacking(true);
+        addCreatureReady(player2, new GrizzlyBears()).setAttacking(true);
         harness.setLife(player1, 20);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -161,7 +160,7 @@ class KaitoCunningInfiltratorTest extends BaseCardTest {
     @DisplayName("+1 does not loot if its chosen creature target becomes illegal")
     void plusOneDoesNotLootWhenTargetDies() {
         Permanent kaito = addReadyKaito(3);
-        Permanent creature = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         Card handCard = new GrizzlyBears();
         Card libraryCard = new Shock();
         harness.setHand(player1, List.of(handCard));
@@ -207,11 +206,5 @@ class KaitoCunningInfiltratorTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return kaito;
-    }
-
-    private Permanent addReadyCreature(Player player, Card card) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, card);
-        creature.setSummoningSick(false);
-        return creature;
     }
 }

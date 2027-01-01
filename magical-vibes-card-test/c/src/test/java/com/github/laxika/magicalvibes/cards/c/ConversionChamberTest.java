@@ -417,8 +417,6 @@ class ConversionChamberTest extends BaseCardTest {
     }
 
     private Permanent addChamberReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ConversionChamber());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ConversionChamber());
     }
 }

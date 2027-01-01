@@ -29,7 +29,7 @@ class NickFuryAgentOfSHIELDTest extends BaseCardTest {
     void powerUpPutsTwoCountersAndAHeroOntoTheBattlefield() {
         Permanent nickFury = harness.enterBattlefieldAndReturn(player1, new NickFuryAgentOfSHIELD());
         Card hero = new CaptainMarvelEarthsProtector();
-        setLibrary(hero, new Shock(), new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, hero, new Shock(), new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
         addDiscountedPowerUpMana();
 
         harness.activateAbility(player1, 0, null, null);
@@ -52,7 +52,7 @@ class NickFuryAgentOfSHIELDTest extends BaseCardTest {
     @Test
     void powerUpMayPutNothingOntoTheBattlefield() {
         Permanent nickFury = harness.enterBattlefieldAndReturn(player1, new NickFuryAgentOfSHIELD());
-        setLibrary(new Shock(), new Shock(), new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, new Shock(), new Shock(), new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
         addDiscountedPowerUpMana();
 
         harness.activateAbility(player1, 0, null, null);
@@ -83,7 +83,7 @@ class NickFuryAgentOfSHIELDTest extends BaseCardTest {
         Permanent nickFury = harness.enterBattlefieldAndReturn(player1, new NickFuryAgentOfSHIELD());
         Card hero = new CaptainMarvelEarthsProtector();
         Card unseen = new Island();
-        setLibrary(hero, new Island(), new Island(), new Island(), new Island(), new Island(), new Island(), unseen);
+        harness.setLibrary(player1, hero, new Island(), new Island(), new Island(), new Island(), new Island(), new Island(), unseen);
         addDiscountedPowerUpMana();
 
         harness.activateAbility(player1, 0, null, null);
@@ -101,7 +101,7 @@ class NickFuryAgentOfSHIELDTest extends BaseCardTest {
         harness.enterBattlefieldAndReturn(player1, new NickFuryAgentOfSHIELD());
         Card equipment = new SHIELDSpyKit();
         Card land = new Island();
-        setLibrary(equipment, land);
+        harness.setLibrary(player1, equipment, land);
         addDiscountedPowerUpMana();
 
         harness.activateAbility(player1, 0, null, null);
@@ -117,7 +117,7 @@ class NickFuryAgentOfSHIELDTest extends BaseCardTest {
     void canSelectAVehicleAndItsEnterAbilityStillTriggers() {
         harness.enterBattlefieldAndReturn(player1, new NickFuryAgentOfSHIELD());
         Card vehicle = new SHIELDHelicarrier();
-        setLibrary(vehicle);
+        harness.setLibrary(player1, vehicle);
         addDiscountedPowerUpMana();
 
         harness.activateAbility(player1, 0, null, null);
@@ -135,7 +135,7 @@ class NickFuryAgentOfSHIELDTest extends BaseCardTest {
     void transformChoiceHappensDuringPowerUpResolution() {
         harness.enterBattlefieldAndReturn(player1, new NickFuryAgentOfSHIELD());
         Card hero = new JenniferWalters();
-        setLibrary(hero, new Island());
+        harness.setLibrary(player1, hero, new Island());
         addDiscountedPowerUpMana();
 
         harness.activateAbility(player1, 0, null, null);
@@ -159,7 +159,7 @@ class NickFuryAgentOfSHIELDTest extends BaseCardTest {
     void mayKeepADoubleFacedHeroOnItsFrontFace() {
         harness.enterBattlefieldAndReturn(player1, new NickFuryAgentOfSHIELD());
         Card hero = new JenniferWalters();
-        setLibrary(hero);
+        harness.setLibrary(player1, hero);
         addDiscountedPowerUpMana();
 
         harness.activateAbility(player1, 0, null, null);
@@ -180,7 +180,7 @@ class NickFuryAgentOfSHIELDTest extends BaseCardTest {
     @Test
     void requiresFullCostWhenNickFuryDidNotEnterThisTurn() {
         harness.addToBattlefield(player1, new NickFuryAgentOfSHIELD());
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         addDiscountedPowerUpMana();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
@@ -199,7 +199,7 @@ class NickFuryAgentOfSHIELDTest extends BaseCardTest {
     void stillRecruitsAHeroIfNickFuryDiesInResponse() {
         Permanent nickFury = harness.enterBattlefieldAndReturn(player1, new NickFuryAgentOfSHIELD());
         Card hero = new CaptainMarvelEarthsProtector();
-        setLibrary(hero);
+        harness.setLibrary(player1, hero);
         addDiscountedPowerUpMana();
         Card shock = new Shock();
         harness.setHand(player2, List.of(shock));
@@ -221,9 +221,5 @@ class NickFuryAgentOfSHIELDTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

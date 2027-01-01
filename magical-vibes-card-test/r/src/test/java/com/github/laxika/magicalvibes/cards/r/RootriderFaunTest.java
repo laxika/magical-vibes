@@ -118,8 +118,6 @@ class RootriderFaunTest extends BaseCardTest {
     }
 
     private Permanent addReadyFaun(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new RootriderFaun());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new RootriderFaun());
     }
 }

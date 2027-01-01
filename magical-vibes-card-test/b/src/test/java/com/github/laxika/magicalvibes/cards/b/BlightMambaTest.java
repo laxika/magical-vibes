@@ -252,8 +252,6 @@ class BlightMambaTest extends BaseCardTest {
     }
 
     private Permanent addBlightMambaReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new BlightMamba());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new BlightMamba());
     }
 }

@@ -281,12 +281,6 @@ class NormanOsbornTest extends BaseCardTest {
         return permanent;
     }
 
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Mayhem judges a graveyard card by its current types: one that became a land doesn't have it")
     void mayhemReadsCurrentTypes() {

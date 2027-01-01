@@ -23,7 +23,7 @@ class CartographersSurveyTest extends BaseCardTest {
     void putsUpToTwoLandsOntoBattlefieldTapped() {
         Card forest1 = new Forest();
         Card forest2 = new Forest();
-        setLibrary(forest1, new Abrade(), forest2, new Abrade(), new Abrade(), new Abrade(), new Abrade());
+        harness.setLibrary(player1, forest1, new Abrade(), forest2, new Abrade(), new Abrade(), new Abrade(), new Abrade());
 
         castAndResolve();
 
@@ -44,7 +44,7 @@ class CartographersSurveyTest extends BaseCardTest {
     @DisplayName("May put only one revealed land onto the battlefield")
     void mayPutOnlyOneLand() {
         Card forest = new Forest();
-        setLibrary(forest, new Abrade(), new Abrade(), new Abrade(), new Abrade(), new Abrade(), new Abrade());
+        harness.setLibrary(player1, forest, new Abrade(), new Abrade(), new Abrade(), new Abrade(), new Abrade(), new Abrade());
 
         castAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
@@ -57,7 +57,7 @@ class CartographersSurveyTest extends BaseCardTest {
     @Test
     @DisplayName("Puts all seven cards on the bottom when no land is revealed")
     void noLandLeavesLibraryIntact() {
-        setLibrary(new Abrade(), new Abrade(), new Abrade(), new Abrade(), new Abrade(), new Abrade(), new Abrade());
+        harness.setLibrary(player1, new Abrade(), new Abrade(), new Abrade(), new Abrade(), new Abrade(), new Abrade(), new Abrade());
 
         castAndResolve();
 
@@ -71,7 +71,7 @@ class CartographersSurveyTest extends BaseCardTest {
         Card forest1 = new Forest();
         Card forest2 = new Forest();
         Card nonland = new Abrade();
-        setLibrary(forest1, forest2, nonland);
+        harness.setLibrary(player1, forest1, forest2, nonland);
 
         castAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -115,7 +115,7 @@ class CartographersSurveyTest extends BaseCardTest {
     void canChooseOneOfTwoLandsInShortLibrary() {
         Card chosen = new Forest();
         Card unchosen = new Forest();
-        setLibrary(chosen, unchosen);
+        harness.setLibrary(player1, chosen, unchosen);
 
         castAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
@@ -128,7 +128,7 @@ class CartographersSurveyTest extends BaseCardTest {
 
     @Test
     void resolvesWithEmptyLibrary() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         castAndResolve();
 
@@ -143,10 +143,6 @@ class CartographersSurveyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castAndResolveSorcery(player1, 0, 0);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     private Permanent permanentFor(Card card) {

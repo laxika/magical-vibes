@@ -269,8 +269,7 @@ class MagmaPhoenixTest extends BaseCardTest {
         phoenixPerm.setSummoningSick(false);
         phoenixPerm.setAttacking(true);
 
-        Permanent blockerPerm = harness.addToBattlefieldAndReturn(player2, new ShivanDragon());
-        blockerPerm.setSummoningSick(false);
+        Permanent blockerPerm = addCreatureReady(player2, new ShivanDragon());
         blockerPerm.setBlocking(true);
         blockAttackerAt(blockerPerm, 0);
 

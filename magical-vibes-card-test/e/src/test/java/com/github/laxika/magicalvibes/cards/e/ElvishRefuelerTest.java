@@ -124,9 +124,7 @@ class ElvishRefuelerTest extends BaseCardTest {
     }
 
     private Permanent addRefueler() {
-        Permanent refueler = harness.addToBattlefieldAndReturn(player1, new ElvishRefueler());
-        refueler.setSummoningSick(false);
-        return refueler;
+        return addCreatureReady(player1, new ElvishRefueler());
     }
 
     private void addExhaustMana() {

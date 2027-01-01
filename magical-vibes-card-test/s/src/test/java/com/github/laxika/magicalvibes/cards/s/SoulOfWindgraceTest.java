@@ -194,8 +194,6 @@ class SoulOfWindgraceTest extends BaseCardTest {
     }
 
     private Permanent addReadySoul(Player player) {
-        Permanent soul = harness.addToBattlefieldAndReturn(player, new SoulOfWindgrace());
-        soul.setSummoningSick(false);
-        return soul;
+        return addCreatureReady(player, new SoulOfWindgrace());
     }
 }

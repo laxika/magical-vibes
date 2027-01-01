@@ -197,9 +197,7 @@ class SilverInlaidDaggerTest extends BaseCardTest {
     }
 
     private Permanent addDaggerReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SilverInlaidDagger());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SilverInlaidDagger());
     }
 
     private Permanent addReadyHuman(Player player) {

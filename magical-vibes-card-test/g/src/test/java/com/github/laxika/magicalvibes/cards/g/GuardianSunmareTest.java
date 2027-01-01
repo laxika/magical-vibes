@@ -32,7 +32,7 @@ class GuardianSunmareTest extends BaseCardTest {
     void attacksWhileSaddledSearchesForMatchingPermanent() {
         Permanent sunmare = addCreatureReady(player1, new GuardianSunmare());
         PermanentHistoryFixtures.saddled(gd, sunmare);
-        setLibrary(new BrightfieldGlider(), new Plains(), new GuardianSunmare(), new LightshieldParry());
+        harness.setLibrary(player1, new BrightfieldGlider(), new Plains(), new GuardianSunmare(), new LightshieldParry());
 
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
@@ -52,7 +52,7 @@ class GuardianSunmareTest extends BaseCardTest {
     @DisplayName("Attacking while not saddled does not search")
     void doesNotSearchWhenNotSaddled() {
         addCreatureReady(player1, new GuardianSunmare());
-        setLibrary(new BrightfieldGlider());
+        harness.setLibrary(player1, new BrightfieldGlider());
 
         declareAttackers(player1, List.of(0));
         resolveAllTriggers();
@@ -66,7 +66,7 @@ class GuardianSunmareTest extends BaseCardTest {
     @DisplayName("The trigger checks saddled when attackers are declared")
     void checksSaddledAtDeclaration() {
         Permanent sunmare = addCreatureReady(player1, new GuardianSunmare());
-        setLibrary(new BrightfieldGlider());
+        harness.setLibrary(player1, new BrightfieldGlider());
 
         declareAttackers(player1, List.of(0));
         PermanentHistoryFixtures.saddled(gd, sunmare);
@@ -80,7 +80,7 @@ class GuardianSunmareTest extends BaseCardTest {
         Permanent sunmare = addCreatureReady(player1, new GuardianSunmare());
         PermanentHistoryFixtures.saddled(gd, sunmare);
         BrightfieldGlider glider = new BrightfieldGlider();
-        setLibrary(glider);
+        harness.setLibrary(player1, glider);
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
@@ -97,7 +97,7 @@ class GuardianSunmareTest extends BaseCardTest {
     void acceptsManaValueThreeAndRejectsManaValueFour() {
         Permanent sunmare = addCreatureReady(player1, new GuardianSunmare());
         PermanentHistoryFixtures.saddled(gd, sunmare);
-        setLibrary(new TransitMage(), new RacersScoreboard());
+        harness.setLibrary(player1, new TransitMage(), new RacersScoreboard());
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
@@ -114,7 +114,7 @@ class GuardianSunmareTest extends BaseCardTest {
         Permanent sunmare = addCreatureReady(player1, new GuardianSunmare());
         PermanentHistoryFixtures.saddled(gd, sunmare);
         Plains draw = new Plains();
-        setLibrary(new GuidelightMatrix(), draw);
+        harness.setLibrary(player1, new GuidelightMatrix(), draw);
         harness.setHand(player1, List.of());
 
         declareAttackers(List.of(0));
@@ -133,7 +133,7 @@ class GuardianSunmareTest extends BaseCardTest {
     void emptyLibraryCompletesWithoutAChoice() {
         Permanent sunmare = addCreatureReady(player1, new GuardianSunmare());
         PermanentHistoryFixtures.saddled(gd, sunmare);
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
@@ -146,7 +146,7 @@ class GuardianSunmareTest extends BaseCardTest {
     void searchResolvesAfterTheSaddledSourceLeavesTheBattlefield() {
         Permanent sunmare = addCreatureReady(player1, new GuardianSunmare());
         PermanentHistoryFixtures.saddled(gd, sunmare);
-        setLibrary(new BrightfieldGlider());
+        harness.setLibrary(player1, new BrightfieldGlider());
         harness.setHand(player1, List.of(new RidesEnd()));
         harness.addMana(player1, ManaColor.WHITE, 2);
 
@@ -165,7 +165,7 @@ class GuardianSunmareTest extends BaseCardTest {
     void saddleTapsAnotherCreatureAndEnablesTheSearch() {
         Permanent sunmare = addCreatureReady(player1, new GuardianSunmare());
         Permanent saddler = harness.addToBattlefieldAndReturn(player1, new GuardianSunmare());
-        setLibrary(new BrightfieldGlider());
+        harness.setLibrary(player1, new BrightfieldGlider());
 
         harness.activateAbility(player1, 0, null, null);
         resolveAllTriggers();
@@ -217,8 +217,5 @@ class GuardianSunmareTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Guardian Sunmare");
         assertThat(gd.findExiledCard(sunmare.getCard().getId())).isNotNull();
         harness.assertInGraveyard(player2, "Ride's End");
-    }
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.p.Plains;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
@@ -25,7 +24,7 @@ class EnvironmentalScientistTest extends BaseCardTest {
     @Test
     @DisplayName("Accepting the ETB ability offers a basic land for the hand")
     void acceptingEnterAbilityOffersBasicLand() {
-        setLibrary(new Forest(), new Island(), new GrizzlyBears());
+        harness.setLibrary(player1, new Forest(), new Island(), new GrizzlyBears());
         castEnvironmentalScientist();
 
         harness.handleMayAbilityChosen(player1, true);
@@ -47,7 +46,7 @@ class EnvironmentalScientistTest extends BaseCardTest {
     @Test
     @DisplayName("A restricted search may find no card even when a basic land is available")
     void canFailToFindAvailableBasicLand() {
-        setLibrary(new Forest(), new EnvironmentalScientist());
+        harness.setLibrary(player1, new Forest(), new EnvironmentalScientist());
         castEnvironmentalScientist();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -63,7 +62,7 @@ class EnvironmentalScientistTest extends BaseCardTest {
     @Test
     @DisplayName("Accepting a search with no basic lands still shuffles")
     void noBasicLandsStillShuffles() {
-        setLibrary(new EnvironmentalScientist());
+        harness.setLibrary(player1, new EnvironmentalScientist());
         castEnvironmentalScientist();
 
         harness.handleMayAbilityChosen(player1, true);
@@ -78,7 +77,7 @@ class EnvironmentalScientistTest extends BaseCardTest {
     @Test
     @DisplayName("Accepting a search of an empty library completes normally")
     void emptyLibrarySearchCompletes() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         castEnvironmentalScientist();
 
         harness.handleMayAbilityChosen(player1, true);
@@ -94,7 +93,7 @@ class EnvironmentalScientistTest extends BaseCardTest {
     void revealsFoundLandAndLeavesOpponentLibraryAlone() {
         Forest forest = new Forest();
         Island island = new Island();
-        setLibrary(forest, new EnvironmentalScientist());
+        harness.setLibrary(player1, forest, new EnvironmentalScientist());
         harness.setLibrary(player2, List.of(island));
         castEnvironmentalScientist();
         harness.handleMayAbilityChosen(player1, true);
@@ -115,7 +114,7 @@ class EnvironmentalScientistTest extends BaseCardTest {
     @Test
     @DisplayName("Declining the ETB ability skips the search")
     void decliningEnterAbilitySkipsSearch() {
-        setLibrary(new Plains(), new GrizzlyBears());
+        harness.setLibrary(player1, new Plains(), new GrizzlyBears());
         castEnvironmentalScientist();
 
         harness.handleMayAbilityChosen(player1, false);
@@ -132,9 +131,5 @@ class EnvironmentalScientistTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

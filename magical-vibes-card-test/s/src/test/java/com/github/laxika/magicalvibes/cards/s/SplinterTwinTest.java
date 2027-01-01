@@ -169,8 +169,7 @@ class SplinterTwinTest extends BaseCardTest {
         assertThat(tokenCopy(player1).hasKeyword(Keyword.HASTE)).isFalse();
     }
     private Permanent enchantedCreature(Player creatureController, Player auraController) {
-        Permanent creature = harness.addToBattlefieldAndReturn(creatureController, new SporecapSpider());
-        creature.setSummoningSick(false);
+        Permanent creature = addCreatureReady(creatureController, new SporecapSpider());
         Permanent aura = harness.addToBattlefieldAndReturn(auraController, new SplinterTwin());
         aura.setAttachedTo(creature.getId());
         return creature;

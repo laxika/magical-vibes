@@ -154,8 +154,6 @@ class FieldmistBorderpostTest extends BaseCardTest {
     }
 
     private Permanent addReadyBorderpost(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new FieldmistBorderpost());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new FieldmistBorderpost());
     }
 }

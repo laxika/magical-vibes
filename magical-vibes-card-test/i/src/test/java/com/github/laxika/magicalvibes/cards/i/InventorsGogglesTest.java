@@ -103,9 +103,7 @@ class InventorsGogglesTest extends BaseCardTest {
     }
 
     private Permanent addGogglesReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new InventorsGoggles());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new InventorsGoggles());
     }
 
     @Test

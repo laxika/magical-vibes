@@ -24,21 +24,21 @@ class GuulDrazAssassinTest extends BaseCardTest {
     void levelsUpAtThresholds() {
         Permanent assassin = addCreatureReady(player1, new GuulDrazAssassin());
 
-        assertStats(assassin, 1, 1);
+        assertPowerToughness(assassin, 1, 1);
 
         prepareForLeveling(player1, 4);
         levelUp(player1);
         levelUp(player1);
 
         assertThat(assassin.getCounterCount(CounterType.LEVEL)).isEqualTo(2);
-        assertStats(assassin, 2, 2);
+        assertPowerToughness(assassin, 2, 2);
 
         Permanent target = addCreatureReady(player2, new LagacLizard());
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.activateAbility(player1, 0, 1, null, target.getId());
         harness.passBothPriorities();
 
-        assertStats(target, 1, 1);
+        assertPowerToughness(target, 1, 1);
     }
 
     @Test
@@ -84,26 +84,26 @@ class GuulDrazAssassinTest extends BaseCardTest {
         prepareForLeveling(player1, 6);
 
         levelUp(player1);
-        assertStats(assassin, 1, 1);
+        assertPowerToughness(assassin, 1, 1);
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         levelUp(player1);
         levelUp(player1);
-        assertStats(assassin, 2, 2);
+        assertPowerToughness(assassin, 2, 2);
         harness.activateAbility(player1, 0, 1, null, target.getId());
         assertThat(assassin.isTapped()).isTrue();
         harness.passBothPriorities();
-        assertStats(target, 6, 6);
+        assertPowerToughness(target, 6, 6);
 
         harness.performUntapStep(player1);
         prepareForLeveling(player1, 4);
         levelUp(player1);
         levelUp(player1);
-        assertStats(assassin, 4, 4);
+        assertPowerToughness(assassin, 4, 4);
         harness.activateAbility(player1, 0, 1, null, target.getId());
         harness.passBothPriorities();
-        assertStats(target, 2, 2);
+        assertPowerToughness(target, 2, 2);
     }
 
     @Test
@@ -136,13 +136,13 @@ class GuulDrazAssassinTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, target.getId());
         harness.passBothPriorities();
-        assertStats(target, 4, 4);
-        assertStats(assassin, 4, 4);
+        assertPowerToughness(target, 4, 4);
+        assertPowerToughness(assassin, 4, 4);
         // Ulamog's Crusher attacks each combat if able; tapped, it can skip combat.
         target.tap();
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertStats(target, 8, 8);
-        assertStats(assassin, 4, 4);
+        assertPowerToughness(target, 8, 8);
+        assertPowerToughness(assassin, 4, 4);
     }
 
     @Test
@@ -184,10 +184,5 @@ class GuulDrazAssassinTest extends BaseCardTest {
     private void levelUp(Player player) {
         harness.activateAbility(player, 0, 0, null, null);
         harness.passBothPriorities();
-    }
-
-    private void assertStats(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
     }
 }

@@ -231,12 +231,6 @@ class ResurrectedCultistTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Resurrected Cultist");
     }
 
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void addActivationMana() {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);

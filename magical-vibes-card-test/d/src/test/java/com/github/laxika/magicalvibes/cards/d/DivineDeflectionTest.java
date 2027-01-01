@@ -206,8 +206,7 @@ class DivineDeflectionTest extends BaseCardTest {
 
     /** Adds an attacking Moorland Inquisitor (2/2) for the given player and makes them the active player. */
     private Permanent addAttacker(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player, new MoorlandInquisitor());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player, new MoorlandInquisitor());
         attacker.setAttacking(true);
         harness.forceActivePlayer(player);
         return attacker;

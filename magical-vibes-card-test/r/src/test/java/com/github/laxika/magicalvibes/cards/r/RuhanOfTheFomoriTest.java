@@ -35,7 +35,7 @@ class RuhanOfTheFomoriTest extends BaseCardTest {
         assertThat(gd.hasFloatingEffectOnPermanent(ruhan.getId(), MustAttackEffect.class)).isTrue();
         assertThat(FloatingCombatRules.mustAttackDefender(gd, ruhan.getId())).isEqualTo(player2.getId());
 
-        beginDeclareAttackers(player1);
+        prepareDeclareAttackers(player1);
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
@@ -85,7 +85,7 @@ class RuhanOfTheFomoriTest extends BaseCardTest {
         Permanent ruhan = addReadyRuhan(player1);
         advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
-        beginDeclareAttackers(player1);
+        prepareDeclareAttackers(player1);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> gs.declareAttackers(gd, player1, List.of(0), null, null));
@@ -100,7 +100,7 @@ class RuhanOfTheFomoriTest extends BaseCardTest {
         ruhan.setSummoningSick(true);
         advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
-        beginDeclareAttackers(player1);
+        prepareDeclareAttackers(player1);
 
         gs.declareAttackers(gd, player1, List.of(), null, null);
 
@@ -113,7 +113,7 @@ class RuhanOfTheFomoriTest extends BaseCardTest {
         advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
         ruhan.tap();
-        beginDeclareAttackers(player1);
+        prepareDeclareAttackers(player1);
 
         gs.declareAttackers(gd, player1, List.of(), null, null);
 
@@ -126,7 +126,7 @@ class RuhanOfTheFomoriTest extends BaseCardTest {
         Permanent teferi = harness.addToBattlefieldAndReturn(player2, new TeferiTimeRaveler());
         advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
-        beginDeclareAttackers(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0),
                 Map.of(0, teferi.getId())))
@@ -140,7 +140,7 @@ class RuhanOfTheFomoriTest extends BaseCardTest {
         harness.addToBattlefield(player2, new TeferiTimeRaveler());
         advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
-        beginDeclareAttackers(player1);
+        prepareDeclareAttackers(player1);
 
         gs.declareAttackers(gd, player1, List.of(), null, null);
 
@@ -155,7 +155,7 @@ class RuhanOfTheFomoriTest extends BaseCardTest {
         teferi.setCounterCount(CounterType.LOYALTY, 4);
         advanceToBeginningOfCombat(player1);
         harness.passBothPriorities();
-        beginDeclareAttackers(player1);
+        prepareDeclareAttackers(player1);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> gs.declareAttackers(gd, player1, List.of(0), Map.of(0, teferi.getId())));
@@ -165,21 +165,12 @@ class RuhanOfTheFomoriTest extends BaseCardTest {
     }
 
     private Permanent addReadyRuhan(Player player) {
-        Permanent ruhan = harness.addToBattlefieldAndReturn(player, new RuhanOfTheFomori());
-        ruhan.setSummoningSick(false);
-        return ruhan;
+        return addCreatureReady(player, new RuhanOfTheFomori());
     }
 
     private void advanceToBeginningOfCombat(Player activePlayer) {
         harness.forceActivePlayer(activePlayer);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.passUntil(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
-    }
-
-    private void beginDeclareAttackers(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 }

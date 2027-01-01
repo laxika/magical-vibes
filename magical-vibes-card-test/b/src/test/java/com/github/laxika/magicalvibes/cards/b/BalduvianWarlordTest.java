@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -39,7 +38,7 @@ class BalduvianWarlordTest extends BaseCardTest {
 
         setUpCombat(formerAttacker, chosenAttacker, blocker);
 
-        harness.activateAbility(player2, indexOf(player2, warlord), null,
+        harness.activateAbility(player2, battlefieldIndex(player2, warlord), null,
                 blocker.getId());
         harness.passBothPriorities();
 
@@ -65,7 +64,7 @@ class BalduvianWarlordTest extends BaseCardTest {
 
         setUpCombat(formerAttacker, chosenAttacker, List.of(blocker, otherBlocker));
 
-        harness.activateAbility(player2, indexOf(player2, warlord), null,
+        harness.activateAbility(player2, battlefieldIndex(player2, warlord), null,
                 blocker.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player2, chosenAttacker.getId());
@@ -85,7 +84,7 @@ class BalduvianWarlordTest extends BaseCardTest {
         setUpCombat(formerAttacker, blocker);
         PermanentGrants.keywordUntilEndOfTurn(gd, formerAttacker, Keyword.FLYING);
 
-        harness.activateAbility(player2, indexOf(player2, warlord), null,
+        harness.activateAbility(player2, battlefieldIndex(player2, warlord), null,
                 blocker.getId());
         harness.passBothPriorities();
 
@@ -105,12 +104,12 @@ class BalduvianWarlordTest extends BaseCardTest {
         setUpCombat(attacker, List.of(blocker, otherBlocker));
         PermanentGrants.keywordUntilEndOfTurn(gd, attacker, Keyword.FLYING);
 
-        harness.activateAbility(player2, indexOf(player2, firstWarlord), null, otherBlocker.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, firstWarlord), null, otherBlocker.getId());
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, harness::passBothPriorities);
         assertThat(otherBlocker.isBlocking()).isFalse();
         assertThat(attacker.isBlockedWithoutBlockers()).isFalse();
 
-        harness.activateAbility(player2, indexOf(player2, secondWarlord), null, blocker.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, secondWarlord), null, blocker.getId());
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, harness::passBothPriorities);
 
         assertThat(blocker.isBlocking()).isFalse();
@@ -126,7 +125,7 @@ class BalduvianWarlordTest extends BaseCardTest {
 
         setUpCombat(attacker, blocker);
 
-        harness.activateAbility(player2, indexOf(player2, warlord), null, blocker.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, warlord), null, blocker.getId());
         harness.passBothPriorities();
 
         assertThat(blocker.isBlocking()).isTrue();
@@ -144,7 +143,7 @@ class BalduvianWarlordTest extends BaseCardTest {
 
         setUpCombat(elf, otherAttacker, blocker);
 
-        harness.activateAbility(player1, indexOf(player1, warlord), null, blocker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, warlord), null, blocker.getId());
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, harness::passBothPriorities);
 
         assertThat(blocker.isBlocking()).isTrue();
@@ -159,11 +158,11 @@ class BalduvianWarlordTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new KjeldoranOutrider());
         Permanent bystander = addCreatureReady(player2, new KjeldoranOutrider());
 
-        declareAttackers(List.of(indexOf(player1, attacker)));
+        declareAttackers(List.of(battlefieldIndex(player1, attacker)));
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
         assertThatThrownBy(() -> harness.activateAbility(
-                player2, indexOf(player2, warlord), null, bystander.getId()))
+                player2, battlefieldIndex(player2, warlord), null, bystander.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("blocking creature");
     }
@@ -179,7 +178,7 @@ class BalduvianWarlordTest extends BaseCardTest {
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player2, indexOf(player2, warlord), null, blocker.getId()))
+                player2, battlefieldIndex(player2, warlord), null, blocker.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("declare blockers step");
     }
@@ -200,7 +199,7 @@ class BalduvianWarlordTest extends BaseCardTest {
         setUpCombat(formerAttacker, chosenAttacker, blocker);
         assertThat(PermanentGrants.powerBoostOf(gd, chosenAttacker)).isZero();
 
-        harness.activateAbility(player2, indexOf(player2, warlord), null, blocker.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, warlord), null, blocker.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player2, chosenAttacker.getId());
 
@@ -224,15 +223,15 @@ class BalduvianWarlordTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, formerAttacker), indexOf(player1, chosenAttacker)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, formerAttacker), battlefieldIndex(player1, chosenAttacker)));
         gs.declareBlockers(gd, player2, List.of(
-                new BlockerAssignment(indexOf(player2, blocker), indexOf(player1, formerAttacker)),
-                new BlockerAssignment(indexOf(player2, otherBlocker), indexOf(player1, chosenAttacker))));
+                new BlockerAssignment(battlefieldIndex(player2, blocker), battlefieldIndex(player1, formerAttacker)),
+                new BlockerAssignment(battlefieldIndex(player2, otherBlocker), battlefieldIndex(player1, chosenAttacker))));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
         harness.clearPriorityPassed();
 
-        harness.activateAbility(player2, indexOf(player2, warlord), null, blocker.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, warlord), null, blocker.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player2, chosenAttacker.getId());
         harness.passBothPriorities();
@@ -254,7 +253,7 @@ class BalduvianWarlordTest extends BaseCardTest {
         battle.setCounterCount(CounterType.DEFENSE, 3);
         attackPermanentAndBlock(attacker, battle, blocker);
 
-        harness.activateAbility(player2, indexOf(player2, warlord), null, blocker.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, warlord), null, blocker.getId());
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, harness::passBothPriorities);
 
         assertThat(blocker.isBlocking()).isTrue();
@@ -273,7 +272,7 @@ class BalduvianWarlordTest extends BaseCardTest {
         attackPermanentAndBlock(attacker, planeswalker, blocker);
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, planeswalker));
 
-        harness.activateAbility(player2, indexOf(player2, warlord), null, blocker.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, warlord), null, blocker.getId());
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, harness::passBothPriorities);
 
         assertThat(blocker.isBlocking()).isTrue();
@@ -285,11 +284,11 @@ class BalduvianWarlordTest extends BaseCardTest {
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        int attackerIndex = indexOf(player1, attacker);
+        int attackerIndex = battlefieldIndex(player1, attacker);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> gs.declareAttackers(gd, player1,
                 List.of(attackerIndex), Map.of(attackerIndex, attacked.getId())));
         prepareDeclareBlockers();
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(indexOf(player2, blocker), attackerIndex)));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(battlefieldIndex(player2, blocker), attackerIndex)));
         harness.clearPriorityPassed();
         assertThat(blocker.getBlockingTargetIds()).containsExactly(attacker.getId());
     }
@@ -300,27 +299,23 @@ class BalduvianWarlordTest extends BaseCardTest {
 
     private void setUpCombat(Permanent formerAttacker, Permanent chosenAttacker, List<Permanent> blockers) {
         declareAttackersAndPrepareBlockers(List.of(
-                indexOf(player1, formerAttacker),
-                indexOf(player1, chosenAttacker)));
+                battlefieldIndex(player1, formerAttacker),
+                battlefieldIndex(player1, chosenAttacker)));
         gs.declareBlockers(gd, player2, blockers.stream()
-                .map(blocker -> new BlockerAssignment(indexOf(player2, blocker), indexOf(player1, formerAttacker)))
+                .map(blocker -> new BlockerAssignment(battlefieldIndex(player2, blocker), battlefieldIndex(player1, formerAttacker)))
                 .toList());
         harness.clearPriorityPassed();
     }
 
     private void setUpCombat(Permanent formerAttacker, List<Permanent> blockers) {
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, formerAttacker)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, formerAttacker)));
         gs.declareBlockers(gd, player2, blockers.stream()
-                .map(blocker -> new BlockerAssignment(indexOf(player2, blocker), indexOf(player1, formerAttacker)))
+                .map(blocker -> new BlockerAssignment(battlefieldIndex(player2, blocker), battlefieldIndex(player1, formerAttacker)))
                 .toList());
         harness.clearPriorityPassed();
     }
 
     private void setUpCombat(Permanent formerAttacker, Permanent blocker) {
         setUpCombat(formerAttacker, List.of(blocker));
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

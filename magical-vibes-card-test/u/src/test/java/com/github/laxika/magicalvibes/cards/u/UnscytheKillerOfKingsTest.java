@@ -236,15 +236,13 @@ class UnscytheKillerOfKingsTest extends BaseCardTest {
     }
 
     private Permanent setUpEquippedKill(Player attacker, Player defender, Card blockerCard) {
-        Permanent equipped = harness.addToBattlefieldAndReturn(attacker, new GrizzlyBears());
-        equipped.setSummoningSick(false);
+        Permanent equipped = addCreatureReady(attacker, new GrizzlyBears());
         equipped.setAttacking(true);
 
         Permanent unscythe = harness.addToBattlefieldAndReturn(attacker, new UnscytheKillerOfKings());
         unscythe.setAttachedTo(equipped.getId());
 
-        Permanent blocker = harness.addToBattlefieldAndReturn(defender, blockerCard);
-        blocker.setSummoningSick(false);
+        Permanent blocker = addCreatureReady(defender, blockerCard);
         blocker.setBlocking(true);
         blockAttackerAt(blocker, 0);
 

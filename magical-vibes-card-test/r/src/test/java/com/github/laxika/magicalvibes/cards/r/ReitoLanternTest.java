@@ -150,8 +150,7 @@ class ReitoLanternTest extends BaseCardTest {
     }
 
     private int addLantern() {
-        Permanent lantern = harness.addToBattlefieldAndReturn(player1, new ReitoLantern());
-        lantern.setSummoningSick(false);
+        Permanent lantern = addCreatureReady(player1, new ReitoLantern());
         return gd.playerBattlefields.get(player1.getId()).indexOf(lantern);
     }
 }

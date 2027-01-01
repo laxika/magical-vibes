@@ -25,13 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class OraclesVaultTest extends BaseCardTest {
 
     private Permanent addReadyVault(Player player) {
-        Permanent vault = harness.addToBattlefieldAndReturn(player, new OraclesVault());
-        vault.setSummoningSick(false);
-        return vault;
-    }
-
-    private int vaultIndex(Player player, Permanent vault) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(vault);
+        return addCreatureReady(player, new OraclesVault());
     }
 
     private Card putSpellOnTop(Player player) {
@@ -47,7 +41,7 @@ class OraclesVaultTest extends BaseCardTest {
         Card top = putSpellOnTop(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, vaultIndex(player1, vault), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vault), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -66,7 +60,7 @@ class OraclesVaultTest extends BaseCardTest {
         vault.setCounterCount(CounterType.BRICK, 2);
         putSpellOnTop(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, vaultIndex(player1, vault), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, vault), 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("brick counters");
     }
@@ -78,7 +72,7 @@ class OraclesVaultTest extends BaseCardTest {
         vault.setCounterCount(CounterType.BRICK, 3);
         Card top = putSpellOnTop(player1);
 
-        harness.activateAbility(player1, vaultIndex(player1, vault), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vault), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -95,7 +89,7 @@ class OraclesVaultTest extends BaseCardTest {
         vault.setCounterCount(CounterType.BRICK, 3);
         Card top = putSpellOnTop(player1);
 
-        harness.activateAbility(player1, vaultIndex(player1, vault), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vault), 1, null, null);
         harness.passBothPriorities();
 
         // Player has no mana at all — the play must still succeed for free.
@@ -117,7 +111,7 @@ class OraclesVaultTest extends BaseCardTest {
         vault.setCounterCount(CounterType.BRICK, 3);
         Card top = putSpellOnTop(player1);
 
-        harness.activateAbility(player1, vaultIndex(player1, vault), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vault), 1, null, null);
         harness.passBothPriorities();
         assertThat(ExilePlayPermissions.withoutPayingCardIds(gd)).contains(top.getId());
 
@@ -135,7 +129,7 @@ class OraclesVaultTest extends BaseCardTest {
         harness.setLibrary(player1, java.util.List.of());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, vaultIndex(player1, vault), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vault), 0, null, null);
         assertThat(vault.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         harness.passBothPriorities();
@@ -149,7 +143,7 @@ class OraclesVaultTest extends BaseCardTest {
         Card top = new HieroglyphicIllumination();
         gd.playerDecks.get(player1.getId()).addFirst(top);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, vaultIndex(player1, vault), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vault), 0, null, null);
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.castFromExile(player1, top.getId()))
@@ -171,7 +165,7 @@ class OraclesVaultTest extends BaseCardTest {
         Card second = new ShelteredThicket();
         harness.setLibrary(player1, java.util.List.of(first, second));
 
-        harness.activateAbility(player1, vaultIndex(player1, vault), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vault), 1, null, null);
         harness.passBothPriorities();
         harness.castFromExile(player1, first.getId());
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -179,7 +173,7 @@ class OraclesVaultTest extends BaseCardTest {
         assertThat(gd.landsPlayedThisTurn(player1.getId())).isEqualTo(1);
 
         vault.untap();
-        harness.activateAbility(player1, vaultIndex(player1, vault), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vault), 1, null, null);
         harness.passBothPriorities();
         assertThatThrownBy(() -> harness.castFromExile(player1, second.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -193,7 +187,7 @@ class OraclesVaultTest extends BaseCardTest {
         Card top = new HieroglyphicIllumination();
         gd.playerDecks.get(player1.getId()).addFirst(top);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, vaultIndex(player1, vault), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vault), 0, null, null);
         gd.playerBattlefields.get(player1.getId()).remove(vault);
         gd.playerGraveyards.get(player1.getId()).add(vault.getCard());
         harness.passBothPriorities();
@@ -211,7 +205,7 @@ class OraclesVaultTest extends BaseCardTest {
         vault.setCounterCount(CounterType.BRICK, 3);
         Card top = new HieroglyphicIllumination();
         gd.playerDecks.get(player1.getId()).addFirst(top);
-        harness.activateAbility(player1, vaultIndex(player1, vault), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vault), 1, null, null);
         vault.setCounterCount(CounterType.BRICK, 0);
         harness.passBothPriorities();
 
@@ -227,7 +221,7 @@ class OraclesVaultTest extends BaseCardTest {
         Card top = new Colossapede();
         gd.playerDecks.get(player1.getId()).addFirst(top);
         harness.forceStep(TurnStep.UPKEEP);
-        harness.activateAbility(player1, vaultIndex(player1, vault), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vault), 1, null, null);
         harness.passBothPriorities();
         harness.forceStep(TurnStep.UPKEEP);
 
@@ -246,7 +240,7 @@ class OraclesVaultTest extends BaseCardTest {
         Card top = new HieroglyphicIllumination();
         gd.playerDecks.get(player1.getId()).addFirst(top);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, vaultIndex(player1, vault), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vault), 0, null, null);
         harness.passBothPriorities();
 
         harness.inMutationScope(() ->

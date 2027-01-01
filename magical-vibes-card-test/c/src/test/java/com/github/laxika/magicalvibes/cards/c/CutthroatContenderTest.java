@@ -138,8 +138,6 @@ class CutthroatContenderTest extends BaseCardTest {
     }
 
     private Permanent addReadyContender(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new CutthroatContender());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new CutthroatContender());
     }
 }

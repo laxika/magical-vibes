@@ -31,10 +31,6 @@ class BowOfNyleaTest extends BaseCardTest {
         return bow;
     }
 
-    private int bowIndex(Permanent bow) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(bow);
-    }
-
     @Test
     @DisplayName("Grants deathtouch to your attacking creatures only")
     void grantsDeathtouchToAttackingCreaturesYouControl() {
@@ -72,7 +68,7 @@ class BowOfNyleaTest extends BaseCardTest {
         Permanent bow = addBow();
         Permanent bears = addCreatureReady(player2, new NessianCourser());
 
-        harness.activateAbility(player1, bowIndex(bow), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(bow), 0, null, bears.getId());
         harness.passBothPriorities();
 
         assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -84,7 +80,7 @@ class BowOfNyleaTest extends BaseCardTest {
         Permanent bow = addBow();
         Permanent flyer = addCreatureReady(player2, new PrescientChimera());
 
-        harness.activateAbility(player1, bowIndex(bow), 1, null, flyer.getId());
+        harness.activateAbility(player1, battlefieldIndex(bow), 1, null, flyer.getId());
         harness.passBothPriorities();
 
         assertThat(flyer.getMarkedDamage()).isEqualTo(2);
@@ -96,7 +92,7 @@ class BowOfNyleaTest extends BaseCardTest {
         Permanent bow = addBow();
         Permanent bears = addCreatureReady(player2, new NessianCourser());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, bowIndex(bow), 1, null, bears.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(bow), 1, null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -106,7 +102,7 @@ class BowOfNyleaTest extends BaseCardTest {
         Permanent bow = addBow();
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
-        harness.activateAbility(player1, bowIndex(bow), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(bow), 2, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore + 3);
@@ -122,7 +118,7 @@ class BowOfNyleaTest extends BaseCardTest {
         Card libraryCard = new PrescientChimera();
         harness.setLibrary(player1, List.of(libraryCard));
 
-        harness.activateAbilityWithGraveyardTargets(player1, bowIndex(bow), 3,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(bow), 3,
                 List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
@@ -143,7 +139,7 @@ class BowOfNyleaTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(stays, leaves));
         harness.setLibrary(player1, List.of());
 
-        harness.activateAbilityWithGraveyardTargets(player1, bowIndex(bow), 3,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(bow), 3,
                 List.of(stays.getId(), leaves.getId()));
         gd.playerGraveyards.get(player1.getId()).remove(leaves);
         gd.playerHands.get(player1.getId()).add(leaves);
@@ -163,7 +159,7 @@ class BowOfNyleaTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(foreign));
 
         var ability = bow.getCard().getActivatedAbilities(Zone.BATTLEFIELD).get(3);
-        var targets = harness.getValidTargetService().computeValidTargetsForAbility(gd, bow.getCard(), ability, player1.getId(), bowIndex(bow), List.of(), null);
+        var targets = harness.getValidTargetService().computeValidTargetsForAbility(gd, bow.getCard(), ability, player1.getId(), battlefieldIndex(bow), List.of(), null);
 
         assertThat(targets.validGraveyardCardIds()).containsExactly(own.getId());
         assertThat(targets.minTargets()).isZero();
@@ -178,7 +174,7 @@ class BowOfNyleaTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(card));
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, bowIndex(bow), 3, List.of(card.getId())))
+                player1, battlefieldIndex(bow), 3, List.of(card.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -190,7 +186,7 @@ class BowOfNyleaTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of());
         harness.setLibrary(player1, List.of(libraryCard));
 
-        harness.activateAbilityWithGraveyardTargets(player1, bowIndex(bow), 3, List.of());
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(bow), 3, List.of());
         harness.passBothPriorities();
 
         assertThat(bow.isTapped()).isTrue();
@@ -206,7 +202,7 @@ class BowOfNyleaTest extends BaseCardTest {
                 new Forest(), new NessianCourser());
         harness.setGraveyard(player1, cards);
 
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, bowIndex(bow), 3,
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(bow), 3,
                 cards.stream().map(Card::getId).toList()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -218,7 +214,7 @@ class BowOfNyleaTest extends BaseCardTest {
         Card card = new Forest();
         harness.setGraveyard(player1, List.of(card));
 
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, bowIndex(bow), 3,
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(bow), 3,
                 List.of(card.getId(), card.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -229,10 +225,10 @@ class BowOfNyleaTest extends BaseCardTest {
         Permanent bow = addBow();
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        harness.activateAbility(player1, bowIndex(bow), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(bow), 2, null, null);
 
         assertThat(bow.isTapped()).isTrue();
-        assertThatThrownBy(() -> harness.activateAbility(player1, bowIndex(bow), 2, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(bow), 2, null, null))
                 .isInstanceOf(IllegalStateException.class);
         harness.passBothPriorities();
         harness.assertLife(player1, 23);

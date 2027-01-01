@@ -130,8 +130,6 @@ class AzoriusLocketTest extends BaseCardTest {
     }
 
     private Permanent addReadyLocket() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new AzoriusLocket());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new AzoriusLocket());
     }
 }

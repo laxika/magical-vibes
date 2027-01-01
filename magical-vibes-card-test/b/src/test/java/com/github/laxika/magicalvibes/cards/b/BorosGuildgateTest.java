@@ -70,9 +70,7 @@ class BorosGuildgateTest extends BaseCardTest {
     }
 
     private Permanent addGuildgateReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new BorosGuildgate());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new BorosGuildgate());
     }
 
     @Test

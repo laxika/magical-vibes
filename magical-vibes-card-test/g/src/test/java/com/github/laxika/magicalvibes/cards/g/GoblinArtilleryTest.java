@@ -202,8 +202,6 @@ class GoblinArtilleryTest extends BaseCardTest {
     }
 
     private Permanent addReadyArtillery(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new GoblinArtillery());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new GoblinArtillery());
     }
 }

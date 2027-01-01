@@ -279,7 +279,7 @@ class MimicVatTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MimicVat());
         harness.addToBattlefield(player1, new GrizzlyBears());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CruelEdict()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castAndResolveSorcery(player2, 0, player1.getId());
@@ -398,7 +398,7 @@ class MimicVatTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new CruelEdict()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castAndResolveSorcery(player2, 0, player1.getId());
@@ -490,12 +490,6 @@ class MimicVatTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player2.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void advanceToEndStep() {

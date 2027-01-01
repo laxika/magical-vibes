@@ -136,8 +136,6 @@ class SwirlingSprigganTest extends BaseCardTest {
     }
 
     private Permanent addReadySpriggan(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SwirlingSpriggan());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SwirlingSpriggan());
     }
 }

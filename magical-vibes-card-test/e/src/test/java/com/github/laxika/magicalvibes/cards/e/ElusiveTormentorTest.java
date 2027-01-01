@@ -79,10 +79,10 @@ class ElusiveTormentorTest extends BaseCardTest {
     @Test
     @DisplayName("Insidious Mist cannot block")
     void mistCannotBlock() {
-        Permanent attacker = addReadyCreature(player1, new DrownyardExplorers());
+        Permanent attacker = addCreatureReady(player1, new DrownyardExplorers());
         Permanent mist = addTransformedMist(player2);
         attacker.setAttacking(true);
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         int mistIndex = gd.playerBattlefields.get(player2.getId()).indexOf(mist);
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
@@ -95,9 +95,9 @@ class ElusiveTormentorTest extends BaseCardTest {
     @DisplayName("Insidious Mist cannot be blocked")
     void mistCannotBeBlocked() {
         Permanent attackingMist = addTransformedMist(player1);
-        Permanent blocker = addReadyCreature(player2, new DrownyardExplorers());
+        Permanent blocker = addCreatureReady(player2, new DrownyardExplorers());
         attackingMist.setAttacking(true);
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
         int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
         int attackingMistIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attackingMist);
 
@@ -177,7 +177,7 @@ class ElusiveTormentorTest extends BaseCardTest {
     }
 
     private Permanent addReadyTormentor() {
-        return addReadyCreature(player1, new ElusiveTormentor());
+        return addCreatureReady(player1, new ElusiveTormentor());
     }
 
     private Permanent addTransformedMist() {
@@ -191,18 +191,5 @@ class ElusiveTormentorTest extends BaseCardTest {
         mist.setTransformed(true);
         mist.setSummoningSick(false);
         return mist;
-    }
-
-    private Permanent addReadyCreature(com.github.laxika.magicalvibes.model.Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
-    private void beginBlockerDeclaration() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
     }
 }

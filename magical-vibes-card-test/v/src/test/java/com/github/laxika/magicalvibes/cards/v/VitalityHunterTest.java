@@ -127,15 +127,11 @@ class VitalityHunterTest extends BaseCardTest {
     }
 
     private Permanent addReadyHunter() {
-        Permanent hunter = harness.addToBattlefieldAndReturn(player1, new VitalityHunter());
-        hunter.setSummoningSick(false);
-        return hunter;
+        return addCreatureReady(player1, new VitalityHunter());
     }
 
     private Permanent addReadyCreature(Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        creature.setSummoningSick(false);
-        return creature;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 
     private void addMonstrosityMana(int x) {

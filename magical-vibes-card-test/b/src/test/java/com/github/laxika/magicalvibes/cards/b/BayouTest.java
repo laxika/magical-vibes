@@ -66,8 +66,6 @@ class BayouTest extends BaseCardTest {
     }
 
     private Permanent addBayouReady() {
-        Permanent bayou = harness.addToBattlefieldAndReturn(player1, new Bayou());
-        bayou.setSummoningSick(false);
-        return bayou;
+        return addCreatureReady(player1, new Bayou());
     }
 }

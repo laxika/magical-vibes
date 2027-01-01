@@ -208,8 +208,4 @@ class LoadingZoneTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMultiplePermanentsChosen(player1, List.of(permanent.getId()));
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

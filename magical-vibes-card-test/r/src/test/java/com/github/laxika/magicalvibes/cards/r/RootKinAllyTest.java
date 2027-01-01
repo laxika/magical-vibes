@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.b.BorosRecruit;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -25,7 +24,7 @@ class RootKinAllyTest extends BaseCardTest {
         Permanent ally = addCreatureReady(player1, new RootKinAlly());
         Permanent creature = addCreatureReady(player1, new BorosRecruit());
 
-        harness.activateAbility(player1, indexOf(player1, ally), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ally), null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, ally)).isEqualTo(5);
@@ -42,7 +41,7 @@ class RootKinAllyTest extends BaseCardTest {
         Permanent second = addCreatureReady(player1, new BorosRecruit());
         Permanent spare = addCreatureReady(player1, new BorosRecruit());
 
-        harness.activateAbility(player1, indexOf(player1, ally), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ally), null, null);
         harness.handlePermanentChosen(player1, first.getId());
         harness.handlePermanentChosen(player1, second.getId());
         harness.passBothPriorities();
@@ -64,7 +63,7 @@ class RootKinAllyTest extends BaseCardTest {
         tapped.tap();
         Permanent opponent = addCreatureReady(player2, new BorosRecruit());
 
-        harness.activateAbility(player1, indexOf(player1, ally), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ally), null, null);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -88,7 +87,7 @@ class RootKinAllyTest extends BaseCardTest {
         Permanent ally = addCreatureReady(player1, new RootKinAlly());
         addCreatureReady(player1, new BorosRecruit());
 
-        harness.activateAbility(player1, indexOf(player1, ally), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ally), null, null);
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.END_STEP);
@@ -104,7 +103,7 @@ class RootKinAllyTest extends BaseCardTest {
     void requiresTwoUntappedCreatures() {
         Permanent ally = addCreatureReady(player1, new RootKinAlly());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, ally), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, ally), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -137,7 +136,7 @@ class RootKinAllyTest extends BaseCardTest {
         Permanent ally = harness.addToBattlefieldAndReturn(player1, new RootKinAlly());
         Permanent recruit = harness.addToBattlefieldAndReturn(player1, new BorosRecruit());
 
-        harness.activateAbility(player1, indexOf(player1, ally), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ally), null, null);
 
         assertThat(ally.isTapped()).isTrue();
         assertThat(recruit.isTapped()).isTrue();
@@ -153,12 +152,12 @@ class RootKinAllyTest extends BaseCardTest {
     void tappedAllyCanActivateAgain() {
         Permanent ally = addCreatureReady(player1, new RootKinAlly());
         addCreatureReady(player1, new BorosRecruit());
-        harness.activateAbility(player1, indexOf(player1, ally), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ally), null, null);
         harness.passBothPriorities();
         Permanent first = harness.addToBattlefieldAndReturn(player1, new BorosRecruit());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new BorosRecruit());
 
-        harness.activateAbility(player1, indexOf(player1, ally), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ally), null, null);
         harness.passBothPriorities();
 
         assertThat(ally.isTapped()).isTrue();
@@ -166,9 +165,5 @@ class RootKinAllyTest extends BaseCardTest {
         assertThat(second.isTapped()).isTrue();
         assertThat(gqs.getEffectivePower(gd, ally)).isEqualTo(7);
         assertThat(gqs.getEffectiveToughness(gd, ally)).isEqualTo(7);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

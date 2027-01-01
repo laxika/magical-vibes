@@ -180,8 +180,6 @@ class DoraMilajeEliteTest extends BaseCardTest {
     }
 
     private Permanent addDoraReady() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new DoraMilajeElite());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new DoraMilajeElite());
     }
 }

@@ -25,15 +25,13 @@ class DriverOfTheDeadTest extends BaseCardTest {
      * damage so it dies, leaving its death trigger unresolved.
      */
     private void dieInCombat() {
-        Permanent driver = harness.addToBattlefieldAndReturn(player1, new DriverOfTheDead());
-        driver.setSummoningSick(false);
+        Permanent driver = addCreatureReady(player1, new DriverOfTheDead());
         driver.setBlocking(true);
 
         GrizzlyBears bears = new GrizzlyBears();
         bears.setPower(5);
         bears.setToughness(5);
-        Permanent attacker = harness.addToBattlefieldAndReturn(player2, bears);
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player2, bears);
         attacker.setAttacking(true);
         blockAttackerAt(driver, 0);
 

@@ -45,9 +45,7 @@ class BlinkDogTest extends BaseCardTest {
     }
 
     private Permanent addDogReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new BlinkDog());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new BlinkDog());
     }
 
     @Test

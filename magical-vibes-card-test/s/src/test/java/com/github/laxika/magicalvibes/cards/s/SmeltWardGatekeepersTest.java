@@ -20,7 +20,7 @@ class SmeltWardGatekeepersTest extends BaseCardTest {
     @Test
     @DisplayName("With two Gates, the chosen opponent creature is stolen, untapped and gains haste")
     void twoGatesStealsOpponentCreature() {
-        setUpTurn();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new AzoriusGuildgate());
         harness.addToBattlefield(player1, new BorosGuildgate());
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
@@ -41,7 +41,7 @@ class SmeltWardGatekeepersTest extends BaseCardTest {
     @Test
     @DisplayName("Trigger prompt only offers creatures an opponent controls")
     void promptOffersOnlyOpponentCreatures() {
-        setUpTurn();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new AzoriusGuildgate());
         harness.addToBattlefield(player1, new BorosGuildgate());
         harness.addToBattlefield(player1, new GrizzlyBears());
@@ -60,7 +60,7 @@ class SmeltWardGatekeepersTest extends BaseCardTest {
     @Test
     @DisplayName("With only one Gate the trigger does not fire and no creature is stolen")
     void oneGateDoesNotTrigger() {
-        setUpTurn();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new AzoriusGuildgate());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
@@ -75,7 +75,7 @@ class SmeltWardGatekeepersTest extends BaseCardTest {
     @Test
     @DisplayName("Gates an opponent controls do not count")
     void opponentGatesDoNotCount() {
-        setUpTurn();
+        prepareMainPhase();
         harness.addToBattlefield(player2, new AzoriusGuildgate());
         harness.addToBattlefield(player2, new BorosGuildgate());
         harness.addToBattlefield(player2, new GrizzlyBears());
@@ -91,7 +91,7 @@ class SmeltWardGatekeepersTest extends BaseCardTest {
     @Test
     @DisplayName("ETB fizzles if the target leaves the battlefield before resolution")
     void fizzlesIfTargetRemoved() {
-        setUpTurn();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new AzoriusGuildgate());
         harness.addToBattlefield(player1, new BorosGuildgate());
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
@@ -110,7 +110,7 @@ class SmeltWardGatekeepersTest extends BaseCardTest {
     @Test
     @DisplayName("Losing a Gate before resolution prevents every part of the ability")
     void losingGateBeforeResolutionPreventsEffect() {
-        setUpTurn();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new AzoriusGuildgate());
         harness.addToBattlefield(player1, new BorosGuildgate());
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
@@ -132,7 +132,7 @@ class SmeltWardGatekeepersTest extends BaseCardTest {
     @Test
     @DisplayName("Two Gates with the same name satisfy the condition")
     void twoIdenticalGatesCount() {
-        setUpTurn();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new AzoriusGuildgate());
         harness.addToBattlefield(player1, new AzoriusGuildgate());
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
@@ -149,7 +149,7 @@ class SmeltWardGatekeepersTest extends BaseCardTest {
     @Test
     @DisplayName("Control and haste last through the end step and expire at cleanup")
     void controlAndHasteExpireAtCleanup() {
-        setUpTurn();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new AzoriusGuildgate());
         harness.addToBattlefield(player1, new BorosGuildgate());
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
@@ -174,7 +174,7 @@ class SmeltWardGatekeepersTest extends BaseCardTest {
     @Test
     @DisplayName("The triggered ability resolves even if Gatekeepers leaves the battlefield")
     void sourceLeavingDoesNotPreventEffect() {
-        setUpTurn();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new AzoriusGuildgate());
         harness.addToBattlefield(player1, new BorosGuildgate());
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
@@ -189,11 +189,6 @@ class SmeltWardGatekeepersTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(bears.isTapped()).isFalse();
         assertThat(gqs.hasKeyword(gd, bears, Keyword.HASTE)).isTrue();
-    }
-
-    private void setUpTurn() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
     }
 
     private void castGatekeepers() {

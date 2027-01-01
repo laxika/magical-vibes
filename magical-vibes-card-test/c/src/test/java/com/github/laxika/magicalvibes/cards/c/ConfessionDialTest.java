@@ -326,14 +326,6 @@ class ConfessionDialTest extends BaseCardTest {
     }
 
     private Permanent addReadyDial() {
-        Permanent dial = harness.addToBattlefieldAndReturn(player1, new ConfessionDial());
-        dial.setSummoningSick(false);
-        return dial;
-    }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
+        return addCreatureReady(player1, new ConfessionDial());
     }
 }

@@ -87,7 +87,7 @@ class RogueClassTest extends BaseCardTest {
     @Test
     void cannotSkipLevelTwo() {
         Permanent rogueClass = harness.addToBattlefieldAndReturn(player1, new RogueClass());
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -100,7 +100,7 @@ class RogueClassTest extends BaseCardTest {
     @Test
     void cannotLevelUpDuringCombat() {
         Permanent rogueClass = harness.addToBattlefieldAndReturn(player1, new RogueClass());
-        prepareForSorcery();
+        prepareMainPhase();
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -136,7 +136,7 @@ class RogueClassTest extends BaseCardTest {
         Card card = new UnderdarkBasilisk();
         harness.setLibrary(player2, List.of(card, new UnderdarkBasilisk()));
         resolveCombatAndTrigger();
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 2);
 
         assertThatThrownBy(() -> harness.castFromExile(player1, card.getId()))
@@ -152,7 +152,7 @@ class RogueClassTest extends BaseCardTest {
         Card land = new Forest();
         harness.setLibrary(player2, List.of(land, new UnderdarkBasilisk()));
         resolveCombatAndTrigger();
-        prepareForSorcery();
+        prepareMainPhase();
 
         harness.castFromExile(player1, land.getId());
 
@@ -169,7 +169,7 @@ class RogueClassTest extends BaseCardTest {
         resolveCombatAndTrigger();
         Permanent otherClass = harness.addToBattlefieldAndReturn(player1, new RogueClass());
         levelUpToThree(otherClass);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 2);
 
         assertThatThrownBy(() -> harness.castFromExile(player1, card.getId()))
@@ -209,7 +209,7 @@ class RogueClassTest extends BaseCardTest {
 
         levelUpToThree(rogueClass);
         assertThat(gqs.hasKeyword(gd, attacker, Keyword.MENACE)).isTrue();
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 2);
         harness.castFromExile(player1, card.getId());
         harness.passBothPriorities();
@@ -228,7 +228,7 @@ class RogueClassTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(card, new UnderdarkBasilisk()));
         resolveCombatAndTrigger();
         harness.departures().toGraveyard(gd, rogueClass);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 2);
 
         assertThatThrownBy(() -> harness.castFromExile(player1, card.getId()))
@@ -237,7 +237,7 @@ class RogueClassTest extends BaseCardTest {
     }
 
     private void levelUpToTwo(Permanent rogueClass) {
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -247,7 +247,7 @@ class RogueClassTest extends BaseCardTest {
 
     private void levelUpToThree(Permanent rogueClass) {
         levelUpToTwo(rogueClass);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -255,18 +255,8 @@ class RogueClassTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private void prepareForSorcery() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void resolveCombatAndTrigger() {
         resolveCombat();
         resolveAllTriggers();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

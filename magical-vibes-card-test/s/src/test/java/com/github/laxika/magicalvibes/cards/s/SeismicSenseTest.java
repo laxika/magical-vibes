@@ -28,7 +28,7 @@ class SeismicSenseTest extends BaseCardTest {
         BadgermoleCub creature = new BadgermoleCub();
         Forest land = new Forest();
         SeismicSense nonCreature = new SeismicSense();
-        setLibrary(nonCreature, creature, land);
+        harness.setLibrary(player1, nonCreature, creature, land);
 
         castSeismicSense();
 
@@ -53,7 +53,7 @@ class SeismicSenseTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         Forest land = new Forest();
         SeismicSense nonCreature = new SeismicSense();
-        setLibrary(land, nonCreature);
+        harness.setLibrary(player1, land, nonCreature);
 
         castSeismicSense();
 
@@ -73,7 +73,7 @@ class SeismicSenseTest extends BaseCardTest {
     void noLandsLooksAtNoCards() {
         BadgermoleCub creature = new BadgermoleCub();
         SeismicSense nonCreature = new SeismicSense();
-        setLibrary(creature, nonCreature);
+        harness.setLibrary(player1, creature, nonCreature);
 
         castSeismicSense();
 
@@ -92,7 +92,7 @@ class SeismicSenseTest extends BaseCardTest {
         SeismicSense nonCreature = new SeismicSense();
         Forest untouchedFirst = new Forest();
         BadgermoleCub untouchedSecond = new BadgermoleCub();
-        setLibrary(land, creature, nonCreature, untouchedFirst, untouchedSecond);
+        harness.setLibrary(player1, land, creature, nonCreature, untouchedFirst, untouchedSecond);
 
         castSeismicSense();
         harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
@@ -117,7 +117,7 @@ class SeismicSenseTest extends BaseCardTest {
         Forest land = new Forest();
         BadgermoleCub creature = new BadgermoleCub();
         SeismicSense nonCreature = new SeismicSense();
-        setLibrary(land, creature, nonCreature);
+        harness.setLibrary(player1, land, creature, nonCreature);
 
         castSeismicSense();
 
@@ -143,7 +143,7 @@ class SeismicSenseTest extends BaseCardTest {
         Forest first = new Forest();
         BadgermoleCub second = new BadgermoleCub();
         Forest third = new Forest();
-        setLibrary(first, second, third);
+        harness.setLibrary(player1, first, second, third);
         harness.setHand(player1, List.of(new SeismicSense()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castSorcery(player1, 0, 0);
@@ -168,7 +168,7 @@ class SeismicSenseTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         harness.addToBattlefield(player1, new Forest());
         BadgermoleCub creature = new BadgermoleCub();
-        setLibrary(creature);
+        harness.setLibrary(player1, creature);
 
         castSeismicSense();
 
@@ -189,7 +189,7 @@ class SeismicSenseTest extends BaseCardTest {
     @DisplayName("An empty library does not cause a loss or require a choice")
     void emptyLibraryWithLands() {
         harness.addToBattlefield(player1, new Forest());
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         castSeismicSense();
 
@@ -208,7 +208,7 @@ class SeismicSenseTest extends BaseCardTest {
         SeismicSense first = new SeismicSense();
         SeismicSense second = new SeismicSense();
         Forest untouched = new Forest();
-        setLibrary(first, second, untouched);
+        harness.setLibrary(player1, first, second, untouched);
 
         castSeismicSense();
 
@@ -223,9 +223,5 @@ class SeismicSenseTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SeismicSense()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castAndResolveSorcery(player1, 0, 0);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

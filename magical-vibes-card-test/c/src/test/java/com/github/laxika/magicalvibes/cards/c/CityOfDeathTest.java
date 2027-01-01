@@ -169,9 +169,6 @@ class CityOfDeathTest extends BaseCardTest {
         card.setToken(token);
         card.setSubtypes(subtypes);
 
-        Permanent permanent = new Permanent(card);
-        permanent.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(permanent);
-        return permanent;
+        return addCreatureReady(player, card);
     }
 }

@@ -44,12 +44,6 @@ class KitesailFreebooterTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve ETB -> hand reveal + choice prompt
     }
 
-    private void resetForFollowUpSpell() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     // ===== ETB exile =====
 
     @Test
@@ -145,7 +139,7 @@ class KitesailFreebooterTest extends BaseCardTest {
         // Verify exile-return tracking exists
         assertThat(gd.exileReturnOnPermanentLeave).isNotEmpty();
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Kill Freebooter with Lightning Bolt
         harness.setHand(player2, List.of(new LightningBolt()));
@@ -174,7 +168,7 @@ class KitesailFreebooterTest extends BaseCardTest {
         castAndResolveETB();
         harness.handleCardChosen(player1, 0);
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Bounce Freebooter with Unsummon
         harness.setHand(player2, List.of(new Unsummon()));
@@ -200,7 +194,7 @@ class KitesailFreebooterTest extends BaseCardTest {
 
         assertThat(gd.exileReturnOnPermanentLeave).isNotEmpty();
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Kill Freebooter
         harness.setHand(player2, List.of(new LightningBolt()));
@@ -258,7 +252,7 @@ class KitesailFreebooterTest extends BaseCardTest {
         castAndResolveETB();
         harness.handleCardChosen(player1, 0);
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         harness.setHand(player2, List.of(new LightningBolt()));
         harness.addMana(player2, ManaColor.RED, 1);

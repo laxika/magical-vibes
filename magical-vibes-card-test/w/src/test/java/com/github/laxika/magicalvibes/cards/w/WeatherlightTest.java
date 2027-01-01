@@ -143,7 +143,7 @@ class WeatherlightTest extends BaseCardTest {
         animateUntilEndOfTurn(weatherlight, 4, 5);
         weatherlight.setAttacking(true);
 
-        setupTopCards(List.of(
+        harness.setLibrary(player1, List.of(
                 new ArvadTheCursed(),
                 new GrizzlyBears(),
                 new Shock(),
@@ -185,7 +185,7 @@ class WeatherlightTest extends BaseCardTest {
         blocker.setBlocking(true);
         blockAttackerAt(blocker, 0);
 
-        setupTopCards(List.of(
+        harness.setLibrary(player1, List.of(
                 new ArvadTheCursed(),
                 new GrizzlyBears(),
                 new Shock(),
@@ -347,9 +347,5 @@ class WeatherlightTest extends BaseCardTest {
 
     private Permanent addWeatherlightReady(Player player) {
         return addCreatureReady(player, new Weatherlight());
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 }

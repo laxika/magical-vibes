@@ -192,12 +192,10 @@ class GixianPuppeteerTest extends BaseCardTest {
     }
 
     private void killInCombat() {
-        Permanent puppeteer = harness.addToBattlefieldAndReturn(player1, new GixianPuppeteer());
-        puppeteer.setSummoningSick(false);
+        Permanent puppeteer = addCreatureReady(player1, new GixianPuppeteer());
         puppeteer.setBlocking(true);
 
-        Permanent attacker = harness.addToBattlefieldAndReturn(player2, new GoringWarplow());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player2, new GoringWarplow());
         attacker.setAttacking(true);
         blockAttackerAt(puppeteer, 0);
         resolveCombat(player2);

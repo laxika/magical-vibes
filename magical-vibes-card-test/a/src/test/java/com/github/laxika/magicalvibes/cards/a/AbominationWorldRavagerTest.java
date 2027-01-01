@@ -193,10 +193,4 @@ class AbominationWorldRavagerTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(card);
         assertThat(gd.stack).isEmpty();
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

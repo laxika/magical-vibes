@@ -2,9 +2,7 @@ package com.github.laxika.magicalvibes.cards.o;
 
 import com.github.laxika.magicalvibes.cards.s.SunhomeFortressOfTheLegion;
 import com.github.laxika.magicalvibes.cards.s.SakuraTribeElder;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +21,7 @@ class OnTheTrailTest extends BaseCardTest {
         harness.addToBattlefield(player1, new OnTheTrail());
         SunhomeFortressOfTheLegion land = new SunhomeFortressOfTheLegion();
         harness.setHand(player1, List.of(land));
-        setLibrary(player1, new SakuraTribeElder(), new SakuraTribeElder());
+        harness.setLibrary(player1, new SakuraTribeElder(), new SakuraTribeElder());
 
         drawCard(player1);
         assertThat(gd.stack).isEmpty();
@@ -50,7 +48,7 @@ class OnTheTrailTest extends BaseCardTest {
         harness.addToBattlefield(player1, new OnTheTrail());
         SunhomeFortressOfTheLegion land = new SunhomeFortressOfTheLegion();
         harness.setHand(player1, List.of(land));
-        setLibrary(player1, new SakuraTribeElder(), new SakuraTribeElder());
+        harness.setLibrary(player1, new SakuraTribeElder(), new SakuraTribeElder());
 
         drawCard(player1);
         drawCard(player1);
@@ -66,7 +64,7 @@ class OnTheTrailTest extends BaseCardTest {
     void triggersOnlyOnSecondCardDraw() {
         harness.addToBattlefield(player1, new OnTheTrail());
         harness.setHand(player1, List.of(new SunhomeFortressOfTheLegion()));
-        setLibrary(player1, new SakuraTribeElder(), new SakuraTribeElder(), new SakuraTribeElder());
+        harness.setLibrary(player1, new SakuraTribeElder(), new SakuraTribeElder(), new SakuraTribeElder());
 
         drawCard(player1);
         drawCard(player1);
@@ -80,7 +78,7 @@ class OnTheTrailTest extends BaseCardTest {
     void triggersDuringOpponentsTurn() {
         gd.activePlayerId = player2.getId();
         harness.addToBattlefield(player1, new OnTheTrail());
-        setLibrary(player1, new SakuraTribeElder(), new SakuraTribeElder());
+        harness.setLibrary(player1, new SakuraTribeElder(), new SakuraTribeElder());
 
         drawCard(player1);
         assertThat(gd.stack).isEmpty();
@@ -95,7 +93,7 @@ class OnTheTrailTest extends BaseCardTest {
     @DisplayName("An opponent's second draw does not trigger the enchantment")
     void opponentsDrawsDoNotTrigger() {
         harness.addToBattlefield(player1, new OnTheTrail());
-        setLibrary(player2, new SakuraTribeElder(), new SakuraTribeElder());
+        harness.setLibrary(player2, new SakuraTribeElder(), new SakuraTribeElder());
 
         drawCard(player2);
         drawCard(player2);
@@ -107,7 +105,7 @@ class OnTheTrailTest extends BaseCardTest {
     @Test
     @DisplayName("A first draw before the enchantment enters still counts")
     void countsDrawBeforeEntering() {
-        setLibrary(player1, new SakuraTribeElder(), new SakuraTribeElder());
+        harness.setLibrary(player1, new SakuraTribeElder(), new SakuraTribeElder());
         drawCard(player1);
         harness.addToBattlefield(player1, new OnTheTrail());
 
@@ -124,7 +122,7 @@ class OnTheTrailTest extends BaseCardTest {
     void acceptingWithoutLandDoesNothing() {
         harness.addToBattlefield(player1, new OnTheTrail());
         harness.setHand(player1, List.of());
-        setLibrary(player1, new SakuraTribeElder(), new SakuraTribeElder());
+        harness.setLibrary(player1, new SakuraTribeElder(), new SakuraTribeElder());
         drawCard(player1);
         drawCard(player1);
         harness.passBothPriorities();
@@ -142,7 +140,7 @@ class OnTheTrailTest extends BaseCardTest {
         harness.addToBattlefield(player1, new OnTheTrail());
         harness.setHand(player1, List.of());
         SunhomeFortressOfTheLegion land = new SunhomeFortressOfTheLegion();
-        setLibrary(player1, new SakuraTribeElder(), land);
+        harness.setLibrary(player1, new SakuraTribeElder(), land);
 
         drawCard(player1);
         drawCard(player1);
@@ -154,12 +152,5 @@ class OnTheTrailTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(land).hasSize(1);
         assertThat(gd.playerBattlefields.get(player1.getId())).anyMatch(permanent ->
                 permanent.getCard() == land && permanent.isTapped());
-    }
-    private void drawCard(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
-    }
-
-    private void setLibrary(Player player, Card... cards) {
-        harness.setLibrary(player, List.of(cards));
     }
 }

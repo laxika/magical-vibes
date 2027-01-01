@@ -29,7 +29,7 @@ class ScribeOfTheMindfulTest extends BaseCardTest {
         harness.setGraveyard(player1, new ArrayList<>(List.of(bolt)));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbilityWithGraveyardTargets(player1, scribeIndex(scribe), 0, List.of(bolt.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(scribe), 0, List.of(bolt.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).anyMatch(c -> c.getId().equals(bolt.getId()));
@@ -48,7 +48,7 @@ class ScribeOfTheMindfulTest extends BaseCardTest {
         harness.setGraveyard(player1, new ArrayList<>(List.of(divination)));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbilityWithGraveyardTargets(player1, scribeIndex(scribe), 0, List.of(divination.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(scribe), 0, List.of(divination.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).anyMatch(c -> c.getId().equals(divination.getId()));
@@ -64,7 +64,7 @@ class ScribeOfTheMindfulTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, scribeIndex(scribe), 0, List.of(bears.getId())))
+                player1, battlefieldIndex(scribe), 0, List.of(bears.getId())))
                 .isInstanceOf(IllegalStateException.class);
 
         // Illegal activation rewinds: nothing sacrificed, card stays in the graveyard.
@@ -81,7 +81,7 @@ class ScribeOfTheMindfulTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, scribeIndex(scribe), 0, List.of(bolt.getId())))
+                player1, battlefieldIndex(scribe), 0, List.of(bolt.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -92,7 +92,7 @@ class ScribeOfTheMindfulTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbilityWithGraveyardTargets(player1, scribeIndex(scribe), 0, List.of(target.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(scribe), 0, List.of(target.getId()));
 
         harness.assertNotOnBattlefield(player1, "Scribe of the Mindful");
         harness.assertInGraveyard(player1, "Scribe of the Mindful");
@@ -113,7 +113,7 @@ class ScribeOfTheMindfulTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, scribeIndex(scribe), 0, List.of(target.getId())))
+                player1, battlefieldIndex(scribe), 0, List.of(target.getId())))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player1, "Scribe of the Mindful");
         assertThat(scribe.isTapped()).isFalse();
@@ -129,7 +129,7 @@ class ScribeOfTheMindfulTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, scribeIndex(scribe), 0, List.of(target.getId())))
+                player1, battlefieldIndex(scribe), 0, List.of(target.getId())))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player1, "Scribe of the Mindful");
         harness.assertInGraveyard(player1, "Cancel");
@@ -142,7 +142,7 @@ class ScribeOfTheMindfulTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(target));
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, scribeIndex(scribe), 0, List.of(target.getId())))
+                player1, battlefieldIndex(scribe), 0, List.of(target.getId())))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player1, "Scribe of the Mindful");
         assertThat(scribe.isTapped()).isFalse();
@@ -156,7 +156,7 @@ class ScribeOfTheMindfulTest extends BaseCardTest {
         Card other = new Cancel();
         harness.setGraveyard(player1, List.of(target, other));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbilityWithGraveyardTargets(player1, scribeIndex(scribe), 0, List.of(target.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(scribe), 0, List.of(target.getId()));
 
         gd.playerGraveyards.get(player1.getId()).removeIf(c -> c.getId().equals(target.getId()));
         harness.setExile(player1, List.of(target));
@@ -165,9 +165,5 @@ class ScribeOfTheMindfulTest extends BaseCardTest {
         harness.assertNotInHand(player1, "Cancel");
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(other);
         harness.assertInGraveyard(player1, "Scribe of the Mindful");
-    }
-
-    private int scribeIndex(Permanent scribe) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(scribe);
     }
 }

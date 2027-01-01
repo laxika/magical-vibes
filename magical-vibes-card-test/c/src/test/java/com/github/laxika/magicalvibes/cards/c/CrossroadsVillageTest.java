@@ -86,8 +86,7 @@ class CrossroadsVillageTest extends BaseCardTest {
     }
 
     private Permanent addReadyVillage(Player player, CardColor chosenColor) {
-        Permanent village = harness.addToBattlefieldAndReturn(player, new CrossroadsVillage());
-        village.setSummoningSick(false);
+        Permanent village = addCreatureReady(player, new CrossroadsVillage());
         village.setChosenColor(chosenColor);
         return village;
     }

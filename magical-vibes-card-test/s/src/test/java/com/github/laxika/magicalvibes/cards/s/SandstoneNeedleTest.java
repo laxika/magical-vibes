@@ -117,8 +117,7 @@ class SandstoneNeedleTest extends BaseCardTest {
     }
 
     private Permanent addNeedle(int counters) {
-        Permanent needle = harness.addToBattlefieldAndReturn(player1, new SandstoneNeedle());
-        needle.setSummoningSick(false);
+        Permanent needle = addCreatureReady(player1, new SandstoneNeedle());
         needle.setCounterCount(CounterType.DEPLETION, counters);
         return needle;
     }

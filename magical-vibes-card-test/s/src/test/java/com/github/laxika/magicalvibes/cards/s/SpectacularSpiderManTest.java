@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.k.KravensCats;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -22,7 +21,7 @@ class SpectacularSpiderManTest extends BaseCardTest {
         Permanent spiderMan = addCreatureReady(player1, new SpectacularSpiderMan());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, spiderMan), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, spiderMan), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, spiderMan, Keyword.FLYING)).isTrue();
@@ -42,7 +41,7 @@ class SpectacularSpiderManTest extends BaseCardTest {
         Permanent opposing = addCreatureReady(player2, new KravensCats());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, spiderMan), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, spiderMan), 1, null, null);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Spectacular Spider-Man");
@@ -80,7 +79,7 @@ class SpectacularSpiderManTest extends BaseCardTest {
         spiderMan.tap();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, spiderMan), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, spiderMan), 0, null, null);
         assertThat(gqs.hasKeyword(gd, spiderMan, Keyword.FLYING)).isFalse();
         harness.passBothPriorities();
 
@@ -95,7 +94,7 @@ class SpectacularSpiderManTest extends BaseCardTest {
         Permanent ally = addCreatureReady(player1, new KravensCats());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, spiderMan), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, spiderMan), 1, null, null);
 
         harness.assertNotOnBattlefield(player1, "Spectacular Spider-Man");
         harness.assertInGraveyard(player1, "Spectacular Spider-Man");
@@ -113,7 +112,7 @@ class SpectacularSpiderManTest extends BaseCardTest {
     void protectionLocksInCreaturesAtResolution() {
         Permanent spiderMan = addCreatureReady(player1, new SpectacularSpiderMan());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, spiderMan), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, spiderMan), 1, null, null);
 
         Permanent beforeResolution = addCreatureReady(player1, new KravensCats());
         harness.passBothPriorities();
@@ -130,8 +129,8 @@ class SpectacularSpiderManTest extends BaseCardTest {
     void flyingDoesNotFollowANewCopyOfTheSource() {
         Permanent spiderMan = addCreatureReady(player1, new SpectacularSpiderMan());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, spiderMan), 0, null, null);
-        harness.activateAbility(player1, indexOf(player1, spiderMan), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, spiderMan), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, spiderMan), 1, null, null);
         harness.passBothPriorities();
 
         Permanent replacement = harness.addToBattlefieldAndReturn(player1, new SpectacularSpiderMan());
@@ -140,9 +139,5 @@ class SpectacularSpiderManTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, replacement, Keyword.FLYING)).isFalse();
         assertThat(gqs.hasKeyword(gd, replacement, Keyword.HEXPROOF)).isFalse();
         assertThat(gqs.hasKeyword(gd, replacement, Keyword.INDESTRUCTIBLE)).isFalse();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

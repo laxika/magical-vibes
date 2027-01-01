@@ -190,8 +190,4 @@ class ArwenMortalQueenTest extends BaseCardTest {
         harness.passBothPriorities();
         return findPermanent(player1, "Arwen, Mortal Queen");
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

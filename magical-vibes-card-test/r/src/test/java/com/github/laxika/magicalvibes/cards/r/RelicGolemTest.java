@@ -31,7 +31,7 @@ class RelicGolemTest extends BaseCardTest {
         fillGraveyard(player2, 7);
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        beginAttackerDeclaration(player1);
+        prepareDeclareAttackers(player1);
 
         int relicGolemIndex = gd.playerBattlefields.get(player1.getId()).indexOf(relicGolem);
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(relicGolemIndex), null, null))
@@ -46,7 +46,7 @@ class RelicGolemTest extends BaseCardTest {
         fillGraveyard(player2, 8);
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        beginAttackerDeclaration(player1);
+        prepareDeclareAttackers(player1);
 
         int relicGolemIndex = gd.playerBattlefields.get(player1.getId()).indexOf(relicGolem);
         gs.declareAttackers(gd, player1, List.of(relicGolemIndex), null, null);
@@ -61,7 +61,7 @@ class RelicGolemTest extends BaseCardTest {
         fillGraveyard(player1, 7);
         addAttackingCreature(player1);
 
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
                 .isInstanceOf(IllegalStateException.class)
@@ -75,7 +75,7 @@ class RelicGolemTest extends BaseCardTest {
         fillGraveyard(player1, 8);
         addAttackingCreature(player1);
 
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         assertThatCode(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
                 .doesNotThrowAnyException();
@@ -174,7 +174,7 @@ class RelicGolemTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        beginAttackerDeclaration(player1);
+        prepareDeclareAttackers(player1);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> gs.declareAttackers(gd, player1, List.of(1), null, null));
 
@@ -186,7 +186,7 @@ class RelicGolemTest extends BaseCardTest {
         Permanent golem = addReadyRelicGolem(player1);
         fillGraveyard(player2, 8);
         fillGraveyard(player2, 7);
-        beginAttackerDeclaration(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -195,9 +195,7 @@ class RelicGolemTest extends BaseCardTest {
     }
 
     private Permanent addReadyRelicGolem(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new RelicGolem());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new RelicGolem());
     }
 
     private void fillGraveyard(Player player, int count) {
@@ -208,23 +206,8 @@ class RelicGolemTest extends BaseCardTest {
         harness.setGraveyard(player, cards);
     }
 
-    private void beginAttackerDeclaration(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-    }
-
     private void addAttackingCreature(Player player) {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player, new GrizzlyBears());
         attacker.setAttacking(true);
-    }
-
-    private void beginBlockerDeclaration() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
     }
 }

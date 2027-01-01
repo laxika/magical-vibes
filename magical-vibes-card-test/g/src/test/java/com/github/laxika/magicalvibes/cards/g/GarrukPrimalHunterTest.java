@@ -43,8 +43,8 @@ class GarrukPrimalHunterTest extends BaseCardTest {
         Permanent garruk = addReadyGarruk(player1);
         garruk.setCounterCount(CounterType.LOYALTY, 5);
         // Runeclaw Bear is 2/2; Garruk's Companion is 3/2 — greatest power is 3.
-        addCreature(player1, new RuneclawBear());
-        addCreature(player1, new GarruksCompanion());
+        addCreatureReady(player1, new RuneclawBear());
+        addCreatureReady(player1, new GarruksCompanion());
         harness.setLibrary(player1, library(5));
         int handBefore = harness.getGameData().playerHands.get(player1.getId()).size();
 
@@ -74,8 +74,8 @@ class GarrukPrimalHunterTest extends BaseCardTest {
     void minusThreeIgnoresOpponentCreatures() {
         Permanent garruk = addReadyGarruk(player1);
         garruk.setCounterCount(CounterType.LOYALTY, 5);
-        addCreature(player1, new RuneclawBear());
-        addCreature(player2, new GarruksCompanion());
+        addCreatureReady(player1, new RuneclawBear());
+        addCreatureReady(player2, new GarruksCompanion());
         harness.setLibrary(player1, library(5));
         int handBefore = harness.getGameData().playerHands.get(player1.getId()).size();
 
@@ -124,7 +124,7 @@ class GarrukPrimalHunterTest extends BaseCardTest {
     @DisplayName("-3 uses the greatest power at resolution even after Garruk dies")
     void minusThreeChecksPowerAtResolutionAfterGarrukDies() {
         Permanent garruk = addReadyGarruk(player1);
-        addCreature(player1, new RuneclawBear());
+        addCreatureReady(player1, new RuneclawBear());
         harness.setLibrary(player1, library(5));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
@@ -157,12 +157,6 @@ class GarrukPrimalHunterTest extends BaseCardTest {
         perm.setSummoningSick(false);
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        return perm;
-    }
-
-    private Permanent addCreature(Player player, Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
         return perm;
     }
 

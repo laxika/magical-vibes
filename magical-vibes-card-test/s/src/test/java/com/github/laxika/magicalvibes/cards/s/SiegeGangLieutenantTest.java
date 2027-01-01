@@ -198,8 +198,4 @@ class SiegeGangLieutenantTest extends BaseCardTest {
         harness.passUntilWithNoAttackers(activePlayer, TurnStep.BEGINNING_OF_COMBAT);
         harness.passBothPriorities();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

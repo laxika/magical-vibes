@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -59,7 +58,7 @@ class FairgroundsWardenTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
         harness.setHand(player2, List.of(new Unsummon()));
         harness.addMana(player2, ManaColor.BLUE, 1);
         UUID wardenId = harness.getPermanentId(player1, "Fairgrounds Warden");
@@ -138,17 +137,11 @@ class FairgroundsWardenTest extends BaseCardTest {
     }
 
     private void killWarden() {
-        resetForFollowUpSpell();
+        prepareMainPhase();
         harness.setHand(player2, List.of(new LightningBolt()));
         harness.addMana(player2, ManaColor.RED, 1);
         UUID wardenId = harness.getPermanentId(player1, "Fairgrounds Warden");
         harness.castInstant(player2, 0, wardenId);
         harness.passBothPriorities();
-    }
-
-    private void resetForFollowUpSpell() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

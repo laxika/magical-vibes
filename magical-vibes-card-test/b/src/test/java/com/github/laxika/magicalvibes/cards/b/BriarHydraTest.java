@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -21,17 +20,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({BriarHydra.class, Forest.class, Island.class, Mountain.class, GrizzlyBears.class})
 class BriarHydraTest extends BaseCardTest {
 
-    private Permanent addReady(Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, card);
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
     @Test
     @DisplayName("Combat damage puts one counter per distinct basic land type on a creature you control")
     void combatDamageUsesDomainAndTargetsOwnCreature() {
-        Permanent hydra = addReady(new BriarHydra());
-        Permanent target = addReady(new GrizzlyBears());
+        Permanent hydra = addCreatureReady(player1, new BriarHydra());
+        Permanent target = addCreatureReady(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         opponentCreature.setSummoningSick(false);
 
@@ -59,8 +52,8 @@ class BriarHydraTest extends BaseCardTest {
     @Test
     @DisplayName("Combat damage with no basic land types puts no counters")
     void combatDamageWithNoDomainPutsNoCounters() {
-        Permanent hydra = addReady(new BriarHydra());
-        Permanent target = addReady(new GrizzlyBears());
+        Permanent hydra = addCreatureReady(player1, new BriarHydra());
+        Permanent target = addCreatureReady(player1, new GrizzlyBears());
         hydra.setAttacking(true);
 
         harness.forceActivePlayer(player1);
@@ -77,7 +70,7 @@ class BriarHydraTest extends BaseCardTest {
     @Test
     @DisplayName("The Hydra can target itself and counts distinct types only among its controller's lands")
     void canTargetItselfWithDuplicateLandTypes() {
-        Permanent hydra = addReady(new BriarHydra());
+        Permanent hydra = addCreatureReady(player1, new BriarHydra());
         harness.addToBattlefield(player1, new Forest());
         harness.addToBattlefield(player1, new Forest());
         harness.addToBattlefield(player2, new Island());
@@ -96,8 +89,8 @@ class BriarHydraTest extends BaseCardTest {
     @Test
     @DisplayName("Domain is counted when the trigger resolves even if its source has left")
     void countsDomainAtResolutionAfterSourceLeaves() {
-        Permanent hydra = addReady(new BriarHydra());
-        Permanent target = addReady(new GrizzlyBears());
+        Permanent hydra = addCreatureReady(player1, new BriarHydra());
+        Permanent target = addCreatureReady(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new Forest());
         hydra.setAttacking(true);
 

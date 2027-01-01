@@ -38,16 +38,10 @@ class MasterWarcraftTest extends BaseCardTest {
         harness.castAndResolveInstant(caster, 0);
     }
 
-    private void enterPrecombatMain(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("The controller chooses attackers and blockers for the turn")
     void controllerChoosesCombatDeclarations() {
-        enterPrecombatMain(player1);
+        prepareMainPhase(player1);
         Permanent firstAttacker = addAttacker(player1);
         Permanent secondAttacker = addAttacker(player1);
         Permanent blocker = addBlocker(player2);
@@ -91,7 +85,7 @@ class MasterWarcraftTest extends BaseCardTest {
     @Test
     @DisplayName("The controller may choose not to assign any blockers")
     void controllerMayChooseNoBlockers() {
-        enterPrecombatMain(player1);
+        prepareMainPhase(player1);
         Permanent attacker = addAttacker(player1);
         Permanent blocker = addBlocker(player2);
         castMasterWarcraft(player1);
@@ -115,7 +109,7 @@ class MasterWarcraftTest extends BaseCardTest {
     @Test
     @DisplayName("A non-active controller chooses attackers from the active player's battlefield")
     void nonActiveControllerChoosesAttackers() {
-        enterPrecombatMain(player2);
+        prepareMainPhase(player2);
         Permanent attacker = addAttacker(player2);
         addBlocker(player1);
         castMasterWarcraft(player1);
@@ -139,7 +133,7 @@ class MasterWarcraftTest extends BaseCardTest {
     @Test
     @DisplayName("The controller chooses attackers in every combat phase of the turn")
     void controllerChoosesAttackersInEveryCombatPhaseOfTurn() {
-        enterPrecombatMain(player2);
+        prepareMainPhase(player2);
         Permanent firstAttacker = addAttacker(player2);
         Permanent secondAttacker = addAttacker(player2);
         addBlocker(player1);
@@ -173,7 +167,7 @@ class MasterWarcraftTest extends BaseCardTest {
     @Test
     @DisplayName("The controller chooses blockers in every combat phase of the turn")
     void controllerChoosesBlockersInEveryCombatPhaseOfTurn() {
-        enterPrecombatMain(player1);
+        prepareMainPhase(player1);
         Permanent firstAttacker = addAttacker(player1);
         Permanent secondAttacker = addAttacker(player1);
         addBlocker(player2);
@@ -230,7 +224,7 @@ class MasterWarcraftTest extends BaseCardTest {
     @Test
     @DisplayName("The non-active controller may choose no attackers")
     void nonActiveControllerMayChooseNoAttackers() {
-        enterPrecombatMain(player2);
+        prepareMainPhase(player2);
         Permanent attacker = addAttacker(player2);
         castMasterWarcraft(player1);
 
@@ -244,7 +238,7 @@ class MasterWarcraftTest extends BaseCardTest {
     @Test
     @DisplayName("Choosing attackers does not allow a tapped creature to attack")
     void cannotChooseTappedAttacker() {
-        enterPrecombatMain(player2);
+        prepareMainPhase(player2);
         Permanent attacker = addAttacker(player2);
         Permanent tappedCreature = addAttacker(player2);
         tappedCreature.tap();
@@ -262,7 +256,7 @@ class MasterWarcraftTest extends BaseCardTest {
     @CardUsed({MasterWarcraft.class, BorosRecruit.class, JaceBeleren.class})
     @DisplayName("Choosing the opponent's attackers does not grant choice of attack destinations")
     void nonActiveControllerCannotChooseAttackDestinations() {
-        enterPrecombatMain(player2);
+        prepareMainPhase(player2);
         Permanent attacker = addAttacker(player2);
         addBlocker(player1);
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player1, new JaceBeleren());

@@ -88,9 +88,7 @@ class ConiferWurmTest extends BaseCardTest {
     }
 
     private Permanent addReadyWurm() {
-        Permanent wurm = harness.addToBattlefieldAndReturn(player1, new ConiferWurm());
-        wurm.setSummoningSick(false);
-        return wurm;
+        return addCreatureReady(player1, new ConiferWurm());
     }
 
     private void addSnowPermanent(Player player) {

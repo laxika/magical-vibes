@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.n.NickFuryAgentOfSHIELD;
 import com.github.laxika.magicalvibes.cards.s.Shock;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -26,7 +25,7 @@ class RickJonesDestinedSidekickTest extends BaseCardTest {
     @DisplayName("Mills four cards and may return a milled Hero")
     void millsAndReturnsHero() {
         NickFuryAgentOfSHIELD hero = new NickFuryAgentOfSHIELD();
-        setTopCards(hero, new Forest(), new Shock(), new Shock());
+        harness.setLibrary(player1, hero, new Forest(), new Shock(), new Shock());
         addReadyRick();
 
         activateRick();
@@ -43,7 +42,7 @@ class RickJonesDestinedSidekickTest extends BaseCardTest {
     @DisplayName("May return a milled enchantment")
     void returnsEnchantment() {
         GloriousAnthem enchantment = new GloriousAnthem();
-        setTopCards(enchantment, new Forest(), new Shock(), new Shock());
+        harness.setLibrary(player1, enchantment, new Forest(), new Shock(), new Shock());
         addReadyRick();
 
         activateRick();
@@ -56,7 +55,7 @@ class RickJonesDestinedSidekickTest extends BaseCardTest {
     @Test
     @DisplayName("Does not offer a non-Hero non-enchantment card")
     void noMatchingMilledCard() {
-        setTopCards(new Forest(), new Shock(), new Shock(), new Forest());
+        harness.setLibrary(player1, new Forest(), new Shock(), new Shock(), new Forest());
         addReadyRick();
 
         activateRick();
@@ -68,7 +67,7 @@ class RickJonesDestinedSidekickTest extends BaseCardTest {
     @Test
     void mayDeclineReturningEligibleCard() {
         NickFuryAgentOfSHIELD hero = new NickFuryAgentOfSHIELD();
-        setTopCards(hero, new Forest(), new Forest(), new Forest());
+        harness.setLibrary(player1, hero, new Forest(), new Forest(), new Forest());
         addReadyRick();
 
         activateRick();
@@ -83,7 +82,7 @@ class RickJonesDestinedSidekickTest extends BaseCardTest {
     void returnsOnlyOneOfMultipleEligibleCards() {
         NickFuryAgentOfSHIELD hero = new NickFuryAgentOfSHIELD();
         GloriousAnthem enchantment = new GloriousAnthem();
-        setTopCards(hero, enchantment, new Forest(), new Forest());
+        harness.setLibrary(player1, hero, enchantment, new Forest(), new Forest());
         addReadyRick();
 
         activateRick();
@@ -98,7 +97,7 @@ class RickJonesDestinedSidekickTest extends BaseCardTest {
     void canDeclineFirstEligibleCardAndReturnLaterOne() {
         NickFuryAgentOfSHIELD hero = new NickFuryAgentOfSHIELD();
         GloriousAnthem enchantment = new GloriousAnthem();
-        setTopCards(hero, enchantment, new Forest(), new Forest());
+        harness.setLibrary(player1, hero, enchantment, new Forest(), new Forest());
         addReadyRick();
 
         activateRick();
@@ -113,7 +112,7 @@ class RickJonesDestinedSidekickTest extends BaseCardTest {
     void millsShortLibraryAndReturnsEligibleCard() {
         NickFuryAgentOfSHIELD hero = new NickFuryAgentOfSHIELD();
         Forest land = new Forest();
-        setTopCards(hero, land);
+        harness.setLibrary(player1, hero, land);
         addReadyRick();
 
         activateRick();
@@ -130,7 +129,7 @@ class RickJonesDestinedSidekickTest extends BaseCardTest {
         NickFuryAgentOfSHIELD oldHero = new NickFuryAgentOfSHIELD();
         GloriousAnthem unMilledEnchantment = new GloriousAnthem();
         harness.setGraveyard(player1, List.of(oldHero));
-        setTopCards(new Forest(), new Forest(), new Forest(), new Forest(), unMilledEnchantment);
+        harness.setLibrary(player1, new Forest(), new Forest(), new Forest(), new Forest(), unMilledEnchantment);
         addReadyRick();
 
         activateRick();
@@ -152,9 +151,5 @@ class RickJonesDestinedSidekickTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return rick;
-    }
-
-    private void setTopCards(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

@@ -176,8 +176,7 @@ class SubterraneanHangarTest extends BaseCardTest {
     }
 
     private Permanent addHangarWithCounters(int counters) {
-        Permanent hangar = harness.addToBattlefieldAndReturn(player1, new SubterraneanHangar());
-        hangar.setSummoningSick(false);
+        Permanent hangar = addCreatureReady(player1, new SubterraneanHangar());
         if (counters > 0) {
             hangar.setCounterCount(CounterType.STORAGE, counters);
         }

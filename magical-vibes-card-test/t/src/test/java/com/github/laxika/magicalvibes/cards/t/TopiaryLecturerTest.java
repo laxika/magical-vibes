@@ -20,9 +20,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class TopiaryLecturerTest extends BaseCardTest {
 
     @BeforeEach
-    void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+    void startInMainPhase() {
+        prepareMainPhase();
     }
 
     @Test

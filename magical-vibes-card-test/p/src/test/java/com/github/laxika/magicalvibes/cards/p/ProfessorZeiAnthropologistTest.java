@@ -29,7 +29,7 @@ class ProfessorZeiAnthropologistTest extends BaseCardTest {
         harness.setHand(player1, List.of(discarded));
         harness.setLibrary(player1, List.of(drawn));
 
-        harness.activateAbility(player1, professorIndex(professor), null, null);
+        harness.activateAbility(player1, battlefieldIndex(professor), null, null);
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
 
@@ -46,7 +46,7 @@ class ProfessorZeiAnthropologistTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(returned));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbilityWithGraveyardTargets(player1, professorIndex(professor), 1,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(professor), 1,
                 List.of(returned.getId()));
         harness.passBothPriorities();
 
@@ -67,7 +67,7 @@ class ProfessorZeiAnthropologistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, professorIndex(professor), 1, List.of(creature.getId())))
+                player1, battlefieldIndex(professor), 1, List.of(creature.getId())))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(professor);
@@ -85,7 +85,7 @@ class ProfessorZeiAnthropologistTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, professorIndex(professor), 1, List.of(returned.getId())))
+                player1, battlefieldIndex(professor), 1, List.of(returned.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("during your turn");
     }
@@ -98,7 +98,7 @@ class ProfessorZeiAnthropologistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.forceStep(TurnStep.END_STEP);
 
-        harness.activateAbilityWithGraveyardTargets(player1, professorIndex(professor), 1,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(professor), 1,
                 List.of(returned.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(professor);
@@ -120,7 +120,7 @@ class ProfessorZeiAnthropologistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, professorIndex(professor), 1, List.of(returned.getId())))
+                player1, battlefieldIndex(professor), 1, List.of(returned.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("your graveyard");
 
@@ -136,7 +136,7 @@ class ProfessorZeiAnthropologistTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(returned));
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, professorIndex(professor), 1, List.of(returned.getId())))
+                player1, battlefieldIndex(professor), 1, List.of(returned.getId())))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(professor.isTapped()).isFalse();
@@ -151,7 +151,7 @@ class ProfessorZeiAnthropologistTest extends BaseCardTest {
         Card drawn = new ProfessorZeiAnthropologist();
         harness.setLibrary(player1, List.of(drawn));
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, professorIndex(professor), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(professor), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(professor.isTapped()).isFalse();
@@ -169,7 +169,7 @@ class ProfessorZeiAnthropologistTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.activateAbility(player1, professorIndex(professor), null, null);
+        harness.activateAbility(player1, battlefieldIndex(professor), null, null);
         harness.handleCardChosen(player1, 0);
 
         assertThat(professor.isTapped()).isTrue();
@@ -192,10 +192,10 @@ class ProfessorZeiAnthropologistTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(returned));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, professorIndex(professor), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(professor), null, null))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("summoning sickness");
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, professorIndex(professor), 1, List.of(returned.getId())))
+                player1, battlefieldIndex(professor), 1, List.of(returned.getId())))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("summoning sickness");
 
         assertThat(professor.isTapped()).isFalse();
@@ -205,9 +205,5 @@ class ProfessorZeiAnthropologistTest extends BaseCardTest {
 
     private Permanent addReadyProfessor() {
         return addCreatureReady(player1, new ProfessorZeiAnthropologist());
-    }
-
-    private int professorIndex(Permanent professor) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(professor);
     }
 }

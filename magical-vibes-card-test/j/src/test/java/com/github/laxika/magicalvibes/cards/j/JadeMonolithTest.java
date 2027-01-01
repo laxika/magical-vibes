@@ -36,7 +36,7 @@ class JadeMonolithTest extends BaseCardTest {
         Permanent creature = addReadyStats(player2, 3, 3);
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, monolith), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, monolith), null, creature.getId());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class) != null).isTrue();
@@ -53,7 +53,7 @@ class JadeMonolithTest extends BaseCardTest {
         harness.castInstant(player1, 0, creature.getId());
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, monolith), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, monolith), null, creature.getId());
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice choice =
@@ -75,7 +75,7 @@ class JadeMonolithTest extends BaseCardTest {
         harness.castInstant(player1, 0, protectedCreature.getId());
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, monolith), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, monolith), null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, lightningBolt.getId());
         harness.passBothPriorities();
@@ -97,12 +97,12 @@ class JadeMonolithTest extends BaseCardTest {
         int lifeBefore = gd.getLife(player1.getId());
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, monolith), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, monolith), null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, pyromancer.getId());
 
         // Prodigal Sorcerer pings the protected creature; the damage is redirected to Jade Monolith's controller
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(protectedCreature.getMarkedDamage()).isEqualTo(0);
@@ -122,11 +122,11 @@ class JadeMonolithTest extends BaseCardTest {
         int lifeBefore = gd.getLife(player1.getId());
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, monolith), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, monolith), null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, pyromancer.getId());
 
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, otherCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, otherCreature.getId());
         harness.passBothPriorities();
 
         assertThat(otherCreature.getMarkedDamage()).isEqualTo(1);
@@ -146,12 +146,12 @@ class JadeMonolithTest extends BaseCardTest {
 
         // Choose the decoy (not the pyromancer) as the redirected source
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, monolith), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, monolith), null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, decoySource.getId());
 
         // Prodigal Sorcerer (not the chosen source) pings the protected creature; damage lands normally
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(protectedCreature.getMarkedDamage()).isEqualTo(1);
@@ -170,14 +170,14 @@ class JadeMonolithTest extends BaseCardTest {
         int lifeBefore = gd.getLife(player1.getId());
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, monolith), null, blocker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, monolith), null, blocker.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, attacker.getId());
 
         // player2 attacks with the chosen source, player1's blocker blocks it
         attacker.setAttacking(true);
         prepareDeclareBlockers(player2);
-        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(indexOf(player1, blocker), 0)));
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(battlefieldIndex(player1, blocker), 0)));
         harness.passBothPriorities();
 
         // Blocker takes no damage; the 2 combat damage is redirected to Jade Monolith's controller
@@ -195,7 +195,7 @@ class JadeMonolithTest extends BaseCardTest {
         Permanent source = addReadyStats(player2, 2, 2);
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, monolith), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, monolith), null, creature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
 
@@ -216,7 +216,7 @@ class JadeMonolithTest extends BaseCardTest {
         Permanent source = addReadyStats(player2, 2, 2);
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, monolith), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, monolith), null, creature.getId());
         harness.passBothPriorities();
         assertThat(gd.pendingEffectResolutionEntry).isNotNull();
 
@@ -234,17 +234,17 @@ class JadeMonolithTest extends BaseCardTest {
         harness.setLife(player1, 20);
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, monolith), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, monolith), null, creature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, sorcerer.getId());
 
-        harness.activateAbility(player1, indexOf(player1, sorcerer), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sorcerer), null, creature.getId());
         harness.passBothPriorities();
         assertThat(creature.getMarkedDamage()).isZero();
         harness.assertLife(player1, 19);
 
         sorcerer.untap();
-        harness.activateAbility(player1, indexOf(player1, sorcerer), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sorcerer), null, creature.getId());
         harness.passBothPriorities();
         assertThat(creature.getMarkedDamage()).isEqualTo(1);
         harness.assertLife(player1, 19);
@@ -267,10 +267,10 @@ class JadeMonolithTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, monolith), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, monolith), null, creature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, sorcerer.getId());
-        harness.activateAbility(player1, indexOf(player1, sorcerer), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sorcerer), null, creature.getId());
         harness.passBothPriorities();
         resolveAllTriggers();
 
@@ -287,13 +287,13 @@ class JadeMonolithTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, monolith), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, monolith), null, creature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, source.getId());
         gd.playerBattlefields.get(player1.getId()).remove(source);
         gd.playerGraveyards.get(player1.getId()).add(source.getCard());
 
-        harness.activateAbility(player1, indexOf(player1, monolith), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, monolith), null, creature.getId());
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice choice =
@@ -311,11 +311,11 @@ class JadeMonolithTest extends BaseCardTest {
         Permanent nighthawk = addCreatureReady(player2, new VampireNighthawk());
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, monolith), null, gorilla.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, monolith), null, gorilla.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, nighthawk.getId());
 
-        harness.activateAbility(player1, indexOf(player1, gorilla), null, nighthawk.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, gorilla), null, nighthawk.getId());
         harness.passBothPriorities();
 
         assertThat(gorilla.getMarkedDamage()).isZero();
@@ -332,10 +332,6 @@ class JadeMonolithTest extends BaseCardTest {
         return addCreatureReady(player, card);
     }
 
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
-    }
-
     @Test
     @CardUsed(Shatter.class)
     @DisplayName("The redirection stays once Jade Monolith has left the battlefield")
@@ -347,7 +343,7 @@ class JadeMonolithTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, creature.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, monolith), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, monolith), null, creature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, bolt.getId());
         harness.setHand(player2, List.of(new Shatter()));

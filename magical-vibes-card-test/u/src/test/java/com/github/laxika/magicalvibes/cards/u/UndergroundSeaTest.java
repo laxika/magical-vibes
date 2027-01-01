@@ -72,8 +72,6 @@ class UndergroundSeaTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
     private Permanent addUndergroundSeaReady() {
-        Permanent undergroundSea = harness.addToBattlefieldAndReturn(player1, new UndergroundSea());
-        undergroundSea.setSummoningSick(false);
-        return undergroundSea;
+        return addCreatureReady(player1, new UndergroundSea());
     }
 }

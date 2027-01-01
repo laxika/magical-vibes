@@ -163,8 +163,6 @@ class CarnageTyrantTest extends BaseCardTest {
     }
 
     private Permanent addTyrantReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CarnageTyrant());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new CarnageTyrant());
     }
 }

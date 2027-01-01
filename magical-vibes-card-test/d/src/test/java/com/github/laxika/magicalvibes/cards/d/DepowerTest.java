@@ -132,8 +132,7 @@ class DepowerTest extends BaseCardTest {
     }
 
     private Permanent addAttacker(Player controller, Player defender, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(controller, card);
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(controller, card);
         permanent.setAttacking(true);
         permanent.setAttackTarget(defender.getId());
         return permanent;

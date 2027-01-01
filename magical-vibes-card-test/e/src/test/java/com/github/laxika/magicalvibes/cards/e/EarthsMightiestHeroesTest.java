@@ -28,7 +28,7 @@ class EarthsMightiestHeroesTest extends BaseCardTest {
         Shock shock3 = new Shock();
         Shock shock4 = new Shock();
         Shock shock5 = new Shock();
-        setLibrary(first, shock1, second, shock2, shock3, shock4, shock5);
+        harness.setLibrary(player1, first, shock1, second, shock2, shock3, shock4, shock5);
 
         cast(List.of());
 
@@ -58,7 +58,7 @@ class EarthsMightiestHeroesTest extends BaseCardTest {
         Shock shock3 = new Shock();
         Shock shock4 = new Shock();
         Shock shock5 = new Shock();
-        setLibrary(first, shock1, second, shock2, third, shock3, shock4, shock5);
+        harness.setLibrary(player1, first, shock1, second, shock2, third, shock3, shock4, shock5);
 
         cast(List.of(teammate1.getId(), teammate2.getId(), teammate3.getId()));
 
@@ -81,7 +81,7 @@ class EarthsMightiestHeroesTest extends BaseCardTest {
     void mayDeclineTheCreatureWithoutTeamwork() {
         GrizzlyBears creature = new GrizzlyBears();
         Shock other = new Shock();
-        setLibrary(creature, other);
+        harness.setLibrary(player1, creature, other);
 
         cast(List.of());
         harness.handleCardChosen(player1, -1);
@@ -99,7 +99,7 @@ class EarthsMightiestHeroesTest extends BaseCardTest {
         GrizzlyBears selected = new GrizzlyBears();
         GrizzlyBears declined = new GrizzlyBears();
         Shock other = new Shock();
-        setLibrary(selected, declined, other);
+        harness.setLibrary(player1, selected, declined, other);
 
         cast(List.of(teammate1.getId(), teammate2.getId(), teammate3.getId()));
         harness.handleMultipleCardsChosen(player1, List.of(selected.getId()));
@@ -119,7 +119,7 @@ class EarthsMightiestHeroesTest extends BaseCardTest {
         Permanent teammate3 = addCreatureReady(player1, new GrizzlyBears());
         GrizzlyBears first = new GrizzlyBears();
         GrizzlyBears second = new GrizzlyBears();
-        setLibrary(first, second);
+        harness.setLibrary(player1, first, second);
 
         cast(List.of(teammate1.getId(), teammate2.getId(), teammate3.getId()));
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -166,7 +166,7 @@ class EarthsMightiestHeroesTest extends BaseCardTest {
         first.setSummoningSick(true);
         second.setSummoningSick(true);
         third.setSummoningSick(true);
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         cast(List.of(first.getId(), second.getId(), third.getId()));
 
@@ -178,7 +178,7 @@ class EarthsMightiestHeroesTest extends BaseCardTest {
 
     @Test
     void resolvesWithAnEmptyLibrary() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         cast(List.of());
 
@@ -194,9 +194,5 @@ class EarthsMightiestHeroesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.castSorceryWithSacrifices(player1, 0, null, teamworkPermanents);
         harness.passBothPriorities();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

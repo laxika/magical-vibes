@@ -179,8 +179,6 @@ class ONaginataTest extends BaseCardTest {
     }
 
     private Permanent addReadyNaginata(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new ONaginata());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new ONaginata());
     }
 }

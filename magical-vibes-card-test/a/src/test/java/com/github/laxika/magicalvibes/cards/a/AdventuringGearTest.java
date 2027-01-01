@@ -241,8 +241,6 @@ class AdventuringGearTest extends BaseCardTest {
     }
 
     private Permanent addGearReady(Player player) {
-        Permanent gear = harness.addToBattlefieldAndReturn(player, new AdventuringGear());
-        gear.setSummoningSick(false);
-        return gear;
+        return addCreatureReady(player, new AdventuringGear());
     }
 }

@@ -134,8 +134,7 @@ class YaroksFenlurkerTest extends BaseCardTest {
     }
 
     private Permanent addReadyFenlurker(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new YaroksFenlurker());
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(player, new YaroksFenlurker());
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return permanent;

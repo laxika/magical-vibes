@@ -150,13 +150,7 @@ class NyxWeaverTest extends BaseCardTest {
     }
 
     private Permanent addReadyNyxWeaver(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new NyxWeaver());
-        perm.setSummoningSick(false);
-        return perm;
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
+        return addCreatureReady(player, new NyxWeaver());
     }
 
     private List<UUID> handIds(Player player) {

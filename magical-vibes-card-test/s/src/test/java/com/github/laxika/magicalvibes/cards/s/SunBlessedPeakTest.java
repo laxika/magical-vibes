@@ -133,8 +133,6 @@ class SunBlessedPeakTest extends BaseCardTest {
     }
 
     private Permanent addReadyPeak() {
-        Permanent peak = harness.addToBattlefieldAndReturn(player1, new SunBlessedPeak());
-        peak.setSummoningSick(false);
-        return peak;
+        return addCreatureReady(player1, new SunBlessedPeak());
     }
 }

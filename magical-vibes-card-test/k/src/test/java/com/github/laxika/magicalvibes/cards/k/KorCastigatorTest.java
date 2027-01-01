@@ -30,7 +30,7 @@ class KorCastigatorTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, attacker)))))
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("cannot block");
     }
@@ -43,7 +43,7 @@ class KorCastigatorTest extends BaseCardTest {
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, attacker))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker))));
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -56,7 +56,7 @@ class KorCastigatorTest extends BaseCardTest {
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, attacker))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker))));
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -69,7 +69,7 @@ class KorCastigatorTest extends BaseCardTest {
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, attacker))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker))));
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -85,7 +85,7 @@ class KorCastigatorTest extends BaseCardTest {
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, otherAttacker))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, otherAttacker))));
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -105,9 +105,5 @@ class KorCastigatorTest extends BaseCardTest {
         card.setToughness(1);
         card.setSubtypes(List.of(subtypes));
         return card;
-    }
-
-    private int indexOf(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

@@ -169,8 +169,6 @@ class IronShieldElfTest extends BaseCardTest {
     }
 
     private Permanent addElfReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new IronShieldElf());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new IronShieldElf());
     }
 }

@@ -192,9 +192,7 @@ class ClifftopRetreatTest extends BaseCardTest {
     }
 
     private Permanent addRetreatReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ClifftopRetreat());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ClifftopRetreat());
     }
 
     private Permanent findRetreat(Player player) {

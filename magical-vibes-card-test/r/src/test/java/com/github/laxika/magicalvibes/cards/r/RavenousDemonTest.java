@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -44,7 +43,7 @@ class RavenousDemonTest extends BaseCardTest {
     void activatingSacrificesOnlyHumanAndTransforms() {
         Permanent demon = harness.addToBattlefieldAndReturn(player1, new RavenousDemon());
         harness.addToBattlefieldAndReturn(player1, new ThrabenHeretic());
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -58,7 +57,7 @@ class RavenousDemonTest extends BaseCardTest {
     void frontActivationIgnoresNonHumanCreatures() {
         Permanent demon = harness.addToBattlefieldAndReturn(player1, new RavenousDemon());
         harness.addToBattlefieldAndReturn(player1, new BlackCat());
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -73,7 +72,7 @@ class RavenousDemonTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new ThrabenHeretic());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new MidnightGuard());
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new BlackCat());
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, null);
 
@@ -89,7 +88,7 @@ class RavenousDemonTest extends BaseCardTest {
         Permanent demon = harness.addToBattlefieldAndReturn(player1, new RavenousDemon());
         Permanent first = harness.addToBattlefieldAndReturn(player1, new ThrabenHeretic());
         harness.addToBattlefieldAndReturn(player1, new MidnightGuard());
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, null);
         harness.handlePermanentChosen(player1, first.getId());
@@ -150,7 +149,7 @@ class RavenousDemonTest extends BaseCardTest {
     void sacrificeIsPaidBeforeResolution() {
         Permanent demon = harness.addToBattlefieldAndReturn(player1, new RavenousDemon());
         harness.addToBattlefield(player1, new ThrabenHeretic());
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, null);
 
@@ -179,7 +178,7 @@ class RavenousDemonTest extends BaseCardTest {
     void cannotSacrificeOpponentsHuman() {
         Permanent demon = harness.addToBattlefieldAndReturn(player1, new RavenousDemon());
         harness.addToBattlefield(player2, new ThrabenHeretic());
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -260,11 +259,6 @@ class RavenousDemonTest extends BaseCardTest {
 
         assertThat(archdemon.isTapped()).isTrue();
         harness.assertLife(player1, 20);
-    }
-    private void forceSorcerySpeed(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private Permanent addTransformedArchdemon(Player player) {

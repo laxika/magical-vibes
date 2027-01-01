@@ -20,9 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class JawboneSkulkinTest extends BaseCardTest {
 
     private Permanent addSkulkin() {
-        Permanent skulkin = harness.addToBattlefieldAndReturn(player1, new JawboneSkulkin());
-        skulkin.setSummoningSick(false);
-        return skulkin;
+        return addCreatureReady(player1, new JawboneSkulkin());
     }
 
     @Test

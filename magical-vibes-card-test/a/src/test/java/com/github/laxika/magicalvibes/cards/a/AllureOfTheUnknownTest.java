@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.n.NyxbornBrute;
 import com.github.laxika.magicalvibes.cards.t.ThrillOfPossibility;
 import com.github.laxika.magicalvibes.cards.w.WalkingBallista;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -31,7 +30,7 @@ class AllureOfTheUnknownTest extends BaseCardTest {
         Forest forest3 = new Forest();
         Forest forest4 = new Forest();
         NyxbornBrute untouched = new NyxbornBrute();
-        setLibrary(forest1, firstBear, forest2, chosenBear, forest3, forest4, untouched);
+        harness.setLibrary(player1, forest1, firstBear, forest2, chosenBear, forest3, forest4, untouched);
 
         castAndResolve();
 
@@ -66,7 +65,7 @@ class AllureOfTheUnknownTest extends BaseCardTest {
         Forest forest5 = new Forest();
         Forest forest6 = new Forest();
         NyxbornBrute untouched = new NyxbornBrute();
-        setLibrary(forest1, forest2, forest3, forest4, forest5, forest6, untouched);
+        harness.setLibrary(player1, forest1, forest2, forest3, forest4, forest5, forest6, untouched);
 
         castAndResolve();
 
@@ -82,7 +81,7 @@ class AllureOfTheUnknownTest extends BaseCardTest {
     void decliningLeavesCardExiledWithoutDuplicatingRevealedCards() {
         NyxbornBrute chosen = new NyxbornBrute();
         Forest rest = new Forest();
-        setLibrary(chosen, rest);
+        harness.setLibrary(player1, chosen, rest);
         harness.setLibrary(player2, List.of());
 
         castAndResolve();
@@ -100,7 +99,7 @@ class AllureOfTheUnknownTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library reveals nothing and does not cause a draw loss")
     void emptyLibraryDoesNothing() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         castAndResolve();
 
@@ -114,7 +113,7 @@ class AllureOfTheUnknownTest extends BaseCardTest {
     @DisplayName("A free spell cannot be cast if its mandatory discard cost cannot be paid")
     void cannotCastThrillWithoutACardToDiscard() {
         ThrillOfPossibility chosen = new ThrillOfPossibility();
-        setLibrary(chosen);
+        harness.setLibrary(player1, chosen);
         harness.setHand(player2, List.of());
 
         castAndResolve();
@@ -131,7 +130,7 @@ class AllureOfTheUnknownTest extends BaseCardTest {
     void opponentPaysTheAdditionalCostOfTheFreeSpell() {
         ThrillOfPossibility chosen = new ThrillOfPossibility();
         Forest rest = new Forest();
-        setLibrary(chosen, rest);
+        harness.setLibrary(player1, chosen, rest);
         Forest discarded = new Forest();
         harness.setHand(player2, List.of(discarded));
         NyxbornBrute firstDraw = new NyxbornBrute();
@@ -157,7 +156,7 @@ class AllureOfTheUnknownTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new NyxbornBrute());
         Permanent spared = harness.addToBattlefieldAndReturn(player2, new NyxbornBrute());
         FinalDeath chosen = new FinalDeath();
-        setLibrary(chosen);
+        harness.setLibrary(player1, chosen);
 
         castAndResolve();
         harness.handleMayAbilityChosen(player2, true);
@@ -179,7 +178,7 @@ class AllureOfTheUnknownTest extends BaseCardTest {
     @DisplayName("X is 0 for an exiled card with {X} in its mana cost, even if the opponent has mana available")
     void freeSpellIsCastWithXEqualToZero() {
         WalkingBallista chosen = new WalkingBallista();
-        setLibrary(chosen);
+        harness.setLibrary(player1, chosen);
         harness.addMana(player2, ManaColor.COLORLESS, 4);
 
         castAndResolve();
@@ -195,9 +194,5 @@ class AllureOfTheUnknownTest extends BaseCardTest {
     private void castAndResolve() {
         harness.castFromHand(player1, new AllureOfTheUnknown(), "{3}{B}{R}");
         harness.passBothPriorities();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

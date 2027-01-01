@@ -158,8 +158,7 @@ class MadblindMountainTest extends BaseCardTest {
     }
 
     private Permanent addMountain(Player player) {
-        Permanent mountain = harness.addToBattlefieldAndReturn(player, new MadblindMountain());
-        mountain.setSummoningSick(false);
+        Permanent mountain = addCreatureReady(player, new MadblindMountain());
         mountain.untap();
         return mountain;
     }

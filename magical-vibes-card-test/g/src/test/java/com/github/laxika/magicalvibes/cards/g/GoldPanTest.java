@@ -158,9 +158,7 @@ class GoldPanTest extends BaseCardTest {
     }
 
     private Permanent addPanReady(Player player) {
-        Permanent pan = harness.addToBattlefieldAndReturn(player, new GoldPan());
-        pan.setSummoningSick(false);
-        return pan;
+        return addCreatureReady(player, new GoldPan());
     }
 
     private Permanent addCreatureReady(Player player) {

@@ -152,9 +152,7 @@ class BodyDropperTest extends BaseCardTest {
     }
 
     private Permanent addReadyBodyDropper() {
-        Permanent bodyDropper = harness.addToBattlefieldAndReturn(player1, new BodyDropper());
-        bodyDropper.setSummoningSick(false);
-        return bodyDropper;
+        return addCreatureReady(player1, new BodyDropper());
     }
 
     private void addActivationMana() {

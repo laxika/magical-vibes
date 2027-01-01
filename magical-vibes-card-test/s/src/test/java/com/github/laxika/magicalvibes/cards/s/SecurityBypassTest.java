@@ -27,10 +27,10 @@ class SecurityBypassTest extends BaseCardTest {
         attachAura(attacker);
         Permanent blocker = addCreatureReady(player2, new ChromeCat());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, attacker)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, attacker)));
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, blocker), indexOf(player1, attacker)))))
+                List.of(new BlockerAssignment(battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be blocked");
     }
@@ -42,9 +42,9 @@ class SecurityBypassTest extends BaseCardTest {
         Permanent otherAttacker = addCreatureReady(player1, new ChromeCat());
         Permanent blocker = addCreatureReady(player2, new ChromeCat());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, attacker), indexOf(player1, otherAttacker)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, attacker), battlefieldIndex(player1, otherAttacker)));
         gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, blocker), indexOf(player1, attacker))));
+                List.of(new BlockerAssignment(battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker))));
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -56,7 +56,7 @@ class SecurityBypassTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Mountain()));
         harness.setLibrary(player1, List.of(new ChromeCat()));
 
-        declareAttackers(List.of(indexOf(player1, attacker)));
+        declareAttackers(List.of(battlefieldIndex(player1, attacker)));
         resolveCombat();
         harness.passBothPriorities();
 
@@ -75,7 +75,7 @@ class SecurityBypassTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Mountain()));
         harness.setLibrary(player1, List.of(new ChromeCat()));
 
-        declareAttackers(List.of(indexOf(player1, attacker)));
+        declareAttackers(List.of(battlefieldIndex(player1, attacker)));
         resolveCombat();
         harness.passBothPriorities();
 
@@ -109,7 +109,7 @@ class SecurityBypassTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Mountain()));
         harness.setLibrary(player2, List.of(new ChromeCat()));
 
-        declareAttackers(player2, List.of(indexOf(player2, attacker)));
+        declareAttackers(player2, List.of(battlefieldIndex(player2, attacker)));
         resolveCombat(player2);
         resolveAllTriggers();
 
@@ -132,7 +132,7 @@ class SecurityBypassTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Mountain()));
         harness.setLibrary(player1, List.of(new ChromeCat()));
 
-        declareAttackers(List.of(indexOf(player1, attacker), indexOf(player1, otherAttacker)));
+        declareAttackers(List.of(battlefieldIndex(player1, attacker), battlefieldIndex(player1, otherAttacker)));
         resolveCombat();
         resolveAllTriggers();
 
@@ -147,10 +147,6 @@ class SecurityBypassTest extends BaseCardTest {
     private void attachAura(Permanent creature) {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new SecurityBypass());
         aura.setAttachedTo(creature.getId());
-    }
-
-    private int indexOf(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     private void discardByName(String cardName) {
@@ -173,10 +169,10 @@ class SecurityBypassTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new ChromeCat());
         harness.addToBattlefield(player2, new DressDown());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, attacker)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, attacker)));
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, blocker), indexOf(player1, attacker)))))
+                List.of(new BlockerAssignment(battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be blocked");
     }
@@ -189,7 +185,7 @@ class SecurityBypassTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Mountain()));
         harness.setLibrary(player1, List.of(new ChromeCat()));
 
-        declareAttackers(List.of(indexOf(player1, attacker)));
+        declareAttackers(List.of(battlefieldIndex(player1, attacker)));
         resolveCombat();
         resolveAllTriggers();
 

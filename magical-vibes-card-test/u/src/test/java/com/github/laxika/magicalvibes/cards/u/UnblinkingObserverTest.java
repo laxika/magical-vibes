@@ -134,8 +134,6 @@ class UnblinkingObserverTest extends BaseCardTest {
     }
 
     private Permanent addReadyObserver() {
-        Permanent observer = harness.addToBattlefieldAndReturn(player1, new UnblinkingObserver());
-        observer.setSummoningSick(false);
-        return observer;
+        return addCreatureReady(player1, new UnblinkingObserver());
     }
 }

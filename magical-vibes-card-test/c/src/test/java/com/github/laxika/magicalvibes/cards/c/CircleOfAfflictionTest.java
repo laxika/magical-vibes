@@ -24,7 +24,7 @@ class CircleOfAfflictionTest extends BaseCardTest {
     @Test
     void chosenColorSourceDamageCanBePaidToDrainTargetPlayer() {
         addCircleChoosing(CardColor.RED);
-        preparePlayer1MainPhase();
+        prepareMainPhase();
         addCreatureReady(player1, new ProdigalPyromancer());
         harness.addMana(player2, ManaColor.COLORLESS, 1);
 
@@ -48,7 +48,7 @@ class CircleOfAfflictionTest extends BaseCardTest {
     void redSourceTriggersUnderGhostlyFlame() {
         addCircleChoosing(CardColor.RED);
         harness.addToBattlefield(player2, new GhostlyFlame());
-        preparePlayer1MainPhase();
+        prepareMainPhase();
         addCreatureReady(player1, new ProdigalPyromancer());
         harness.addMana(player2, ManaColor.COLORLESS, 1);
 
@@ -67,7 +67,7 @@ class CircleOfAfflictionTest extends BaseCardTest {
     @Test
     void decliningPaymentDoesNotDrainTargetPlayer() {
         addCircleChoosing(CardColor.RED);
-        preparePlayer1MainPhase();
+        prepareMainPhase();
         addCreatureReady(player1, new ProdigalPyromancer());
 
         harness.activateAbility(player1, 0, null, player2.getId());
@@ -86,7 +86,7 @@ class CircleOfAfflictionTest extends BaseCardTest {
     @Test
     void damageToAnotherPlayerDoesNotTrigger() {
         addCircleChoosing(CardColor.RED);
-        preparePlayer1MainPhase();
+        prepareMainPhase();
         addCreatureReady(player1, new ProdigalPyromancer());
 
         harness.activateAbility(player1, 0, null, player1.getId());
@@ -100,7 +100,7 @@ class CircleOfAfflictionTest extends BaseCardTest {
     @Test
     void sourceOfAnotherColorDoesNotTrigger() {
         addCircleChoosing(CardColor.RED);
-        preparePlayer1MainPhase();
+        prepareMainPhase();
         Permanent attacker = addCreatureReady(player1, new MireBoa());
         attacker.setAttacking(true);
 
@@ -113,7 +113,7 @@ class CircleOfAfflictionTest extends BaseCardTest {
     @Test
     void chosenColorCombatDamageAlsoTriggers() {
         addCircleChoosing(CardColor.RED);
-        preparePlayer1MainPhase();
+        prepareMainPhase();
         Permanent attacker = addCreatureReady(player1, new ProdigalPyromancer());
         attacker.setAttacking(true);
 
@@ -132,7 +132,7 @@ class CircleOfAfflictionTest extends BaseCardTest {
     @Test
     void controllerCanTargetThemselvesAfterTheirOwnSourceDealsDamage() {
         addCircleChoosing(CardColor.RED);
-        preparePlayer1MainPhase();
+        prepareMainPhase();
         addCreatureReady(player2, new ProdigalPyromancer());
         harness.addMana(player2, ManaColor.COLORLESS, 1);
 
@@ -150,7 +150,7 @@ class CircleOfAfflictionTest extends BaseCardTest {
     @Test
     void damageToControllersCreatureDoesNotTrigger() {
         addCircleChoosing(CardColor.RED);
-        preparePlayer1MainPhase();
+        prepareMainPhase();
         addCreatureReady(player1, new ProdigalPyromancer());
         Permanent victim = addCreatureReady(player2, new MireBoa());
 
@@ -166,7 +166,7 @@ class CircleOfAfflictionTest extends BaseCardTest {
     @Test
     void singleHitOfTwoDamageTriggersOnlyOnceAndGainsOnlyOneLife() {
         addCircleChoosing(CardColor.GREEN);
-        preparePlayer1MainPhase();
+        prepareMainPhase();
         Permanent attacker = addCreatureReady(player1, new MireBoa());
         attacker.setAttacking(true);
 
@@ -186,7 +186,7 @@ class CircleOfAfflictionTest extends BaseCardTest {
     @Test
     void simultaneousDamageToBothPlayersTriggersOnlyOnceForController() {
         addCircleChoosing(CardColor.RED);
-        preparePlayer1MainPhase();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new Pyrohemia());
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -214,11 +214,5 @@ class CircleOfAfflictionTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player2, color.name());
-    }
-
-    private void preparePlayer1MainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

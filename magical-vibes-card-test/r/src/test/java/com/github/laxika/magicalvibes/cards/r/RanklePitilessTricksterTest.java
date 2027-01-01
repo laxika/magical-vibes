@@ -67,8 +67,6 @@ class RanklePitilessTricksterTest extends BaseCardTest {
     }
 
     private Permanent addReadyRankle() {
-        Permanent rankle = harness.addToBattlefieldAndReturn(player1, new RanklePitilessTrickster());
-        rankle.setSummoningSick(false);
-        return rankle;
+        return addCreatureReady(player1, new RanklePitilessTrickster());
     }
 }

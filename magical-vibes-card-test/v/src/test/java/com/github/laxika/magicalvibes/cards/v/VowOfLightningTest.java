@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -43,7 +42,7 @@ class VowOfLightningTest extends BaseCardTest {
         attachVowOfLightning(player2, creature);
         Permanent planeswalker = addPlaneswalker(player2);
 
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1,
                 List.of(0), Map.of(0, player2.getId())))
@@ -152,7 +151,7 @@ class VowOfLightningTest extends BaseCardTest {
         assertThat(als.getValidAttackTargetIds(gd, player1.getId())).contains(battle.getId());
         assertThat(als.canAttackDefender(gd, creature, battle.getId())).isTrue();
 
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
         gs.declareAttackers(gd, player1, List.of(0), Map.of(0, battle.getId()));
     }
 
@@ -160,13 +159,6 @@ class VowOfLightningTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(controller, new VowOfLightning());
         aura.setAttachedTo(creature.getId());
         return aura;
-    }
-
-    private void beginAttack(Player attacker) {
-        harness.forceActivePlayer(attacker);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 
     private Permanent addPlaneswalker(Player player) {

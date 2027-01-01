@@ -28,13 +28,13 @@ class LighthouseChronologistTest extends BaseCardTest {
             levelUp(player1);
         }
         assertThat(chronologist.getCounterCount(CounterType.LEVEL)).isEqualTo(4);
-        assertStats(chronologist, 2, 4);
+        assertPowerToughness(chronologist, 2, 4);
 
         for (int i = 0; i < 3; i++) {
             levelUp(player1);
         }
         assertThat(chronologist.getCounterCount(CounterType.LEVEL)).isEqualTo(7);
-        assertStats(chronologist, 3, 5);
+        assertPowerToughness(chronologist, 3, 5);
     }
 
     @Test
@@ -130,12 +130,12 @@ class LighthouseChronologistTest extends BaseCardTest {
         int originalPower = gqs.getEffectivePower(gd, chronologist);
         int originalToughness = gqs.getEffectiveToughness(gd, chronologist);
         chronologist.setCounterCount(CounterType.LEVEL, 8);
-        assertStats(chronologist, 3, 5);
+        assertPowerToughness(chronologist, 3, 5);
 
         chronologist.setCounterCount(CounterType.LEVEL, 6);
-        assertStats(chronologist, 2, 4);
+        assertPowerToughness(chronologist, 2, 4);
         chronologist.setCounterCount(CounterType.LEVEL, 3);
-        assertStats(chronologist, originalPower, originalToughness);
+        assertPowerToughness(chronologist, originalPower, originalToughness);
     }
 
     @Test
@@ -188,11 +188,6 @@ class LighthouseChronologistTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         gs.advanceStep(gd);
-    }
-
-    private void assertStats(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
     }
 
     @Test

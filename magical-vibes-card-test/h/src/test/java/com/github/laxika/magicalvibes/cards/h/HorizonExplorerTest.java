@@ -33,21 +33,13 @@ class HorizonExplorerTest extends BaseCardTest {
 
     @Test
     void attackingAPlayerCreatesOneLander() {
-        Permanent explorer = addReadyCreature(player1, new HorizonExplorer());
-        Permanent attacker = addReadyCreature(player1, new GrizzlyBears());
+        Permanent explorer = addCreatureReady(player1, new HorizonExplorer());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(explorer),
                 gd.playerBattlefields.get(player1.getId()).indexOf(attacker)));
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Lander")).hasSize(1);
-    }
-
-    private Permanent addReadyCreature(com.github.laxika.magicalvibes.model.Player player,
-                                       com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = new Permanent(card);
-        permanent.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(permanent);
-        return permanent;
     }
 }

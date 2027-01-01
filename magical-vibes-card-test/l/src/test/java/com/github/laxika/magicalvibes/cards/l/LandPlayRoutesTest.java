@@ -111,7 +111,7 @@ class LandPlayRoutesTest extends BaseCardTest {
                 land.setSubtypes(List.of(CardSubtype.ELEMENTAL));
                 Permanent horde = addCreatureReady(player1, new HordeOfNotions());
                 harness.setGraveyard(player1, List.of(land));
-                harness.activateAbility(player1, indexOf(horde), 0, null, land.getId(), Zone.GRAVEYARD);
+                harness.activateAbility(player1, battlefieldIndex(horde), 0, null, land.getId(), Zone.GRAVEYARD);
                 harness.passBothPriorities();
                 harness.handleMayAbilityChosen(player1, true);
             }
@@ -126,12 +126,8 @@ class LandPlayRoutesTest extends BaseCardTest {
         }
     }
 
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     private void activate(Permanent source, Integer xValue, Player target) {
-        harness.activateAbility(player1, indexOf(source), 0, xValue, target == null ? null : target.getId());
+        harness.activateAbility(player1, battlefieldIndex(source), 0, xValue, target == null ? null : target.getId());
     }
 
     private void assertPlayedOnce(Card land) {
@@ -244,7 +240,7 @@ class LandPlayRoutesTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        harness.activateAbility(player1, indexOf(visionary), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(visionary), 0, null, null);
         harness.passBothPriorities();
         harness.castFromExile(player1, gd.getPlayerExiledCards(player1.getId()).getFirst().getId());
         answers.run();
@@ -283,7 +279,7 @@ class LandPlayRoutesTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.addMana(player1, ManaColor.COLORLESS, 5);
-        harness.activateAbility(player1, indexOf(aperture), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(aperture), 0, null, null);
         harness.passBothPriorities();
     }
 

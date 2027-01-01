@@ -144,8 +144,7 @@ class PhyrexianRevokerTest extends BaseCardTest {
     }
 
     private Permanent addReadyAnatomist(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new VedalkenAnatomist());
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(player, new VedalkenAnatomist());
         harness.addMana(player, ManaColor.BLUE, 3);
         return permanent;
     }

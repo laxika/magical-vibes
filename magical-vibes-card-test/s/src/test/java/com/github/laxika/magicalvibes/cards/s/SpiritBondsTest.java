@@ -215,9 +215,6 @@ class SpiritBondsTest extends BaseCardTest {
         card.setToughness(1);
         card.setSubtypes(List.of(CardSubtype.SPIRIT));
         card.setToken(true);
-        Permanent permanent = new Permanent(card);
-        permanent.setSummoningSick(false);
-        gd.playerBattlefields.get(player1.getId()).add(permanent);
-        return permanent;
+        return addCreatureReady(player1, card);
     }
 }

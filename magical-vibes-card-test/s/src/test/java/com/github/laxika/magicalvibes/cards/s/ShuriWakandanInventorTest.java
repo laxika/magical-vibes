@@ -56,7 +56,7 @@ class ShuriWakandanInventorTest extends BaseCardTest {
         Permanent copySource = harness.addToBattlefieldAndReturn(player1, new UrzasSylex());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(shuri), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(shuri), 0,
                 List.of(target.getId(), copySource.getId()));
         harness.passBothPriorities();
 
@@ -77,7 +77,7 @@ class ShuriWakandanInventorTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new UrzasSylex());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(shuri), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(shuri), 0,
                 List.of(target.getId(), target.getId()));
         harness.passBothPriorities();
 
@@ -92,7 +92,7 @@ class ShuriWakandanInventorTest extends BaseCardTest {
         Permanent opponentArtifact = harness.addToBattlefieldAndReturn(player2, new WornPowerstone());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, indexOf(shuri), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(shuri), 0,
                 List.of(opponentArtifact.getId(), ownArtifact.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("artifact you control");
@@ -109,7 +109,7 @@ class ShuriWakandanInventorTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, indexOf(shuri), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(shuri), 0,
                 List.of(target.getId(), copySource.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("sorcery speed");
@@ -134,7 +134,7 @@ class ShuriWakandanInventorTest extends BaseCardTest {
         Permanent copySource = harness.addToBattlefieldAndReturn(player1, new UrzasSylex());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(shuri), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(shuri), 0,
                 List.of(target.getId(), copySource.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(target);
         gd.playerBattlefields.get(player2.getId()).add(target);
@@ -151,7 +151,7 @@ class ShuriWakandanInventorTest extends BaseCardTest {
         Permanent copySource = harness.addToBattlefieldAndReturn(player1, new UrzasSylex());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(shuri), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(shuri), 0,
                 List.of(target.getId(), copySource.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(copySource);
         gd.playerBattlefields.get(player2.getId()).add(copySource);
@@ -168,13 +168,13 @@ class ShuriWakandanInventorTest extends BaseCardTest {
         copySource.tap();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(shuri), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(shuri), 0,
                 List.of(target.getId(), copySource.getId()));
         harness.passBothPriorities();
 
         assertThat(target.getCard().getName()).isEqualTo("Worn Powerstone");
         assertThat(target.isTapped()).isFalse();
-        harness.tapPermanent(player1, indexOf(target));
+        harness.tapPermanent(player1, battlefieldIndex(target));
         assertThat(target.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(2);
     }
@@ -186,7 +186,7 @@ class ShuriWakandanInventorTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new WornPowerstone());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, indexOf(shuri), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(shuri), 0,
                 List.of(artifact.getId(), creature.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("artifact you control");
@@ -198,9 +198,5 @@ class ShuriWakandanInventorTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         return shuri;
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

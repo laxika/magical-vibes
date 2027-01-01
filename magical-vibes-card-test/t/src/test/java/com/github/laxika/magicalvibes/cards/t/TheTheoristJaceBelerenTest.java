@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.Millstone;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -25,7 +24,7 @@ class TheTheoristJaceBelerenTest extends BaseCardTest {
     @Test
     @DisplayName("Controller draws a card at the beginning of an opponent's draw step")
     void drawsOnOpponentsDrawStep() {
-        addReady(player1, new TheTheoristJaceBeleren()).setCounterCount(CounterType.LOYALTY, 4);
+        addCreatureReady(player1, new TheTheoristJaceBeleren()).setCounterCount(CounterType.LOYALTY, 4);
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         advanceToDraw(player2);
@@ -37,7 +36,7 @@ class TheTheoristJaceBelerenTest extends BaseCardTest {
     @Test
     @DisplayName("Does not draw an extra card on its controller's own draw step")
     void doesNotTriggerOnOwnDrawStep() {
-        addReady(player1, new TheTheoristJaceBeleren()).setCounterCount(CounterType.LOYALTY, 4);
+        addCreatureReady(player1, new TheTheoristJaceBeleren()).setCounterCount(CounterType.LOYALTY, 4);
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         advanceToDraw(player1);
@@ -68,7 +67,7 @@ class TheTheoristJaceBelerenTest extends BaseCardTest {
     @DisplayName("−2 returns an opponent's artifact to its owner's hand")
     void minusTwoBouncesArtifact() {
         Permanent jace = addReadyJace(4);
-        Permanent millstone = addReady(player2, new Millstone());
+        Permanent millstone = addCreatureReady(player2, new Millstone());
 
         harness.activateAbilityWithMultiTargets(player1, 0, 1, List.of(millstone.getId()));
         harness.passBothPriorities();
@@ -82,8 +81,8 @@ class TheTheoristJaceBelerenTest extends BaseCardTest {
     @DisplayName("−2 can target at most one permanent per opponent")
     void minusTwoAtMostOnePerOpponent() {
         addReadyJace(4);
-        Permanent bears = addReady(player2, new GrizzlyBears());
-        Permanent millstone = addReady(player2, new Millstone());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        Permanent millstone = addCreatureReady(player2, new Millstone());
 
         assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(
                 player1, 0, 1, List.of(bears.getId(), millstone.getId())))
@@ -100,8 +99,8 @@ class TheTheoristJaceBelerenTest extends BaseCardTest {
     @DisplayName("−2 cannot target lands or permanents its controller controls")
     void minusTwoRejectsLandsAndOwnPermanents() {
         addReadyJace(4);
-        Permanent land = addReady(player2, new Island());
-        Permanent ownCreature = addReady(player1, new GrizzlyBears());
+        Permanent land = addCreatureReady(player2, new Island());
+        Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
 
         for (Permanent illegal : List.of(land, ownCreature)) {
             assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(
@@ -114,8 +113,8 @@ class TheTheoristJaceBelerenTest extends BaseCardTest {
     @DisplayName("−6 draws three cards, then puts X +1/+1 counters on each own creature where X is hand size")
     void minusSixDrawsThenPutsCounters() {
         addReadyJace(6);
-        Permanent ownBears = addReady(player1, new GrizzlyBears());
-        Permanent opposingBears = addReady(player2, new GrizzlyBears());
+        Permanent ownBears = addCreatureReady(player1, new GrizzlyBears());
+        Permanent opposingBears = addCreatureReady(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new Island()));
 
         harness.activateAbility(player1, 0, 2, null, null);
@@ -135,17 +134,11 @@ class TheTheoristJaceBelerenTest extends BaseCardTest {
     }
 
     private Permanent addReadyJace(int loyalty) {
-        Permanent jace = addReady(player1, new TheTheoristJaceBeleren());
+        Permanent jace = addCreatureReady(player1, new TheTheoristJaceBeleren());
         jace.setCounterCount(CounterType.LOYALTY, loyalty);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         return jace;
-    }
-
-    private Permanent addReady(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

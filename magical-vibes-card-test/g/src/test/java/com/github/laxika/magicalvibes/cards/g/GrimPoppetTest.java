@@ -176,8 +176,7 @@ class GrimPoppetTest extends BaseCardTest {
     }
 
     private Permanent addReadyPoppet(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new GrimPoppet());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new GrimPoppet());
         perm.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 3);
         return perm;
     }

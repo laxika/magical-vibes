@@ -162,9 +162,7 @@ class ShieldedByFaithTest extends BaseCardTest {
     }
 
     private Permanent addReadyCreature(Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        creature.setSummoningSick(false);
-        return creature;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 
     private Permanent addAttachedShield(Permanent host) {

@@ -137,8 +137,6 @@ class HissingQuagmireTest extends BaseCardTest {
     }
 
     private Permanent addReadyQuagmire(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new HissingQuagmire());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new HissingQuagmire());
     }
 }

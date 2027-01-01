@@ -22,7 +22,7 @@ class SlayersPlateTest extends BaseCardTest {
 
     @Test
     void equippedCreatureGetsPlusFourPlusTwo() {
-        Permanent creature = addCreature(player1, new EliteVanguard());
+        Permanent creature = addCreatureReady(player1, new EliteVanguard());
         Permanent plate = addPlate(player1);
         plate.setAttachedTo(creature.getId());
 
@@ -32,7 +32,7 @@ class SlayersPlateTest extends BaseCardTest {
 
     @Test
     void createsSpiritWhenEquippedHumanDies() {
-        Permanent creature = addCreature(player1, new EliteVanguard());
+        Permanent creature = addCreatureReady(player1, new EliteVanguard());
         Permanent plate = addPlate(player1);
         plate.setAttachedTo(creature.getId());
 
@@ -47,7 +47,7 @@ class SlayersPlateTest extends BaseCardTest {
 
     @Test
     void doesNotCreateSpiritWhenEquippedNonHumanDies() {
-        Permanent creature = addCreature(player1, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         Permanent plate = addPlate(player1);
         plate.setAttachedTo(creature.getId());
 
@@ -59,7 +59,7 @@ class SlayersPlateTest extends BaseCardTest {
 
     @Test
     void doesNotCreateSpiritWhenHumanDiesUnequipped() {
-        Permanent creature = addCreature(player1, new EliteVanguard());
+        Permanent creature = addCreatureReady(player1, new EliteVanguard());
         addPlate(player1);
 
         killCreature(creature);
@@ -70,8 +70,8 @@ class SlayersPlateTest extends BaseCardTest {
 
     @Test
     void equipPaysThreeManaAndMovesBoostToNewCreature() {
-        Permanent first = addCreature(player1, new EliteVanguard());
-        Permanent second = addCreature(player1, new EliteVanguard());
+        Permanent first = addCreatureReady(player1, new EliteVanguard());
+        Permanent second = addCreatureReady(player1, new EliteVanguard());
         Permanent plate = addPlate(player1);
         plate.setAttachedTo(first.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -89,7 +89,7 @@ class SlayersPlateTest extends BaseCardTest {
 
     @Test
     void spiritBelongsToEquipmentControllerWhenOpponentsHumanDies() {
-        Permanent creature = addCreature(player2, new EliteVanguard());
+        Permanent creature = addCreatureReady(player2, new EliteVanguard());
         Permanent plate = addPlate(player1);
         plate.setAttachedTo(creature.getId());
 
@@ -103,7 +103,7 @@ class SlayersPlateTest extends BaseCardTest {
 
     @Test
     void removingPlateAfterHumanDiesDoesNotStopSpiritCreation() {
-        Permanent creature = addCreature(player1, new EliteVanguard());
+        Permanent creature = addCreatureReady(player1, new EliteVanguard());
         Permanent plate = addPlate(player1);
         plate.setAttachedTo(creature.getId());
         harness.forceActivePlayer(player2);
@@ -122,15 +122,7 @@ class SlayersPlateTest extends BaseCardTest {
     }
 
     private Permanent addPlate(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new SlayersPlate());
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
-    private Permanent addCreature(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new SlayersPlate());
     }
 
     private void killCreature(Permanent creature) {

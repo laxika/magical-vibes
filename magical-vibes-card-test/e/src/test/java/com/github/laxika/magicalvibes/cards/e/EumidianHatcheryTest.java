@@ -57,9 +57,6 @@ class EumidianHatcheryTest extends BaseCardTest {
     }
 
     private Permanent addReadyHatchery() {
-        Permanent hatchery = new Permanent(new EumidianHatchery());
-        hatchery.setSummoningSick(false);
-        gd.playerBattlefields.get(player1.getId()).add(hatchery);
-        return hatchery;
+        return addCreatureReady(player1, new EumidianHatchery());
     }
 }

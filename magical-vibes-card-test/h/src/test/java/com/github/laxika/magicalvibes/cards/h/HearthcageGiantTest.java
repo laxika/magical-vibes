@@ -151,9 +151,7 @@ class HearthcageGiantTest extends BaseCardTest {
     }
 
     private Permanent addHearthcageGiantReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new HearthcageGiant());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new HearthcageGiant());
     }
 
     private Card createElementalToken() {

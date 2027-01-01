@@ -21,7 +21,7 @@ class GlimpseTheFutureTest extends BaseCardTest {
     @Test
     @DisplayName("Resolving enters library reveal choice state")
     void resolvingEntersRevealChoiceState() {
-        setupTopCards(List.of(new Forest(), new Forest(), new Forest()));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
         cast();
 
         GameData gd = harness.getGameData();
@@ -34,7 +34,7 @@ class GlimpseTheFutureTest extends BaseCardTest {
         Card card0 = new Forest();
         Card card1 = new Forest();
         Card card2 = new Forest();
-        setupTopCards(List.of(card0, card1, card2));
+        harness.setLibrary(player1, List.of(card0, card1, card2));
         cast();
 
         GameData gd = harness.getGameData();
@@ -51,7 +51,7 @@ class GlimpseTheFutureTest extends BaseCardTest {
     void oneCardInLibrary() {
         GameData gd = harness.getGameData();
         Card singleCard = new Forest();
-        setupTopCards(List.of(singleCard));
+        harness.setLibrary(player1, List.of(singleCard));
 
         cast();
 
@@ -64,7 +64,7 @@ class GlimpseTheFutureTest extends BaseCardTest {
     @DisplayName("With empty library, nothing happens")
     void emptyLibrary() {
         GameData gd = harness.getGameData();
-        setupTopCards(List.of());
+        harness.setLibrary(player1, List.of());
 
         cast();
 
@@ -77,7 +77,7 @@ class GlimpseTheFutureTest extends BaseCardTest {
     void twoCardsInLibrary() {
         Card first = new Forest();
         Card second = new Forest();
-        setupTopCards(List.of(first, second));
+        harness.setLibrary(player1, List.of(first, second));
         cast();
 
         harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
@@ -97,7 +97,7 @@ class GlimpseTheFutureTest extends BaseCardTest {
         Card third = new Forest();
         Card fourth = new Forest();
         Card fifth = new Forest();
-        setupTopCards(List.of(first, second, third, fourth, fifth));
+        harness.setLibrary(player1, List.of(first, second, third, fourth, fifth));
         cast();
 
         harness.handleMultipleCardsChosen(player1, List.of(third.getId()));
@@ -116,7 +116,7 @@ class GlimpseTheFutureTest extends BaseCardTest {
         Card first = new Forest();
         Card second = new Forest();
         Card third = new Forest();
-        setupTopCards(List.of(first, second, third));
+        harness.setLibrary(player1, List.of(first, second, third));
         cast();
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
@@ -135,9 +135,5 @@ class GlimpseTheFutureTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castAndResolveSorcery(player1, 0, 0);
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 }

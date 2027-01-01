@@ -203,10 +203,4 @@ class GreenGoblinBackForMoreTest extends BaseCardTest {
         harness.inMutationScope(() -> GameTestEngineContext.get().getBean(StepTriggerService.class)
                 .handleBeginningOfCombatTriggers(gd));
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

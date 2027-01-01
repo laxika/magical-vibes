@@ -189,9 +189,7 @@ class EmberHaulerTest extends BaseCardTest {
     }
 
     private Permanent addReadyEmberHauler(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new EmberHauler());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new EmberHauler());
     }
 
 }

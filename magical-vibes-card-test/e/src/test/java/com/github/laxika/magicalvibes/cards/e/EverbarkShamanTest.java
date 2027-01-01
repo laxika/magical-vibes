@@ -26,10 +26,6 @@ class EverbarkShamanTest extends BaseCardTest {
         return shaman;
     }
 
-    private int idxOf(Permanent p) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(p);
-    }
-
     private void setupLibrary() {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Island(), new GrizzlyBears()));
     }
@@ -39,7 +35,7 @@ class EverbarkShamanTest extends BaseCardTest {
     void promptsForTreefolkExile() {
         Permanent shaman = setup(List.of(new RowanTreefolk()));
 
-        harness.activateAbility(player1, idxOf(shaman), null, null);
+        harness.activateAbility(player1, battlefieldIndex(shaman), null, null);
 
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.GraveyardExileCostChoice.class);
@@ -51,7 +47,7 @@ class EverbarkShamanTest extends BaseCardTest {
         // index 0 non-Treefolk (Grizzly Bears), index 1 Treefolk (Rowan Treefolk)
         Permanent shaman = setup(List.of(new GrizzlyBears(), new RowanTreefolk()));
 
-        harness.activateAbility(player1, idxOf(shaman), null, null);
+        harness.activateAbility(player1, battlefieldIndex(shaman), null, null);
 
         PendingInteraction.GraveyardExileCostChoice choice =
                 (PendingInteraction.GraveyardExileCostChoice) gd.interaction.activeInteraction();
@@ -64,7 +60,7 @@ class EverbarkShamanTest extends BaseCardTest {
         Permanent shaman = setup(List.of(new RowanTreefolk()));
         setupLibrary();
 
-        harness.activateAbility(player1, idxOf(shaman), null, null);
+        harness.activateAbility(player1, battlefieldIndex(shaman), null, null);
         harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
 
@@ -81,7 +77,7 @@ class EverbarkShamanTest extends BaseCardTest {
         Permanent shaman = setup(List.of(new RowanTreefolk()));
         setupLibrary();
 
-        harness.activateAbility(player1, idxOf(shaman), null, null);
+        harness.activateAbility(player1, battlefieldIndex(shaman), null, null);
         harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
 
@@ -100,7 +96,7 @@ class EverbarkShamanTest extends BaseCardTest {
     void cannotActivateWithoutTreefolkInGraveyard() {
         Permanent shaman = setup(List.of(new GrizzlyBears()));
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(shaman), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(shaman), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Treefolk");
     }
@@ -112,7 +108,7 @@ class EverbarkShamanTest extends BaseCardTest {
         Permanent shaman = setup(List.of(treefolk));
         setupLibrary();
 
-        harness.activateAbility(player1, idxOf(shaman), null, null);
+        harness.activateAbility(player1, battlefieldIndex(shaman), null, null);
         harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(shaman.isTapped()).isTrue();
@@ -129,7 +125,7 @@ class EverbarkShamanTest extends BaseCardTest {
         setupLibrary();
         List<Card> originalLibrary = List.copyOf(gd.playerDecks.get(player1.getId()));
 
-        harness.activateAbility(player1, idxOf(shaman), null, null);
+        harness.activateAbility(player1, battlefieldIndex(shaman), null, null);
         harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, -1);
@@ -146,7 +142,7 @@ class EverbarkShamanTest extends BaseCardTest {
         Permanent shaman = setup(List.of(new RowanTreefolk()));
         setupLibrary();
 
-        harness.activateAbility(player1, idxOf(shaman), null, null);
+        harness.activateAbility(player1, battlefieldIndex(shaman), null, null);
         harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
@@ -164,7 +160,7 @@ class EverbarkShamanTest extends BaseCardTest {
         Permanent shaman = setup(List.of(new RowanTreefolk()));
         harness.setLibrary(player1, List.of(new Forest(), new Island()));
 
-        harness.activateAbility(player1, idxOf(shaman), null, null);
+        harness.activateAbility(player1, battlefieldIndex(shaman), null, null);
         harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
@@ -183,7 +179,7 @@ class EverbarkShamanTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         harness.setLibrary(player1, List.of(island, bears));
 
-        harness.activateAbility(player1, idxOf(shaman), null, null);
+        harness.activateAbility(player1, battlefieldIndex(shaman), null, null);
         harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
 
@@ -200,7 +196,7 @@ class EverbarkShamanTest extends BaseCardTest {
         RowanTreefolk treefolk = new RowanTreefolk();
         harness.setGraveyard(player2, List.of(treefolk));
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(shaman), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(shaman), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(shaman.isTapped()).isFalse();
@@ -214,7 +210,7 @@ class EverbarkShamanTest extends BaseCardTest {
         Permanent shaman = setup(List.of(new RowanTreefolk()));
         shaman.tap();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(shaman), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(shaman), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(1);
@@ -228,7 +224,7 @@ class EverbarkShamanTest extends BaseCardTest {
         Permanent shaman = setup(List.of(new RowanTreefolk()));
         shaman.setSummoningSick(true);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(shaman), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(shaman), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(shaman.isTapped()).isFalse();

@@ -156,17 +156,11 @@ class SatyrPiperTest extends BaseCardTest {
     }
 
     private Permanent addReadyPiper(Player player) {
-        return addReadyPermanent(player, new SatyrPiper());
+        return addCreatureReady(player, new SatyrPiper());
     }
 
     private Permanent addReadyCreature(Player player) {
-        return addReadyPermanent(player, new TravelingPhilosopher());
-    }
-
-    private Permanent addReadyPermanent(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new TravelingPhilosopher());
     }
 
     private void addActivationMana() {

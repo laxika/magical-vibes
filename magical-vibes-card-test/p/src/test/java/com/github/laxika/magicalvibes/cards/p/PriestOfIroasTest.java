@@ -41,9 +41,7 @@ class PriestOfIroasTest extends BaseCardTest {
     }
 
     private Permanent addReadyPriest(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent priest = harness.addToBattlefieldAndReturn(player, new PriestOfIroas());
-        priest.setSummoningSick(false);
-        return priest;
+        return addCreatureReady(player, new PriestOfIroas());
     }
 
     private Permanent addReadyEnchantment(com.github.laxika.magicalvibes.model.Player player) {
@@ -51,9 +49,7 @@ class PriestOfIroasTest extends BaseCardTest {
     }
 
     private Permanent addReadyCreature(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        creature.setSummoningSick(false);
-        return creature;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 
     @Test

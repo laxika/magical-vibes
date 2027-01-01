@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.c.CloudSprite;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -21,9 +20,9 @@ class WreckingCrewTest extends BaseCardTest {
     @Test
     @DisplayName("Wrecking Crew can block a creature with flying")
     void canBlockFlyingCreature() {
-        Permanent attacker = addReady(player1, new CloudSprite());
+        Permanent attacker = addCreatureReady(player1, new CloudSprite());
         attacker.setAttacking(true);
-        Permanent blocker = addReady(player2, new WreckingCrew());
+        Permanent blocker = addCreatureReady(player2, new WreckingCrew());
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
@@ -37,9 +36,9 @@ class WreckingCrewTest extends BaseCardTest {
     @DisplayName("Wrecking Crew assigns excess combat damage to the defending player")
     void trampleDealsExcessDamageToDefendingPlayer() {
         harness.setLife(player2, 20);
-        Permanent attacker = addReady(player1, new WreckingCrew());
+        Permanent attacker = addCreatureReady(player1, new WreckingCrew());
         attacker.setAttacking(true);
-        Permanent blocker = addReady(player2, new GrizzlyBears());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
@@ -57,9 +56,9 @@ class WreckingCrewTest extends BaseCardTest {
     @DisplayName("Trample does not deal player damage when the blocker survives all assigned damage")
     void noExcessDamageAgainstLargerBlocker() {
         harness.setLife(player2, 20);
-        Permanent attacker = addReady(player1, new WreckingCrew());
+        Permanent attacker = addCreatureReady(player1, new WreckingCrew());
         attacker.setAttacking(true);
-        Permanent blocker = addReady(player2, new WreckingCrew());
+        Permanent blocker = addCreatureReady(player2, new WreckingCrew());
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
@@ -77,9 +76,9 @@ class WreckingCrewTest extends BaseCardTest {
     @DisplayName("Trample permits assigning all damage to a blocker instead of the defending player")
     void canAssignAllDamageToBlocker() {
         harness.setLife(player2, 20);
-        Permanent attacker = addReady(player1, new WreckingCrew());
+        Permanent attacker = addCreatureReady(player1, new WreckingCrew());
         attacker.setAttacking(true);
-        Permanent blocker = addReady(player2, new GrizzlyBears());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
@@ -90,11 +89,5 @@ class WreckingCrewTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Grizzly Bears");
         harness.assertOnBattlefield(player1, "Wrecking Crew");
         assertThat(attacker.getMarkedDamage()).isEqualTo(2);
-    }
-
-    private Permanent addReady(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

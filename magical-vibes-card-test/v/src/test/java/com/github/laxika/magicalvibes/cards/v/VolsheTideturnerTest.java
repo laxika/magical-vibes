@@ -128,8 +128,6 @@ class VolsheTideturnerTest extends BaseCardTest {
     }
 
     private Permanent addReadyTideturner() {
-        Permanent tideturner = harness.addToBattlefieldAndReturn(player1, new VolsheTideturner());
-        tideturner.setSummoningSick(false);
-        return tideturner;
+        return addCreatureReady(player1, new VolsheTideturner());
     }
 }

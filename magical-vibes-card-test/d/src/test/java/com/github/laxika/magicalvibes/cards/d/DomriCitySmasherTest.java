@@ -91,9 +91,6 @@ class DomriCitySmasherTest extends BaseCardTest {
     }
 
     private Permanent addCreature(Player player) {
-        Permanent creature = new Permanent(new GrizzlyBears());
-        creature.setSummoningSick(false);
-        harness.getGameData().playerBattlefields.get(player.getId()).add(creature);
-        return creature;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 }

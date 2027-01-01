@@ -135,8 +135,7 @@ class AcrobaticLeapTest extends BaseCardTest {
     }
 
     private Permanent addTappedCreature(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new MalametBrawler());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new MalametBrawler());
         perm.tap();
         return perm;
     }

@@ -126,8 +126,7 @@ class ToilToRenownTest extends BaseCardTest {
     }
 
     private Permanent add(Player player, Card card, boolean tapped) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, card);
         if (tapped) {
             perm.tap();
         }

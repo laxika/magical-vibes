@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.WaitingEffects;
@@ -27,10 +26,10 @@ class ConstructACosmicCubeTest extends BaseCardTest {
         Permanent cube = harness.addToBattlefieldAndReturn(player1, new ConstructACosmicCube());
         harness.setLibrary(player1, List.of(new Island(), new Island(), new Island()));
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         resolveTopOfStack();
 
@@ -43,7 +42,7 @@ class ConstructACosmicCubeTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, villain)).isEqualTo(1);
         assertThat(cube.getCounterCount(CounterType.PLAN)).isEqualTo(1);
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -54,8 +53,8 @@ class ConstructACosmicCubeTest extends BaseCardTest {
         cube.setCounterCount(CounterType.PLAN, 6);
 
         harness.setLibrary(player1, List.of(new Island(), new Island()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         resolveTopOfStack();
         assertThat(cube.getCounterCount(CounterType.PLAN)).isEqualTo(7);
 
@@ -77,8 +76,8 @@ class ConstructACosmicCubeTest extends BaseCardTest {
         Permanent cube = harness.addToBattlefieldAndReturn(player1, new ConstructACosmicCube());
         cube.setCounterCount(CounterType.PLAN, 6);
         harness.setLibrary(player1, List.of(new Island(), new Island()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         resolveTopOfStack();
         assertThat(gd.stack).hasSize(1);
 
@@ -98,8 +97,8 @@ class ConstructACosmicCubeTest extends BaseCardTest {
         Permanent cube = harness.addToBattlefieldAndReturn(player1, new ConstructACosmicCube());
         harness.setLibrary(player2, List.of(new Island(), new Island()));
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Villain")).isEmpty();
@@ -113,8 +112,8 @@ class ConstructACosmicCubeTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.setLibrary(player1, List.of(new Island(), new Island()));
 
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         resolveTopOfStack();
 
         assertThat(findPermanents(player1, "Villain")).hasSize(1);
@@ -126,8 +125,8 @@ class ConstructACosmicCubeTest extends BaseCardTest {
     void sourceLeavingDoesNotStopTokenCreation() {
         Permanent cube = harness.addToBattlefieldAndReturn(player1, new ConstructACosmicCube());
         harness.setLibrary(player1, List.of(new Island(), new Island()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         gd.playerBattlefields.get(player1.getId()).remove(cube);
         gd.playerGraveyards.get(player1.getId()).add(cube.getCard());
 
@@ -136,10 +135,6 @@ class ConstructACosmicCubeTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Villain")).hasSize(1);
         assertThat(gd.stack).isEmpty();
         assertThat(WaitingEffects.turnControl(gd)).isEmpty();
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 
     private void resolveTopOfStack() {

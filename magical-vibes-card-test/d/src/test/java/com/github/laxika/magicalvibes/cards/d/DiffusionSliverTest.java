@@ -4,12 +4,9 @@ import com.github.laxika.magicalvibes.cards.e.ElaborateFirecannon;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mutavault;
 import com.github.laxika.magicalvibes.cards.s.Shock;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +23,7 @@ class DiffusionSliverTest extends BaseCardTest {
     @DisplayName("Counters an opponent spell targeting a Sliver when its controller cannot pay")
     void countersOpponentSpellTargetingSliver() {
         Permanent sliver = addReadySliver();
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -41,7 +38,7 @@ class DiffusionSliverTest extends BaseCardTest {
     @DisplayName("Does not counter when the targeted spell's controller pays")
     void doesNotCounterWhenControllerPays() {
         Permanent sliver = addReadySliver();
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 3);
 
@@ -60,8 +57,8 @@ class DiffusionSliverTest extends BaseCardTest {
     @DisplayName("Does not trigger for a non-Sliver creature")
     void doesNotTriggerForNonSliver() {
         harness.addToBattlefield(player1, new DiffusionSliver());
-        Permanent bears = addReadyCreature(player1, new GrizzlyBears());
-        beginOpponentTurn();
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -89,7 +86,7 @@ class DiffusionSliverTest extends BaseCardTest {
     @DisplayName("A player can decline the payment even when they have enough mana")
     void countersWhenPaymentIsDeclined() {
         Permanent sliver = addReadySliver();
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 3);
 
@@ -119,8 +116,8 @@ class DiffusionSliverTest extends BaseCardTest {
     @DisplayName("An opponent's Sliver is not protected by your Diffusion Sliver")
     void doesNotProtectOpponentsSliver() {
         addReadySliver();
-        Permanent opposingSliver = addReadyCreature(player2, new DiffusionSliver());
-        beginOpponentTurn();
+        Permanent opposingSliver = addCreatureReady(player2, new DiffusionSliver());
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -137,7 +134,7 @@ class DiffusionSliverTest extends BaseCardTest {
     void multipleSliversRequireSeparatePayments() {
         Permanent sliver = addReadySliver();
         addReadySliver();
-        beginOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 3);
 
@@ -172,22 +169,10 @@ class DiffusionSliverTest extends BaseCardTest {
     }
 
     private Permanent addReadySliver() {
-        return addReadyCreature(player1, new DiffusionSliver());
-    }
-
-    private Permanent addReadyCreature(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new DiffusionSliver());
     }
 
     private Permanent addReadyFirecannon() {
-        return addReadyCreature(player2, new ElaborateFirecannon());
-    }
-
-    private void beginOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
+        return addCreatureReady(player2, new ElaborateFirecannon());
     }
 }

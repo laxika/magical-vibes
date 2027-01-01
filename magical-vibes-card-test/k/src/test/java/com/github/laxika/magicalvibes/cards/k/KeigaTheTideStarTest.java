@@ -26,7 +26,7 @@ class KeigaTheTideStarTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KeigaTheTideStar());
         harness.addToBattlefield(player2, new MossKami());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new RendSpirit()));
         harness.addMana(player2, ManaColor.BLACK, 3);
 
@@ -56,7 +56,7 @@ class KeigaTheTideStarTest extends BaseCardTest {
         harness.addToBattlefield(player2, new MossKami());
         harness.addToBattlefield(player2, new EiganjoCastle());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new RendSpirit()));
         harness.addMana(player2, ManaColor.BLACK, 3);
 
@@ -76,7 +76,7 @@ class KeigaTheTideStarTest extends BaseCardTest {
     void targetMustStillBeCreatureAtResolution() {
         harness.addToBattlefield(player1, new KeigaTheTideStar());
         harness.addToBattlefield(player2, new MossKami());
-        setupPlayer2Active();
+        prepareMainPhase(player2);
 
         harness.setHand(player2, List.of(new RendSpirit(), new ImprisonedInTheMoon()));
         harness.addMana(player2, ManaColor.BLACK, 3);
@@ -104,7 +104,7 @@ class KeigaTheTideStarTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KeigaTheTideStar());
         var mossKami = harness.addToBattlefieldAndReturn(player1, new MossKami());
         mossKami.tap();
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new RendSpirit()));
         harness.addMana(player2, ManaColor.BLACK, 3);
 
@@ -126,7 +126,7 @@ class KeigaTheTideStarTest extends BaseCardTest {
     void deathWithNoLegalTargets() {
         harness.addToBattlefield(player1, new KeigaTheTideStar());
         harness.addToBattlefield(player2, new EiganjoCastle());
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new RendSpirit()));
         harness.addMana(player2, ManaColor.BLACK, 3);
 
@@ -144,7 +144,7 @@ class KeigaTheTideStarTest extends BaseCardTest {
     void targetDiesBeforeResolution() {
         harness.addToBattlefield(player1, new KeigaTheTideStar());
         harness.addToBattlefield(player2, new MossKami());
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new RendSpirit(), new RendSpirit()));
         harness.addMana(player2, ManaColor.BLACK, 6);
         UUID mossKamiId = harness.getPermanentId(player2, "Moss Kami");
@@ -169,7 +169,7 @@ class KeigaTheTideStarTest extends BaseCardTest {
         UUID firstKeigaId = harness.getPermanentId(player1, "Keiga, the Tide Star");
         UUID secondKeigaId = harness.getPermanentId(player2, "Keiga, the Tide Star");
         UUID mossKamiId = harness.getPermanentId(player2, "Moss Kami");
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new RendSpirit(), new RendSpirit()));
         harness.addMana(player2, ManaColor.BLACK, 6);
 
@@ -186,11 +186,5 @@ class KeigaTheTideStarTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Moss Kami");
         harness.assertNotOnBattlefield(player2, "Moss Kami");
         harness.assertInGraveyard(player2, "Keiga, the Tide Star");
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

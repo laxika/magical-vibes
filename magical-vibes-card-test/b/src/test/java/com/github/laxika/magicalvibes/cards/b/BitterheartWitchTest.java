@@ -385,8 +385,7 @@ class BitterheartWitchTest extends BaseCardTest {
         witchPerm.setAttacking(true);
 
         // Witch is 1/2, needs to be blocked by something that kills it
-        Permanent blockerPerm = harness.addToBattlefieldAndReturn(player2, new WalkingCorpse());
-        blockerPerm.setSummoningSick(false);
+        Permanent blockerPerm = addCreatureReady(player2, new WalkingCorpse());
         blockerPerm.setBlocking(true);
         blockAttackerAt(blockerPerm, 0);
 

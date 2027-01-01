@@ -41,7 +41,7 @@ class BronzeTabletTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        harness.activateAbility(player1, tabletIndex(tablet), null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(tablet), null, bears.getId());
         harness.passBothPriorities(); // resolve ability -> may-pay prompt for player2
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -62,7 +62,7 @@ class BronzeTabletTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        harness.activateAbility(player1, tabletIndex(tablet), null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(tablet), null, bears.getId());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -85,7 +85,7 @@ class BronzeTabletTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 4);
         harness.setLife(player2, 5);
 
-        harness.activateAbility(player1, tabletIndex(tablet), null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(tablet), null, bears.getId());
         harness.passBothPriorities();
 
         // No pay prompt is raised — the ante swap resolves on its own.
@@ -104,7 +104,7 @@ class BronzeTabletTest extends BaseCardTest {
         Permanent ownBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, tabletIndex(tablet), null, ownBears.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(tablet), null, ownBears.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be a nontoken permanent an opponent owns");
     }
@@ -114,7 +114,7 @@ class BronzeTabletTest extends BaseCardTest {
         Permanent tablet = addReadyTablet();
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 4);
-        harness.activateAbility(player1, tabletIndex(tablet), null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(tablet), null, bears.getId());
 
         harness.setHand(player2, java.util.List.of(new Shatter()));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -141,7 +141,7 @@ class BronzeTabletTest extends BaseCardTest {
         addCreatureReady(player2, new TimeElemental());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 4);
-        harness.activateAbility(player1, tabletIndex(tablet), null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(tablet), null, bears.getId());
 
         harness.addMana(player2, ManaColor.BLUE, 4);
         harness.activateAbility(player2, 0, null, tablet.getId());
@@ -164,7 +164,7 @@ class BronzeTabletTest extends BaseCardTest {
         Permanent tablet = addReadyTablet();
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 4);
-        harness.activateAbility(player1, tabletIndex(tablet), null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(tablet), null, bears.getId());
 
         gd.playerBattlefields.get(player2.getId()).remove(bears);
         harness.passBothPriorities();
@@ -186,7 +186,7 @@ class BronzeTabletTest extends BaseCardTest {
 
         Permanent tablet = addReadyTablet();
         harness.addMana(player1, ManaColor.WHITE, 4);
-        harness.activateAbility(player1, tabletIndex(tablet), null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(tablet), null, bears.getId());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -211,7 +211,7 @@ class BronzeTabletTest extends BaseCardTest {
         Permanent tablet = addReadyTablet();
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, tabletIndex(tablet), null, token.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(tablet), null, token.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -222,7 +222,7 @@ class BronzeTabletTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        harness.activateAbility(player1, tabletIndex(tablet), null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(tablet), null, bears.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
 
@@ -241,7 +241,7 @@ class BronzeTabletTest extends BaseCardTest {
         harness.castAndResolveInstant(player2, 0);
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        harness.activateAbility(player1, tabletIndex(tablet), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(tablet), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -258,7 +258,7 @@ class BronzeTabletTest extends BaseCardTest {
         harness.setLife(player2, 10);
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        harness.activateAbility(player1, tabletIndex(tablet), null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(tablet), null, bears.getId());
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player2, true);
@@ -280,7 +280,7 @@ class BronzeTabletTest extends BaseCardTest {
         Permanent tablet = addReadyTablet();
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, tabletIndex(tablet), null, bears.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(tablet), null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be a nontoken permanent an opponent owns");
     }
@@ -289,10 +289,6 @@ class BronzeTabletTest extends BaseCardTest {
         Permanent tablet = harness.enterBattlefieldAndReturn(player1, new BronzeTablet());
         tablet.untap();
         return tablet;
-    }
-
-    private int tabletIndex(Permanent tablet) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(tablet);
     }
 
     private void resolveEndStep(Player activePlayer) {

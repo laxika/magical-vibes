@@ -20,9 +20,9 @@ class ExcogitatorSphinxTest extends BaseCardTest {
 
     @Test
     void investigatesOnceWhenMultipleCreaturesDealCombatDamage() {
-        addReadyPermanent(player1, new ExcogitatorSphinx());
-        addReadyPermanent(player1, new GrizzlyBears());
-        addReadyPermanent(player1, new GrizzlyBears());
+        addCreatureReady(player1, new ExcogitatorSphinx());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(List.of(1, 2));
         resolveCombat();
@@ -33,7 +33,7 @@ class ExcogitatorSphinxTest extends BaseCardTest {
 
     @Test
     void sacrificesAClueToSeekAnInstantOrSorcery() {
-        Permanent sphinx = addReadyPermanent(player1, new ExcogitatorSphinx());
+        Permanent sphinx = addCreatureReady(player1, new ExcogitatorSphinx());
         harness.addToBattlefield(player1, new Clue());
         harness.addToBattlefield(player1, new Clue());
         harness.setHand(player1, List.of());
@@ -52,12 +52,5 @@ class ExcogitatorSphinxTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Clue")).hasSize(1);
         assertThat(gd.playerHands.get(player1.getId())).anyMatch(Divination.class::isInstance);
-    }
-
-    private Permanent addReadyPermanent(com.github.laxika.magicalvibes.model.Player player,
-                                        com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

@@ -33,7 +33,7 @@ class BrutalCatharTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Candlegrove Witch");
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(bears.getCard());
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
         harness.setHand(player2, List.of(new PlayWithFire()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castAndResolveInstant(player2, 0, cathar.getId());
@@ -261,7 +261,7 @@ class BrutalCatharTest extends BaseCardTest {
         gd.previousTurnActivePlayerId = player1.getId();
         harness.performUntapStep(player2);
         assertThat(cathar.isTransformed()).isTrue();
-        resetForFollowUpSpell();
+        prepareMainPhase();
         harness.setHand(player1, List.of(new PlayWithFire(), new PlayWithFire()));
         harness.addMana(player1, ManaColor.RED, 2);
 
@@ -292,11 +292,5 @@ class BrutalCatharTest extends BaseCardTest {
     private void addCatharMana(Player player) {
         harness.addMana(player, ManaColor.WHITE, 1);
         harness.addMana(player, ManaColor.COLORLESS, 2);
-    }
-
-    private void resetForFollowUpSpell() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

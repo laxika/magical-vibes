@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.e.EzekielSimsSpiderTotem;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -36,7 +35,7 @@ class DailyBugleBuildingTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DailyBugleBuilding());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new EzekielSimsSpiderTotem());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 2, null, target.getId());
         harness.passBothPriorities();
@@ -55,7 +54,7 @@ class DailyBugleBuildingTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DailyBugleBuilding());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new DailyBugleReporters());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 2, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -80,7 +79,7 @@ class DailyBugleBuildingTest extends BaseCardTest {
         Permanent building = harness.addToBattlefieldAndReturn(player1, new DailyBugleBuilding());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new EzekielSimsSpiderTotem());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 2, null, target.getId());
 
@@ -113,7 +112,7 @@ class DailyBugleBuildingTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DailyBugleBuilding());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new EzekielSimsSpiderTotem());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
         harness.activateAbility(player1, 0, 2, null, target.getId());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 2, null, target.getId()))
@@ -126,7 +125,7 @@ class DailyBugleBuildingTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DailyBugleBuilding());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new EzekielSimsSpiderTotem());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
         harness.activateAbility(player1, 0, 2, null, target.getId());
         gd.playerBattlefields.get(player2.getId()).remove(target);
         harness.passBothPriorities();
@@ -159,7 +158,7 @@ class DailyBugleBuildingTest extends BaseCardTest {
     void smearCampaignRequiresManaAndAnUntappedBuilding() {
         Permanent building = harness.addToBattlefieldAndReturn(player1, new DailyBugleBuilding());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new EzekielSimsSpiderTotem());
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 2, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -172,11 +171,5 @@ class DailyBugleBuildingTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.hasKeyword(gd, target, Keyword.MENACE)).isFalse();
-    }
-
-    private void forceSorcerySpeed(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

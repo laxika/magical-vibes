@@ -191,11 +191,6 @@ class LaughingJasperFlintTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private void prepareMainPhase() {
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void takeControl(Permanent target) {
         harness.setHand(player1, List.of(new ControlMagic()));
         harness.addMana(player1, ManaColor.BLUE, 2);

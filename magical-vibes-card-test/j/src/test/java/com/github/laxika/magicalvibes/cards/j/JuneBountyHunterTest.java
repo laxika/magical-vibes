@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.j;
 import com.github.laxika.magicalvibes.cards.y.YuyanArchers;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.KeywordActionHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -33,10 +32,10 @@ class JuneBountyHunterTest extends BaseCardTest {
         Permanent june = addJune();
         harness.setLibrary(player1, List.of(new YuyanArchers(), new YuyanArchers()));
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gqs.hasCantBeBlocked(gd, june)).isFalse();
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gqs.hasCantBeBlocked(gd, june)).isTrue();
     }
 
@@ -46,8 +45,8 @@ class JuneBountyHunterTest extends BaseCardTest {
         Permanent june = addJune();
         harness.setLibrary(player2, List.of(new YuyanArchers(), new YuyanArchers()));
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(gqs.hasCantBeBlocked(gd, june)).isFalse();
     }
@@ -56,13 +55,13 @@ class JuneBountyHunterTest extends BaseCardTest {
     @DisplayName("Cards drawn before June enters still make her unblockable")
     void drawsBeforeEnteringCount() {
         harness.setLibrary(player1, List.of(new YuyanArchers(), new YuyanArchers(), new YuyanArchers()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         Permanent june = addJune();
         assertThat(gqs.hasCantBeBlocked(gd, june)).isTrue();
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gqs.hasCantBeBlocked(gd, june)).isTrue();
     }
 
@@ -73,7 +72,7 @@ class JuneBountyHunterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new YuyanArchers());
         prepareAbility();
 
-        harness.activateAbility(player1, indexOf(player1, june), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, june), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(june);
@@ -91,7 +90,7 @@ class JuneBountyHunterTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, june), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, june), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("during your turn");
     }
@@ -102,7 +101,7 @@ class JuneBountyHunterTest extends BaseCardTest {
         Permanent june = addJune();
         prepareAbility();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, june), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, june), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(june);
@@ -116,7 +115,7 @@ class JuneBountyHunterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new YuyanArchers());
         prepareAbility();
 
-        harness.activateAbility(player1, indexOf(player1, june), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, june), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Clue")).hasSize(1);
@@ -132,13 +131,13 @@ class JuneBountyHunterTest extends BaseCardTest {
         prepareAbility();
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
 
-        harness.activateAbility(player1, indexOf(player1, june), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, june), 0, null, null);
         harness.passBothPriorities();
 
         Permanent clue = findPermanent(player1, "Clue");
         int handSize = gd.playerHands.get(player1.getId()).size();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, clue), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, clue), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Clue")).isEmpty();
@@ -153,13 +152,5 @@ class JuneBountyHunterTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

@@ -161,8 +161,6 @@ class ThranduilTheElvenkingTest extends BaseCardTest {
     }
 
     private Permanent addReadyThranduil() {
-        Permanent thranduil = harness.addToBattlefieldAndReturn(player1, new ThranduilTheElvenking());
-        thranduil.setSummoningSick(false);
-        return thranduil;
+        return addCreatureReady(player1, new ThranduilTheElvenking());
     }
 }

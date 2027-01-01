@@ -3,11 +3,9 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.cards.g.GoblinPiker;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -50,7 +48,7 @@ class DoranBesiegedByTimeTest extends BaseCardTest {
     @DisplayName("An attacking creature you control gets +X/+X for its power-toughness difference")
     void boostsAttackingCreatureYouControl() {
         harness.addToBattlefield(player1, new DoranBesiegedByTime());
-        Permanent attacker = addReadyCreature(player1, new GiantSpider());
+        Permanent attacker = addCreatureReady(player1, new GiantSpider());
 
         declareAttackers(player1, List.of(1));
         harness.passBothPriorities();
@@ -63,8 +61,8 @@ class DoranBesiegedByTimeTest extends BaseCardTest {
     @DisplayName("A blocking creature you control gets +X/+X for its power-toughness difference")
     void boostsBlockingCreatureYouControl() {
         harness.addToBattlefield(player1, new DoranBesiegedByTime());
-        Permanent blocker = addReadyCreature(player1, new GiantSpider());
-        Permanent attacker = addReadyCreature(player2, new GoblinPiker());
+        Permanent blocker = addCreatureReady(player1, new GiantSpider());
+        Permanent attacker = addCreatureReady(player2, new GoblinPiker());
         attacker.setAttacking(true);
 
         declareBlockers(List.of(new BlockerAssignment(1, 0)));
@@ -78,8 +76,8 @@ class DoranBesiegedByTimeTest extends BaseCardTest {
     @DisplayName("A creature controlled by an opponent does not trigger Doran when it blocks")
     void opponentBlockingCreatureDoesNotTrigger() {
         harness.addToBattlefield(player1, new DoranBesiegedByTime());
-        Permanent attacker = addReadyCreature(player1, new GoblinPiker());
-        Permanent blocker = addReadyCreature(player2, new GiantSpider());
+        Permanent attacker = addCreatureReady(player1, new GoblinPiker());
+        Permanent blocker = addCreatureReady(player2, new GiantSpider());
         attacker.setAttacking(true);
 
         prepareDeclareBlockers(player1);
@@ -92,7 +90,7 @@ class DoranBesiegedByTimeTest extends BaseCardTest {
 
     @Test
     void boostsItselfWhenAttackingAndExpiresAtEndOfTurn() {
-        Permanent doran = addReadyCreature(player1, new DoranBesiegedByTime());
+        Permanent doran = addCreatureReady(player1, new DoranBesiegedByTime());
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
@@ -108,7 +106,7 @@ class DoranBesiegedByTimeTest extends BaseCardTest {
 
     @Test
     void usesActualNegativePowerToCalculateDifference() {
-        Permanent doran = addReadyCreature(player1, new DoranBesiegedByTime());
+        Permanent doran = addCreatureReady(player1, new DoranBesiegedByTime());
         doran.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 3);
 
         declareAttackers(List.of(0));
@@ -120,7 +118,7 @@ class DoranBesiegedByTimeTest extends BaseCardTest {
 
     @Test
     void calculatesDifferenceAtResolution() {
-        Permanent doran = addReadyCreature(player1, new DoranBesiegedByTime());
+        Permanent doran = addCreatureReady(player1, new DoranBesiegedByTime());
 
         declareAttackers(List.of(0));
         PermanentGrants.setPowerBoost(gd, doran, 2);
@@ -133,7 +131,7 @@ class DoranBesiegedByTimeTest extends BaseCardTest {
     @Test
     void boostsCreatureWithPowerGreaterThanToughness() {
         harness.addToBattlefield(player1, new DoranBesiegedByTime());
-        Permanent attacker = addReadyCreature(player1, new GoblinPiker());
+        Permanent attacker = addCreatureReady(player1, new GoblinPiker());
 
         declareAttackers(List.of(1));
         harness.passBothPriorities();
@@ -145,7 +143,7 @@ class DoranBesiegedByTimeTest extends BaseCardTest {
     @Test
     void opponentAttackingCreatureDoesNotTrigger() {
         harness.addToBattlefield(player1, new DoranBesiegedByTime());
-        Permanent attacker = addReadyCreature(player2, new GiantSpider());
+        Permanent attacker = addCreatureReady(player2, new GiantSpider());
 
         declareAttackers(player2, List.of(0));
 
@@ -177,12 +175,6 @@ class DoranBesiegedByTimeTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-    }
-
-    private Permanent addReadyCreature(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 
     private void declareBlockers(List<BlockerAssignment> assignments) {

@@ -127,9 +127,7 @@ class WeaverOfBlossomsTest extends BaseCardTest {
         assertThat(werewolf.isTransformed()).isTrue();
     }
     private Permanent addReadyFrontFace() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new WeaverOfBlossoms());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player1, new WeaverOfBlossoms());
     }
 
     private Permanent addReadyBackFace() {

@@ -26,7 +26,7 @@ class DragonologistTest extends BaseCardTest {
         Card shock = new Shock();
         Card divination = new Divination();
         Card dragon = new ShivanDragon();
-        setupTopCards(List.of(shock, new GrizzlyBears(), divination, new Island(), dragon, new GrizzlyBears()));
+        harness.setLibrary(player1, List.of(shock, new GrizzlyBears(), divination, new Island(), dragon, new GrizzlyBears()));
         castAndResolveEtb();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -60,7 +60,7 @@ class DragonologistTest extends BaseCardTest {
                 new ShivanDragon(), new GrizzlyBears());
         Card untouchedTop = new Island();
         Card untouchedSecond = new Shock();
-        setupTopCards(List.of(selected, remaining.get(0), remaining.get(1), remaining.get(2),
+        harness.setLibrary(player1, List.of(selected, remaining.get(0), remaining.get(1), remaining.get(2),
                 remaining.get(3), remaining.get(4), untouchedTop, untouchedSecond));
         castAndResolveEtb();
 
@@ -78,7 +78,7 @@ class DragonologistTest extends BaseCardTest {
     void mayDeclineEvenWhenShortLibraryHasOneEligibleCard() {
         Card eligible = new ShivanDragon();
         Card other = new Island();
-        setupTopCards(List.of(eligible, other));
+        harness.setLibrary(player1, List.of(eligible, other));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -93,7 +93,7 @@ class DragonologistTest extends BaseCardTest {
         List<Card> lookedAt = List.of(new Island(), new GrizzlyBears(), new Island(),
                 new GrizzlyBears(), new Island(), new GrizzlyBears());
         Card untouched = new Shock();
-        setupTopCards(List.of(lookedAt.get(0), lookedAt.get(1), lookedAt.get(2),
+        harness.setLibrary(player1, List.of(lookedAt.get(0), lookedAt.get(1), lookedAt.get(2),
                 lookedAt.get(3), lookedAt.get(4), lookedAt.get(5), untouched));
         castAndResolveEtb();
 
@@ -107,7 +107,7 @@ class DragonologistTest extends BaseCardTest {
 
     @Test
     void emptyLibraryDoesNotRequireAChoice() {
-        setupTopCards(List.of());
+        harness.setLibrary(player1, List.of());
         castAndResolveEtb();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -131,10 +131,6 @@ class DragonologistTest extends BaseCardTest {
         source.tap();
 
         assertThat(gqs.hasKeyword(gd, dragon, Keyword.HEXPROOF)).isTrue();
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private void castAndResolveEtb() {

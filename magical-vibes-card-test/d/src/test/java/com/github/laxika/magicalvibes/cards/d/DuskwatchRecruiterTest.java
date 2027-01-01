@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -37,7 +36,7 @@ class DuskwatchRecruiterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        harness.activateAbility(player1, indexOf(player1, recruiter), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, recruiter), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
@@ -58,7 +57,7 @@ class DuskwatchRecruiterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        harness.activateAbility(player1, indexOf(player1, recruiter), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, recruiter), 0, null, null);
         harness.passBothPriorities();
 
         harness.handleCardChosen(player1, 0);
@@ -349,10 +348,6 @@ class DuskwatchRecruiterTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(recruiter.isTransformed()).isTrue();
         return recruiter;
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 
     private int indexOfName(List<Card> cards, String name) {

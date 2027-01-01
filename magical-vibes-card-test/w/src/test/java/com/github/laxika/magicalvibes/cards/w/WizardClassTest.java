@@ -25,7 +25,7 @@ class WizardClassTest extends BaseCardTest {
         Permanent wizardClass = harness.addToBattlefieldAndReturn(player1, new WizardClass());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 3);
 
         harness.activateAbility(player1, battlefieldIndex(wizardClass), 0, null, null);
@@ -107,7 +107,7 @@ class WizardClassTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new HillGiantHerdgorger());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 3);
 
         harness.activateAbility(player1, battlefieldIndex(wizardClass), 0, null, null);
@@ -125,7 +125,7 @@ class WizardClassTest extends BaseCardTest {
     void levelThreeRequiresLevelTwoAndCannotBeRepeated() {
         Permanent wizardClass = harness.addToBattlefieldAndReturn(player1, new WizardClass());
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 20);
 
         assertThatThrownBy(() -> harness.activateAbility(
@@ -222,23 +222,13 @@ class WizardClassTest extends BaseCardTest {
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
     private void levelUpToThree(Permanent wizardClass) {
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 8);
         harness.activateAbility(player1, battlefieldIndex(wizardClass), 0, null, null);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        prepareForSorcery();
+        prepareMainPhase();
         harness.activateAbility(player1, battlefieldIndex(wizardClass), 1, null, null);
         harness.passBothPriorities();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
-    private void prepareForSorcery() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

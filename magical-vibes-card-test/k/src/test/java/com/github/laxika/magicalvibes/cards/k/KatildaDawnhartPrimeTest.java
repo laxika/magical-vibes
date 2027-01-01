@@ -148,8 +148,4 @@ class KatildaDawnhartPrimeTest extends BaseCardTest {
         assertThat(katilda.getMarkedDamage()).isZero();
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
 }

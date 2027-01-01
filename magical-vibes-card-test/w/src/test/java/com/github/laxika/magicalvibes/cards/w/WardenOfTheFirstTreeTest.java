@@ -24,12 +24,6 @@ class WardenOfTheFirstTreeTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player1, new WardenOfTheFirstTree());
     }
 
-    private void resetPriority() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void activate(Permanent warden, int abilityIndex, int mana) {
         harness.addMana(player1, ManaColor.WHITE, mana);
         int permanentIndex = gd.playerBattlefields.get(player1.getId()).indexOf(warden);
@@ -56,7 +50,7 @@ class WardenOfTheFirstTreeTest extends BaseCardTest {
         Permanent warden = addWarden();
 
         activate(warden, 0, 2);
-        resetPriority();
+        prepareMainPhase();
         activate(warden, 1, 4);
 
         assertThat(gqs.getEffectivePower(gd, warden)).isEqualTo(3);
@@ -89,11 +83,11 @@ class WardenOfTheFirstTreeTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, warden)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, warden)).isEqualTo(1);
 
-        resetPriority();
+        prepareMainPhase();
         activate(warden, 0, 2);
-        resetPriority();
+        prepareMainPhase();
         activate(warden, 1, 4);
-        resetPriority();
+        prepareMainPhase();
         activate(warden, 2, 6);
 
         assertThat(gqs.getEffectivePower(gd, warden)).isEqualTo(8);
@@ -105,11 +99,11 @@ class WardenOfTheFirstTreeTest extends BaseCardTest {
     void firstAbilityRemovesSpiritWithoutRemovingKeywordsOrCounters() {
         Permanent warden = addWarden();
         activate(warden, 0, 2);
-        resetPriority();
+        prepareMainPhase();
         activate(warden, 1, 4);
-        resetPriority();
+        prepareMainPhase();
         activate(warden, 2, 6);
-        resetPriority();
+        prepareMainPhase();
         activate(warden, 0, 2);
 
         assertThat(gqs.effectiveCreatureSubtypes(gd, warden))
@@ -119,7 +113,7 @@ class WardenOfTheFirstTreeTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, warden)).isEqualTo(8);
         assertThat(gqs.getEffectiveToughness(gd, warden)).isEqualTo(8);
 
-        resetPriority();
+        prepareMainPhase();
         activate(warden, 2, 6);
         assertThat(gqs.getEffectivePower(gd, warden)).isEqualTo(8);
         assertThat(gqs.getEffectiveToughness(gd, warden)).isEqualTo(8);
@@ -130,14 +124,14 @@ class WardenOfTheFirstTreeTest extends BaseCardTest {
     void secondAbilityDoesNotSetBasePowerAndToughness() {
         Permanent warden = addWarden();
         activate(warden, 0, 2);
-        resetPriority();
+        prepareMainPhase();
         harness.setHand(player1, List.of(new WingsOfVelisVel()));
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castAndResolveInstant(player1, 0, warden.getId());
         assertThat(gqs.getEffectivePower(gd, warden)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, warden)).isEqualTo(4);
 
-        resetPriority();
+        prepareMainPhase();
         activate(warden, 1, 4);
 
         assertThat(gqs.getEffectivePower(gd, warden)).isEqualTo(4);
@@ -154,13 +148,13 @@ class WardenOfTheFirstTreeTest extends BaseCardTest {
         int permanentIndex = gd.playerBattlefields.get(player1.getId()).indexOf(warden);
         harness.activateAbility(player1, permanentIndex, 0, null, null);
         harness.passBothPriorities();
-        resetPriority();
+        prepareMainPhase();
         harness.activateAbility(player1, permanentIndex, 1, null, null);
         harness.passBothPriorities();
-        resetPriority();
+        prepareMainPhase();
         harness.activateAbility(player1, permanentIndex, 2, null, null);
         harness.passBothPriorities();
-        resetPriority();
+        prepareMainPhase();
         harness.activateAbility(player1, permanentIndex, 2, null, null);
         harness.passBothPriorities();
 

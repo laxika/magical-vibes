@@ -142,8 +142,7 @@ class ScavengerGroundsTest extends BaseCardTest {
     }
 
     private Permanent addReadyGrounds(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ScavengerGrounds());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new ScavengerGrounds());
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

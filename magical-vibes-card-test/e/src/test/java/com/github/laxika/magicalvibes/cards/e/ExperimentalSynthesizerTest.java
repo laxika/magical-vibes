@@ -48,7 +48,7 @@ class ExperimentalSynthesizerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 1);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, null);
         resolveAllTriggers();
@@ -98,7 +98,7 @@ class ExperimentalSynthesizerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 1);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, null);
         resolveAllTriggers();
@@ -118,11 +118,11 @@ class ExperimentalSynthesizerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(forest));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 1);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, null);
         resolveAllTriggers();
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.castFromExile(player1, forest.getId());
 
         harness.assertOnBattlefield(player1, "Forest");
@@ -138,7 +138,7 @@ class ExperimentalSynthesizerTest extends BaseCardTest {
 
         harness.castArtifact(player1, 0);
         resolveAllTriggers();
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.castFromExile(player1, exiledSpell.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -158,16 +158,11 @@ class ExperimentalSynthesizerTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ExperimentalSynthesizer()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 2);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.castArtifact(player1, 0);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(synthesizer);
-    }
-    private void forceMainPhase(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

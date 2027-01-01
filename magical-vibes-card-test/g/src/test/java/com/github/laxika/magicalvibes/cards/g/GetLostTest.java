@@ -252,8 +252,4 @@ class GetLostTest extends BaseCardTest {
         cast(target);
         return findPermanents(player1, "Map").getFirst();
     }
-
-    private int battlefieldIndex(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
 }

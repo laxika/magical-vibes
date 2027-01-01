@@ -201,10 +201,4 @@ class WishTest extends BaseCardTest {
         harness.castFromHand(player1, new Wish(), "{2}{R}");
         harness.passBothPriorities();
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

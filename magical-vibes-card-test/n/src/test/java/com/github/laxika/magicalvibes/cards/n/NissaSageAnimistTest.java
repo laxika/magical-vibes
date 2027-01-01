@@ -29,7 +29,7 @@ class NissaSageAnimistTest extends BaseCardTest {
     @DisplayName("+1 puts a revealed land card onto the battlefield")
     void plusOnePutsLandOntoBattlefield() {
         Permanent nissa = addReadyNissa(player1, 3);
-        setLibrary(new Forest(), new LeafGilder());
+        harness.setLibrary(player1, new Forest(), new LeafGilder());
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -43,7 +43,7 @@ class NissaSageAnimistTest extends BaseCardTest {
     @DisplayName("+1 puts a revealed nonland card into your hand")
     void plusOnePutsNonlandIntoHand() {
         addReadyNissa(player1, 3);
-        setLibrary(new LeafGilder(), new Forest());
+        harness.setLibrary(player1, new LeafGilder(), new Forest());
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -134,7 +134,7 @@ class NissaSageAnimistTest extends BaseCardTest {
     @DisplayName("+1 with an empty library still adds loyalty without attempting a draw")
     void plusOneWithEmptyLibraryDoesNothingElse() {
         Permanent nissa = addReadyNissa(player1, 3);
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         harness.setHand(player1, List.of());
 
         harness.activateAbility(player1, 0, 0, null, null);
@@ -246,9 +246,5 @@ class NissaSageAnimistTest extends BaseCardTest {
 
     private Permanent addLand(Player player, Card land) {
         return harness.addToBattlefieldAndReturn(player, land);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

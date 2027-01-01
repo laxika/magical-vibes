@@ -119,8 +119,7 @@ class PeatBogTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(2);
     }
     private Permanent addReadyBog(int counters) {
-        Permanent bog = harness.addToBattlefieldAndReturn(player1, new PeatBog());
-        bog.setSummoningSick(false);
+        Permanent bog = addCreatureReady(player1, new PeatBog());
         bog.setCounterCount(CounterType.DEPLETION, counters);
         return bog;
     }

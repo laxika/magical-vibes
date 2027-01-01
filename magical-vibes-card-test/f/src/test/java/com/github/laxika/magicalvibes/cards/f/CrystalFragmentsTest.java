@@ -44,7 +44,7 @@ class CrystalFragmentsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        harness.activateAbility(player1, indexOf(player1, crystal), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, crystal), 0, null, null);
         harness.passBothPriorities();
 
         Permanent transformed = gd.playerBattlefields.get(player1.getId()).stream()
@@ -70,7 +70,7 @@ class CrystalFragmentsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        harness.activateAbility(player1, indexOf(player1, crystal), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, crystal), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -89,7 +89,7 @@ class CrystalFragmentsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, crystal), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, crystal), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -145,7 +145,7 @@ class CrystalFragmentsTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, crystal), 1, null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, crystal), 1, null, creature.getId());
         harness.passBothPriorities();
 
         assertThat(crystal.getAttachedTo()).isEqualTo(creature.getId());
@@ -162,7 +162,7 @@ class CrystalFragmentsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        harness.activateAbility(player1, indexOf(player1, crystal), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, crystal), 0, null, null);
         resolveAllTriggers();
 
         Permanent alexander = gd.playerBattlefields.get(player1.getId()).stream()
@@ -216,9 +216,5 @@ class CrystalFragmentsTest extends BaseCardTest {
         alexander.setCounterCount(CounterType.LORE, loreCounters);
         gd.playerBattlefields.get(player.getId()).add(alexander);
         return alexander;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

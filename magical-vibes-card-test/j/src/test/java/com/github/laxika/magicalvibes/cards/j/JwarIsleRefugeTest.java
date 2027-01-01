@@ -55,9 +55,7 @@ class JwarIsleRefugeTest extends BaseCardTest {
     }
 
     private Permanent addReadyRefuge() {
-        Permanent refuge = harness.addToBattlefieldAndReturn(player1, new JwarIsleRefuge());
-        refuge.setSummoningSick(false);
-        return refuge;
+        return addCreatureReady(player1, new JwarIsleRefuge());
     }
 
     @Test

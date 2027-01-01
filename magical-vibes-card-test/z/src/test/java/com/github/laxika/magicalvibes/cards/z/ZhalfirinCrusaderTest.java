@@ -63,8 +63,8 @@ class ZhalfirinCrusaderTest extends BaseCardTest {
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(
-                new BlockerAssignment(indexOf(player2, blocker1), indexOf(player1, crusader)),
-                new BlockerAssignment(indexOf(player2, blocker2), indexOf(player1, crusader))));
+                new BlockerAssignment(battlefieldIndex(player2, blocker1), battlefieldIndex(player1, crusader)),
+                new BlockerAssignment(battlefieldIndex(player2, blocker2), battlefieldIndex(player1, crusader))));
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, blocker1)).isEqualTo(1);
@@ -102,11 +102,11 @@ class ZhalfirinCrusaderTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player2, new OgreEnforcer());
 
         addCrusaderActivationMana(player1);
-        harness.activateAbility(player1, indexOf(player1, crusader), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, crusader), null, destination.getId());
         harness.passBothPriorities();
 
         harness.addMana(player2, ManaColor.BLACK, 1);
-        harness.activateAbility(player2, indexOf(player2, rats), 1, null);
+        harness.activateAbility(player2, battlefieldIndex(player2, rats), 1, null);
         harness.passBothPriorities();
 
         assertThat(crusader.getMarkedDamage()).isEqualTo(0);
@@ -121,11 +121,11 @@ class ZhalfirinCrusaderTest extends BaseCardTest {
         int lifeBefore = gd.getLife(player2.getId());
 
         addCrusaderActivationMana(player1);
-        harness.activateAbility(player1, indexOf(player1, crusader), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, crusader), null, player2.getId());
         harness.passBothPriorities();
 
         harness.addMana(player2, ManaColor.BLACK, 1);
-        harness.activateAbility(player2, indexOf(player2, rats), 1, null);
+        harness.activateAbility(player2, battlefieldIndex(player2, rats), 1, null);
         harness.passBothPriorities();
 
         assertThat(crusader.getMarkedDamage()).isEqualTo(0);
@@ -140,12 +140,12 @@ class ZhalfirinCrusaderTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new DwarvenVigilantes());
 
         addCrusaderActivationMana(player1);
-        harness.activateAbility(player1, indexOf(player1, crusader), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, crusader), null, destination.getId());
         harness.passBothPriorities();
 
         attacker.setAttacking(true);
         prepareDeclareBlockers(player2);
-        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(indexOf(player1, crusader), 0)));
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(battlefieldIndex(player1, crusader), 0)));
         harness.passBothPriorities();
 
         assertThat(destination.getMarkedDamage()).isEqualTo(1);
@@ -159,7 +159,7 @@ class ZhalfirinCrusaderTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player2, new OgreEnforcer());
 
         addCrusaderActivationMana(player1);
-        harness.activateAbility(player1, indexOf(player1, crusader), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, crusader), null, destination.getId());
         harness.passBothPriorities();
 
         assertThat(gd.shields(RedirectDamageEffect.class)).hasSize(1);
@@ -180,16 +180,16 @@ class ZhalfirinCrusaderTest extends BaseCardTest {
         int lifeBefore = gd.getLife(player2.getId());
 
         addCrusaderActivationMana(player1);
-        harness.activateAbility(player1, indexOf(player1, first), null, second.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, first), null, second.getId());
         harness.passBothPriorities();
         addCrusaderActivationMana(player1);
-        harness.activateAbility(player1, indexOf(player1, second), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, second), null, player2.getId());
         harness.passBothPriorities();
 
         attacker.setAttacking(true);
         prepareDeclareBlockers(player2);
         gs.declareBlockers(gd, player1, List.of(
-                new BlockerAssignment(indexOf(player1, first), indexOf(player2, attacker))));
+                new BlockerAssignment(battlefieldIndex(player1, first), battlefieldIndex(player2, attacker))));
         harness.passBothPriorities();
 
         assertThat(first.getMarkedDamage()).isEqualTo(1);
@@ -200,9 +200,5 @@ class ZhalfirinCrusaderTest extends BaseCardTest {
     private void addCrusaderActivationMana(Player player) {
         harness.addMana(player, ManaColor.WHITE, 1);
         harness.addMana(player, ManaColor.COLORLESS, 1);
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

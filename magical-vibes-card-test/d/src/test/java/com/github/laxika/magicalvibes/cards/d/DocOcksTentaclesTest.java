@@ -168,9 +168,7 @@ class DocOcksTentaclesTest extends BaseCardTest {
     }
 
     private Permanent addTentaclesReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new DocOcksTentacles());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new DocOcksTentacles());
     }
 
     private void castSerraAngel(Player player) {

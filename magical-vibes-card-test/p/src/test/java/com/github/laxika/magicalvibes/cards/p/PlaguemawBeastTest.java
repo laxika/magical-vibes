@@ -220,8 +220,6 @@ class PlaguemawBeastTest extends BaseCardTest {
     }
 
     private Permanent addReadyBeast(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new PlaguemawBeast());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new PlaguemawBeast());
     }
 }

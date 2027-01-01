@@ -121,7 +121,6 @@ class GraspingDunesTest extends BaseCardTest {
     }
 
     private void addReadyDunes(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new GraspingDunes());
-        permanent.setSummoningSick(false);
+        addCreatureReady(player, new GraspingDunes());
     }
 }

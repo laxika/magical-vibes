@@ -41,12 +41,6 @@ class TidehollowScullerTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve ETB -> hand reveal + choice prompt
     }
 
-    private void resetForFollowUpSpell() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("ETB reveals opponent's hand in exile mode")
     void etbRevealsHandInExileMode() {
@@ -129,7 +123,7 @@ class TidehollowScullerTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.exileReturnOnPermanentLeave).isNotEmpty();
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Kill Sculler with Lightning Bolt
         harness.setHand(player2, List.of(new LightningBolt()));
@@ -155,7 +149,7 @@ class TidehollowScullerTest extends BaseCardTest {
         castAndResolveETB();
         harness.handleCardChosen(player1, 0);
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         harness.setHand(player2, List.of(new Unsummon()));
         harness.addMana(player2, ManaColor.BLUE, 1);

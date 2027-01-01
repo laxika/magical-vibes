@@ -166,8 +166,6 @@ class SeasonedHallowbladeTest extends BaseCardTest {
     }
 
     private Permanent addBladeReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SeasonedHallowblade());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SeasonedHallowblade());
     }
 }

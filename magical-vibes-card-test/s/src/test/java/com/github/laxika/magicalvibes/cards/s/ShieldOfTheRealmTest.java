@@ -235,8 +235,6 @@ class ShieldOfTheRealmTest extends BaseCardTest {
     }
 
     private Permanent addShieldReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new ShieldOfTheRealm());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new ShieldOfTheRealm());
     }
 }

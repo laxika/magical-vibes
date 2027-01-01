@@ -63,7 +63,7 @@ class BanisherPriestTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
         harness.setHand(player2, List.of(new Unsummon()));
         harness.addMana(player2, ManaColor.BLUE, 1);
         UUID priestId = harness.getPermanentId(player1, "Banisher Priest");
@@ -165,13 +165,13 @@ class BanisherPriestTest extends BaseCardTest {
     @CardUsed({RaiseTheAlarm.class})
     @DisplayName("An exiled token ceases to exist and doesn't return when the Priest leaves")
     void exiledTokenDoesNotReturn() {
-        resetForFollowUpSpell();
+        prepareMainPhase();
         harness.setHand(player2, List.of(new RaiseTheAlarm()));
         harness.addMana(player2, ManaColor.WHITE, 2);
         harness.castAndResolveInstant(player2, 0);
         assertThat(findPermanents(player2, "Soldier")).hasSize(2);
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
         castPriest(player2, "Soldier");
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -199,7 +199,7 @@ class BanisherPriestTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertOnBattlefield(player2, "Grizzly Bears");
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
         castPriest(player2, "Grizzly Bears");
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -240,17 +240,11 @@ class BanisherPriestTest extends BaseCardTest {
     }
 
     private void killPriest() {
-        resetForFollowUpSpell();
+        prepareMainPhase();
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         UUID priestId = harness.getPermanentId(player1, "Banisher Priest");
         harness.passPriority(player1);
         harness.castAndResolveInstant(player2, 0, priestId);
-    }
-
-    private void resetForFollowUpSpell() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

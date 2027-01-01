@@ -178,9 +178,7 @@ class GoShintaiOfLifesOriginTest extends BaseCardTest {
     }
 
     private Permanent addReadySource() {
-        Permanent source = harness.addToBattlefieldAndReturn(player1, new GoShintaiOfLifesOrigin());
-        source.setSummoningSick(false);
-        return source;
+        return addCreatureReady(player1, new GoShintaiOfLifesOrigin());
     }
 
     private void addFiveColorMana() {

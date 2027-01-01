@@ -105,8 +105,7 @@ class FierceRetributionTest extends BaseCardTest {
     }
 
     private Permanent attackingCreature() {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player2, new TravelingMinister());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player2, new TravelingMinister());
         attacker.setAttacking(true);
         return attacker;
     }

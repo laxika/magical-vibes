@@ -24,7 +24,7 @@ class LeelaSevateemWarriorTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest()));
         prepareDrawStep(player2);
 
-        draw(player2);
+        drawCard(player2);
 
         assertThat(leela.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
@@ -37,8 +37,8 @@ class LeelaSevateemWarriorTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest(), new Forest()));
         prepareDrawStep(player2);
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
         resolveAllTriggers();
 
         assertThat(leela.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -52,7 +52,7 @@ class LeelaSevateemWarriorTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        draw(player1);
+        drawCard(player1);
         resolveAllTriggers();
 
         assertThat(leela.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -66,8 +66,8 @@ class LeelaSevateemWarriorTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(leela.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).hasSize(2);
@@ -83,7 +83,7 @@ class LeelaSevateemWarriorTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest()));
         prepareDrawStep(player1);
 
-        draw(player2);
+        drawCard(player2);
         resolveAllTriggers();
 
         assertThat(leela.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -97,10 +97,10 @@ class LeelaSevateemWarriorTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UPKEEP);
 
-        draw(player2);
+        drawCard(player2);
         resolveAllTriggers();
         prepareDrawStep(player2);
-        draw(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(leela.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -111,10 +111,10 @@ class LeelaSevateemWarriorTest extends BaseCardTest {
     void triggersAfterEnteringFollowingFirstDraw() {
         harness.setLibrary(player2, List.of(new Forest(), new Forest()));
         prepareDrawStep(player2);
-        draw(player2);
+        drawCard(player2);
         Permanent leela = harness.addToBattlefieldAndReturn(player1, new LeelaSevateemWarrior());
 
-        draw(player2);
+        drawCard(player2);
         resolveAllTriggers();
 
         assertThat(leela.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -125,9 +125,5 @@ class LeelaSevateemWarriorTest extends BaseCardTest {
         gd.turnNumber = 2;
         harness.forceStep(TurnStep.DRAW);
         harness.clearPriorityPassed();
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

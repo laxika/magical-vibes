@@ -124,9 +124,7 @@ class GalvanicJuggernautTest extends BaseCardTest {
     }
 
     private Permanent addReadyJuggernaut(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new GalvanicJuggernaut());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new GalvanicJuggernaut());
     }
 
 }

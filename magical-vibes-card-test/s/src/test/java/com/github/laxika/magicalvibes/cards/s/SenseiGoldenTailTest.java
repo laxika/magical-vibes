@@ -31,15 +31,15 @@ class SenseiGoldenTailTest extends BaseCardTest {
         addCreatureReady(player2, new IsamaruHoundOfKonda());
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        harness.activateAbility(player1, indexOf(sensei), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(sensei), null, target.getId());
         assertThat(sensei.isTapped()).isTrue();
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.TRAINING)).isEqualTo(1);
         assertThat(PermanentGrants.subtypesOf(gd, target)).contains(CardSubtype.SAMURAI);
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(target)));
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, indexOf(target))));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(target)));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, battlefieldIndex(target))));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);
@@ -54,14 +54,14 @@ class SenseiGoldenTailTest extends BaseCardTest {
         addCreatureReady(player2, new IsamaruHoundOfKonda());
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        harness.activateAbility(player1, indexOf(sensei), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(sensei), null, target.getId());
         harness.passBothPriorities();
         sensei.untap();
-        harness.activateAbility(player1, indexOf(sensei), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(sensei), null, target.getId());
         harness.passBothPriorities();
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(target)));
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, indexOf(target))));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(target)));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, battlefieldIndex(target))));
         resolveAllTriggers();
 
         assertThat(target.getCounterCount(CounterType.TRAINING)).isEqualTo(2);
@@ -77,11 +77,11 @@ class SenseiGoldenTailTest extends BaseCardTest {
         addCreatureReady(player2, new IsamaruHoundOfKonda());
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        harness.activateAbility(player1, indexOf(sensei), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(sensei), null, target.getId());
         harness.passBothPriorities();
 
         declareAttackersAndPrepareBlockers(player2, List.of(0));
-        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(indexOf(target), 0)));
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(battlefieldIndex(target), 0)));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);
@@ -95,7 +95,7 @@ class SenseiGoldenTailTest extends BaseCardTest {
         addCreatureReady(player2, new HanaKami());
 
         declareAttackersAndPrepareBlockers(player2, List.of(0));
-        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(indexOf(sensei), 0)));
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(battlefieldIndex(sensei), 0)));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, sensei)).isEqualTo(3);
@@ -108,8 +108,8 @@ class SenseiGoldenTailTest extends BaseCardTest {
         Permanent sensei = addCreatureReady(player1, new SenseiGoldenTail());
         addCreatureReady(player2, new HanaKami());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(sensei)));
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, indexOf(sensei))));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(sensei)));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, battlefieldIndex(sensei))));
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, sensei)).isEqualTo(3);
@@ -125,7 +125,7 @@ class SenseiGoldenTailTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(sensei), null, castle.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(sensei), null, castle.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target must be a creature");
         assertThat(sensei.isTapped()).isFalse();
@@ -140,7 +140,7 @@ class SenseiGoldenTailTest extends BaseCardTest {
         harness.forceStep(TurnStep.UPKEEP);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(sensei), null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(sensei), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("sorcery speed");
         assertThat(sensei.isTapped()).isFalse();
@@ -152,12 +152,12 @@ class SenseiGoldenTailTest extends BaseCardTest {
         Permanent sensei = addCreatureReady(player1, new SenseiGoldenTail());
         addCreatureReady(player2, new HanaKami());
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(sensei), null, sensei.getId());
+        harness.activateAbility(player1, battlefieldIndex(sensei), null, sensei.getId());
         harness.passBothPriorities();
         sensei.untap();
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(sensei)));
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, indexOf(sensei))));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(sensei)));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, battlefieldIndex(sensei))));
 
         assertThat(gd.stack).hasSize(2);
         harness.passBothPriorities();
@@ -175,12 +175,12 @@ class SenseiGoldenTailTest extends BaseCardTest {
         Permanent sensei = addCreatureReady(player1, new SenseiGoldenTail());
         addCreatureReady(player2, new HanaKami());
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(sensei), null, sensei.getId());
+        harness.activateAbility(player1, battlefieldIndex(sensei), null, sensei.getId());
         harness.passBothPriorities();
         sensei.untap();
 
         declareAttackersAndPrepareBlockers(player2, List.of(0));
-        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(indexOf(sensei), 0)));
+        gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(battlefieldIndex(sensei), 0)));
 
         assertThat(gd.stack).hasSize(2);
         harness.passBothPriorities();
@@ -199,7 +199,7 @@ class SenseiGoldenTailTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new HanaKami());
         Permanent target = addCreatureReady(player2, new IsamaruHoundOfKonda());
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(sensei), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(sensei), null, target.getId());
         harness.passBothPriorities();
         assertThat(target.getCounterCount(CounterType.TRAINING)).isEqualTo(1);
 
@@ -208,14 +208,10 @@ class SenseiGoldenTailTest extends BaseCardTest {
 
         assertThat(gqs.hasEffectiveSubtype(gd, target, CardSubtype.SAMURAI)).isTrue();
         assertThat(gqs.hasEffectiveSubtype(gd, target, CardSubtype.DOG)).isTrue();
-        declareAttackersAndPrepareBlockers(List.of(indexOf(attacker)));
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, indexOf(attacker))));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(attacker)));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, battlefieldIndex(attacker))));
         resolveAllTriggers();
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(3);
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

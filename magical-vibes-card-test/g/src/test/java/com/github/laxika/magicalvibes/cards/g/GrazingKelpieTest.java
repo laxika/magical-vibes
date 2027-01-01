@@ -19,10 +19,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({GrazingKelpie.class, HillGiant.class, SpringjackPasture.class})
 class GrazingKelpieTest extends BaseCardTest {
 
-    private int kelpieIndex(Permanent kelpie) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(kelpie);
-    }
-
     @Test
     @DisplayName("Tucks a card from its owner's graveyard onto the bottom of that owner's library")
     void tucksCardToBottomOfOwnersLibrary() {
@@ -33,7 +29,7 @@ class GrazingKelpieTest extends BaseCardTest {
         harness.setGraveyard(player1, new ArrayList<>(List.of(tucked)));
         harness.setLibrary(player1, new ArrayList<>(List.of(new HillGiant(), new HillGiant())));
 
-        harness.activateAbilityWithGraveyardTargets(player1, kelpieIndex(kelpie), 0, List.of(tucked.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(kelpie), 0, List.of(tucked.getId()));
         resolveAllTriggers();
 
         List<Card> library = gd.playerDecks.get(player1.getId());
@@ -52,7 +48,7 @@ class GrazingKelpieTest extends BaseCardTest {
         harness.setGraveyard(player2, new ArrayList<>(List.of(tucked)));
         harness.setLibrary(player2, new ArrayList<>(List.of(new HillGiant())));
 
-        harness.activateAbilityWithGraveyardTargets(player1, kelpieIndex(kelpie), 0, List.of(tucked.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(kelpie), 0, List.of(tucked.getId()));
         resolveAllTriggers();
 
         List<Card> opponentLibrary = gd.playerDecks.get(player2.getId());
@@ -70,7 +66,7 @@ class GrazingKelpieTest extends BaseCardTest {
         harness.setGraveyard(player1, new ArrayList<>(List.of(tucked)));
         harness.setLibrary(player1, new ArrayList<>(List.of(new HillGiant())));
 
-        harness.activateAbilityWithGraveyardTargets(player1, kelpieIndex(kelpie), 0, List.of(tucked.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(kelpie), 0, List.of(tucked.getId()));
         resolveAllTriggers();
 
         Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
@@ -88,7 +84,7 @@ class GrazingKelpieTest extends BaseCardTest {
         harness.setLibrary(player2, List.of());
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbilityWithGraveyardTargets(player1, kelpieIndex(kelpie), 0, List.of(tucked.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(kelpie), 0, List.of(tucked.getId()));
         harness.assertNotOnBattlefield(player1, "Grazing Kelpie");
         harness.assertInGraveyard(player1, "Grazing Kelpie");
         resolveAllTriggers();
@@ -107,7 +103,7 @@ class GrazingKelpieTest extends BaseCardTest {
         harness.setLibrary(player2, List.of());
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        harness.activateAbilityWithGraveyardTargets(player1, kelpieIndex(kelpie), 0, List.of(tucked.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(kelpie), 0, List.of(tucked.getId()));
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Grazing Kelpie");
@@ -124,7 +120,7 @@ class GrazingKelpieTest extends BaseCardTest {
         harness.setLibrary(player2, List.of());
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        harness.activateAbilityWithGraveyardTargets(player1, kelpieIndex(kelpie), 0, List.of(tucked.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(kelpie), 0, List.of(tucked.getId()));
         harness.setGraveyard(player2, List.of());
         harness.setHand(player2, List.of(tucked));
         resolveAllTriggers();

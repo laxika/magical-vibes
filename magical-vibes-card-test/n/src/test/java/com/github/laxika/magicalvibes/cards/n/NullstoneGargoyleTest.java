@@ -30,7 +30,7 @@ class NullstoneGargoyleTest extends BaseCardTest {
     @DisplayName("Creature spells do not count as the first noncreature spell")
     void ignoresCreatureSpells() {
         harness.addToBattlefield(player1, new NullstoneGargoyle());
-        prepareCast(player2);
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new ElvesOfDeepShadow(), "{G}");
         harness.passBothPriorities();
@@ -69,7 +69,7 @@ class NullstoneGargoyleTest extends BaseCardTest {
     @DisplayName("The counter trigger resolves even after Gargoyle leaves the battlefield")
     void triggerSurvivesSourceLeavingBattlefield() {
         var gargoyle = harness.addToBattlefieldAndReturn(player1, new NullstoneGargoyle());
-        prepareCast(player2);
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new BorosSignet(), "{2}");
 
         gd.playerBattlefields.get(player1.getId()).remove(gargoyle);
@@ -86,7 +86,7 @@ class NullstoneGargoyleTest extends BaseCardTest {
     void multipleGargoylesCounterOnlyTheSameFirstSpell() {
         harness.addToBattlefield(player1, new NullstoneGargoyle());
         harness.addToBattlefield(player2, new NullstoneGargoyle());
-        prepareCast(player1);
+        prepareMainPhase(player1);
         harness.castFromHand(player1, new BorosSignet(), "{2}");
 
         assertThat(gd.stack).hasSize(3);
@@ -102,14 +102,8 @@ class NullstoneGargoyleTest extends BaseCardTest {
     }
 
     private void castBorosSignet(Player player) {
-        prepareCast(player);
+        prepareMainPhase(player);
         harness.castFromHand(player, new BorosSignet(), "{2}");
         harness.passBothPriorities();
-    }
-
-    private void prepareCast(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

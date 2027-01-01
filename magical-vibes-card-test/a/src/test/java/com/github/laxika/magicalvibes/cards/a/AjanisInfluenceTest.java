@@ -29,7 +29,7 @@ class AjanisInfluenceTest extends BaseCardTest {
     void putsCountersAndOffersWhiteCard() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Pacifism pacifism = new Pacifism();
-        setupTopCards(List.of(new Shock(), pacifism, new Island(), new Swamp(), new GrizzlyBears()));
+        harness.setLibrary(player1, List.of(new Shock(), pacifism, new Island(), new Swamp(), new GrizzlyBears()));
 
         cast(target.getId());
 
@@ -47,7 +47,7 @@ class AjanisInfluenceTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Pacifism pacifism = new Pacifism();
         List<Card> topCards = List.of(pacifism, new Shock(), new Island(), new Swamp(), new GrizzlyBears());
-        setupTopCards(topCards);
+        harness.setLibrary(player1, topCards);
 
         cast(target.getId());
         harness.handleMultipleCardsChosen(player1, List.of(pacifism.getId()));
@@ -62,7 +62,7 @@ class AjanisInfluenceTest extends BaseCardTest {
     void mayDeclineWhiteCard() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         List<Card> topCards = List.of(new Pacifism(), new Shock(), new Island(), new Swamp(), new GrizzlyBears());
-        setupTopCards(topCards);
+        harness.setLibrary(player1, topCards);
 
         cast(target.getId());
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -79,7 +79,7 @@ class AjanisInfluenceTest extends BaseCardTest {
         Pacifism first = new Pacifism();
         Pacifism second = new Pacifism();
         List<Card> topCards = List.of(first, new Shock(), second, new Island(), new Swamp());
-        setupTopCards(topCards);
+        harness.setLibrary(player1, topCards);
 
         cast(target.getId());
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId())))
@@ -96,7 +96,7 @@ class AjanisInfluenceTest extends BaseCardTest {
     void cannotTakeNonwhiteCard() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Shock shock = new Shock();
-        setupTopCards(List.of(new Pacifism(), shock, new Island(), new Swamp(), new GrizzlyBears()));
+        harness.setLibrary(player1, List.of(new Pacifism(), shock, new Island(), new Swamp(), new GrizzlyBears()));
 
         cast(target.getId());
 
@@ -122,7 +122,7 @@ class AjanisInfluenceTest extends BaseCardTest {
         List<Card> remaining = List.of(new Shock(), new Island(), new Swamp(), new GrizzlyBears());
         Island sixthCard = new Island();
         Swamp seventhCard = new Swamp();
-        setupTopCards(List.of(whiteCard, remaining.get(0), remaining.get(1), remaining.get(2),
+        harness.setLibrary(player1, List.of(whiteCard, remaining.get(0), remaining.get(1), remaining.get(2),
                 remaining.get(3), sixthCard, seventhCard));
 
         cast(target.getId());
@@ -141,7 +141,7 @@ class AjanisInfluenceTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Pacifism whiteCard = new Pacifism();
         Shock otherCard = new Shock();
-        setupTopCards(List.of(whiteCard, otherCard));
+        harness.setLibrary(player1, List.of(whiteCard, otherCard));
 
         cast(target.getId());
         harness.handleMultipleCardsChosen(player1, List.of(whiteCard.getId()));
@@ -158,7 +158,7 @@ class AjanisInfluenceTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         List<Card> topCards = List.of(new Shock(), new Island(), new Swamp(), new GrizzlyBears(), new Shock());
         Pacifism sixthCard = new Pacifism();
-        setupTopCards(List.of(topCards.get(0), topCards.get(1), topCards.get(2), topCards.get(3),
+        harness.setLibrary(player1, List.of(topCards.get(0), topCards.get(1), topCards.get(2), topCards.get(3),
                 topCards.get(4), sixthCard));
 
         cast(target.getId());
@@ -175,7 +175,7 @@ class AjanisInfluenceTest extends BaseCardTest {
     @DisplayName("Still puts two +1/+1 counters on the target when the library is empty")
     void stillPlacesCountersWithAnEmptyLibrary() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        setupTopCards(List.of());
+        harness.setLibrary(player1, List.of());
 
         cast(target.getId());
 
@@ -190,7 +190,7 @@ class AjanisInfluenceTest extends BaseCardTest {
     void doesNotLookAtTheLibraryWhenItsOnlyTargetDiesInResponse() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         List<Card> library = List.of(new Pacifism(), new Shock(), new Island(), new Swamp(), new GrizzlyBears());
-        setupTopCards(library);
+        harness.setLibrary(player1, library);
         harness.setHand(player1, List.of(new AjanisInfluence()));
         harness.addMana(player1, ManaColor.WHITE, 4);
         harness.castSorcery(player1, 0, target.getId());
@@ -211,9 +211,5 @@ class AjanisInfluenceTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AjanisInfluence()));
         harness.addMana(player1, ManaColor.WHITE, 4);
         harness.castAndResolveSorcery(player1, 0, targetId);
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 }

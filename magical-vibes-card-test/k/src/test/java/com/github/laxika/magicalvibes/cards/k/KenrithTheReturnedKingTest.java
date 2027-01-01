@@ -287,10 +287,4 @@ class KenrithTheReturnedKingTest extends BaseCardTest {
         assertThat(returned.isTapped()).isFalse();
         assertThat(returned.isSummoningSick()).isTrue();
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

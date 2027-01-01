@@ -204,10 +204,4 @@ class UnderworldBreachTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Nyxborn Brute");
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

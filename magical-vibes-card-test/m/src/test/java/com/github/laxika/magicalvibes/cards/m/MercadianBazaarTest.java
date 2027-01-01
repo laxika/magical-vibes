@@ -152,8 +152,7 @@ class MercadianBazaarTest extends BaseCardTest {
     }
 
     private Permanent addBazaarWithCounters(int counters) {
-        Permanent bazaar = harness.addToBattlefieldAndReturn(player1, new MercadianBazaar());
-        bazaar.setSummoningSick(false);
+        Permanent bazaar = addCreatureReady(player1, new MercadianBazaar());
         if (counters > 0) {
             bazaar.setCounterCount(CounterType.STORAGE, counters);
         }

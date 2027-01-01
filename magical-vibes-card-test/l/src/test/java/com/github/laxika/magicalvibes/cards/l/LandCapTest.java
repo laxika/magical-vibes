@@ -140,9 +140,7 @@ class LandCapTest extends BaseCardTest {
     }
 
     private Permanent addLandCap() {
-        Permanent landCap = harness.addToBattlefieldAndReturn(player1, new LandCap());
-        landCap.setSummoningSick(false);
-        return landCap;
+        return addCreatureReady(player1, new LandCap());
     }
 
     private int mana(ManaColor color) {

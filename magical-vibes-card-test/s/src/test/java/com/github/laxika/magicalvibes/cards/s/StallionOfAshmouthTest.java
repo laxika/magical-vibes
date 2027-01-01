@@ -27,7 +27,7 @@ class StallionOfAshmouthTest extends BaseCardTest {
     void getsBoostWithDelirium() {
         setDelirium();
         Permanent stallion = addCreatureReady(player1, new StallionOfAshmouth());
-        prepareActivation();
+        prepareMainPhase();
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, null);
@@ -42,7 +42,7 @@ class StallionOfAshmouthTest extends BaseCardTest {
     void boostWearsOffAtEndOfTurn() {
         setDelirium();
         Permanent stallion = addCreatureReady(player1, new StallionOfAshmouth());
-        prepareActivation();
+        prepareMainPhase();
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, null);
@@ -59,7 +59,7 @@ class StallionOfAshmouthTest extends BaseCardTest {
     void cannotActivateWithoutDelirium() {
         harness.setGraveyard(player1, List.of(new GhoulcallersAccomplice(), new Forest(), new MurderousCompulsion()));
         addCreatureReady(player1, new StallionOfAshmouth());
-        prepareActivation();
+        prepareMainPhase();
         addActivationMana();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
@@ -70,7 +70,7 @@ class StallionOfAshmouthTest extends BaseCardTest {
     void resolvesEvenIfDeliriumIsLostAfterActivation() {
         setDelirium();
         Permanent stallion = addCreatureReady(player1, new StallionOfAshmouth());
-        prepareActivation();
+        prepareMainPhase();
         addActivationMana();
 
         harness.activateAbility(player1, 0, null, null);
@@ -89,7 +89,7 @@ class StallionOfAshmouthTest extends BaseCardTest {
         setDelirium();
         Permanent stallion = harness.addToBattlefieldAndReturn(player1, new StallionOfAshmouth());
         stallion.tap();
-        prepareActivation();
+        prepareMainPhase();
         addActivationMana();
         addActivationMana();
 
@@ -107,7 +107,7 @@ class StallionOfAshmouthTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new GhoulcallersAccomplice(),
                 new StallionOfAshmouth(), new Forest(), new MurderousCompulsion()));
         addCreatureReady(player1, new StallionOfAshmouth());
-        prepareActivation();
+        prepareMainPhase();
         addActivationMana();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
@@ -119,7 +119,7 @@ class StallionOfAshmouthTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new GhoulcallersAccomplice(), new Forest(),
                 new MurderousCompulsion(), new ExplosiveApparatus()));
         addCreatureReady(player1, new StallionOfAshmouth());
-        prepareActivation();
+        prepareMainPhase();
         addActivationMana();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
@@ -146,7 +146,7 @@ class StallionOfAshmouthTest extends BaseCardTest {
     void deliriumDoesNotWaiveTheManaCost() {
         setDelirium();
         Permanent stallion = addCreatureReady(player1, new StallionOfAshmouth());
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
@@ -163,11 +163,5 @@ class StallionOfAshmouthTest extends BaseCardTest {
     private void addActivationMana() {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-    }
-
-    private void prepareActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

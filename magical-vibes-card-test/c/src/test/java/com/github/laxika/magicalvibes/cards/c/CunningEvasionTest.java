@@ -1,10 +1,8 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -21,10 +19,10 @@ class CunningEvasionTest extends BaseCardTest {
     @Test
     @DisplayName("May return a creature you control to its owner's hand when it becomes blocked")
     void acceptsReturnToHand() {
-        addReady(player1, new CunningEvasion());
-        Permanent attacker = addReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new CunningEvasion());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         attacker.setAttacking(true);
-        addReady(player2, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1)));
@@ -40,10 +38,10 @@ class CunningEvasionTest extends BaseCardTest {
     @Test
     @DisplayName("Declining leaves the blocked creature on the battlefield")
     void declinesReturnToHand() {
-        addReady(player1, new CunningEvasion());
-        Permanent attacker = addReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new CunningEvasion());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         attacker.setAttacking(true);
-        addReady(player2, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1)));
@@ -58,8 +56,8 @@ class CunningEvasionTest extends BaseCardTest {
     @Test
     @DisplayName("Does not trigger when a creature you control is unblocked")
     void unblockedCreatureDoesNotTrigger() {
-        addReady(player1, new CunningEvasion());
-        Permanent attacker = addReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new CunningEvasion());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         attacker.setAttacking(true);
 
         prepareDeclareBlockers();
@@ -73,11 +71,11 @@ class CunningEvasionTest extends BaseCardTest {
     @Test
     @DisplayName("Multiple blockers trigger only once for the blocked creature")
     void multipleBlockersTriggerOnce() {
-        addReady(player1, new CunningEvasion());
-        Permanent attacker = addReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new CunningEvasion());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         attacker.setAttacking(true);
-        addReady(player2, new GrizzlyBears());
-        addReady(player2, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
 
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 1), new BlockerAssignment(1, 1)));
@@ -97,9 +95,9 @@ class CunningEvasionTest extends BaseCardTest {
     @Test
     @DisplayName("Does not trigger for an opponent's creature becoming blocked")
     void opponentBlockedCreatureDoesNotTrigger() {
-        addReady(player1, new CunningEvasion());
-        addReady(player1, new GrizzlyBears());
-        Permanent attacker = addReady(player2, new GrizzlyBears());
+        addCreatureReady(player1, new CunningEvasion());
+        addCreatureReady(player1, new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
 
         prepareDeclareBlockers(player2);
@@ -108,10 +106,5 @@ class CunningEvasionTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertNotInHand(player2, "Grizzly Bears");
-    }
-    private Permanent addReady(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

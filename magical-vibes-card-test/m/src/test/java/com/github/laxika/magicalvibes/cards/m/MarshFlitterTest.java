@@ -127,9 +127,7 @@ class MarshFlitterTest extends BaseCardTest {
     }
 
     private Permanent addMarshFlitterReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new MarshFlitter());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new MarshFlitter());
     }
 
 }

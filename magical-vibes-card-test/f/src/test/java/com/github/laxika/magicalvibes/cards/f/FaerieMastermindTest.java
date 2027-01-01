@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -24,13 +23,13 @@ class FaerieMastermindTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).isEmpty();
 
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).hasSize(1);
 
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).hasSize(1);
 
         resolveAllTriggers();
@@ -45,8 +44,8 @@ class FaerieMastermindTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
 
-        draw(player1);
-        draw(player2);
+        drawCard(player1);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -77,7 +76,7 @@ class FaerieMastermindTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player1, List.of(new FaerieMastermind(), new FaerieMastermind()));
         harness.setLibrary(player2, List.of(new FaerieMastermind(), new FaerieMastermind()));
-        draw(player2);
+        drawCard(player2);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
@@ -94,10 +93,10 @@ class FaerieMastermindTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new FaerieMastermind()));
         harness.setLibrary(player2, List.of(new FaerieMastermind(), new FaerieMastermind()));
-        draw(player2);
+        drawCard(player2);
         harness.addToBattlefield(player1, new FaerieMastermind());
 
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
 
@@ -109,11 +108,11 @@ class FaerieMastermindTest extends BaseCardTest {
     void enteringAfterSecondDrawDoesNotTriggerOnThirdDraw() {
         harness.setLibrary(player2, List.of(new FaerieMastermind(), new FaerieMastermind(),
                 new FaerieMastermind()));
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
         harness.addToBattlefield(player1, new FaerieMastermind());
 
-        draw(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -124,8 +123,8 @@ class FaerieMastermindTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FaerieMastermind());
         harness.setLibrary(player1, List.of(new FaerieMastermind(), new FaerieMastermind()));
 
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -141,22 +140,18 @@ class FaerieMastermindTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new FaerieMastermind(), new FaerieMastermind(),
                 new FaerieMastermind(), new FaerieMastermind()));
         harness.forceActivePlayer(player1);
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
         resolveAllTriggers();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
 
         harness.passUntil(player2, TurnStep.UPKEEP);
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).isEmpty();
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

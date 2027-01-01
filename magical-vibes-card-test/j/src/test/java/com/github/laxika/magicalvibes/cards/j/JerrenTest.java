@@ -108,7 +108,7 @@ class JerrenTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new ArrogantOutlaw()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        harness.activateAbility(player1, indexOf(player1, ormendahl), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ormendahl), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(creature.getCard());
@@ -123,13 +123,13 @@ class JerrenTest extends BaseCardTest {
         Permanent nonHuman = harness.addToBattlefieldAndReturn(player1, new ArrogantOutlaw());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(player1, jerren), null, human.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, jerren), null, human.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, human, Keyword.LIFELINK)).isTrue();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, jerren), null, nonHuman.getId()))
+                player1, battlefieldIndex(player1, jerren), null, nonHuman.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -261,7 +261,7 @@ class JerrenTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, jerren), null, human.getId()))
+                player1, battlefieldIndex(player1, jerren), null, human.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -270,7 +270,7 @@ class JerrenTest extends BaseCardTest {
         Permanent ormendahl = addTransformedOrmendahl();
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, ormendahl), null, null))
+                player1, battlefieldIndex(player1, ormendahl), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(ormendahl);
         assertThat(gd.stack).isEmpty();
@@ -299,9 +299,5 @@ class JerrenTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

@@ -119,10 +119,4 @@ class SpiderManifestationTest extends BaseCardTest {
     private Permanent addReadySpider(Player player) {
         return addCreatureReady(player, new SpiderManifestation());
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

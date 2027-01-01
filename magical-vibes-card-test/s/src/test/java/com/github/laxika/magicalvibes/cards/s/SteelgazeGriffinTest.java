@@ -21,12 +21,12 @@ class SteelgazeGriffinTest extends BaseCardTest {
         Permanent griffin = harness.addToBattlefieldAndReturn(player1, new SteelgazeGriffin());
         harness.setLibrary(player1, List.of(new SteelgazeGriffin(), new SteelgazeGriffin(), new SteelgazeGriffin()));
 
-        drawCard();
+        drawCard(player1);
         assertThat(PermanentGrants.powerBoostOf(gd, griffin)).isZero();
 
-        drawCard();
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
-        drawCard();
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
 
         harness.passBothPriorities();
@@ -55,10 +55,10 @@ class SteelgazeGriffinTest extends BaseCardTest {
     @DisplayName("The first draw counts even when it happened before Steelgaze Griffin entered")
     void countsDrawBeforeEntering() {
         harness.setLibrary(player1, List.of(new SteelgazeGriffin(), new SteelgazeGriffin()));
-        drawCard();
+        drawCard(player1);
         Permanent griffin = harness.addToBattlefieldAndReturn(player1, new SteelgazeGriffin());
 
-        drawCard();
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
@@ -71,11 +71,11 @@ class SteelgazeGriffinTest extends BaseCardTest {
     void doesNotTriggerAfterSecondDrawAlreadyHappened() {
         harness.setLibrary(player1, List.of(new SteelgazeGriffin(), new SteelgazeGriffin(),
                 new SteelgazeGriffin()));
-        drawCard();
-        drawCard();
+        drawCard(player1);
+        drawCard(player1);
         Permanent griffin = harness.addToBattlefieldAndReturn(player1, new SteelgazeGriffin());
 
-        drawCard();
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(PermanentGrants.powerBoostOf(gd, griffin)).isZero();
@@ -88,8 +88,8 @@ class SteelgazeGriffinTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new SteelgazeGriffin(), new SteelgazeGriffin(),
                 new SteelgazeGriffin(), new SteelgazeGriffin()));
         harness.setLibrary(player2, List.of(new SteelgazeGriffin(), new SteelgazeGriffin()));
-        drawCard();
-        drawCard();
+        drawCard(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         assertThat(PermanentGrants.powerBoostOf(gd, griffin)).isEqualTo(2);
 
@@ -98,17 +98,13 @@ class SteelgazeGriffinTest extends BaseCardTest {
         assertThat(PermanentGrants.powerBoostOf(gd, griffin)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, griffin)).isZero();
 
-        drawCard();
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
-        drawCard();
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, griffin)).isEqualTo(2);
         assertThat(PermanentGrants.toughnessBoostOf(gd, griffin)).isZero();
-    }
-
-    private void drawCard() {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
     }
 }

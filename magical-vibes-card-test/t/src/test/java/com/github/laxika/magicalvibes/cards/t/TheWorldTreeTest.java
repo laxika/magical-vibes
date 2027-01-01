@@ -188,9 +188,7 @@ class TheWorldTreeTest extends BaseCardTest {
     }
 
     private Permanent addReadyTree() {
-        Permanent tree = harness.addToBattlefieldAndReturn(player1, new TheWorldTree());
-        tree.setSummoningSick(false);
-        return tree;
+        return addCreatureReady(player1, new TheWorldTree());
     }
 
     private void addSearchAbilityMana() {

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.c.CitanulFlute;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.cards.s.SolemnSimulacrum;
 import com.github.laxika.magicalvibes.cards.w.WurmcoilEngine;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -41,7 +40,7 @@ class TransitMageTest extends BaseCardTest {
         setupAndCast();
         CitanulFlute flute = new CitanulFlute();
         SolemnSimulacrum simulacrum = new SolemnSimulacrum();
-        setupLibrary(flute, simulacrum, new MindStone(), new WurmcoilEngine(), new GrizzlyBears());
+        harness.setLibrary(player1, flute, simulacrum, new MindStone(), new WurmcoilEngine(), new GrizzlyBears());
 
         resolveMayAbility(true);
 
@@ -58,7 +57,7 @@ class TransitMageTest extends BaseCardTest {
         setupAndCast();
         CitanulFlute flute = new CitanulFlute();
         SolemnSimulacrum simulacrum = new SolemnSimulacrum();
-        setupLibrary(flute, simulacrum, new MindStone(), new WurmcoilEngine(), new GrizzlyBears());
+        harness.setLibrary(player1, flute, simulacrum, new MindStone(), new WurmcoilEngine(), new GrizzlyBears());
         resolveMayAbility(true);
 
         GameData gd = harness.getGameData();
@@ -74,7 +73,7 @@ class TransitMageTest extends BaseCardTest {
     @DisplayName("Declining the may ability skips the library search")
     void decliningMaySkipsSearch() {
         setupAndCast();
-        setupLibrary(new CitanulFlute());
+        harness.setLibrary(player1, new CitanulFlute());
 
         resolveMayAbility(false);
 
@@ -85,7 +84,7 @@ class TransitMageTest extends BaseCardTest {
     @DisplayName("Cards outside the artifact and mana value range cannot be found")
     void cardsOutsideRangeAreExcluded() {
         setupAndCast();
-        setupLibrary(new MindStone(), new WurmcoilEngine(), new GrizzlyBears());
+        harness.setLibrary(player1, new MindStone(), new WurmcoilEngine(), new GrizzlyBears());
 
         resolveMayAbility(true);
 
@@ -97,7 +96,7 @@ class TransitMageTest extends BaseCardTest {
     void canFailToFind() {
         setupAndCast();
         CitanulFlute flute = new CitanulFlute();
-        setupLibrary(flute);
+        harness.setLibrary(player1, flute);
         resolveMayAbility(true);
 
         GameData gd = harness.getGameData();
@@ -112,7 +111,7 @@ class TransitMageTest extends BaseCardTest {
     void choosingManaValueFourArtifactPutsItIntoHand() {
         setupAndCast();
         SolemnSimulacrum simulacrum = new SolemnSimulacrum();
-        setupLibrary(simulacrum);
+        harness.setLibrary(player1, simulacrum);
         resolveMayAbility(true);
 
         harness.handleCardChosen(player1, 0);
@@ -130,7 +129,7 @@ class TransitMageTest extends BaseCardTest {
     void nonartifactInsideManaValueRangeIsExcluded() {
         setupAndCast();
         CitanulFlute flute = new CitanulFlute();
-        setupLibrary(new HillGiant(), flute);
+        harness.setLibrary(player1, new HillGiant(), flute);
         resolveMayAbility(true);
 
         PendingInteraction.LibrarySearch search =
@@ -143,7 +142,7 @@ class TransitMageTest extends BaseCardTest {
     @DisplayName("Searching an empty library does not search the opponent's library")
     void emptyLibraryDoesNotSearchOpponentLibrary() {
         setupAndCast();
-        setupLibrary();
+        harness.setLibrary(player1, List.of());
         CitanulFlute opponentArtifact = new CitanulFlute();
         harness.setLibrary(player2, List.of(opponentArtifact));
         resolveMayAbility(true);
@@ -159,10 +158,6 @@ class TransitMageTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castCreature(player1, 0);
-    }
-
-    private void setupLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     private void resolveMayAbility(boolean accept) {

@@ -180,9 +180,7 @@ class UrzaPowerstoneProdigyTest extends BaseCardTest {
     }
 
     private Permanent addUrza() {
-        Permanent urza = harness.addToBattlefieldAndReturn(player1, new UrzaPowerstoneProdigy());
-        urza.setSummoningSick(false);
-        return urza;
+        return addCreatureReady(player1, new UrzaPowerstoneProdigy());
     }
 
     private void lootAndDiscard(int discardIndex, Permanent urza) {

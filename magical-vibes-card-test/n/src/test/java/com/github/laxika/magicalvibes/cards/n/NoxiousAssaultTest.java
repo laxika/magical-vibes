@@ -146,8 +146,6 @@ class NoxiousAssaultTest extends BaseCardTest {
     }
 
     private Permanent addReady(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 }

@@ -40,7 +40,7 @@ class CommuneWithDinosaursTest extends BaseCardTest {
     @Test
     @DisplayName("Resolves by offering only Dinosaur and land cards among top five")
     void resolvesOfferingDinosaursAndLands() {
-        setupTopFive(List.of(
+        harness.setLibrary(player1, List.of(
                 new ChargingMonstrosaur(),
                 new FirecannonBlast(),
                 new FirecannonBlast(),
@@ -69,7 +69,7 @@ class CommuneWithDinosaursTest extends BaseCardTest {
         FirecannonBlast blast2 = new FirecannonBlast();
         Plains plains = new Plains();
         Forest forest = new Forest();
-        setupTopFive(List.of(dino, blast1, blast2, plains, forest));
+        harness.setLibrary(player1, List.of(dino, blast1, blast2, plains, forest));
         harness.setHand(player1, List.of(new CommuneWithDinosaurs()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -92,7 +92,7 @@ class CommuneWithDinosaursTest extends BaseCardTest {
         FirecannonBlast blast2 = new FirecannonBlast();
         Plains plains = new Plains();
         Forest forest = new Forest();
-        setupTopFive(List.of(dino, blast1, blast2, plains, forest));
+        harness.setLibrary(player1, List.of(dino, blast1, blast2, plains, forest));
         harness.setHand(player1, List.of(new CommuneWithDinosaurs()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -111,7 +111,7 @@ class CommuneWithDinosaursTest extends BaseCardTest {
     @Test
     @DisplayName("May choose no card and still reorder all looked cards to bottom")
     void mayChooseNothing() {
-        setupTopFive(List.of(
+        harness.setLibrary(player1, List.of(
                 new ChargingMonstrosaur(),
                 new FirecannonBlast(),
                 new FirecannonBlast(),
@@ -135,7 +135,7 @@ class CommuneWithDinosaursTest extends BaseCardTest {
     @Test
     @DisplayName("If top five has no Dinosaurs or lands, directly reorder to bottom")
     void noMatchesDirectlyReordersBottom() {
-        setupTopFive(List.of(
+        harness.setLibrary(player1, List.of(
                 new FirecannonBlast(),
                 new FirecannonBlast(),
                 new FirecannonBlast(),
@@ -155,7 +155,7 @@ class CommuneWithDinosaursTest extends BaseCardTest {
     @Test
     @DisplayName("Commune with Dinosaurs goes to graveyard after resolving")
     void goesToGraveyardAfterResolving() {
-        setupTopFive(List.of(
+        harness.setLibrary(player1, List.of(
                 new ChargingMonstrosaur(),
                 new FirecannonBlast(),
                 new FirecannonBlast(),
@@ -260,8 +260,5 @@ class CommuneWithDinosaursTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertInGraveyard(player1, "Commune with Dinosaurs");
-    }
-    private void setupTopFive(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 }

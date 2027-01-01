@@ -154,8 +154,6 @@ class ThranFoundryTest extends BaseCardTest {
     }
 
     private Permanent addReadyFoundry(Player player) {
-        Permanent foundry = harness.addToBattlefieldAndReturn(player, new ThranFoundry());
-        foundry.setSummoningSick(false);
-        return foundry;
+        return addCreatureReady(player, new ThranFoundry());
     }
 }

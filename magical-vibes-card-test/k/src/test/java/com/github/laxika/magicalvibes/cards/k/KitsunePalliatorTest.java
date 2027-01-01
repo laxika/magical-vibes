@@ -135,7 +135,7 @@ class KitsunePalliatorTest extends BaseCardTest {
     @DisplayName("A creature entering before the ability resolves receives a shield")
     void creatureEnteringBeforeResolutionIsShielded() {
         Permanent palliator = addReadyPalliator();
-        harness.activateAbility(player1, indexOf(player1, palliator), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, palliator), 0, null, null);
         assertThat(palliator.isTapped()).isTrue();
 
         Permanent newcomer = harness.enterBattlefieldAndReturn(player2, new GnarledMass());
@@ -157,7 +157,7 @@ class KitsunePalliatorTest extends BaseCardTest {
     }
 
     private void activatePalliator(Permanent palliator) {
-        harness.activateAbility(player1, indexOf(player1, palliator), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, palliator), 0, null, null);
         harness.passBothPriorities();
     }
 
@@ -171,9 +171,5 @@ class KitsunePalliatorTest extends BaseCardTest {
 
     private Permanent addReadyCreature(Player player) {
         return addCreatureReady(player, new GnarledMass());
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

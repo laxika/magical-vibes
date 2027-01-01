@@ -28,7 +28,7 @@ class OviyaPashiriSageLifecrafterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        harness.activateAbility(player1, indexOf(oviya), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(oviya), 0, null, null);
         harness.passBothPriorities();
 
         Permanent token = findPermanents(player1, "Servo").getFirst();
@@ -52,7 +52,7 @@ class OviyaPashiriSageLifecrafterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        harness.activateAbility(player1, indexOf(oviya), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(oviya), 1, null, null);
         harness.passBothPriorities();
 
         List<Permanent> tokens = findPermanents(player1, "Construct");
@@ -70,12 +70,12 @@ class OviyaPashiriSageLifecrafterTest extends BaseCardTest {
         Permanent oviya = addCreatureReady(player1, new OviyaPashiriSageLifecrafter());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.GREEN, 1);
-        harness.activateAbility(player1, indexOf(oviya), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(oviya), 0, null, null);
         harness.passBothPriorities();
         oviya.untap();
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.GREEN, 1);
-        harness.activateAbility(player1, indexOf(oviya), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(oviya), 1, null, null);
 
         harness.setHand(player2, List.of(new WeldingSparks()));
         harness.addMana(player2, ManaColor.COLORLESS, 2);
@@ -97,7 +97,7 @@ class OviyaPashiriSageLifecrafterTest extends BaseCardTest {
         Permanent oviya = addCreatureReady(player1, new OviyaPashiriSageLifecrafter());
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.GREEN, 1);
-        harness.activateAbility(player1, indexOf(oviya), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(oviya), 1, null, null);
 
         harness.setHand(player2, List.of(new WeldingSparks()));
         harness.addMana(player2, ManaColor.COLORLESS, 2);
@@ -117,7 +117,7 @@ class OviyaPashiriSageLifecrafterTest extends BaseCardTest {
         Permanent oviya = addCreatureReady(player1, new OviyaPashiriSageLifecrafter());
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.GREEN, 1);
-        harness.activateAbility(player1, indexOf(oviya), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(oviya), 1, null, null);
         harness.passBothPriorities();
         Permanent construct = findPermanent(player1, "Construct");
         assertThat(gqs.getEffectivePower(gd, construct)).isEqualTo(1);
@@ -126,7 +126,7 @@ class OviyaPashiriSageLifecrafterTest extends BaseCardTest {
         oviya.untap();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.GREEN, 1);
-        harness.activateAbility(player1, indexOf(oviya), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(oviya), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Servo")).isEqualTo(1);
@@ -142,7 +142,7 @@ class OviyaPashiriSageLifecrafterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(oviya), abilityIndex, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(oviya), abilityIndex, null, null))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("summoning sickness");
         assertThat(oviya.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -155,13 +155,9 @@ class OviyaPashiriSageLifecrafterTest extends BaseCardTest {
         Permanent oviya = addCreatureReady(player1, new OviyaPashiriSageLifecrafter());
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(oviya), abilityIndex, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(oviya), abilityIndex, null, null))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("Not enough mana");
         assertThat(oviya.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

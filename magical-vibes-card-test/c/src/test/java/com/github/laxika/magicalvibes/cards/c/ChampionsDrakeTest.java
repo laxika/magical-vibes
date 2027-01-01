@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ChampionsDrake.class, CaravanEscort.class, KeeningStone.class})
 class ChampionsDrakeTest extends BaseCardTest {
@@ -22,11 +21,11 @@ class ChampionsDrakeTest extends BaseCardTest {
         Permanent drake = harness.addToBattlefieldAndReturn(player1, new ChampionsDrake());
         Permanent escort = harness.addToBattlefieldAndReturn(player1, new CaravanEscort());
 
-        assertStats(drake, 1, 1);
+        assertPowerToughness(drake, 1, 1);
 
         levelUpThreeTimes(player1, escort);
 
-        assertStats(drake, 4, 4);
+        assertPowerToughness(drake, 4, 4);
     }
 
     @Test
@@ -37,7 +36,7 @@ class ChampionsDrakeTest extends BaseCardTest {
 
         levelUp(player1, escort, 2);
 
-        assertStats(drake, 1, 1);
+        assertPowerToughness(drake, 1, 1);
     }
 
     @Test
@@ -48,7 +47,7 @@ class ChampionsDrakeTest extends BaseCardTest {
 
         levelUpThreeTimes(player2, escort);
 
-        assertStats(drake, 1, 1);
+        assertPowerToughness(drake, 1, 1);
     }
 
     @Test
@@ -59,7 +58,7 @@ class ChampionsDrakeTest extends BaseCardTest {
         first.setCounterCount(CounterType.LEVEL, 2);
         second.setCounterCount(CounterType.LEVEL, 2);
 
-        assertStats(drake, 1, 1);
+        assertPowerToughness(drake, 1, 1);
     }
 
     @Test
@@ -70,11 +69,11 @@ class ChampionsDrakeTest extends BaseCardTest {
         first.setCounterCount(CounterType.LEVEL, 3);
         second.setCounterCount(CounterType.LEVEL, 5);
 
-        assertStats(drake, 4, 4);
+        assertPowerToughness(drake, 4, 4);
         first.setCounterCount(CounterType.LEVEL, 2);
-        assertStats(drake, 4, 4);
+        assertPowerToughness(drake, 4, 4);
         second.setCounterCount(CounterType.LEVEL, 2);
-        assertStats(drake, 1, 1);
+        assertPowerToughness(drake, 1, 1);
     }
 
     @Test
@@ -82,11 +81,11 @@ class ChampionsDrakeTest extends BaseCardTest {
         Permanent drake = harness.addToBattlefieldAndReturn(player1, new ChampionsDrake());
         Permanent escort = harness.addToBattlefieldAndReturn(player1, new CaravanEscort());
         levelUpThreeTimes(player1, escort);
-        assertStats(drake, 4, 4);
+        assertPowerToughness(drake, 4, 4);
 
         gd.playerBattlefields.get(player1.getId()).remove(escort);
 
-        assertStats(drake, 1, 1);
+        assertPowerToughness(drake, 1, 1);
     }
 
     @Test
@@ -95,7 +94,7 @@ class ChampionsDrakeTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new KeeningStone());
         artifact.setCounterCount(CounterType.LEVEL, 3);
 
-        assertStats(drake, 1, 1);
+        assertPowerToughness(drake, 1, 1);
     }
 
     @Test
@@ -104,7 +103,7 @@ class ChampionsDrakeTest extends BaseCardTest {
         Permanent escort = harness.addToBattlefieldAndReturn(player1, new CaravanEscort());
         escort.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
 
-        assertStats(drake, 1, 1);
+        assertPowerToughness(drake, 1, 1);
     }
 
     @Test
@@ -112,7 +111,7 @@ class ChampionsDrakeTest extends BaseCardTest {
         Permanent drake = harness.addToBattlefieldAndReturn(player1, new ChampionsDrake());
         drake.setCounterCount(CounterType.LEVEL, 3);
 
-        assertStats(drake, 4, 4);
+        assertPowerToughness(drake, 4, 4);
     }
 
     private void levelUpThreeTimes(Player player, Permanent escort) {
@@ -130,10 +129,5 @@ class ChampionsDrakeTest extends BaseCardTest {
             harness.activateAbility(player, permanentIndex, 0, null, null);
             harness.passBothPriorities();
         }
-    }
-
-    private void assertStats(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
     }
 }

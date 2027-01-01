@@ -373,8 +373,4 @@ class AdagiaWindsweptBastionTest extends BaseCardTest {
         card.setType(type);
         return card;
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

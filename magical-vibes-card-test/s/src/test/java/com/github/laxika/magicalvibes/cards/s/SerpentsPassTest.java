@@ -146,9 +146,6 @@ class SerpentsPassTest extends BaseCardTest {
     }
 
     private Permanent addReadyPass(Player player) {
-        Permanent pass = harness.addToBattlefieldAndReturn(player, new SerpentsPass());
-        pass.setSummoningSick(false);
-
-        return pass;
+        return addCreatureReady(player, new SerpentsPass());
     }
 }

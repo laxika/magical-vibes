@@ -58,7 +58,7 @@ class AdvancedFloralInvocationsTest extends BaseCardTest {
         levelUpFromTwoToThree(classPermanent);
 
         harness.addMana(player1, ManaColor.GREEN, 2);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.castFromGraveyard(player1, 0);
         harness.passBothPriorities();
 
@@ -77,11 +77,11 @@ class AdvancedFloralInvocationsTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(forest, bears));
         levelUpToThree(classPermanent);
         harness.addMana(player1, ManaColor.GREEN, 2);
-        prepareForSorcery();
+        prepareMainPhase();
 
         harness.playGraveyardLand(player1, 0);
         resolveAllTriggers();
-        prepareForSorcery();
+        prepareMainPhase();
         harness.castFromGraveyard(player1, 0);
         harness.passBothPriorities();
 
@@ -137,7 +137,7 @@ class AdvancedFloralInvocationsTest extends BaseCardTest {
         harness.playLand(player1, 0);
         resolveAllTriggers();
         levelUpToThree(classPermanent);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castFromGraveyard(player1, 0);
         harness.passBothPriorities();
@@ -154,7 +154,7 @@ class AdvancedFloralInvocationsTest extends BaseCardTest {
                 new AdvancedFloralInvocations());
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
         levelUpToThree(classPermanent);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castFromGraveyard(player1, 0);
         harness.setHand(player2, List.of(new Naturalize()));
@@ -194,7 +194,7 @@ class AdvancedFloralInvocationsTest extends BaseCardTest {
         Permanent replacement = harness.addToBattlefieldAndReturn(player1,
                 new AdvancedFloralInvocations());
         levelUpToThree(replacement);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castFromGraveyard(player1, 0);
         harness.passBothPriorities();
@@ -217,7 +217,7 @@ class AdvancedFloralInvocationsTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.GREEN, 2);
         harness.castInstant(player2, 0, classPermanent.getId());
         harness.passBothPriorities();
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 2);
 
         assertThatThrownBy(() -> harness.playGraveyardLand(player1, 0))
@@ -235,7 +235,7 @@ class AdvancedFloralInvocationsTest extends BaseCardTest {
         Naturalize naturalize = new Naturalize();
         harness.setGraveyard(player1, List.of(naturalize));
         levelUpToThree(classPermanent);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 2);
 
         assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0))
@@ -305,7 +305,7 @@ class AdvancedFloralInvocationsTest extends BaseCardTest {
     }
 
     private void levelUpToTwo(Permanent classPermanent) {
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.activateAbility(player1, battlefieldIndex(classPermanent), 0, null, null);
         harness.passBothPriorities();
@@ -317,20 +317,10 @@ class AdvancedFloralInvocationsTest extends BaseCardTest {
     }
 
     private void levelUpFromTwoToThree(Permanent classPermanent) {
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.activateAbility(player1, battlefieldIndex(classPermanent), 1, null, null);
         harness.passBothPriorities();
-    }
-
-    private void prepareForSorcery() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

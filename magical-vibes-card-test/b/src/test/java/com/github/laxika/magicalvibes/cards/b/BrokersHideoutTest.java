@@ -49,7 +49,7 @@ class BrokersHideoutTest extends BaseCardTest {
         Card plains = new Plains();
         Card forest = new Forest();
         Card island = new Island();
-        setLibrary(plains, forest, island, new CivilServant());
+        harness.setLibrary(player1, plains, forest, island, new CivilServant());
 
         resolveToSearchPrompt();
 
@@ -68,7 +68,7 @@ class BrokersHideoutTest extends BaseCardTest {
         harness.setLife(player1, 20);
         playHideout();
         Card plains = new Plains();
-        setLibrary(plains, new Forest(), new Island());
+        harness.setLibrary(player1, plains, new Forest(), new Island());
 
         resolveToSearchPrompt();
         harness.handleCardChosen(player1, 0);
@@ -86,7 +86,7 @@ class BrokersHideoutTest extends BaseCardTest {
     void noMatchingLandDoesNotPrompt() {
         harness.setLife(player1, 20);
         playHideout();
-        setLibrary(new CivilServant());
+        harness.setLibrary(player1, new CivilServant());
 
         resolveToSearchPrompt();
 
@@ -100,7 +100,7 @@ class BrokersHideoutTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
         Card forest = new Forest();
-        setLibrary(forest);
+        harness.setLibrary(player1, forest);
         playHideout();
 
         harness.passBothPriorities();
@@ -125,7 +125,7 @@ class BrokersHideoutTest extends BaseCardTest {
     @DisplayName("Basic Mountains and Swamps and nonbasic lands with allowed types cannot be found")
     void rejectsDisallowedBasicTypesAndNonbasicTypedLands() {
         Card forest = new Forest();
-        setLibrary(new Mountain(), new Swamp(), new SparasHeadquarters(), forest);
+        harness.setLibrary(player1, new Mountain(), new Swamp(), new SparasHeadquarters(), forest);
         playHideout();
 
         resolveToSearchPrompt();
@@ -140,7 +140,7 @@ class BrokersHideoutTest extends BaseCardTest {
     void failingToFindStillGainsLife() {
         harness.setLife(player1, 20);
         Card plains = new Plains();
-        setLibrary(plains);
+        harness.setLibrary(player1, plains);
         playHideout();
         resolveToSearchPrompt();
 
@@ -156,7 +156,7 @@ class BrokersHideoutTest extends BaseCardTest {
     @DisplayName("An empty library does not prevent gaining life")
     void emptyLibraryStillGainsLife() {
         harness.setLife(player1, 20);
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         playHideout();
 
         resolveToSearchPrompt();
@@ -171,7 +171,7 @@ class BrokersHideoutTest extends BaseCardTest {
     void absentSourceCannotCreateReflexiveTrigger() {
         harness.setLife(player1, 20);
         Card plains = new Plains();
-        setLibrary(plains);
+        harness.setLibrary(player1, plains);
         BrokersHideout hideout = new BrokersHideout();
         harness.setHand(player1, List.of(hideout));
         harness.playLand(player1, 0);
@@ -197,9 +197,5 @@ class BrokersHideoutTest extends BaseCardTest {
     private void resolveToSearchPrompt() {
         harness.passBothPriorities();
         harness.passBothPriorities();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

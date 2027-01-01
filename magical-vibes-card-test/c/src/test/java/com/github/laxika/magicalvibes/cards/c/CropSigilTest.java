@@ -32,7 +32,7 @@ class CropSigilTest extends BaseCardTest {
         harness.setGraveyard(player1, deliriumGraveyard(creature, land));
         addManaForAbility();
 
-        harness.activateAbilityWithGraveyardTargets(player1, cropSigilIndex(cropSigil), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(cropSigil), 0,
                 List.of(creature.getId(), land.getId()));
         harness.passBothPriorities();
 
@@ -48,7 +48,7 @@ class CropSigilTest extends BaseCardTest {
         harness.setGraveyard(player1, deliriumGraveyard());
         addManaForAbility();
 
-        harness.activateAbilityWithGraveyardTargets(player1, cropSigilIndex(cropSigil), 0, List.of());
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(cropSigil), 0, List.of());
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Crop Sigil");
@@ -64,7 +64,7 @@ class CropSigilTest extends BaseCardTest {
         addManaForAbility();
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, cropSigilIndex(cropSigil), 0, List.of(firstCreature.getId(), secondCreature.getId())))
+                player1, battlefieldIndex(cropSigil), 0, List.of(firstCreature.getId(), secondCreature.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Cannot choose more than one creature card");
     }
@@ -77,7 +77,7 @@ class CropSigilTest extends BaseCardTest {
         addManaForAbility();
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, cropSigilIndex(cropSigil), 0, List.of()))
+                player1, battlefieldIndex(cropSigil), 0, List.of()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("four or more card types");
     }
@@ -132,7 +132,7 @@ class CropSigilTest extends BaseCardTest {
         addManaForAbility();
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, cropSigilIndex(cropSigil), 0, List.of()))
+                player1, battlefieldIndex(cropSigil), 0, List.of()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("four or more card types");
         harness.assertOnBattlefield(player1, "Crop Sigil");
@@ -159,7 +159,7 @@ class CropSigilTest extends BaseCardTest {
         harness.setGraveyard(player1, deliriumGraveyard(creature, land));
         addManaForAbility();
 
-        harness.activateAbilityWithGraveyardTargets(player1, cropSigilIndex(cropSigil), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(cropSigil), 0,
                 List.of(creature.getId()));
         harness.passBothPriorities();
 
@@ -175,7 +175,7 @@ class CropSigilTest extends BaseCardTest {
         harness.setGraveyard(player1, deliriumGraveyard(land));
         addManaForAbility();
 
-        harness.activateAbilityWithGraveyardTargets(player1, cropSigilIndex(cropSigil), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(cropSigil), 0,
                 List.of(land.getId()));
         harness.passBothPriorities();
 
@@ -192,7 +192,7 @@ class CropSigilTest extends BaseCardTest {
         addManaForAbility();
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, cropSigilIndex(cropSigil), 0, List.of(firstLand.getId(), secondLand.getId())))
+                player1, battlefieldIndex(cropSigil), 0, List.of(firstLand.getId(), secondLand.getId())))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player1, "Crop Sigil");
     }
@@ -206,7 +206,7 @@ class CropSigilTest extends BaseCardTest {
         addManaForAbility();
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, cropSigilIndex(cropSigil), 0, List.of(opposingCreature.getId())))
+                player1, battlefieldIndex(cropSigil), 0, List.of(opposingCreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player1, "Crop Sigil");
     }
@@ -219,7 +219,7 @@ class CropSigilTest extends BaseCardTest {
         addManaForAbility();
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
-                player1, cropSigilIndex(cropSigil), 0, List.of(instant.getId())))
+                player1, battlefieldIndex(cropSigil), 0, List.of(instant.getId())))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player1, "Crop Sigil");
     }
@@ -232,7 +232,7 @@ class CropSigilTest extends BaseCardTest {
         harness.setGraveyard(player1, deliriumGraveyard(creature, land));
         addManaForAbility();
 
-        harness.activateAbilityWithGraveyardTargets(player1, cropSigilIndex(cropSigil), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(cropSigil), 0,
                 List.of(creature.getId(), land.getId()));
         // Model graveyard removal while the activated ability is on the stack.
         harness.setGraveyard(player1, List.of(land, cropSigil.getCard()));
@@ -245,10 +245,6 @@ class CropSigilTest extends BaseCardTest {
 
     private Permanent addCropSigil() {
         return harness.addToBattlefieldAndReturn(player1, new CropSigil());
-    }
-
-    private int cropSigilIndex(Permanent cropSigil) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(cropSigil);
     }
 
     private void addManaForAbility() {

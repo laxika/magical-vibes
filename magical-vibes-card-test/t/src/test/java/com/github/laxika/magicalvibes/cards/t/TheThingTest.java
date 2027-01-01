@@ -78,7 +78,7 @@ class TheThingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        declareAttackers(List.of(indexOf(thing)));
+        declareAttackers(List.of(battlefieldIndex(thing)));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
@@ -101,7 +101,7 @@ class TheThingTest extends BaseCardTest {
         Permanent opponentPermanent = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
         addAttackPaymentMana();
 
-        declareAttackers(List.of(indexOf(thing)));
+        declareAttackers(List.of(battlefieldIndex(thing)));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -117,7 +117,7 @@ class TheThingTest extends BaseCardTest {
         thing.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         addAttackPaymentMana();
 
-        declareAttackers(List.of(indexOf(thing)));
+        declareAttackers(List.of(battlefieldIndex(thing)));
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.passBothPriorities();
@@ -138,7 +138,7 @@ class TheThingTest extends BaseCardTest {
         thing.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         addAttackPaymentMana();
 
-        declareAttackers(List.of(indexOf(thing)));
+        declareAttackers(List.of(battlefieldIndex(thing)));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -153,7 +153,7 @@ class TheThingTest extends BaseCardTest {
         thing.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         addAttackPaymentMana();
 
-        declareAttackers(List.of(indexOf(thing)));
+        declareAttackers(List.of(battlefieldIndex(thing)));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultiplePermanentsChosen(player1, List.of());
@@ -226,7 +226,7 @@ class TheThingTest extends BaseCardTest {
         addAttackPaymentMana();
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        declareAttackers(List.of(indexOf(thing)));
+        declareAttackers(List.of(battlefieldIndex(thing)));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
@@ -262,9 +262,5 @@ class TheThingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

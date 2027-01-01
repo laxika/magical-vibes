@@ -2,10 +2,8 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.a.AshcoatBear;
 import com.github.laxika.magicalvibes.cards.c.ChromaticStar;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -22,8 +20,8 @@ class SaffiEriksdotterTest extends BaseCardTest {
     @Test
     @DisplayName("Returns the targeted creature when it is put into the graveyard this turn")
     void returnsTargetedCreatureWhenItDiesThisTurn() {
-        addPermanentReady(player1, new SaffiEriksdotter());
-        Permanent bears = addPermanentReady(player1, new AshcoatBear());
+        addCreatureReady(player1, new SaffiEriksdotter());
+        Permanent bears = addCreatureReady(player1, new AshcoatBear());
 
         harness.activateAbility(player1, 0, null, bears.getId());
         harness.passBothPriorities();
@@ -41,8 +39,8 @@ class SaffiEriksdotterTest extends BaseCardTest {
     @Test
     @DisplayName("Does not return the targeted creature after the turn ends")
     void doesNotReturnAfterTurnEnds() {
-        addPermanentReady(player1, new SaffiEriksdotter());
-        Permanent bears = addPermanentReady(player1, new AshcoatBear());
+        addCreatureReady(player1, new SaffiEriksdotter());
+        Permanent bears = addCreatureReady(player1, new AshcoatBear());
 
         harness.activateAbility(player1, 0, null, bears.getId());
         harness.passBothPriorities();
@@ -66,7 +64,7 @@ class SaffiEriksdotterTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot target a non-creature permanent")
     void cannotTargetNonCreaturePermanent() {
-        addPermanentReady(player1, new SaffiEriksdotter());
+        addCreatureReady(player1, new SaffiEriksdotter());
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new ChromaticStar());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, artifact.getId()))
@@ -77,8 +75,8 @@ class SaffiEriksdotterTest extends BaseCardTest {
     @Test
     @DisplayName("Does not return a creature that goes to another player's graveyard")
     void doesNotReturnCreatureFromAnotherPlayersGraveyard() {
-        addPermanentReady(player1, new SaffiEriksdotter());
-        Permanent stolenBears = addPermanentReady(player1, new AshcoatBear());
+        addCreatureReady(player1, new SaffiEriksdotter());
+        Permanent stolenBears = addCreatureReady(player1, new AshcoatBear());
         setOwnerAndController(stolenBears, player2, player1);
 
         harness.activateAbility(player1, 0, null, stolenBears.getId());
@@ -91,12 +89,6 @@ class SaffiEriksdotterTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Ashcoat Bear");
         harness.assertInGraveyard(player2, "Ashcoat Bear");
-    }
-
-    private Permanent addPermanentReady(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 
     @Test

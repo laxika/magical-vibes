@@ -60,7 +60,7 @@ class ExtractionSpecialistTest extends BaseCardTest {
         Permanent returned = castSpecialistAndReturn(new GrizzlyBears());
         returned.setSummoningSick(false);
 
-        assertThatThrownBy(() -> declareAttackers(player1, List.of(indexOf(player1, returned))))
+        assertThatThrownBy(() -> declareAttackers(player1, List.of(battlefieldIndex(player1, returned))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -75,7 +75,7 @@ class ExtractionSpecialistTest extends BaseCardTest {
         prepareDeclareBlockers(player2);
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player1,
-                List.of(new BlockerAssignment(indexOf(player1, returned), indexOf(player2, attacker)))))
+                List.of(new BlockerAssignment(battlefieldIndex(player1, returned), battlefieldIndex(player2, attacker)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't block");
     }
@@ -96,7 +96,7 @@ class ExtractionSpecialistTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Extraction Specialist");
 
-        assertThatCode(() -> declareAttackers(player1, List.of(indexOf(player1, returned))))
+        assertThatCode(() -> declareAttackers(player1, List.of(battlefieldIndex(player1, returned))))
                 .doesNotThrowAnyException();
     }
 
@@ -147,7 +147,7 @@ class ExtractionSpecialistTest extends BaseCardTest {
         Permanent returned = findPermanentByCardId(player1, bears.getId());
         returned.setSummoningSick(false);
         harness.assertInGraveyard(player1, "Extraction Specialist");
-        assertThatCode(() -> declareAttackers(player1, List.of(indexOf(player1, returned))))
+        assertThatCode(() -> declareAttackers(player1, List.of(battlefieldIndex(player1, returned))))
                 .doesNotThrowAnyException();
     }
 
@@ -169,7 +169,7 @@ class ExtractionSpecialistTest extends BaseCardTest {
         prepareDeclareBlockers(player2);
 
         assertThatCode(() -> gs.declareBlockers(gd, player1,
-                List.of(new BlockerAssignment(indexOf(player1, returned), indexOf(player2, attacker)))))
+                List.of(new BlockerAssignment(battlefieldIndex(player1, returned), battlefieldIndex(player2, attacker)))))
                 .doesNotThrowAnyException();
     }
 
@@ -190,7 +190,7 @@ class ExtractionSpecialistTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Extraction Specialist");
         returned.setSummoningSick(false);
-        assertThatCode(() -> declareAttackers(player1, List.of(indexOf(player1, returned))))
+        assertThatCode(() -> declareAttackers(player1, List.of(battlefieldIndex(player1, returned))))
                 .doesNotThrowAnyException();
     }
 
@@ -206,7 +206,7 @@ class ExtractionSpecialistTest extends BaseCardTest {
         harness.performUntapStep(player1);
         harness.assertOnBattlefield(player1, "Extraction Specialist");
         returned.setSummoningSick(false);
-        assertThatCode(() -> declareAttackers(player1, List.of(indexOf(player1, returned))))
+        assertThatCode(() -> declareAttackers(player1, List.of(battlefieldIndex(player1, returned))))
                 .doesNotThrowAnyException();
     }
 
@@ -222,7 +222,7 @@ class ExtractionSpecialistTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         harness.assertOnBattlefield(player1, "Extraction Specialist");
 
-        assertThatThrownBy(() -> declareAttackers(player2, List.of(indexOf(player2, returned))))
+        assertThatThrownBy(() -> declareAttackers(player2, List.of(battlefieldIndex(player2, returned))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -264,7 +264,7 @@ class ExtractionSpecialistTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        declareAttackers(player1, List.of(indexOf(player1, specialist)));
+        declareAttackers(player1, List.of(battlefieldIndex(player1, specialist)));
         resolveCombat(player1);
 
         harness.assertLife(player1, 23);
@@ -289,10 +289,6 @@ class ExtractionSpecialistTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
         return findPermanentByCardId(player1, bears.getId());
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     private Permanent findPermanentByCardId(Player player, UUID cardId) {

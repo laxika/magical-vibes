@@ -33,7 +33,7 @@ class KruphixsInsightTest extends BaseCardTest {
         Card fontOfFortunes = new FontOfFortunes();
         Card forest = new Forest();
         Card shock = new Shock();
-        setTopCards(banishingLight, dictateOfKruphix, fontOfFertility, fontOfFortunes, forest, shock);
+        harness.setLibrary(player1, banishingLight, dictateOfKruphix, fontOfFertility, fontOfFortunes, forest, shock);
 
         castKruphixsInsight();
 
@@ -56,7 +56,7 @@ class KruphixsInsightTest extends BaseCardTest {
         Card fontOfFertility = new FontOfFertility();
         Card forest = new Forest();
         Card shock = new Shock();
-        setTopCards(banishingLight, dictateOfKruphix, fontOfFertility, forest, shock);
+        harness.setLibrary(player1, banishingLight, dictateOfKruphix, fontOfFertility, forest, shock);
 
         castKruphixsInsight();
         harness.handleMultipleCardsChosen(player1, List.of(banishingLight.getId()));
@@ -72,7 +72,7 @@ class KruphixsInsightTest extends BaseCardTest {
     void nonEnchantmentCardsGoToGraveyard() {
         Card forest = new Forest();
         Card shock = new Shock();
-        setTopCards(forest, shock);
+        harness.setLibrary(player1, forest, shock);
 
         castKruphixsInsight();
 
@@ -86,7 +86,7 @@ class KruphixsInsightTest extends BaseCardTest {
     void allowsZeroEnchantments() {
         Card banishingLight = new BanishingLight();
         Card fontOfFertility = new FontOfFertility();
-        setTopCards(banishingLight, fontOfFertility);
+        harness.setLibrary(player1, banishingLight, fontOfFertility);
 
         castKruphixsInsight();
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -128,7 +128,7 @@ class KruphixsInsightTest extends BaseCardTest {
         Card fontOfFertility = new FontOfFertility();
         Card fontOfFortunes = new FontOfFortunes();
         Card shock = new Shock();
-        setTopCards(banishingLight, dictateOfKruphix, fontOfFertility, fontOfFortunes, shock);
+        harness.setLibrary(player1, banishingLight, dictateOfKruphix, fontOfFertility, fontOfFortunes, shock);
 
         castKruphixsInsight();
 
@@ -154,7 +154,7 @@ class KruphixsInsightTest extends BaseCardTest {
     @Test
     @DisplayName("Resolves with an empty library without requiring a choice")
     void resolvesWithEmptyLibrary() {
-        setTopCards();
+        harness.setLibrary(player1, List.of());
 
         castKruphixsInsight();
 
@@ -169,7 +169,7 @@ class KruphixsInsightTest extends BaseCardTest {
     @DisplayName("Enchantment creatures can be put into hand without entering the battlefield")
     void acceptsEnchantmentCreatures() {
         Card ram = new NyxFleeceRam();
-        setTopCards(ram);
+        harness.setLibrary(player1, ram);
 
         castKruphixsInsight();
         harness.handleMultipleCardsChosen(player1, List.of(ram.getId()));
@@ -186,9 +186,5 @@ class KruphixsInsightTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castAndResolveSorcery(player1, 0, 0);
-    }
-
-    private void setTopCards(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

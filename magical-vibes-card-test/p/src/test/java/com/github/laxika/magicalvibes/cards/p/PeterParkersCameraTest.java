@@ -184,8 +184,7 @@ class PeterParkersCameraTest extends BaseCardTest {
     }
 
     private void addReadyPyromancer(Player player) {
-        var permanent = harness.addToBattlefieldAndReturn(player, new ProdigalPyromancer());
-        permanent.setSummoningSick(false);
+        addCreatureReady(player, new ProdigalPyromancer());
     }
 
     private void addCameraWithFilmCounters() {

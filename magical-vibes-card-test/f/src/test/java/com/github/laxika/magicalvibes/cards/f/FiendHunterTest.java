@@ -70,7 +70,7 @@ class FiendHunterTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .anyMatch(c -> c.getName().equals("Goblin Piker"));
-        resetForFollowUpSpell();
+        prepareMainPhase();
         harness.setHand(player2, List.of(new Unsummon()));
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.passPriority(player1);
@@ -109,15 +109,6 @@ class FiendHunterTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, targetId);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-    }
-
-    /**
-     * Resets game state to allow casting more spells after castAndExileTarget.
-     */
-    private void resetForFollowUpSpell() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
 
@@ -181,7 +172,7 @@ class FiendHunterTest extends BaseCardTest {
                 .anyMatch(c -> c.getName().equals("Goblin Piker"));
 
         // Reset for follow-up spell
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Kill Fiend Hunter with Lightning Bolt
         harness.setHand(player2, List.of(new LightningBolt()));
@@ -211,7 +202,7 @@ class FiendHunterTest extends BaseCardTest {
         castAndExileTarget(creatureId);
 
         // Reset for follow-up spell
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Bounce Fiend Hunter with Unsummon
         harness.setHand(player2, List.of(new Unsummon()));
@@ -241,7 +232,7 @@ class FiendHunterTest extends BaseCardTest {
         castAndExileTarget(creatureId);
 
         // Reset for follow-up spell
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Kill Fiend Hunter
         harness.setHand(player2, List.of(new LightningBolt()));
@@ -275,7 +266,7 @@ class FiendHunterTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, false);
 
         // Reset for follow-up spell
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Kill Fiend Hunter
         harness.setHand(player2, List.of(new LightningBolt()));
@@ -301,7 +292,7 @@ class FiendHunterTest extends BaseCardTest {
         castAndExileTarget(creatureId);
 
         // Reset for follow-up spell
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Kill Fiend Hunter
         harness.setHand(player2, List.of(new LightningBolt()));
@@ -328,7 +319,7 @@ class FiendHunterTest extends BaseCardTest {
         assertThat(gd.exileReturnOnPermanentLeave).isNotEmpty();
 
         // Reset for follow-up spell
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Kill Fiend Hunter
         harness.setHand(player2, List.of(new LightningBolt()));

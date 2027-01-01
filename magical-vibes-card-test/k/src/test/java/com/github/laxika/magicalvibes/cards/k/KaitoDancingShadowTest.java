@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -27,8 +26,8 @@ class KaitoDancingShadowTest extends BaseCardTest {
     @Test
     void combatDamageMayReturnTheDealerAndAllowTwoLoyaltyActivations() {
         Permanent kaito = addReadyKaito(3);
-        Permanent attacker = addReadyCreature(player1, new GrizzlyBears());
-        Permanent secondAttacker = addReadyCreature(player1, new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        Permanent secondAttacker = addCreatureReady(player1, new GrizzlyBears());
         attacker.setAttacking(true);
         secondAttacker.setAttacking(true);
 
@@ -67,7 +66,7 @@ class KaitoDancingShadowTest extends BaseCardTest {
         Permanent kaito = addReadyKaito(3);
 
         for (int combat = 0; combat < 2; combat++) {
-            Permanent attacker = addReadyCreature(player1, new GrizzlyBears());
+            Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
             attacker.setAttacking(true);
             harness.forceActivePlayer(player1);
             harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -94,7 +93,7 @@ class KaitoDancingShadowTest extends BaseCardTest {
     @Test
     void decliningToReturnCreatureDoesNotAllowAnotherLoyaltyActivation() {
         addReadyKaito(3);
-        Permanent attacker = addReadyCreature(player1, new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         attacker.setAttacking(true);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
@@ -126,7 +125,7 @@ class KaitoDancingShadowTest extends BaseCardTest {
     @Test
     void plusOneLocksCreatureFromAttackingAndBlockingUntilNextTurn() {
         addReadyKaito(3);
-        Permanent creature = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
 
         harness.activateAbility(player1, 0, 0, creature.getId(), null);
         harness.passBothPriorities();
@@ -138,7 +137,7 @@ class KaitoDancingShadowTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(1), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
-        Permanent attacker = addReadyCreature(player2, new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
@@ -218,11 +217,5 @@ class KaitoDancingShadowTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return kaito;
-    }
-
-    private Permanent addReadyCreature(Player player, Card card) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, card);
-        creature.setSummoningSick(false);
-        return creature;
     }
 }

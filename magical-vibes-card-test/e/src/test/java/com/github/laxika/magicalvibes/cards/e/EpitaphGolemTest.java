@@ -167,8 +167,7 @@ class EpitaphGolemTest extends BaseCardTest {
     }
 
     private int addGolem() {
-        Permanent golem = harness.addToBattlefieldAndReturn(player1, new EpitaphGolem());
-        golem.setSummoningSick(false);
+        Permanent golem = addCreatureReady(player1, new EpitaphGolem());
         return gd.playerBattlefields.get(player1.getId()).indexOf(golem);
     }
 }

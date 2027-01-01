@@ -189,8 +189,6 @@ class OkoTheRingleaderTest extends BaseCardTest {
     }
 
     private Permanent addReadyCreature(Player player, GrizzlyBears card) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, card);
-        creature.setSummoningSick(false);
-        return creature;
+        return addCreatureReady(player, card);
     }
 }

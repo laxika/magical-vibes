@@ -172,8 +172,6 @@ class CoinOfMasteryTest extends BaseCardTest {
     }
 
     private Permanent addReadyVault(Player player) {
-        Permanent vault = harness.addToBattlefieldAndReturn(player, new ManaVault());
-        vault.setSummoningSick(false);
-        return vault;
+        return addCreatureReady(player, new ManaVault());
     }
 }

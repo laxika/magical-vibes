@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -194,13 +193,5 @@ class SenuKeenEyedProtectorTest extends BaseCardTest {
 
     private void exileSenu(SenuKeenEyedProtector senu) {
         harness.setExile(player1, List.of(senu));
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return battlefieldIndex(player1, permanent);
-    }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

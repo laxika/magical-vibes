@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.u.UnderworldCoinsmith;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.BeforeEach;
@@ -60,7 +59,7 @@ class RedtoothVanguardTest extends BaseCardTest {
     @DisplayName("A non-enchantment entering does not trigger Redtooth Vanguard")
     void nonEnchantmentDoesNotTrigger() {
         putVanguardInGraveyard();
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -158,18 +157,12 @@ class RedtoothVanguardTest extends BaseCardTest {
     }
 
     private void castEnchantmentCreature(Player controller) {
-        prepareMain(controller);
+        prepareMainPhase(controller);
         harness.setHand(controller, List.of(new UnderworldCoinsmith()));
         harness.addMana(controller, ManaColor.WHITE, 1);
         harness.addMana(controller, ManaColor.BLACK, 1);
 
         harness.castCreature(controller, 0);
         resolveAllTriggers();
-    }
-
-    private void prepareMain(Player active) {
-        harness.forceActivePlayer(active);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

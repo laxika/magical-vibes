@@ -30,7 +30,7 @@ class CorpseTradersTest extends BaseCardTest {
         addReadyCorpseTraders(player1);
         harness.addToBattlefield(player1, new MoorlandInquisitor());
         UUID inquisitorId = harness.getPermanentId(player1, "Moorland Inquisitor");
-        readyForSorcerySpeed();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.activateAbility(player1, 0, null, player2.getId());
@@ -52,7 +52,7 @@ class CorpseTradersTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MoorlandInquisitor());
         UUID inquisitorId = harness.getPermanentId(player1, "Moorland Inquisitor");
         harness.setHand(player2, new ArrayList<>(List.of(new MoorlandInquisitor(), new Forest())));
-        readyForSorcerySpeed();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.activateAbility(player1, 0, null, player2.getId());
@@ -95,17 +95,11 @@ class CorpseTradersTest extends BaseCardTest {
     void cannotTargetSelf() {
         addReadyCorpseTraders(player1);
         harness.addToBattlefield(player1, new MoorlandInquisitor());
-        readyForSorcerySpeed();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player1.getId()))
                 .isInstanceOf(IllegalStateException.class);
-    }
-
-    private void readyForSorcerySpeed() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void addReadyCorpseTraders(Player player) {
@@ -119,7 +113,7 @@ class CorpseTradersTest extends BaseCardTest {
         traders.setSummoningSick(true);
         traders.tap();
         harness.setHand(player2, new ArrayList<>(List.of(new MoorlandInquisitor(), new Forest())));
-        readyForSorcerySpeed();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.activateAbility(player1, 0, null, player2.getId());
@@ -141,7 +135,7 @@ class CorpseTradersTest extends BaseCardTest {
     void resolvesAgainstEmptyHand() {
         Permanent traders = harness.addToBattlefieldAndReturn(player1, new CorpseTraders());
         harness.setHand(player2, new ArrayList<>());
-        readyForSorcerySpeed();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.activateAbility(player1, 0, null, player2.getId());
@@ -157,7 +151,7 @@ class CorpseTradersTest extends BaseCardTest {
     @DisplayName("Cannot activate during your combat phase")
     void cannotActivateDuringCombat() {
         harness.addToBattlefield(player1, new CorpseTraders());
-        readyForSorcerySpeed();
+        prepareMainPhase();
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.addMana(player1, ManaColor.BLACK, 3);
 
@@ -173,7 +167,7 @@ class CorpseTradersTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MoorlandInquisitor());
         harness.addToBattlefield(player1, new MoorlandInquisitor());
         harness.setHand(player2, new ArrayList<>());
-        readyForSorcerySpeed();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 6);
 
         harness.activateAbility(player1, 0, null, player2.getId());

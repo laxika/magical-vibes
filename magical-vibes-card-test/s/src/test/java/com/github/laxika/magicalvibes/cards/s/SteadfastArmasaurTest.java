@@ -257,9 +257,7 @@ class SteadfastArmasaurTest extends BaseCardTest {
     }
 
     private Permanent addReadyArmasaur(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SteadfastArmasaur());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SteadfastArmasaur());
     }
 
     /**

@@ -329,8 +329,6 @@ class DeadeyeTrackerTest extends BaseCardTest {
     }
 
     private Permanent addReadyTracker(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new DeadeyeTracker());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new DeadeyeTracker());
     }
 }

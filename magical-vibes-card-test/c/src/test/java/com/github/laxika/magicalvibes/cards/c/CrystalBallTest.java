@@ -284,8 +284,6 @@ class CrystalBallTest extends BaseCardTest {
     }
 
     private Permanent addReadyCrystalBall(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CrystalBall());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new CrystalBall());
     }
 }

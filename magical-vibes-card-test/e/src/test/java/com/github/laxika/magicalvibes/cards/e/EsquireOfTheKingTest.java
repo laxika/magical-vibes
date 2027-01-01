@@ -19,10 +19,10 @@ class EsquireOfTheKingTest extends BaseCardTest {
     @Test
     @DisplayName("A legendary creature reduces the activation cost and the ability boosts your creatures")
     void legendaryCreatureReducesCostAndBoostsOwnCreatures() {
-        Permanent esquire = addReady(new EsquireOfTheKing());
-        Permanent ownCreature = addReady(new GrizzlyBears());
-        addReady(new IsamaruHoundOfKonda());
-        Permanent opponentCreature = addReady(player2, new GrizzlyBears());
+        Permanent esquire = addCreatureReady(player1, new EsquireOfTheKing());
+        Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new IsamaruHoundOfKonda());
+        Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
 
         addReducedAbilityMana();
         harness.activateAbility(player1, 0, null, null);
@@ -39,7 +39,7 @@ class EsquireOfTheKingTest extends BaseCardTest {
     @Test
     @DisplayName("Without a legendary creature the unreduced activation cost is required")
     void legendaryCreatureIsRequiredForReducedCost() {
-        addReady(new EsquireOfTheKing());
+        addCreatureReady(player1, new EsquireOfTheKing());
         addReducedAbilityMana();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
@@ -50,9 +50,9 @@ class EsquireOfTheKingTest extends BaseCardTest {
     @Test
     @DisplayName("The team boost wears off at end of turn")
     void boostWearsOffAtEndOfTurn() {
-        Permanent ownCreature = addReady(new GrizzlyBears());
-        addReady(new EsquireOfTheKing());
-        addReady(new IsamaruHoundOfKonda());
+        Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new EsquireOfTheKing());
+        addCreatureReady(player1, new IsamaruHoundOfKonda());
 
         addReducedAbilityMana();
         harness.activateAbility(player1, 1, null, null);
@@ -65,18 +65,6 @@ class EsquireOfTheKingTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, ownCreature)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, ownCreature)).isEqualTo(2);
-    }
-
-    private Permanent addReady(com.github.laxika.magicalvibes.model.Card card) {
-        return addReady(player1, card);
-    }
-
-    private Permanent addReady(com.github.laxika.magicalvibes.model.Player player,
-                               com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = new Permanent(card);
-        permanent.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(permanent);
-        return permanent;
     }
 
     private void addReducedAbilityMana() {

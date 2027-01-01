@@ -197,12 +197,6 @@ class AlelaCunningConquerorTest extends BaseCardTest {
         assertThat(gqs.isGoaded(gd, alela)).isFalse();
     }
 
-    private void prepareMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void castShock(Player caster, Player target) {
         harness.setHand(caster, List.of(new Shock()));
         harness.addMana(caster, ManaColor.RED, 1);

@@ -183,8 +183,4 @@ class TheEternityElevatorTest extends BaseCardTest {
         assertThat(elevator.getCounterCount(CounterType.CHARGE)).isEqualTo(20);
         assertThat(gd.stack).isEmpty();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

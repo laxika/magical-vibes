@@ -169,9 +169,7 @@ class SpiritShieldTest extends BaseCardTest {
     }
 
     private Permanent addReadyShield(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new SpiritShield());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new SpiritShield());
     }
 
     private Permanent addReadyCreature(Player player) {

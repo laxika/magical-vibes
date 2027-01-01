@@ -169,8 +169,6 @@ class RiptideLaboratoryTest extends BaseCardTest {
     }
 
     private Permanent addReadyLaboratory() {
-        Permanent laboratory = harness.addToBattlefieldAndReturn(player1, new RiptideLaboratory());
-        laboratory.setSummoningSick(false);
-        return laboratory;
+        return addCreatureReady(player1, new RiptideLaboratory());
     }
 }

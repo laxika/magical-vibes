@@ -82,7 +82,7 @@ class MantaRayTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Island());
         Permanent ray = addCreatureReady(player1, new MantaRay());
 
-        declareAttackers(List.of(attackerIndex(ray)));
+        declareAttackers(List.of(battlefieldIndex(ray)));
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);
     }
@@ -93,7 +93,7 @@ class MantaRayTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Island());
         Permanent ray = addCreatureReady(player1, new MantaRay());
 
-        assertThatThrownBy(() -> declareAttackers(List.of(attackerIndex(ray))))
+        assertThatThrownBy(() -> declareAttackers(List.of(battlefieldIndex(ray))))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -110,7 +110,7 @@ class MantaRayTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(blockerIndex(bears), attackerIndex(ray)))))
+                List.of(new BlockerAssignment(blockerIndex(bears), battlefieldIndex(ray)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("blue creatures");
     }
@@ -126,7 +126,7 @@ class MantaRayTest extends BaseCardTest {
         Permanent wizard = addCreatureReady(player2, new FugitiveWizard());
 
         prepareDeclareBlockers();
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIndex(wizard), attackerIndex(ray))));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIndex(wizard), battlefieldIndex(ray))));
 
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
                 .anyMatch(log -> log.contains("declares 1 blocker"));
@@ -154,7 +154,7 @@ class MantaRayTest extends BaseCardTest {
         Permanent ray = addCreatureReady(player2, new MantaRay());
 
         prepareDeclareBlockers();
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIndex(ray), attackerIndex(bears))));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIndex(ray), battlefieldIndex(bears))));
 
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
                 .anyMatch(log -> log.contains("declares 1 blocker"));
@@ -173,13 +173,9 @@ class MantaRayTest extends BaseCardTest {
         Permanent ray = addCreatureReady(player1, new MantaRay());
         harness.setLife(player2, 20);
 
-        declareAttackers(List.of(attackerIndex(ray)));
+        declareAttackers(List.of(battlefieldIndex(ray)));
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);
-    }
-
-    private int attackerIndex(Permanent attacker) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
     }
 
     private int blockerIndex(Permanent blocker) {

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.e.ElvishMystic;
 import com.github.laxika.magicalvibes.cards.f.FesteringNewt;
 import com.github.laxika.magicalvibes.cards.o.OneWithTheStars;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -18,16 +17,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({BubblingCauldron.class, FesteringNewt.class, ElvishMystic.class, OneWithTheStars.class})
 class BubblingCauldronTest extends BaseCardTest {
 
-    private void setUpMain() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Sacrificing a creature gains 4 life")
     void sacrificeCreatureGainsFourLife() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new BubblingCauldron());
         harness.addToBattlefield(player1, new ElvishMystic());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -43,7 +36,7 @@ class BubblingCauldronTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot activate life-gain ability without a creature to sacrifice")
     void cannotGainLifeWithoutCreature() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new BubblingCauldron());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -54,7 +47,7 @@ class BubblingCauldronTest extends BaseCardTest {
     @Test
     @DisplayName("Sacrificing a Festering Newt drains each opponent for 4 and gains that much life")
     void sacrificeNewtDrainsOpponent() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new BubblingCauldron());
         harness.addToBattlefield(player1, new FesteringNewt());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -72,7 +65,7 @@ class BubblingCauldronTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot activate Newt ability by sacrificing a differently named creature")
     void cannotSacrificeNonNewtForDrain() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new BubblingCauldron());
         harness.addToBattlefield(player1, new ElvishMystic());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -84,7 +77,7 @@ class BubblingCauldronTest extends BaseCardTest {
     @Test
     @DisplayName("Sacrifice and tap are paid before the life gain resolves")
     void paysCostsBeforeResolvingLifeGain() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new BubblingCauldron());
         harness.addToBattlefield(player1, new ElvishMystic());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -102,7 +95,7 @@ class BubblingCauldronTest extends BaseCardTest {
     @Test
     @DisplayName("A Newt that is no longer a creature cannot pay the drain cost")
     void cannotSacrificeNoncreatureNewt() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new BubblingCauldron());
         var newt = harness.addToBattlefieldAndReturn(player1, new FesteringNewt());
         harness.setHand(player1, List.of(new OneWithTheStars()));
@@ -120,7 +113,7 @@ class BubblingCauldronTest extends BaseCardTest {
     @Test
     @DisplayName("Neither ability can sacrifice an opponent's Newt")
     void cannotSacrificeOpponentsNewt() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new BubblingCauldron());
         harness.addToBattlefield(player2, new FesteringNewt());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -134,7 +127,7 @@ class BubblingCauldronTest extends BaseCardTest {
     @Test
     @DisplayName("Both abilities require an untapped Cauldron")
     void cannotActivateTappedCauldron() {
-        setUpMain();
+        prepareMainPhase();
         var cauldron = harness.addToBattlefieldAndReturn(player1, new BubblingCauldron());
         cauldron.tap();
         harness.addToBattlefield(player1, new FesteringNewt());
@@ -149,7 +142,7 @@ class BubblingCauldronTest extends BaseCardTest {
     @Test
     @DisplayName("Both abilities require one mana")
     void cannotActivateWithoutMana() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new BubblingCauldron());
         harness.addToBattlefield(player1, new FesteringNewt());
 

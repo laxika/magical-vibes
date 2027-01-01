@@ -179,8 +179,6 @@ class RustHarvesterTest extends BaseCardTest {
     }
 
     private Permanent addReadyHarvester() {
-        Permanent harvester = harness.addToBattlefieldAndReturn(player1, new RustHarvester());
-        harvester.setSummoningSick(false);
-        return harvester;
+        return addCreatureReady(player1, new RustHarvester());
     }
 }

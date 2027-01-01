@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.z.ZuranSpellcaster;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
@@ -43,7 +42,7 @@ class LeylineOfCombustionTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        forceOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.castInstant(player2, 0, creature.getId());
         harness.passBothPriorities();
@@ -57,7 +56,7 @@ class LeylineOfCombustionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LeylineOfCombustion());
         harness.setHand(player2, List.of(new LavaAxe()));
         harness.addMana(player2, ManaColor.RED, 5);
-        forceOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.castSorcery(player2, 0, player1.getId());
         harness.passBothPriorities();
@@ -73,7 +72,7 @@ class LeylineOfCombustionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LeylineOfCombustion());
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         addCreatureReady(player2, new ZuranSpellcaster());
-        forceOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.activateAbility(player2, 0, null, creature.getId());
         harness.passBothPriorities();
@@ -90,7 +89,7 @@ class LeylineOfCombustionTest extends BaseCardTest {
         harness.setHand(player2, List.of(new JaggedLightning()));
         harness.addMana(player2, ManaColor.RED, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
-        forceOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.castSorcery(player2, 0, List.of(firstTarget.getId(), secondTarget.getId()));
         resolveAllTriggers();
@@ -128,7 +127,7 @@ class LeylineOfCombustionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LeylineOfCombustion());
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        forceOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.castInstant(player2, 0, player2.getId());
         resolveAllTriggers();
@@ -140,7 +139,7 @@ class LeylineOfCombustionTest extends BaseCardTest {
     void opponentAbilityTargetingPlayerTriggersLeyline() {
         harness.addToBattlefield(player1, new LeylineOfCombustion());
         addCreatureReady(player2, new ZuranSpellcaster());
-        forceOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.activateAbility(player2, 0, null, player1.getId());
         resolveAllTriggers();
@@ -155,7 +154,7 @@ class LeylineOfCombustionTest extends BaseCardTest {
         harness.addToBattlefield(player2, new LeylineOfSanctity());
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        forceOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.castInstant(player2, 0, player1.getId());
         resolveAllTriggers();
@@ -170,7 +169,7 @@ class LeylineOfCombustionTest extends BaseCardTest {
         harness.addToBattlefield(player1, new LeylineOfCombustion());
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        forceOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.castInstant(player2, 0, player1.getId());
         resolveAllTriggers();
@@ -191,17 +190,11 @@ class LeylineOfCombustionTest extends BaseCardTest {
 
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        forceOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.castInstant(player2, 0, player1.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(18);
-    }
-
-    private void forceOpponentMainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

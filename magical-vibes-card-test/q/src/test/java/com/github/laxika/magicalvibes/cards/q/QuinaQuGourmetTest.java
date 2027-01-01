@@ -177,8 +177,4 @@ class QuinaQuGourmetTest extends BaseCardTest {
         harness.handleListChoice(player1, choice.options().stream()
                 .filter(option -> option.startsWith(optionPrefix)).findFirst().orElseThrow());
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

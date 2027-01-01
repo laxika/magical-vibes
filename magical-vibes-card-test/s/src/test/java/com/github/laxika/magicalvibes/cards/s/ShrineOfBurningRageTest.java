@@ -255,8 +255,6 @@ class ShrineOfBurningRageTest extends BaseCardTest {
     }
 
     private Permanent addReadyShrine(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ShrineOfBurningRage());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ShrineOfBurningRage());
     }
 }

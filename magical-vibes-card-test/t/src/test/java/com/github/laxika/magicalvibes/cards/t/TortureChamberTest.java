@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.h.HornedTurtle;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -87,7 +86,7 @@ class TortureChamberTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         UUID turtleId = harness.getPermanentId(player2, "Horned Turtle");
-        harness.activateAbility(player1, indexOf(player1, chamber), null, turtleId);
+        harness.activateAbility(player1, battlefieldIndex(player1, chamber), null, turtleId);
 
         assertThat(chamber.getCounterCount(CounterType.PAIN)).isZero();
 
@@ -106,7 +105,7 @@ class TortureChamberTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         UUID turtleId = harness.getPermanentId(player2, "Horned Turtle");
-        harness.activateAbility(player1, indexOf(player1, chamber), null, turtleId);
+        harness.activateAbility(player1, battlefieldIndex(player1, chamber), null, turtleId);
         harness.passBothPriorities();
 
         Permanent turtle = findPermanent(player2, "Horned Turtle");
@@ -121,7 +120,7 @@ class TortureChamberTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         UUID turtleId = harness.getPermanentId(player2, "Horned Turtle");
-        harness.activateAbility(player1, indexOf(player1, chamber), null, turtleId);
+        harness.activateAbility(player1, battlefieldIndex(player1, chamber), null, turtleId);
         harness.passBothPriorities();
 
         Permanent turtle = findPermanent(player2, "Horned Turtle");
@@ -137,7 +136,7 @@ class TortureChamberTest extends BaseCardTest {
         Permanent otherChamber = addCreatureReady(player2, new TortureChamber());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, chamber), null, otherChamber.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, chamber), null, otherChamber.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -151,7 +150,7 @@ class TortureChamberTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         UUID turtleId = harness.getPermanentId(player2, "Horned Turtle");
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, chamber), null, turtleId))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, chamber), null, turtleId))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -168,7 +167,7 @@ class TortureChamberTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.withAutoStop(TurnStep.END_STEP, () -> {
-            harness.activateAbility(player1, indexOf(player1, chamber), null,
+            harness.activateAbility(player1, battlefieldIndex(player1, chamber), null,
                     harness.getPermanentId(player2, "Horned Turtle"));
             resolveAllTriggers();
         });
@@ -187,7 +186,7 @@ class TortureChamberTest extends BaseCardTest {
         harness.addToBattlefield(player2, new HornedTurtle());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, chamber), null,
+        harness.activateAbility(player1, battlefieldIndex(player1, chamber), null,
                 harness.getPermanentId(player2, "Horned Turtle"));
         assertThat(chamber.isTapped()).isTrue();
         assertThat(chamber.getCounterCount(CounterType.PAIN)).isZero();
@@ -207,15 +206,11 @@ class TortureChamberTest extends BaseCardTest {
         harness.addToBattlefield(player2, new HornedTurtle());
         UUID turtleId = harness.getPermanentId(player2, "Horned Turtle");
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, chamber), null, turtleId))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, chamber), null, turtleId))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(chamber.isTapped()).isFalse();
         assertThat(chamber.getCounterCount(CounterType.PAIN)).isEqualTo(2);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
 }

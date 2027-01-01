@@ -129,8 +129,6 @@ class ArcticTreelineTest extends BaseCardTest {
     }
 
     private Permanent addLandReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new ArcticTreeline());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new ArcticTreeline());
     }
 }

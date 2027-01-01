@@ -267,9 +267,7 @@ class JayemdaeTomeTest extends BaseCardTest {
     }
 
     private Permanent addReadyTome(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new JayemdaeTome());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new JayemdaeTome());
     }
 
 }

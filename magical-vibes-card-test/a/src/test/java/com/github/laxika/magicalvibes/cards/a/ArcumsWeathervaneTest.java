@@ -113,7 +113,7 @@ class ArcumsWeathervaneTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, weathervane), 0, null, island.getId()))
+                player1, battlefieldIndex(player1, weathervane), 0, null, island.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -124,7 +124,7 @@ class ArcumsWeathervaneTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, weathervane), 1, null, snowLand.getId()))
+                player1, battlefieldIndex(player1, weathervane), 1, null, snowLand.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -136,7 +136,7 @@ class ArcumsWeathervaneTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, weathervane), 0, null, bears.getId()))
+                player1, battlefieldIndex(player1, weathervane), 0, null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -147,7 +147,7 @@ class ArcumsWeathervaneTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, weathervane), 1, null, bears.getId()))
+                player1, battlefieldIndex(player1, weathervane), 1, null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -158,7 +158,7 @@ class ArcumsWeathervaneTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, weathervane), 1, null, land.getId()))
+                player1, battlefieldIndex(player1, weathervane), 1, null, land.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -167,7 +167,7 @@ class ArcumsWeathervaneTest extends BaseCardTest {
     void firstAbilityFizzlesIfTargetStopsBeingLand() {
         Permanent snowLand = addSnowLand(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, weathervane), 0, null, snowLand.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, weathervane), 0, null, snowLand.getId());
 
         var targetCard = TestCards.mutableCard(snowLand);
         targetCard.setType(CardType.CREATURE);
@@ -184,7 +184,7 @@ class ArcumsWeathervaneTest extends BaseCardTest {
     void secondAbilityFizzlesIfTargetStopsBeingBasic() {
         Permanent island = addLand(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, weathervane), 1, null, island.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, weathervane), 1, null, island.getId());
 
         TestCards.mutableCard(island).setSupertypes(EnumSet.noneOf(CardSupertype.class));
         harness.passBothPriorities();
@@ -220,7 +220,7 @@ class ArcumsWeathervaneTest extends BaseCardTest {
     void removalResolvesWithoutSource() {
         Permanent snowLand = addSnowLand(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, weathervane), 0, null, snowLand.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, weathervane), 0, null, snowLand.getId());
 
         gd.playerBattlefields.get(player1.getId()).remove(weathervane);
         harness.passBothPriorities();
@@ -233,7 +233,7 @@ class ArcumsWeathervaneTest extends BaseCardTest {
     void firstAbilityFizzlesIfTargetLosesSnow() {
         Permanent snowLand = addSnowLand(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, weathervane), 0, null, snowLand.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, weathervane), 0, null, snowLand.getId());
         Permanent melting = harness.addToBattlefieldAndReturn(player1, new Melting());
 
         harness.passBothPriorities();
@@ -262,7 +262,7 @@ class ArcumsWeathervaneTest extends BaseCardTest {
         Permanent island = addLand(player1);
         activate(1, island);
 
-        harness.tapPermanent(player1, indexOf(player1, island));
+        harness.tapPermanent(player1, battlefieldIndex(player1, island));
 
         assertThat(gqs.hasEffectiveSupertype(gd, island, CardSupertype.BASIC)).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
@@ -276,7 +276,7 @@ class ArcumsWeathervaneTest extends BaseCardTest {
         Permanent snowLand = addSnowLand(player1);
         activate(0, snowLand);
 
-        harness.tapPermanent(player1, indexOf(player1, snowLand));
+        harness.tapPermanent(player1, battlefieldIndex(player1, snowLand));
 
         assertThat(gqs.hasEffectiveSupertype(gd, snowLand, CardSupertype.BASIC)).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
@@ -318,7 +318,7 @@ class ArcumsWeathervaneTest extends BaseCardTest {
 
     private void activate(int abilityIndex, Permanent target) {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, weathervane), abilityIndex, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, weathervane), abilityIndex, null, target.getId());
         harness.passBothPriorities();
     }
 
@@ -328,9 +328,5 @@ class ArcumsWeathervaneTest extends BaseCardTest {
 
     private Permanent addSnowLand(Player player) {
         return harness.addToBattlefieldAndReturn(player, new SnowCoveredIsland());
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

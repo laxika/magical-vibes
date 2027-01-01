@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.s.SmugglersCopter;
 import com.github.laxika.magicalvibes.cards.t.TrainedArynx;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -28,7 +27,7 @@ class IntercessorsArrestTest extends BaseCardTest {
     @Test
     @DisplayName("Intercessor's Arrest can enchant a permanent and stops its non-mana abilities")
     void enchantsPermanentAndStopsNonManaAbilities() {
-        Permanent fountain = addPermanent(player1, new FountainOfYouth());
+        Permanent fountain = addCreatureReady(player1, new FountainOfYouth());
         castIntercessorsArrest(player2, fountain);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -81,7 +80,7 @@ class IntercessorsArrestTest extends BaseCardTest {
     void enchantedCreatureCannotCrewVehicle() {
         Permanent enchantedCreature = addCreatureReady(player1, new GrizzlyBears());
         Permanent otherCreature = addCreatureReady(player1, new GrizzlyBears());
-        Permanent copter = addPermanent(player1, new SmugglersCopter());
+        Permanent copter = addCreatureReady(player1, new SmugglersCopter());
         castIntercessorsArrest(player2, enchantedCreature);
 
         harness.activateAbility(player1, 2, null, null);
@@ -95,7 +94,7 @@ class IntercessorsArrestTest extends BaseCardTest {
     @Test
     @DisplayName("An enchanted Vehicle cannot activate its own crew ability")
     void enchantedVehicleCannotActivateCrew() {
-        Permanent copter = addPermanent(player1, new SmugglersCopter());
+        Permanent copter = addCreatureReady(player1, new SmugglersCopter());
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         castIntercessorsArrest(player2, copter);
 
@@ -110,7 +109,7 @@ class IntercessorsArrestTest extends BaseCardTest {
     @DisplayName("Crew cannot be paid when the only available creature is enchanted")
     void enchantedCreatureCannotBeTheOnlyCrewPayment() {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
-        addPermanent(player1, new SmugglersCopter());
+        addCreatureReady(player1, new SmugglersCopter());
         castIntercessorsArrest(player2, creature);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, null, null))
@@ -131,12 +130,6 @@ class IntercessorsArrestTest extends BaseCardTest {
 
         assertThat(rider.isTapped()).isTrue();
         assertThat(CrewHistory.isSaddled(gd.turnHistory(), mount.getId())).isTrue();
-    }
-
-    private Permanent addPermanent(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 
     private void castIntercessorsArrest(Player controller, Permanent target) {

@@ -54,7 +54,7 @@ class DermotaxiTest extends BaseCardTest {
         Permanent firstCreature = addCreatureReady(player1, new GrizzlyBears());
         Permanent secondCreature = addCreatureReady(player1, new HillGiant());
 
-        harness.activateAbility(player1, indexOf(taxi), null, null);
+        harness.activateAbility(player1, battlefieldIndex(taxi), null, null);
         harness.passBothPriorities();
 
         assertThat(firstCreature.isTapped()).isTrue();
@@ -97,7 +97,7 @@ class DermotaxiTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new MarbleGargoyle());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new MarbleGargoyle());
 
-        harness.activateAbility(player1, indexOf(taxi), null, null);
+        harness.activateAbility(player1, battlefieldIndex(taxi), null, null);
         harness.passBothPriorities();
 
         assertThat(first.isTapped()).isTrue();
@@ -114,10 +114,10 @@ class DermotaxiTest extends BaseCardTest {
         first.setSummoningSick(true);
         second.setSummoningSick(true);
 
-        harness.activateAbility(player1, indexOf(taxi), null, null);
+        harness.activateAbility(player1, battlefieldIndex(taxi), null, null);
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.activateAbility(player1, indexOf(taxi), null, null);
+        harness.activateAbility(player1, battlefieldIndex(taxi), null, null);
         harness.passBothPriorities();
 
         assertThat(first.isTapped()).isTrue();
@@ -135,10 +135,10 @@ class DermotaxiTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(unrelatedCreature, new Forest(), new Forest()));
         taxi.setSummoningSick(false);
 
-        harness.activateAbility(player1, indexOf(taxi), null, null);
+        harness.activateAbility(player1, battlefieldIndex(taxi), null, null);
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        harness.activateAbility(player1, indexOf(taxi), null, null);
+        harness.activateAbility(player1, battlefieldIndex(taxi), null, null);
         harness.passBothPriorities();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(unrelatedCreature);
 
@@ -148,7 +148,7 @@ class DermotaxiTest extends BaseCardTest {
         first.untap();
         second.untap();
 
-        harness.activateAbility(player1, indexOf(taxi), null, null);
+        harness.activateAbility(player1, battlefieldIndex(taxi), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -172,9 +172,5 @@ class DermotaxiTest extends BaseCardTest {
 
     private Permanent taxi() {
         return findPermanent(player1, "Dermotaxi");
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

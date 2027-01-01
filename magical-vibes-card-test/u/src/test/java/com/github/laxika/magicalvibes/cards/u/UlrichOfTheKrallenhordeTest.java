@@ -231,9 +231,7 @@ class UlrichOfTheKrallenhordeTest extends BaseCardTest {
     }
 
     private Permanent addReadyUlrich(Player player) {
-        Permanent ulrich = harness.addToBattlefieldAndReturn(player, new UlrichOfTheKrallenhorde());
-        ulrich.setSummoningSick(false);
-        return ulrich;
+        return addCreatureReady(player, new UlrichOfTheKrallenhorde());
     }
 
     private Permanent addReadyBackFaceUlrich(Player player) {

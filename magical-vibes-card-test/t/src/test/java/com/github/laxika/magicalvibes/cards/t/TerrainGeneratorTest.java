@@ -165,8 +165,6 @@ class TerrainGeneratorTest extends BaseCardTest {
     }
 
     private Permanent addGenerator() {
-        Permanent generator = harness.addToBattlefieldAndReturn(player1, new TerrainGenerator());
-        generator.setSummoningSick(false);
-        return generator;
+        return addCreatureReady(player1, new TerrainGenerator());
     }
 }

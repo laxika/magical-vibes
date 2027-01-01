@@ -25,7 +25,7 @@ class GrowingRitesOfItlimocTest extends BaseCardTest {
     @Test
     @DisplayName("ETB offers creature cards among top 4 for selection")
     void etbOffersCreatureCards() {
-        setupTopCards(List.of(
+        harness.setLibrary(player1, List.of(
                 new JungleDelver(),
                 new Opt(),
                 new RaptorCompanion(),
@@ -55,7 +55,7 @@ class GrowingRitesOfItlimocTest extends BaseCardTest {
         Card bolt = new Opt();
         Card elf = new RaptorCompanion();
         Card enchant = new Opt();
-        setupTopCards(List.of(bear, bolt, elf, enchant));
+        harness.setLibrary(player1, List.of(bear, bolt, elf, enchant));
         harness.setHand(player1, List.of(new GrowingRitesOfItlimoc()));
         harness.addMana(player1, ManaColor.GREEN, 3);
 
@@ -75,7 +75,7 @@ class GrowingRitesOfItlimocTest extends BaseCardTest {
     @Test
     @DisplayName("ETB allows declining to choose a creature")
     void etbDeclineCreature() {
-        setupTopCards(List.of(
+        harness.setLibrary(player1, List.of(
                 new JungleDelver(),
                 new Opt(),
                 new RaptorCompanion(),
@@ -102,7 +102,7 @@ class GrowingRitesOfItlimocTest extends BaseCardTest {
     @Test
     @DisplayName("ETB with no creatures among top 4 skips to reorder")
     void etbNoCreaturesSkipsToReorder() {
-        setupTopCards(List.of(
+        harness.setLibrary(player1, List.of(
                 new Opt(),
                 new Opt(),
                 new Opt(),
@@ -212,7 +212,7 @@ class GrowingRitesOfItlimocTest extends BaseCardTest {
     void itlimocBasicTapAddsGreen() {
         Permanent itlimoc = addTransformedItlimoc(player1);
 
-        int itlimocIdx = indexOf(player1, itlimoc);
+        int itlimocIdx = battlefieldIndex(player1, itlimoc);
         harness.activateAbility(player1, itlimocIdx, 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
@@ -226,7 +226,7 @@ class GrowingRitesOfItlimocTest extends BaseCardTest {
         addCreatureReady(player1);
         addCreatureReady(player1);
 
-        int itlimocIdx = indexOf(player1, itlimoc);
+        int itlimocIdx = battlefieldIndex(player1, itlimoc);
         harness.activateAbility(player1, itlimocIdx, 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(3);
@@ -238,7 +238,7 @@ class GrowingRitesOfItlimocTest extends BaseCardTest {
         Permanent itlimoc = addTransformedItlimoc(player1);
 
         int greenBefore = gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN);
-        int itlimocIdx = indexOf(player1, itlimoc);
+        int itlimocIdx = battlefieldIndex(player1, itlimoc);
         harness.activateAbility(player1, itlimocIdx, 1, null, null);
         assertThat(itlimoc.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
@@ -296,7 +296,7 @@ class GrowingRitesOfItlimocTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, enchantment), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, enchantment), 1, null, null);
 
         assertThat(enchantment.isTransformed()).isTrue();
         assertThat(enchantment.isTapped()).isTrue();
@@ -311,7 +311,7 @@ class GrowingRitesOfItlimocTest extends BaseCardTest {
         Card second = new Opt();
         Card third = new Opt();
         Card untouched = new RaptorCompanion();
-        setupTopCards(List.of(creature, first, second, third, untouched));
+        harness.setLibrary(player1, List.of(creature, first, second, third, untouched));
         harness.setHand(player1, List.of(new GrowingRitesOfItlimoc()));
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.castEnchantment(player1, 0);
@@ -329,7 +329,7 @@ class GrowingRitesOfItlimocTest extends BaseCardTest {
     @Test
     void singleCreatureLibraryStillAllowsDeclining() {
         Card creature = new JungleDelver();
-        setupTopCards(List.of(creature));
+        harness.setLibrary(player1, List.of(creature));
         harness.setHand(player1, List.of(new GrowingRitesOfItlimoc()));
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.castEnchantment(player1, 0);
@@ -345,7 +345,7 @@ class GrowingRitesOfItlimocTest extends BaseCardTest {
 
     @Test
     void emptyLibraryDoesNotPreventEnchantmentResolving() {
-        setupTopCards(List.of());
+        harness.setLibrary(player1, List.of());
         harness.setHand(player1, List.of(new GrowingRitesOfItlimoc()));
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.castEnchantment(player1, 0);
@@ -366,7 +366,7 @@ class GrowingRitesOfItlimocTest extends BaseCardTest {
         Card second = new Opt();
         Card third = new Opt();
         Card untouched = new RaptorCompanion();
-        setupTopCards(List.of(creature, first, second, third, untouched));
+        harness.setLibrary(player1, List.of(creature, first, second, third, untouched));
         harness.setHand(player1, List.of(new GrowingRitesOfItlimoc()));
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.castEnchantment(player1, 0);
@@ -385,7 +385,7 @@ class GrowingRitesOfItlimocTest extends BaseCardTest {
     void shortLibraryAllowsChoosingCreatureAndReturnsRemainingCard() {
         Card creature = new JungleDelver();
         Card other = new Opt();
-        setupTopCards(List.of(other, creature));
+        harness.setLibrary(player1, List.of(other, creature));
         harness.setHand(player1, List.of(new GrowingRitesOfItlimoc()));
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.castEnchantment(player1, 0);
@@ -413,13 +413,5 @@ class GrowingRitesOfItlimocTest extends BaseCardTest {
 
     private Permanent addCreatureReady(Player player) {
         return addCreatureReady(player, new JungleDelver());
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

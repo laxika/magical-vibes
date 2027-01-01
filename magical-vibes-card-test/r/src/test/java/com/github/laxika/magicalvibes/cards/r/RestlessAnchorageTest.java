@@ -142,8 +142,6 @@ class RestlessAnchorageTest extends BaseCardTest {
     }
 
     private Permanent addAnchorageReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new RestlessAnchorage());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new RestlessAnchorage());
     }
 }

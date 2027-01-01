@@ -34,7 +34,7 @@ class ZimonesExperimentTest extends BaseCardTest {
         Card shock = new Shock();
         Card elves = new LlanowarElves();
         Card secondForest = new Forest();
-        setLibrary(forest, bears, shock, elves, secondForest);
+        harness.setLibrary(player1, forest, bears, shock, elves, secondForest);
 
         resolveExperiment();
 
@@ -55,7 +55,7 @@ class ZimonesExperimentTest extends BaseCardTest {
         Card shock = new Shock();
         Card elves = new LlanowarElves();
         Card secondForest = new Forest();
-        setLibrary(forest, bears, shock, elves, secondForest);
+        harness.setLibrary(player1, forest, bears, shock, elves, secondForest);
 
         resolveExperiment();
         harness.handleMultipleCardsChosen(player1, List.of(forest.getId(), bears.getId()));
@@ -75,7 +75,7 @@ class ZimonesExperimentTest extends BaseCardTest {
         Card shock = new Shock();
         Card forest = new Forest();
         Card secondForest = new Forest();
-        setLibrary(bears, elves, shock, forest, secondForest);
+        harness.setLibrary(player1, bears, elves, shock, forest, secondForest);
 
         resolveExperiment();
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), elves.getId()));
@@ -95,7 +95,7 @@ class ZimonesExperimentTest extends BaseCardTest {
         Card shock = new Shock();
         Card elves = new LlanowarElves();
         Card secondForest = new Forest();
-        setLibrary(forest, bears, shock, elves, secondForest);
+        harness.setLibrary(player1, forest, bears, shock, elves, secondForest);
 
         resolveExperiment();
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -112,7 +112,7 @@ class ZimonesExperimentTest extends BaseCardTest {
     void allowsTwoLands() {
         Card first = new Forest();
         Card second = new Forest();
-        setLibrary(first, second);
+        harness.setLibrary(player1, first, second);
 
         resolveExperiment();
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
@@ -128,7 +128,7 @@ class ZimonesExperimentTest extends BaseCardTest {
     void allowsOneCardFromShortLibrary() {
         Card bears = new GrizzlyBears();
         Card shock = new Shock();
-        setLibrary(bears, shock);
+        harness.setLibrary(player1, bears, shock);
 
         resolveExperiment();
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
@@ -147,7 +147,7 @@ class ZimonesExperimentTest extends BaseCardTest {
         Card second = new Forest();
         Card sixth = new GrizzlyBears();
         Card seventh = new Forest();
-        setLibrary(first, bears, shock, elves, second, sixth, seventh);
+        harness.setLibrary(player1, first, bears, shock, elves, second, sixth, seventh);
 
         resolveExperiment();
         PendingInteraction.LibraryRevealChoice choice =
@@ -164,7 +164,7 @@ class ZimonesExperimentTest extends BaseCardTest {
     void resolvesWithoutEligibleCards() {
         Card first = new Shock();
         Card second = new Shock();
-        setLibrary(first, second);
+        harness.setLibrary(player1, first, second);
 
         resolveExperiment();
 
@@ -176,7 +176,7 @@ class ZimonesExperimentTest extends BaseCardTest {
 
     @Test
     void resolvesWithEmptyLibrary() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         resolveExperiment();
 
@@ -188,7 +188,7 @@ class ZimonesExperimentTest extends BaseCardTest {
     @Test
     void creatureLandEntersTappedAndDoesNotAlsoGoToHand() {
         Card arbor = new DryadArbor();
-        setLibrary(arbor);
+        harness.setLibrary(player1, arbor);
 
         resolveExperiment();
         harness.handleMultipleCardsChosen(player1, List.of(arbor.getId()));
@@ -208,7 +208,7 @@ class ZimonesExperimentTest extends BaseCardTest {
         Card fourth = new Shock();
         Card sixth = new Forest();
         Card seventh = new GrizzlyBears();
-        setLibrary(arbor, first, second, third, fourth, sixth, seventh);
+        harness.setLibrary(player1, arbor, first, second, third, fourth, sixth, seventh);
         harness.addToBattlefield(player2, new GrafdiggersCage());
 
         resolveExperiment();
@@ -229,7 +229,7 @@ class ZimonesExperimentTest extends BaseCardTest {
         Card deeps = new EchoingDeeps();
         Card shock = new Shock();
         Card bears = new GrizzlyBears();
-        setLibrary(deeps, shock, bears);
+        harness.setLibrary(player1, deeps, shock, bears);
 
         resolveExperiment();
         harness.handleMultipleCardsChosen(player1, List.of(deeps.getId()));
@@ -265,10 +265,6 @@ class ZimonesExperimentTest extends BaseCardTest {
     private void resolveExperiment() {
         harness.castFromHand(player1, new ZimonesExperiment(), "{3}{G}");
         harness.passBothPriorities();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     @Test

@@ -166,8 +166,6 @@ class VengefulDevilTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        Permanent devil = harness.addToBattlefieldAndReturn(player, new VengefulDevil());
-        devil.setSummoningSick(false);
-        return devil;
+        return addCreatureReady(player, new VengefulDevil());
     }
 }

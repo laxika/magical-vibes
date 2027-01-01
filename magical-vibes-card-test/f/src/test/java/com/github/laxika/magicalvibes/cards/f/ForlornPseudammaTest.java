@@ -76,8 +76,7 @@ class ForlornPseudammaTest extends BaseCardTest {
     }
 
     private Permanent addTappedPseudamma() {
-        Permanent pseudamma = harness.addToBattlefieldAndReturn(player1, new ForlornPseudamma());
-        pseudamma.setSummoningSick(false);
+        Permanent pseudamma = addCreatureReady(player1, new ForlornPseudamma());
         pseudamma.tap();
         return pseudamma;
     }

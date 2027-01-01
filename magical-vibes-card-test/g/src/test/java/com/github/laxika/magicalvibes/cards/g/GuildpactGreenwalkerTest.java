@@ -47,7 +47,7 @@ class GuildpactGreenwalkerTest extends BaseCardTest {
     @Test
     void multicoloredCreaturesYouControlHaveWardTwo() {
         harness.addToBattlefield(player1, new GuildpactGreenwalker());
-        Permanent shredFreak = addReadyCreature(player1, new RakdosShredFreak());
+        Permanent shredFreak = addCreatureReady(player1, new RakdosShredFreak());
 
         castShockAt(player2, shredFreak);
         // Bob has no mana left for ward {2}, so the Shock is countered without a payment prompt.
@@ -59,19 +59,12 @@ class GuildpactGreenwalkerTest extends BaseCardTest {
     @Test
     void monocoloredCreaturesDoNotHaveWard() {
         harness.addToBattlefield(player1, new GuildpactGreenwalker());
-        addReadyCreature(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
 
         castShockAt(player2, findPermanent(player1, "Grizzly Bears"));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
-    }
-
-    private Permanent addReadyCreature(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = new Permanent(card);
-        permanent.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(permanent);
-        return permanent;
     }
 
     private void castShockAt(Player caster, Permanent target) {

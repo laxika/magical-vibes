@@ -133,8 +133,6 @@ class UltimatePriceTest extends BaseCardTest {
         } else if (primary != null) {
             card.setColor(primary);
         }
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, card);
     }
 }

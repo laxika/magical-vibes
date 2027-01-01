@@ -5,11 +5,9 @@ import com.github.laxika.magicalvibes.cards.a.AssaultSuit;
 import com.github.laxika.magicalvibes.cards.m.MoldervineReclamation;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.cards.t.ThranDynamo;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -51,7 +49,7 @@ class BelloBardOfTheBramblesTest extends BaseCardTest {
     @DisplayName("Animated permanents draw a card when they deal combat damage to a player")
     void animatedPermanentDrawsOnCombatDamage() {
         harness.addToBattlefield(player1, new BelloBardOfTheBrambles());
-        Permanent dynamo = addReadyPermanent(player1, new ThranDynamo());
+        Permanent dynamo = addCreatureReady(player1, new ThranDynamo());
         dynamo.setAttacking(true);
         harness.setLibrary(player1, List.of(new BelloBardOfTheBrambles()));
         harness.forceActivePlayer(player1);
@@ -74,13 +72,6 @@ class BelloBardOfTheBramblesTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, permanent, Keyword.HASTE)).isTrue();
     }
 
-    private Permanent addReadyPermanent(Player player, Card card) {
-        Permanent permanent = new Permanent(card);
-        permanent.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(permanent);
-        return permanent;
-    }
-
     @Test
     @DisplayName("A later base power and toughness setter wins over the 4/4 and an earlier one doesn't (CR 613.7)")
     void basePowerAndToughnessFollowTimestamps() {
@@ -101,7 +92,7 @@ class BelloBardOfTheBramblesTest extends BaseCardTest {
     @DisplayName("An animated permanent that loses all abilities later loses indestructible, haste and the trigger")
     void laterAbilityLossRemovesTheKeywordsAndTheTrigger() {
         harness.addToBattlefield(player1, new BelloBardOfTheBrambles());
-        Permanent dynamo = addReadyPermanent(player1, new ThranDynamo());
+        Permanent dynamo = addCreatureReady(player1, new ThranDynamo());
         PermanentGrants.loseAllAbilitiesUntilEndOfTurn(gd, dynamo);
         dynamo.setAttacking(true);
         harness.forceActivePlayer(player1);

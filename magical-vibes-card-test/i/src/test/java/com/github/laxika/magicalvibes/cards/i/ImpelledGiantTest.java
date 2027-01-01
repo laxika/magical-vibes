@@ -22,17 +22,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({ImpelledGiant.class, HillGiant.class, RagingGoblin.class, GrizzlyBears.class, GiantGrowth.class, Terror.class})
 class ImpelledGiantTest extends BaseCardTest {
 
-    private int index(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("Taps a red creature to get +X/+0 equal to that creature's power")
     void tapsRedCreatureForPowerBoost() {
         Permanent giant = addCreatureReady(player1, new ImpelledGiant());
         Permanent hillGiant = addCreatureReady(player1, new HillGiant()); // red 3/3, only valid tap
 
-        harness.activateAbility(player1, index(giant), null, null);
+        harness.activateAbility(player1, battlefieldIndex(giant), null, null);
         harness.passBothPriorities();
 
         assertThat(hillGiant.isTapped()).isTrue();
@@ -48,7 +44,7 @@ class ImpelledGiantTest extends BaseCardTest {
         Permanent hillGiant = addCreatureReady(player1, new HillGiant());   // red 3/3
         Permanent goblin = addCreatureReady(player1, new RagingGoblin());   // red 1/1
 
-        harness.activateAbility(player1, index(giant), null, null);
+        harness.activateAbility(player1, battlefieldIndex(giant), null, null);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, goblin.getId());
         harness.passBothPriorities();
@@ -67,7 +63,7 @@ class ImpelledGiantTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GiantGrowth()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        harness.activateAbility(player1, index(giant), null, null);
+        harness.activateAbility(player1, battlefieldIndex(giant), null, null);
         harness.castInstant(player1, 0, hillGiant.getId());
         harness.passBothPriorities();
 
@@ -84,7 +80,7 @@ class ImpelledGiantTest extends BaseCardTest {
         Permanent giant = addCreatureReady(player1, new ImpelledGiant());
         addCreatureReady(player1, new HillGiant());
 
-        harness.activateAbility(player1, index(giant), null, null);
+        harness.activateAbility(player1, battlefieldIndex(giant), null, null);
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, giant)).isEqualTo(6);
 
@@ -102,7 +98,7 @@ class ImpelledGiantTest extends BaseCardTest {
         Permanent giant = addCreatureReady(player1, new ImpelledGiant());
         addCreatureReady(player1, new GrizzlyBears()); // green, not a legal tap; self is excluded
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, index(giant), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(giant), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -113,7 +109,7 @@ class ImpelledGiantTest extends BaseCardTest {
         Permanent hillGiant = addCreatureReady(player1, new HillGiant());
         hillGiant.tap();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, index(giant), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(giant), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -123,7 +119,7 @@ class ImpelledGiantTest extends BaseCardTest {
         Permanent giant = addCreatureReady(player1, new ImpelledGiant());
         addCreatureReady(player2, new HillGiant());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, index(giant), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(giant), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -134,7 +130,7 @@ class ImpelledGiantTest extends BaseCardTest {
         Permanent hillGiant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         giant.tap();
 
-        harness.activateAbility(player1, index(giant), null, null);
+        harness.activateAbility(player1, battlefieldIndex(giant), null, null);
         harness.passBothPriorities();
 
         assertThat(hillGiant.isTapped()).isTrue();
@@ -150,9 +146,9 @@ class ImpelledGiantTest extends BaseCardTest {
         Permanent hillGiant = addCreatureReady(player1, new HillGiant());
         Permanent goblin = addCreatureReady(player1, new RagingGoblin());
 
-        harness.activateAbility(player1, index(giant), null, null);
+        harness.activateAbility(player1, battlefieldIndex(giant), null, null);
         harness.handlePermanentChosen(player1, hillGiant.getId());
-        harness.activateAbility(player1, index(giant), null, null);
+        harness.activateAbility(player1, battlefieldIndex(giant), null, null);
 
         assertThat(hillGiant.isTapped()).isTrue();
         assertThat(goblin.isTapped()).isTrue();
@@ -171,7 +167,7 @@ class ImpelledGiantTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        harness.activateAbility(player1, index(giant), null, null);
+        harness.activateAbility(player1, battlefieldIndex(giant), null, null);
         harness.castInstant(player1, 0, hillGiant.getId());
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, hillGiant)).isEqualTo(6);

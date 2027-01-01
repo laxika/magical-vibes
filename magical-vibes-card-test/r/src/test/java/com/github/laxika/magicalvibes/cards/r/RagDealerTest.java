@@ -29,7 +29,7 @@ class RagDealerTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(card1, card2, card3));
         harness.addMana(player1, ManaColor.BLACK, 3);
 
-        harness.activateAbilityWithGraveyardTargets(player1, dealerIndex(dealer), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(dealer), 0,
                 List.of(card1.getId(), card2.getId(), card3.getId()));
         harness.passBothPriorities();
 
@@ -46,7 +46,7 @@ class RagDealerTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(card1, card2));
         harness.addMana(player1, ManaColor.BLACK, 3);
 
-        harness.activateAbilityWithGraveyardTargets(player1, dealerIndex(dealer), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(dealer), 0,
                 List.of(card1.getId()));
         harness.passBothPriorities();
 
@@ -64,7 +64,7 @@ class RagDealerTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(card));
         harness.addMana(player1, ManaColor.BLACK, 3);
 
-        harness.activateAbilityWithGraveyardTargets(player1, dealerIndex(dealer), 0, List.of());
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(dealer), 0, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player2.getId()))
@@ -83,7 +83,7 @@ class RagDealerTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(theirs));
         harness.addMana(player1, ManaColor.BLACK, 3);
 
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, dealerIndex(dealer), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(dealer), 0,
                 List.of(mine.getId(), theirs.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("single graveyard");
@@ -100,7 +100,7 @@ class RagDealerTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(card1, card2, card3, card4));
         harness.addMana(player1, ManaColor.BLACK, 3);
 
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, dealerIndex(dealer), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(dealer), 0,
                 List.of(card1.getId(), card2.getId(), card3.getId(), card4.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("4 > 3");
@@ -114,7 +114,7 @@ class RagDealerTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(card1));
         harness.addMana(player1, ManaColor.BLACK, 3);
 
-        harness.activateAbilityWithGraveyardTargets(player1, dealerIndex(dealer), 0, List.of(card1.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(dealer), 0, List.of(card1.getId()));
 
         assertThat(dealer.isTapped()).isTrue();
     }
@@ -127,7 +127,7 @@ class RagDealerTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(card1));
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, dealerIndex(dealer), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(dealer), 0,
                 List.of(card1.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -141,7 +141,7 @@ class RagDealerTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(card1, card2));
         harness.addMana(player1, ManaColor.BLACK, 3);
 
-        harness.activateAbilityWithGraveyardTargets(player1, dealerIndex(dealer), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(dealer), 0,
                 List.of(card1.getId(), card2.getId()));
 
         gd.playerGraveyards.get(player2.getId()).removeIf(c -> c.getId().equals(card1.getId()));
@@ -151,10 +151,6 @@ class RagDealerTest extends BaseCardTest {
                 .extracting(Card::getId).containsExactly(card2.getId());
     }
 
-    private int dealerIndex(Permanent dealer) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(dealer);
-    }
-
     @Test
     void cannotChooseTheSameCardTwice() {
         Permanent dealer = addCreatureReady(player1, new RagDealer());
@@ -162,7 +158,7 @@ class RagDealerTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(card));
         harness.addMana(player1, ManaColor.BLACK, 3);
 
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, dealerIndex(dealer), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(dealer), 0,
                 List.of(card.getId(), card.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("same graveyard card twice");
@@ -174,7 +170,7 @@ class RagDealerTest extends BaseCardTest {
         dealer.tap();
         harness.addMana(player1, ManaColor.BLACK, 3);
 
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, dealerIndex(dealer), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(dealer), 0,
                 List.of())).isInstanceOf(IllegalStateException.class);
     }
 
@@ -184,7 +180,7 @@ class RagDealerTest extends BaseCardTest {
         dealer.setSummoningSick(true);
         harness.addMana(player1, ManaColor.BLACK, 3);
 
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, dealerIndex(dealer), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(dealer), 0,
                 List.of())).isInstanceOf(IllegalStateException.class);
     }
 
@@ -193,7 +189,7 @@ class RagDealerTest extends BaseCardTest {
         Permanent dealer = addCreatureReady(player1, new RagDealer());
         harness.addMana(player1, ManaColor.GREEN, 3);
 
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, dealerIndex(dealer), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(dealer), 0,
                 List.of())).isInstanceOf(IllegalStateException.class);
     }
 
@@ -205,7 +201,7 @@ class RagDealerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.GREEN, 2);
 
-        harness.activateAbilityWithGraveyardTargets(player1, dealerIndex(dealer), 0, List.of(card.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(dealer), 0, List.of(card.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(dealer);
         harness.setGraveyard(player1, List.of(dealer.getCard()));
         harness.passBothPriorities();
@@ -225,7 +221,7 @@ class RagDealerTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(target, untargeted));
         harness.addMana(player1, ManaColor.BLACK, 3);
 
-        harness.activateAbilityWithGraveyardTargets(player1, dealerIndex(dealer), 0, List.of(target.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(dealer), 0, List.of(target.getId()));
         harness.setGraveyard(player2, List.of(untargeted));
         harness.setHand(player2, List.of(target));
         harness.passBothPriorities();

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MammothSpider;
 import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -23,9 +22,9 @@ class BartizanBatsTest extends BaseCardTest {
     @DisplayName("Bartizan Bats cannot be blocked by a creature without flying")
     void cannotBeBlockedByCreatureWithoutFlying() {
         Permanent attacker = addReadyAttacker(player1, new BartizanBats());
-        Permanent blocker = addReadyCreature(player2, new GrizzlyBears());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
-        prepareCombat();
+        prepareDeclareBlockers();
 
         int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
@@ -38,9 +37,9 @@ class BartizanBatsTest extends BaseCardTest {
     @DisplayName("Bartizan Bats can be blocked by a creature with flying")
     void canBeBlockedByCreatureWithFlying() {
         Permanent attacker = addReadyAttacker(player1, new BartizanBats());
-        Permanent blocker = addReadyCreature(player2, new SuntailHawk());
+        Permanent blocker = addCreatureReady(player2, new SuntailHawk());
 
-        prepareCombat();
+        prepareDeclareBlockers();
 
         int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
@@ -54,9 +53,9 @@ class BartizanBatsTest extends BaseCardTest {
     @DisplayName("Bartizan Bats can be blocked by a creature with reach")
     void canBeBlockedByCreatureWithReach() {
         Permanent attacker = addReadyAttacker(player1, new BartizanBats());
-        Permanent blocker = addReadyCreature(player2, new MammothSpider());
+        Permanent blocker = addCreatureReady(player2, new MammothSpider());
 
-        prepareCombat();
+        prepareDeclareBlockers();
 
         int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
@@ -67,21 +66,8 @@ class BartizanBatsTest extends BaseCardTest {
     }
 
     private Permanent addReadyAttacker(com.github.laxika.magicalvibes.model.Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = addReadyCreature(player, card);
+        Permanent permanent = addCreatureReady(player, card);
         permanent.setAttacking(true);
         return permanent;
-    }
-
-    private Permanent addReadyCreature(com.github.laxika.magicalvibes.model.Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
-    private void prepareCombat() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
     }
 }

@@ -27,7 +27,7 @@ class ComeuppanceTestMarRegression extends BaseCardTest {
 
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.castAndResolveInstant(player2, 0, player1.getId());
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
@@ -60,7 +60,7 @@ class ComeuppanceTestMarRegression extends BaseCardTest {
 
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.castAndResolveInstant(player2, 0, chandra.getId());
 
         assertThat(chandra.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
@@ -81,7 +81,7 @@ class ComeuppanceTestMarRegression extends BaseCardTest {
 
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.castAndResolveInstant(player2, 0, player1.getId());
 
         harness.assertLife(player1, 18);
@@ -95,7 +95,7 @@ class ComeuppanceTestMarRegression extends BaseCardTest {
         harness.addToBattlefield(player2, new UrzasArmor());
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.castAndResolveInstant(player2, 0, player1.getId());
 
         harness.assertLife(player1, 20);
@@ -121,7 +121,7 @@ class ComeuppanceTestMarRegression extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.castAndResolveInstant(player2, 0, harness.getPermanentId(player1, "Grizzly Bears"));
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
@@ -134,7 +134,7 @@ class ComeuppanceTestMarRegression extends BaseCardTest {
         castComeuppance();
         harness.setHand(player2, List.of(new Shock(), new Shock()));
         harness.addMana(player2, ManaColor.RED, 2);
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.castAndResolveInstant(player2, 0, player1.getId());
         harness.castAndResolveInstant(player2, 0, player1.getId());
 
@@ -149,11 +149,5 @@ class ComeuppanceTestMarRegression extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castAndResolveInstant(player1, 0);
-    }
-
-    private void preparePlayer2MainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

@@ -129,8 +129,7 @@ class SweepAwayTest extends BaseCardTest {
     }
 
     private Permanent addAttacker() {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player2, new BlindingDrone());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player2, new BlindingDrone());
         attacker.setAttacking(true);
         attacker.setAttackTarget(player1.getId());
         return attacker;

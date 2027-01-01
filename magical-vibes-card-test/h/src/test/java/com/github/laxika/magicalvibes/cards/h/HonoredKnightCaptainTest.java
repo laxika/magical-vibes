@@ -161,9 +161,7 @@ class HonoredKnightCaptainTest extends BaseCardTest {
     }
 
     private Permanent addReadySource() {
-        Permanent source = harness.addToBattlefieldAndReturn(player1, new HonoredKnightCaptain());
-        source.setSummoningSick(false);
-        return source;
+        return addCreatureReady(player1, new HonoredKnightCaptain());
     }
 
     private void addAbilityMana() {

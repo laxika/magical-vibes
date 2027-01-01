@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -51,7 +50,7 @@ class BumiEclecticEarthbenderTest extends BaseCardTest {
         resolveAllTriggers();
 
         bumi.setSummoningSick(false);
-        declareAttackers(List.of(indexOf(player1, bumi)));
+        declareAttackers(List.of(battlefieldIndex(player1, bumi)));
         resolveAllTriggers();
 
         assertThat(firstLand.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
@@ -105,7 +104,7 @@ class BumiEclecticEarthbenderTest extends BaseCardTest {
         Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
         bumi.setSummoningSick(false);
 
-        declareAttackers(List.of(indexOf(player1, bumi)));
+        declareAttackers(List.of(battlefieldIndex(player1, bumi)));
         resolveAllTriggers();
 
         assertThat(land.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
@@ -121,9 +120,5 @@ class BumiEclecticEarthbenderTest extends BaseCardTest {
         harness.passBothPriorities();
         resolveAllTriggers();
         return findPermanent(player1, "Bumi, Eclectic Earthbender");
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

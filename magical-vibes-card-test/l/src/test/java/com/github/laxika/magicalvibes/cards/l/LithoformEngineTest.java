@@ -304,7 +304,6 @@ class LithoformEngineTest extends BaseCardTest {
     }
 
     private void addReadyEngine() {
-        Permanent engine = harness.addToBattlefieldAndReturn(player1, new LithoformEngine());
-        engine.setSummoningSick(false);
+        addCreatureReady(player1, new LithoformEngine());
     }
 }

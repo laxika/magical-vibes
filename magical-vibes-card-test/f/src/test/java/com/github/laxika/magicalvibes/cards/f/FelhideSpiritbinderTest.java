@@ -199,8 +199,7 @@ class FelhideSpiritbinderTest extends BaseCardTest {
     }
 
     private Permanent addTappedSpiritbinder() {
-        Permanent spiritbinder = harness.addToBattlefieldAndReturn(player1, new FelhideSpiritbinder());
-        spiritbinder.setSummoningSick(false);
+        Permanent spiritbinder = addCreatureReady(player1, new FelhideSpiritbinder());
         spiritbinder.tap();
         return spiritbinder;
     }

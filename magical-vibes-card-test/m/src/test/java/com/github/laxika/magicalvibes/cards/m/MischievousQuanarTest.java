@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.s.SeedsOfStrength;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -161,7 +160,7 @@ class MischievousQuanarTest extends BaseCardTest {
         Permanent quanar = castFaceDown();
         Permanent originalTarget = harness.addToBattlefieldAndReturn(player2, new GoblinBrigand());
         SeedsOfStrength seeds = new SeedsOfStrength();
-        preparePlayerTwoMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(seeds));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.WHITE, 1);
@@ -197,7 +196,7 @@ class MischievousQuanarTest extends BaseCardTest {
     }
 
     private void castCarbonize(Carbonize carbonize) {
-        preparePlayerTwoMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(carbonize));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
@@ -206,7 +205,7 @@ class MischievousQuanarTest extends BaseCardTest {
     }
 
     private void castGoblinWarStrike(GoblinWarStrike warStrike) {
-        preparePlayerTwoMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(warStrike));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castSorcery(player2, 0, player1.getId());
@@ -214,15 +213,9 @@ class MischievousQuanarTest extends BaseCardTest {
     }
 
     private void castScornfulEgotist(ScornfulEgotist egotist) {
-        preparePlayerTwoMainPhase();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, egotist, "{7}{U}");
         harness.passPriority(player2);
-    }
-
-    private void preparePlayerTwoMainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void turnFaceUp(Permanent quanar) {

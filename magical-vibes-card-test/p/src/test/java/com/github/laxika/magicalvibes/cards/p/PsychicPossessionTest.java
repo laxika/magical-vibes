@@ -68,7 +68,7 @@ class PsychicPossessionTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GuardianOfTheGuildpact()));
         harness.setLibrary(player2, List.of(new GuardianOfTheGuildpact()));
 
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
 
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
@@ -89,7 +89,7 @@ class PsychicPossessionTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, List.of(new GuardianOfTheGuildpact()));
 
-        draw(player2);
+        drawCard(player2);
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
 
@@ -105,7 +105,7 @@ class PsychicPossessionTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GuardianOfTheGuildpact()));
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.stack).isEmpty();
@@ -197,9 +197,5 @@ class PsychicPossessionTest extends BaseCardTest {
         harness.forceStep(TurnStep.UPKEEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

@@ -23,7 +23,7 @@ class HiddenHerdTest extends BaseCardTest {
     @DisplayName("An opponent's nonbasic land play makes Hidden Herd a 3/3 Beast creature")
     void becomesBeastCreatureWhenOpponentPlaysNonbasicLand() {
         Permanent hiddenHerd = harness.addToBattlefieldAndReturn(player1, new HiddenHerd());
-        prepareOpponentLandPlay();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new TolarianAcademy()));
 
         harness.playLand(player2, 0);
@@ -40,7 +40,7 @@ class HiddenHerdTest extends BaseCardTest {
     @DisplayName("A basic land play does not trigger Hidden Herd")
     void doesNotTriggerForBasicLand() {
         Permanent hiddenHerd = harness.addToBattlefieldAndReturn(player1, new HiddenHerd());
-        prepareOpponentLandPlay();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Island()));
 
         harness.playLand(player2, 0);
@@ -82,7 +82,7 @@ class HiddenHerdTest extends BaseCardTest {
     @DisplayName("Hidden Herd does not trigger again after becoming a creature")
     void doesNotTriggerAfterBecomingCreature() {
         Permanent hiddenHerd = harness.addToBattlefieldAndReturn(player1, new HiddenHerd());
-        prepareOpponentLandPlay();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new TolarianAcademy()));
 
         harness.playLand(player2, 0);
@@ -102,7 +102,7 @@ class HiddenHerdTest extends BaseCardTest {
     @DisplayName("Destroying Hidden Herd in response prevents its pending animation")
     void doesNotAnimateAfterLeavingBattlefield() {
         Permanent hiddenHerd = harness.addToBattlefieldAndReturn(player1, new HiddenHerd());
-        prepareOpponentLandPlay();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new TolarianAcademy(), new Disenchant()));
 
         harness.playLand(player2, 0);
@@ -125,7 +125,7 @@ class HiddenHerdTest extends BaseCardTest {
     void animatesEachCopyIndependently() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new HiddenHerd());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new HiddenHerd());
-        prepareOpponentLandPlay();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new TolarianAcademy()));
 
         harness.playLand(player2, 0);
@@ -140,11 +140,5 @@ class HiddenHerdTest extends BaseCardTest {
             assertThat(gqs.getEffectivePower(gd, herd)).isEqualTo(3);
             assertThat(gqs.getEffectiveToughness(gd, herd)).isEqualTo(3);
         }
-    }
-
-    private void prepareOpponentLandPlay() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

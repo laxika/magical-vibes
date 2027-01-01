@@ -202,9 +202,6 @@ class VitalSplicerTest extends BaseCardTest {
         golemCard.setToughness(3);
         golemCard.setToken(true);
 
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, golemCard);
-        permanent.setSummoningSick(false);
-
-        return permanent;
+        return addCreatureReady(player, golemCard);
     }
 }

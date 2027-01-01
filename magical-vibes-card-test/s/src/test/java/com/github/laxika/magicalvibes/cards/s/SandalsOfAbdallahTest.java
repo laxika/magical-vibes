@@ -67,7 +67,7 @@ class SandalsOfAbdallahTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(sandals), 0, null, otherSandals.getId()))
+                player1, battlefieldIndex(sandals), 0, null, otherSandals.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -110,7 +110,7 @@ class SandalsOfAbdallahTest extends BaseCardTest {
         Permanent sandals = addSandals();
         Permanent target = addCreature(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(sandals), 0, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(sandals), 0, null, target.getId());
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, sandals));
 
         harness.passBothPriorities();
@@ -146,11 +146,7 @@ class SandalsOfAbdallahTest extends BaseCardTest {
 
     private void activate(Permanent sandals, Permanent target) {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(sandals), 0, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(sandals), 0, null, target.getId());
         harness.passBothPriorities();
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

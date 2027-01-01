@@ -225,9 +225,7 @@ class WoodlandWeavemasterTest extends BaseCardTest {
     }
 
     private Permanent addReadyWeavemaster() {
-        Permanent weavemaster = harness.addToBattlefieldAndReturn(player1, new WoodlandWeavemaster());
-        weavemaster.setSummoningSick(false);
-        return weavemaster;
+        return addCreatureReady(player1, new WoodlandWeavemaster());
     }
 
     private void addRestrictedMana(int amount) {

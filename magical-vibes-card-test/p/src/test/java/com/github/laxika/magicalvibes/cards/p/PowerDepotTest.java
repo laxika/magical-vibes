@@ -197,8 +197,7 @@ class PowerDepotTest extends BaseCardTest {
     }
 
     private Permanent addReadyDepot() {
-        Permanent depot = harness.addToBattlefieldAndReturn(player1, new PowerDepot());
-        depot.setSummoningSick(false);
+        Permanent depot = addCreatureReady(player1, new PowerDepot());
         depot.untap();
         return depot;
     }

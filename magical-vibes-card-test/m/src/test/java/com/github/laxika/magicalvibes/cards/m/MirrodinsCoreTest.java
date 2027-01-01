@@ -137,8 +137,7 @@ class MirrodinsCoreTest extends BaseCardTest {
     }
 
     private Permanent addReadyCore(int chargeCounters) {
-        Permanent core = harness.addToBattlefieldAndReturn(player1, new MirrodinsCore());
-        core.setSummoningSick(false);
+        Permanent core = addCreatureReady(player1, new MirrodinsCore());
         core.setCounterCount(CounterType.CHARGE, chargeCounters);
         return core;
     }

@@ -158,9 +158,7 @@ class TimberlineRidgeTest extends BaseCardTest {
     }
 
     private Permanent addTimberlineRidge() {
-        Permanent ridge = harness.addToBattlefieldAndReturn(player1, new TimberlineRidge());
-        ridge.setSummoningSick(false);
-        return ridge;
+        return addCreatureReady(player1, new TimberlineRidge());
     }
 
     private int mana(ManaColor color) {

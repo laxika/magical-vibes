@@ -181,15 +181,13 @@ class MasterOfDarkRitesTest extends BaseCardTest {
     }
 
     private Permanent addRealMasterAndFodder() {
-        Permanent master = harness.addToBattlefieldAndReturn(player1, new MasterOfDarkRites());
-        master.setSummoningSick(false);
+        Permanent master = addCreatureReady(player1, new MasterOfDarkRites());
         harness.addToBattlefield(player1, new IndulgentAristocrat());
         return master;
     }
 
     private Permanent addMasterAndFodder() {
-        Permanent master = harness.addToBattlefieldAndReturn(player1, new MasterOfDarkRites());
-        master.setSummoningSick(false);
+        Permanent master = addCreatureReady(player1, new MasterOfDarkRites());
         harness.addToBattlefield(player1, creature("Sacrifice Fodder", CardSubtype.BEAR));
         return master;
     }

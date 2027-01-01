@@ -220,8 +220,6 @@ class LlanowarScoutTest extends BaseCardTest {
     }
 
     private Permanent addReadyScout(Player player) {
-        Permanent scout = harness.addToBattlefieldAndReturn(player, new LlanowarScout());
-        scout.setSummoningSick(false);
-        return scout;
+        return addCreatureReady(player, new LlanowarScout());
     }
 }

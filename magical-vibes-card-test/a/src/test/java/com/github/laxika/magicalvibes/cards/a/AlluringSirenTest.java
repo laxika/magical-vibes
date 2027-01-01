@@ -304,7 +304,7 @@ class AlluringSirenTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new RuneclawBear());
         harness.activateAbility(player1, 0, null, target.getId());
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
-        prepareAttackDeclaration(player2);
+        prepareDeclareAttackers(player2);
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(0), Map.of(0, jace.getId())))
                 .isInstanceOf(IllegalStateException.class)
@@ -321,7 +321,7 @@ class AlluringSirenTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new RuneclawBear());
         harness.activateAbility(player1, 0, null, target.getId());
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
-        prepareAttackDeclaration(player2);
+        prepareDeclareAttackers(player2);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> gs.declareAttackers(gd, player2, List.of(0), Map.of(0, jace.getId())));
@@ -344,13 +344,6 @@ class AlluringSirenTest extends BaseCardTest {
         declareAttackers(player2, List.of());
 
         assertThat(AttackHistory.creatureAttacked(gd.turnHistory(), target.getId())).isFalse();
-    }
-
-    private void prepareAttackDeclaration(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 
     private Permanent addReadySiren(Player player) {

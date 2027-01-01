@@ -28,14 +28,14 @@ class HalimarWavewatchTest extends BaseCardTest {
     void levelsUpAtThresholds() {
         Permanent wavewatch = addCreatureReady(player1, new HalimarWavewatch());
 
-        assertStats(wavewatch, 0, 3);
+        assertPowerToughness(wavewatch, 0, 3);
         assertThat(gqs.hasKeyword(gd, wavewatch, Keyword.ISLANDWALK)).isFalse();
 
         prepareForLeveling(player1);
         levelUp(player1);
 
         assertThat(wavewatch.getCounterCount(CounterType.LEVEL)).isEqualTo(1);
-        assertStats(wavewatch, 0, 6);
+        assertPowerToughness(wavewatch, 0, 6);
         assertThat(gqs.hasKeyword(gd, wavewatch, Keyword.ISLANDWALK)).isFalse();
 
         for (int i = 0; i < 3; i++) {
@@ -43,13 +43,13 @@ class HalimarWavewatchTest extends BaseCardTest {
         }
 
         assertThat(wavewatch.getCounterCount(CounterType.LEVEL)).isEqualTo(4);
-        assertStats(wavewatch, 0, 6);
+        assertPowerToughness(wavewatch, 0, 6);
         assertThat(gqs.hasKeyword(gd, wavewatch, Keyword.ISLANDWALK)).isFalse();
 
         levelUp(player1);
 
         assertThat(wavewatch.getCounterCount(CounterType.LEVEL)).isEqualTo(5);
-        assertStats(wavewatch, 6, 6);
+        assertPowerToughness(wavewatch, 6, 6);
         assertThat(gqs.hasKeyword(gd, wavewatch, Keyword.ISLANDWALK)).isTrue();
     }
 
@@ -77,14 +77,14 @@ class HalimarWavewatchTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
 
         assertThat(wavewatch.getCounterCount(CounterType.LEVEL)).isZero();
-        assertStats(wavewatch, 0, 3);
+        assertPowerToughness(wavewatch, 0, 3);
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.passBothPriorities();
 
         assertThat(wavewatch.getCounterCount(CounterType.LEVEL)).isEqualTo(1);
-        assertStats(wavewatch, 0, 6);
+        assertPowerToughness(wavewatch, 0, 6);
     }
 
     @Test
@@ -130,15 +130,15 @@ class HalimarWavewatchTest extends BaseCardTest {
     void decreasingLevelCountersRestoresTheLowerLevelCharacteristics() {
         Permanent wavewatch = addCreatureReady(player1, new HalimarWavewatch());
         wavewatch.setCounterCount(CounterType.LEVEL, 7);
-        assertStats(wavewatch, 6, 6);
+        assertPowerToughness(wavewatch, 6, 6);
         assertThat(gqs.hasKeyword(gd, wavewatch, Keyword.ISLANDWALK)).isTrue();
 
         wavewatch.setCounterCount(CounterType.LEVEL, 4);
-        assertStats(wavewatch, 0, 6);
+        assertPowerToughness(wavewatch, 0, 6);
         assertThat(gqs.hasKeyword(gd, wavewatch, Keyword.ISLANDWALK)).isFalse();
 
         wavewatch.setCounterCount(CounterType.LEVEL, 0);
-        assertStats(wavewatch, 0, 3);
+        assertPowerToughness(wavewatch, 0, 3);
         assertThat(gqs.hasKeyword(gd, wavewatch, Keyword.ISLANDWALK)).isFalse();
     }
 
@@ -171,10 +171,5 @@ class HalimarWavewatchTest extends BaseCardTest {
     private void levelUp(Player player) {
         harness.activateAbility(player, 0, 0, null, null);
         harness.passBothPriorities();
-    }
-
-    private void assertStats(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
     }
 }

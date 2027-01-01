@@ -26,12 +26,12 @@ class GnarledSageTest extends BaseCardTest {
 
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Island(), new Island()));
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gqs.getEffectiveToughness(gd, sage)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, sage, Keyword.VIGILANCE)).isFalse();
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gqs.getEffectivePower(gd, sage)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, sage)).isEqualTo(6);
@@ -45,8 +45,8 @@ class GnarledSageTest extends BaseCardTest {
 
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, List.of(new Island(), new Island()));
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(gqs.getEffectivePower(gd, sage)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, sage)).isEqualTo(4);
@@ -57,8 +57,8 @@ class GnarledSageTest extends BaseCardTest {
     @DisplayName("Draws before Gnarled Sage enters count, and further draws do not stack its bonus")
     void earlierDrawsCountAndThirdDrawDoesNotIncreaseBonus() {
         harness.setLibrary(player1, List.of(new Island(), new Island(), new Island()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         Permanent sage = harness.enterBattlefieldAndReturn(player1, new GnarledSage());
 
@@ -66,7 +66,7 @@ class GnarledSageTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, sage)).isEqualTo(6);
         assertThat(gqs.hasKeyword(gd, sage, Keyword.VIGILANCE)).isTrue();
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gqs.getEffectivePower(gd, sage)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, sage)).isEqualTo(6);
@@ -79,8 +79,8 @@ class GnarledSageTest extends BaseCardTest {
         Permanent sage = addCreatureReady(player1, new GnarledSage());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Island(), new Island()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         assertThat(gqs.getEffectiveToughness(gd, sage)).isEqualTo(6);
         assertThat(gqs.hasKeyword(gd, sage, Keyword.VIGILANCE)).isTrue();
 
@@ -100,8 +100,8 @@ class GnarledSageTest extends BaseCardTest {
         Permanent sage = addCreatureReady(player1, new GnarledSage());
         Permanent opposingSage = addCreatureReady(player2, new GnarledSage());
         harness.setLibrary(player1, List.of(new Island(), new Island()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         assertThat(gqs.getEffectiveToughness(gd, sage)).isEqualTo(6);
         assertThat(gqs.hasKeyword(gd, sage, Keyword.VIGILANCE)).isTrue();
@@ -115,16 +115,12 @@ class GnarledSageTest extends BaseCardTest {
         Permanent sage = addCreatureReady(player1, new GnarledSage());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Island(), new Island()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         declareAttackersAndPrepareBlockers(player1, List.of(0));
 
         assertThat(sage.isTapped()).isFalse();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(sage);
-    }
-
-    private void draw(com.github.laxika.magicalvibes.model.Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

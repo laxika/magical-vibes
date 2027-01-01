@@ -164,9 +164,7 @@ class SHIELDFlyingCarTest extends BaseCardTest {
     }
 
     private Permanent addReadyFlyingCar() {
-        Permanent vehicle = harness.addToBattlefieldAndReturn(player1, new SHIELDFlyingCar());
-        vehicle.setSummoningSick(false);
-        return vehicle;
+        return addCreatureReady(player1, new SHIELDFlyingCar());
     }
 
     private void advanceToEndStep() {

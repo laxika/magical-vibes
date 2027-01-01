@@ -66,7 +66,7 @@ class HelldozerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(helldozer), null, nonland.getId()))
+                player1, battlefieldIndex(helldozer), null, nonland.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -108,8 +108,8 @@ class HelldozerTest extends BaseCardTest {
         Permanent second = addReadyHelldozer();
         Permanent land = harness.addToBattlefieldAndReturn(player2, new VituGhaziTheCityTree());
         harness.addMana(player1, ManaColor.BLACK, 6);
-        harness.activateAbility(player1, indexOf(first), null, land.getId());
-        harness.activateAbility(player1, indexOf(second), null, land.getId());
+        harness.activateAbility(player1, battlefieldIndex(first), null, land.getId());
+        harness.activateAbility(player1, battlefieldIndex(second), null, land.getId());
 
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -126,11 +126,7 @@ class HelldozerTest extends BaseCardTest {
 
     private void activateAgainst(Permanent helldozer, Permanent land) {
         harness.addMana(player1, ManaColor.BLACK, 3);
-        harness.activateAbility(player1, indexOf(helldozer), null, land.getId());
+        harness.activateAbility(player1, battlefieldIndex(helldozer), null, land.getId());
         harness.passBothPriorities();
-    }
-
-    private int indexOf(Permanent helldozer) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(helldozer);
     }
 }

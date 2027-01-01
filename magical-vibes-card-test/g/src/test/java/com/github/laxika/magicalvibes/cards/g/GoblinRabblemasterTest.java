@@ -30,13 +30,6 @@ class GoblinRabblemasterTest extends BaseCardTest {
         harness.passBothPriorities(); // advance to BEGINNING_OF_COMBAT, triggers fire
     }
 
-    private void beginDeclareAttackers(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-    }
-
     private Permanent addRabblemaster(Player player) {
         return addCreatureReady(player, new GoblinRabblemaster());
     }
@@ -123,7 +116,7 @@ class GoblinRabblemasterTest extends BaseCardTest {
         addRabblemaster(player1);
         addGoblin(player1);
 
-        beginDeclareAttackers(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(), null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -135,7 +128,7 @@ class GoblinRabblemasterTest extends BaseCardTest {
     void rabblemasterItselfNotForced() {
         Permanent rabblemaster = addRabblemaster(player1);
 
-        beginDeclareAttackers(player1);
+        prepareDeclareAttackers(player1);
         gs.declareAttackers(gd, player1, List.of(), null, null);
 
         assertThat(rabblemaster.isAttacking()).isFalse();
@@ -147,7 +140,7 @@ class GoblinRabblemasterTest extends BaseCardTest {
         addRabblemaster(player1);
         Permanent opponentGoblin = addGoblin(player2);
 
-        beginDeclareAttackers(player2);
+        prepareDeclareAttackers(player2);
         gs.declareAttackers(gd, player2, List.of(), null, null);
 
         assertThat(opponentGoblin.isAttacking()).isFalse();
@@ -159,7 +152,7 @@ class GoblinRabblemasterTest extends BaseCardTest {
         addRabblemaster(player1);
         Permanent bears = addCreatureReady(player1, new RuneclawBear());
 
-        beginDeclareAttackers(player1);
+        prepareDeclareAttackers(player1);
         gs.declareAttackers(gd, player1, List.of(), null, null);
 
         assertThat(bears.isAttacking()).isFalse();
@@ -177,7 +170,7 @@ class GoblinRabblemasterTest extends BaseCardTest {
         assertThat(token.isTapped()).isFalse();
         assertThat(token.isAttacking()).isFalse();
 
-        beginDeclareAttackers(player1);
+        prepareDeclareAttackers(player1);
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");
@@ -212,7 +205,7 @@ class GoblinRabblemasterTest extends BaseCardTest {
         Permanent first = addRabblemaster(player1);
         Permanent second = addRabblemaster(player1);
 
-        beginDeclareAttackers(player1);
+        prepareDeclareAttackers(player1);
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("must attack");

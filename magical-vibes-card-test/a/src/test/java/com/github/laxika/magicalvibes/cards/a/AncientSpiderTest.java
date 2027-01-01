@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.m.MoggJailer;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -23,10 +22,10 @@ class AncientSpiderTest extends BaseCardTest {
         Permanent flyer = addCreatureReady(player1, new AuroraGriffin());
         Permanent spider = addCreatureReady(player2, new AncientSpider());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, flyer)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, flyer)));
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, spider), indexOf(player1, flyer))));
+                battlefieldIndex(player2, spider), battlefieldIndex(player1, flyer))));
 
         assertThat(spider.isBlocking()).isTrue();
     }
@@ -55,9 +54,9 @@ class AncientSpiderTest extends BaseCardTest {
         Permanent flyer = addCreatureReady(player1, new AuroraGriffin());
         Permanent spider = addCreatureReady(player2, new AncientSpider());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, flyer)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, flyer)));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, spider), indexOf(player1, flyer))));
+                battlefieldIndex(player2, spider), battlefieldIndex(player1, flyer))));
         resolveCombat();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(flyer.getCard());
@@ -71,14 +70,10 @@ class AncientSpiderTest extends BaseCardTest {
     void unblockedFirstStrikeDoesNotDealRegularDamage() {
         Permanent spider = addCreatureReady(player1, new AncientSpider());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, spider)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, spider)));
         gs.declareBlockers(gd, player2, List.of());
         resolveCombat();
 
         harness.assertLife(player2, 18);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

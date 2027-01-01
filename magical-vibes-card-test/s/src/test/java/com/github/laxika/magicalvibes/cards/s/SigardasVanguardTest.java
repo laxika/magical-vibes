@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.p.PincherBeetles;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -25,8 +24,8 @@ class SigardasVanguardTest extends BaseCardTest {
     @Test
     @DisplayName("ETB gives double strike to any number of creatures with different powers")
     void etbGrantsDoubleStrikeToDistinctPowers() {
-        Permanent bears = addReadyCreature(new GrizzlyBears());
-        Permanent elves = addReadyCreature(new LlanowarElves());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        Permanent elves = addCreatureReady(player1, new LlanowarElves());
         Permanent vanguard = castVanguard();
         harness.passBothPriorities();
 
@@ -46,8 +45,8 @@ class SigardasVanguardTest extends BaseCardTest {
     @Test
     @DisplayName("Rejects a selection containing creatures with the same power")
     void rejectsDuplicatePowers() {
-        Permanent firstBears = addReadyCreature(new GrizzlyBears());
-        Permanent secondBears = addReadyCreature(new GrizzlyBears());
+        Permanent firstBears = addCreatureReady(player1, new GrizzlyBears());
+        Permanent secondBears = addCreatureReady(player1, new GrizzlyBears());
         castVanguard();
         harness.passBothPriorities();
 
@@ -61,9 +60,9 @@ class SigardasVanguardTest extends BaseCardTest {
     @Test
     @DisplayName("Attack trigger grants double strike until end of turn")
     void attackTriggerGrantsUntilEndOfTurn() {
-        Permanent vanguard = addReadyCreature(new SigardasVanguard());
-        Permanent bears = addReadyCreature(new GrizzlyBears());
-        Permanent elves = addReadyCreature(new LlanowarElves());
+        Permanent vanguard = addCreatureReady(player1, new SigardasVanguard());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        Permanent elves = addCreatureReady(player1, new LlanowarElves());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(vanguard)));
         harness.passBothPriorities();
@@ -85,7 +84,7 @@ class SigardasVanguardTest extends BaseCardTest {
     @Test
     @DisplayName("May choose no creatures even when creatures are available")
     void mayChooseNoCreatures() {
-        Permanent bears = addReadyCreature(new GrizzlyBears());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         Permanent vanguard = castVanguard();
         harness.passBothPriorities();
 
@@ -116,8 +115,8 @@ class SigardasVanguardTest extends BaseCardTest {
     @Test
     @DisplayName("Uses effective power at resolution rather than printed power")
     void creaturesWithSamePrintedPowerMayHaveDifferentEffectivePowers() {
-        Permanent first = addReadyCreature(new GrizzlyBears());
-        Permanent second = addReadyCreature(new GrizzlyBears());
+        Permanent first = addCreatureReady(player1, new GrizzlyBears());
+        Permanent second = addCreatureReady(player1, new GrizzlyBears());
         castVanguard();
         second.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         harness.passBothPriorities();
@@ -131,8 +130,8 @@ class SigardasVanguardTest extends BaseCardTest {
     @Test
     @DisplayName("Rejects different printed powers that become equal before resolution")
     void rejectsEqualEffectivePowersAndAllowsRetry() {
-        Permanent bears = addReadyCreature(new GrizzlyBears());
-        Permanent elves = addReadyCreature(new LlanowarElves());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        Permanent elves = addCreatureReady(player1, new LlanowarElves());
         castVanguard();
         elves.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         harness.passBothPriorities();
@@ -170,11 +169,5 @@ class SigardasVanguardTest extends BaseCardTest {
         harness.castFromHand(player1, new SigardasVanguard(), "{4}{W}");
         harness.passBothPriorities();
         return findPermanent(player1, "Sigarda's Vanguard");
-    }
-
-    private Permanent addReadyCreature(Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

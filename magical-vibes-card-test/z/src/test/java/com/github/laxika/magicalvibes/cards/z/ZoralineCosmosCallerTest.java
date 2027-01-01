@@ -114,8 +114,8 @@ class ZoralineCosmosCallerTest extends BaseCardTest {
     @DisplayName("Each other attacking Bat, including changelings, gains life separately")
     void multipleOtherBatAttacksGainLife() {
         addReadyZoraline(player1);
-        addReadyCreature(player1, new BarkformHarvester());
-        addReadyCreature(player1, new BarkformHarvester());
+        addCreatureReady(player1, new BarkformHarvester());
+        addCreatureReady(player1, new BarkformHarvester());
         harness.setLife(player1, 10);
 
         declareAttackers(player1, List.of(1, 2));
@@ -129,7 +129,7 @@ class ZoralineCosmosCallerTest extends BaseCardTest {
     @DisplayName("A non-Bat attacking does not gain life")
     void nonBatAttackDoesNotGainLife() {
         addReadyZoraline(player1);
-        addReadyCreature(player1, new RustShieldRampager());
+        addCreatureReady(player1, new RustShieldRampager());
 
         declareAttackers(player1, List.of(1));
 
@@ -141,7 +141,7 @@ class ZoralineCosmosCallerTest extends BaseCardTest {
     @DisplayName("An opponent's Bat attack does not trigger Zoraline")
     void opponentBatAttackDoesNotGainLife() {
         addReadyZoraline(player1);
-        addReadyCreature(player2, new BarkformHarvester());
+        addCreatureReady(player2, new BarkformHarvester());
 
         declareAttackers(player2, List.of(0));
 
@@ -247,12 +247,7 @@ class ZoralineCosmosCallerTest extends BaseCardTest {
     }
 
     private void addReadyZoraline(Player player) {
-        addReadyCreature(player, new ZoralineCosmosCaller());
-    }
-
-    private void addReadyCreature(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
+        addCreatureReady(player, new ZoralineCosmosCaller());
     }
 
     private void resolveAttackTriggersDecliningPayment() {

@@ -162,8 +162,6 @@ class SparringCollarTest extends BaseCardTest {
     }
 
     private Permanent addCollarReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new SparringCollar());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new SparringCollar());
     }
 }

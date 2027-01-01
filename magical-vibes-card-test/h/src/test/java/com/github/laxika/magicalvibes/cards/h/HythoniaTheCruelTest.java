@@ -100,9 +100,7 @@ class HythoniaTheCruelTest extends BaseCardTest {
     }
 
     private Permanent addReadyHythonia() {
-        Permanent hythonia = harness.addToBattlefieldAndReturn(player1, new HythoniaTheCruel());
-        hythonia.setSummoningSick(false);
-        return hythonia;
+        return addCreatureReady(player1, new HythoniaTheCruel());
     }
 
     private void addMonstrosityMana() {

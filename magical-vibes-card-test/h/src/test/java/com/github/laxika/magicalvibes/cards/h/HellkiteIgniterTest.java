@@ -224,9 +224,7 @@ class HellkiteIgniterTest extends BaseCardTest {
     }
 
     private Permanent addReadyHellkite(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new HellkiteIgniter());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new HellkiteIgniter());
     }
 
     @Test

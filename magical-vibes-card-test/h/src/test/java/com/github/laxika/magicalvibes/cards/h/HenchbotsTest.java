@@ -29,7 +29,7 @@ class HenchbotsTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .contains(target.getCard());
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
         harness.setHand(player2, List.of(new DoomBlade()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castAndResolveInstant(player2, 0, henchbots.getId());
@@ -122,11 +122,5 @@ class HenchbotsTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         return findPermanent(player1, "Henchbots");
-    }
-
-    private void resetForFollowUpSpell() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

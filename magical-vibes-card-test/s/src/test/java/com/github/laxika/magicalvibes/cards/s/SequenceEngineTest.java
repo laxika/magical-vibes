@@ -25,7 +25,7 @@ class SequenceEngineTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         harness.setGraveyard(player2, List.of(bears));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        prepareSorcerySpeed();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 2, bears.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
@@ -45,7 +45,7 @@ class SequenceEngineTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         harness.setGraveyard(player2, List.of(bears));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        prepareSorcerySpeed();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(
                 player1, 0, 1, bears.getId(), Zone.GRAVEYARD))
@@ -58,7 +58,7 @@ class SequenceEngineTest extends BaseCardTest {
         Shock shock = new Shock();
         harness.setGraveyard(player2, List.of(shock));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        prepareSorcerySpeed();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(
                 player1, 0, 1, shock.getId(), Zone.GRAVEYARD))
@@ -81,7 +81,7 @@ class SequenceEngineTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(bears));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        prepareSorcerySpeed();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 2, bears.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
@@ -99,7 +99,7 @@ class SequenceEngineTest extends BaseCardTest {
         addReadyEngine();
         Ornithopter ornithopter = new Ornithopter();
         harness.setGraveyard(player2, List.of(ornithopter));
-        prepareSorcerySpeed();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 0, ornithopter.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
@@ -115,7 +115,7 @@ class SequenceEngineTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         harness.setGraveyard(player2, List.of(bears));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        prepareSorcerySpeed();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 2, bears.getId(), Zone.GRAVEYARD);
         harness.setGraveyard(player2, List.of());
@@ -133,7 +133,7 @@ class SequenceEngineTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         harness.setGraveyard(player2, List.of(bears));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        prepareSorcerySpeed();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 2, bears.getId(), Zone.GRAVEYARD);
         gd.playerBattlefields.get(player1.getId()).remove(engine);
@@ -154,7 +154,7 @@ class SequenceEngineTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        prepareSorcerySpeed();
+        prepareMainPhase();
         harness.castInstant(player1, 0, player2.getId());
 
         assertThatThrownBy(() -> harness.activateAbility(
@@ -166,14 +166,6 @@ class SequenceEngineTest extends BaseCardTest {
     }
 
     private Permanent addReadyEngine() {
-        Permanent engine = harness.addToBattlefieldAndReturn(player1, new SequenceEngine());
-        engine.setSummoningSick(false);
-        return engine;
-    }
-
-    private void prepareSorcerySpeed() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
+        return addCreatureReady(player1, new SequenceEngine());
     }
 }

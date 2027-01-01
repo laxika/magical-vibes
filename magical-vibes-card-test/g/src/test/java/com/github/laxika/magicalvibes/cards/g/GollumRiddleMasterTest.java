@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaValueParity;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -47,7 +46,7 @@ class GollumRiddleMasterTest extends BaseCardTest {
     @DisplayName("An opponent's spell with the chosen parity triggers Gollum's counter mode")
     void matchingSpellPutsCounterOnGollum() {
         Permanent gollum = castGollum(ManaValueParity.ODD);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new LlanowarElves()));
         harness.addMana(player2, ManaColor.GREEN, 1);
 
@@ -62,7 +61,7 @@ class GollumRiddleMasterTest extends BaseCardTest {
     @DisplayName("A spell with the other parity does not trigger Gollum")
     void nonmatchingSpellDoesNotTrigger() {
         Permanent gollum = castGollum(ManaValueParity.ODD);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -79,7 +78,7 @@ class GollumRiddleMasterTest extends BaseCardTest {
     @DisplayName("The life mode drains each opponent and gains life")
     void lifeMode() {
         castGollum(ManaValueParity.EVEN);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -98,7 +97,7 @@ class GollumRiddleMasterTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         castGollum(ManaValueParity.ODD);
         int handBefore = gd.playerHands.get(player1.getId()).size();
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new LlanowarElves()));
         harness.addMana(player2, ManaColor.GREEN, 1);
 
@@ -114,7 +113,7 @@ class GollumRiddleMasterTest extends BaseCardTest {
     void chosenModeIsConsumed() {
         harness.setLibrary(player1, List.of(new Forest()));
         castGollum(ManaValueParity.ODD);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new LlanowarElves(), new LlanowarElves()));
         harness.addMana(player2, ManaColor.GREEN, 2);
 
@@ -146,7 +145,7 @@ class GollumRiddleMasterTest extends BaseCardTest {
     @CardUsed(HangarbackWalker.class)
     void eachXSymbolContributesToEvenManaValue() {
         Permanent gollum = castGollum(ManaValueParity.EVEN);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new HangarbackWalker()));
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
@@ -161,7 +160,7 @@ class GollumRiddleMasterTest extends BaseCardTest {
     @CardUsed(HangarbackWalker.class)
     void twoXSymbolsDoNotProduceOddManaValue() {
         Permanent gollum = castGollum(ManaValueParity.ODD);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new HangarbackWalker()));
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
@@ -176,7 +175,7 @@ class GollumRiddleMasterTest extends BaseCardTest {
     @CardUsed(HangarbackWalker.class)
     void zeroManaValueIsEven() {
         Permanent gollum = castGollum(ManaValueParity.EVEN);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new HangarbackWalker()));
 
         harness.castArtifact(player2, 0, 0);
@@ -190,7 +189,7 @@ class GollumRiddleMasterTest extends BaseCardTest {
     void exhaustedModesHaveNoFurtherEffect() {
         harness.setLibrary(player1, List.of(new Forest()));
         Permanent gollum = castGollum(ManaValueParity.ODD);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new LlanowarElves(), new LlanowarElves(),
                 new LlanowarElves(), new LlanowarElves()));
         harness.addMana(player2, ManaColor.GREEN, 4);
@@ -223,11 +222,5 @@ class GollumRiddleMasterTest extends BaseCardTest {
         harness.handleListChoice(player1, parity.name());
         harness.passBothPriorities();
         return findPermanent(player1, "Gollum, Riddle Master");
-    }
-
-    private void prepareOpponentMainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

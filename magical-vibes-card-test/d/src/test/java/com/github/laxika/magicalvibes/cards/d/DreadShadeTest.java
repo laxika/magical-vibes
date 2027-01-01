@@ -234,8 +234,6 @@ class DreadShadeTest extends BaseCardTest {
     }
 
     private Permanent addDreadShadeReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new DreadShade());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new DreadShade());
     }
 }

@@ -26,7 +26,7 @@ class ConformerShurikenTest extends BaseCardTest {
         shuriken.setAttachedTo(attacker.getId());
         Permanent target = addCreatureReady(player2, new BastionProtector());
 
-        declareAttackers(player1, List.of(indexOf(player1, attacker)));
+        declareAttackers(player1, List.of(battlefieldIndex(player1, attacker)));
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -42,7 +42,7 @@ class ConformerShurikenTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new BastionProtector());
         target.tap();
 
-        declareAttackers(player1, List.of(indexOf(player1, attacker)));
+        declareAttackers(player1, List.of(battlefieldIndex(player1, attacker)));
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -57,7 +57,7 @@ class ConformerShurikenTest extends BaseCardTest {
         shuriken.setAttachedTo(attacker.getId());
         Permanent target = addCreatureReady(player2, new PuresteelPaladin());
 
-        declareAttackers(player1, List.of(indexOf(player1, attacker)));
+        declareAttackers(player1, List.of(battlefieldIndex(player1, attacker)));
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -73,7 +73,7 @@ class ConformerShurikenTest extends BaseCardTest {
         Permanent ownCreature = addCreatureReady(player1, new PuresteelPaladin());
         addCreatureReady(player2, new PuresteelPaladin());
 
-        declareAttackers(player1, List.of(indexOf(player1, attacker)));
+        declareAttackers(player1, List.of(battlefieldIndex(player1, attacker)));
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, ownCreature.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -85,7 +85,7 @@ class ConformerShurikenTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new PuresteelPaladin());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(player1, shuriken), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shuriken), null, creature.getId());
         harness.passBothPriorities();
 
         assertThat(shuriken.getAttachedTo()).isEqualTo(creature.getId());
@@ -99,7 +99,7 @@ class ConformerShurikenTest extends BaseCardTest {
         shuriken.setAttachedTo(attacker.getId());
         Permanent target = addCreatureReady(player2, new BastionProtector());
 
-        declareAttackers(player1, List.of(indexOf(player1, attacker)));
+        declareAttackers(player1, List.of(battlefieldIndex(player1, attacker)));
         harness.handlePermanentChosen(player1, target.getId());
         shuriken.setAttachedTo(otherCreature.getId());
         harness.passBothPriorities();
@@ -116,7 +116,7 @@ class ConformerShurikenTest extends BaseCardTest {
         shuriken.setAttachedTo(attacker.getId());
         Permanent target = addCreatureReady(player2, new BastionProtector());
 
-        declareAttackers(player1, List.of(indexOf(player1, attacker)));
+        declareAttackers(player1, List.of(battlefieldIndex(player1, attacker)));
         harness.handlePermanentChosen(player1, target.getId());
         shuriken.setAttachedTo(null);
         harness.passBothPriorities();
@@ -132,7 +132,7 @@ class ConformerShurikenTest extends BaseCardTest {
         shuriken.setAttachedTo(attacker.getId());
         Permanent target = addCreatureReady(player2, new BastionProtector());
 
-        declareAttackers(player1, List.of(indexOf(player1, attacker)));
+        declareAttackers(player1, List.of(battlefieldIndex(player1, attacker)));
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -148,7 +148,7 @@ class ConformerShurikenTest extends BaseCardTest {
         shuriken.setAttachedTo(attacker.getId());
         Permanent target = addCreatureReady(player2, new BastionProtector());
 
-        declareAttackers(player1, List.of(indexOf(player1, attacker)));
+        declareAttackers(player1, List.of(battlefieldIndex(player1, attacker)));
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -165,7 +165,7 @@ class ConformerShurikenTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new BastionProtector());
         PermanentGrants.setPowerBoost(gd, target, -4);
 
-        declareAttackers(player1, List.of(indexOf(player1, attacker)));
+        declareAttackers(player1, List.of(battlefieldIndex(player1, attacker)));
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 
@@ -180,7 +180,7 @@ class ConformerShurikenTest extends BaseCardTest {
         shuriken.setAttachedTo(attacker.getId());
         Permanent target = addCreatureReady(player2, new BastionProtector());
 
-        declareAttackers(player1, List.of(indexOf(player1, attacker)));
+        declareAttackers(player1, List.of(battlefieldIndex(player1, attacker)));
         harness.handlePermanentChosen(player1, target.getId());
         PermanentGrants.setPowerBoost(gd, target, 3);
         PermanentGrants.setPowerBoost(gd, attacker, 1);
@@ -197,7 +197,7 @@ class ConformerShurikenTest extends BaseCardTest {
         shuriken.setAttachedTo(attacker.getId());
         Permanent target = addCreatureReady(player2, new BastionProtector());
 
-        declareAttackers(player1, List.of(indexOf(player1, attacker)));
+        declareAttackers(player1, List.of(battlefieldIndex(player1, attacker)));
         harness.handlePermanentChosen(player1, target.getId());
         gd.playerBattlefields.get(player2.getId()).remove(target);
         gd.playerGraveyards.get(player2.getId()).add(target.getCard());
@@ -208,9 +208,5 @@ class ConformerShurikenTest extends BaseCardTest {
 
     private Permanent addShuriken(Player player) {
         return harness.addToBattlefieldAndReturn(player, new ConformerShuriken());
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

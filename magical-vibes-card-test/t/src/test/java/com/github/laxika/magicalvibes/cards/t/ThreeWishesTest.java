@@ -26,10 +26,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({ThreeWishes.class, Island.class, Shock.class, GrizzlyBears.class, EonHub.class})
 class ThreeWishesTest extends BaseCardTest {
 
-    private void setLibraryTop(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
-    }
-
     private void castThreeWishes() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -44,7 +40,7 @@ class ThreeWishesTest extends BaseCardTest {
         Card b = new Shock();
         Card c = new GrizzlyBears();
         Card leftover = new Island();
-        setLibraryTop(a, b, c, leftover);
+        harness.setLibrary(player1, a, b, c, leftover);
 
         castThreeWishes();
 
@@ -74,7 +70,7 @@ class ThreeWishesTest extends BaseCardTest {
         Card a = new Island();
         Card b = new Shock();
         Card c = new GrizzlyBears();
-        setLibraryTop(a, b, c);
+        harness.setLibrary(player1, a, b, c);
 
         castThreeWishes();
         harness.setHand(player2, List.of());
@@ -98,7 +94,7 @@ class ThreeWishesTest extends BaseCardTest {
         Card a = new Island();
         Card b = new Shock();
         Card c = new GrizzlyBears();
-        setLibraryTop(a, b, c);
+        harness.setLibrary(player1, a, b, c);
 
         castThreeWishes();
 
@@ -117,7 +113,7 @@ class ThreeWishesTest extends BaseCardTest {
         Card land = new Island();
         Card spell = new Shock();
         Card creature = new GrizzlyBears();
-        setLibraryTop(land, spell, creature);
+        harness.setLibrary(player1, land, spell, creature);
 
         castThreeWishes();
         harness.setHand(player2, List.of());
@@ -141,7 +137,7 @@ class ThreeWishesTest extends BaseCardTest {
         Card land = new Island();
         Card spell = new Shock();
         Card creature = new GrizzlyBears();
-        setLibraryTop(land, spell, creature);
+        harness.setLibrary(player1, land, spell, creature);
 
         castThreeWishes();
 
@@ -159,7 +155,7 @@ class ThreeWishesTest extends BaseCardTest {
     @DisplayName("Exiles fewer cards when the library is short")
     void shortLibraryExilesWhatIsAvailable() {
         Card only = new Island();
-        setLibraryTop(only);
+        harness.setLibrary(player1, only);
 
         castThreeWishes();
 
@@ -187,7 +183,7 @@ class ThreeWishesTest extends BaseCardTest {
         Card a = new Island();
         Card b = new Shock();
         Card c = new GrizzlyBears();
-        setLibraryTop(a, b, c, new Island());
+        harness.setLibrary(player1, a, b, c, new Island());
         castThreeWishes();
         harness.setHand(player2, List.of());
 
@@ -210,7 +206,7 @@ class ThreeWishesTest extends BaseCardTest {
     @DisplayName("Play permission expires at the next turn even when upkeep is skipped")
     void skippedUpkeepDoesNotExtendPlayPermission() {
         Card spell = new Shock();
-        setLibraryTop(spell, new Island(), new GrizzlyBears(), new Island(), new Island());
+        harness.setLibrary(player1, spell, new Island(), new GrizzlyBears(), new Island(), new Island());
         harness.addToBattlefield(player1, new EonHub());
         castThreeWishes();
         harness.setHand(player2, List.of());
@@ -228,7 +224,7 @@ class ThreeWishesTest extends BaseCardTest {
     @DisplayName("A creature can be cast from exile by paying its normal mana cost")
     void creatureCanBeCastFromExile() {
         Card creature = new GrizzlyBears();
-        setLibraryTop(creature, new Island(), new Shock());
+        harness.setLibrary(player1, creature, new Island(), new Shock());
         castThreeWishes();
 
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -243,7 +239,7 @@ class ThreeWishesTest extends BaseCardTest {
     @DisplayName("The opponent cannot cast the face-down exiled cards")
     void opponentCannotUsePlayPermission() {
         Card spell = new Shock();
-        setLibraryTop(spell, new Island(), new GrizzlyBears());
+        harness.setLibrary(player1, spell, new Island(), new GrizzlyBears());
         castThreeWishes();
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
         harness.addMana(player2, ManaColor.RED, 1);
@@ -259,7 +255,7 @@ class ThreeWishesTest extends BaseCardTest {
         Card a = new Shock();
         Card b = new GrizzlyBears();
         Card c = new GrizzlyBears();
-        setLibraryTop(a, b, c);
+        harness.setLibrary(player1, a, b, c);
         castThreeWishes();
         harness.publishState();
 

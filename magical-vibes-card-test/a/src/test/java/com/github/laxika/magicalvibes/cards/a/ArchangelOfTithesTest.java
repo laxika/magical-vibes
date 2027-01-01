@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -106,12 +105,10 @@ class ArchangelOfTithesTest extends BaseCardTest {
 
     /** Archangel attacking (so the block tax is live) plus a blockable ground attacker; returns its index. */
     private int setUpArchangelAttackingAlongsideGroundCreature() {
-        Permanent archangel = harness.addToBattlefieldAndReturn(player1, new ArchangelOfTithes());
-        archangel.setSummoningSick(false);
+        Permanent archangel = addCreatureReady(player1, new ArchangelOfTithes());
         archangel.setAttacking(true);
 
-        Permanent ground = harness.addToBattlefieldAndReturn(player1, new YevasForcemage());
-        ground.setSummoningSick(false);
+        Permanent ground = addCreatureReady(player1, new YevasForcemage());
         ground.setAttacking(true);
         return gd.playerBattlefields.get(player1.getId()).indexOf(ground);
     }
@@ -299,27 +296,13 @@ class ArchangelOfTithesTest extends BaseCardTest {
         harness.withAutoStop(gd.currentStep, () -> harness.passBothPriorities());
     }
 
-    private void prepareDeclareAttackers(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-    }
-
-    private void declareAttackers(Player player, List<Integer> attackerIndices, Map<Integer, UUID> attackTargets) {
-        prepareDeclareAttackers(player);
-        gs.declareAttackers(gd, player, attackerIndices, attackTargets);
-    }
-
     private void declareBlockers(List<BlockerAssignment> assignments) {
         prepareDeclareBlockers();
         gs.declareBlockers(gd, player2, assignments);
     }
 
     private Permanent addReadyCreature(Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new YevasForcemage());
-        creature.setSummoningSick(false);
-        return creature;
+        return addCreatureReady(player, new YevasForcemage());
     }
 
     private Permanent addPlaneswalker(Player player) {

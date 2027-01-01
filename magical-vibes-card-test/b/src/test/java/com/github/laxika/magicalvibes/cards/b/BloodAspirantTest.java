@@ -78,9 +78,7 @@ class BloodAspirantTest extends BaseCardTest {
     }
 
     private Permanent addReadyAspirant(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new BloodAspirant());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new BloodAspirant());
     }
 
     @Test

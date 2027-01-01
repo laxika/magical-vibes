@@ -241,8 +241,6 @@ class AwakeningOfVituGhaziTest extends BaseCardTest {
     }
 
     private Permanent addLand(Player player) {
-        Permanent land = harness.addToBattlefieldAndReturn(player, new Forest());
-        land.setSummoningSick(false);
-        return land;
+        return addCreatureReady(player, new Forest());
     }
 }

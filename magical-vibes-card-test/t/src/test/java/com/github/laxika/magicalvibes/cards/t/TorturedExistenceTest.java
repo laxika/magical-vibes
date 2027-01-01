@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.s.SpinedWurm;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -23,7 +22,7 @@ class TorturedExistenceTest extends BaseCardTest {
     @Test
     @DisplayName("Activation only offers creature cards for the discard cost")
     void activationOffersOnlyCreatureCardsForDiscard() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TorturedExistence());
         Card target = new SpinedWurm();
         harness.setGraveyard(player1, List.of(target));
@@ -39,7 +38,7 @@ class TorturedExistenceTest extends BaseCardTest {
     @Test
     @DisplayName("Discarding a creature returns a targeted creature card from the graveyard to hand")
     void discardCreatureReturnsTargetedCreature() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TorturedExistence());
         Card discardedCreature = new SpinedWurm();
         Card returnedCreature = new SpinedWurm();
@@ -62,7 +61,7 @@ class TorturedExistenceTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot target a noncreature card in the graveyard")
     void cannotTargetNoncreatureCard() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TorturedExistence());
         Card discardedCreature = new SpinedWurm();
         Card noncreature = new Shock();
@@ -79,7 +78,7 @@ class TorturedExistenceTest extends BaseCardTest {
     @Test
     @DisplayName("Activation requires a creature card to discard")
     void activationRequiresCreatureToDiscard() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TorturedExistence());
         Card noncreature = new Shock();
         Card target = new SpinedWurm();
@@ -96,7 +95,7 @@ class TorturedExistenceTest extends BaseCardTest {
     @Test
     @DisplayName("Activation requires black mana")
     void activationRequiresBlackMana() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TorturedExistence());
         Card discardedCreature = new SpinedWurm();
         Card target = new SpinedWurm();
@@ -112,7 +111,7 @@ class TorturedExistenceTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot target a creature card in an opponent's graveyard")
     void cannotTargetOpponentsGraveyard() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TorturedExistence());
         Card discardedCreature = new SpinedWurm();
         Card opponentsCreature = new SpinedWurm();
@@ -130,7 +129,7 @@ class TorturedExistenceTest extends BaseCardTest {
     @Test
     @DisplayName("The creature is discarded as a cost before the targeted card returns")
     void discardIsPaidBeforeResolution() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TorturedExistence());
         Card discarded = new SpinedWurm();
         Card target = new SpinedWurm();
@@ -154,7 +153,7 @@ class TorturedExistenceTest extends BaseCardTest {
     @Test
     @DisplayName("The creature that would be discarded cannot be chosen as the target from hand")
     void cannotTargetCreatureBeforeItIsDiscarded() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TorturedExistence());
         Card discarded = new SpinedWurm();
         harness.setHand(player1, List.of(discarded));
@@ -172,7 +171,7 @@ class TorturedExistenceTest extends BaseCardTest {
     @Test
     @DisplayName("Activation requires a target even when a creature can be discarded")
     void cannotActivateWithoutTarget() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TorturedExistence());
         Card discarded = new SpinedWurm();
         Card target = new SpinedWurm();
@@ -191,7 +190,7 @@ class TorturedExistenceTest extends BaseCardTest {
     @Test
     @DisplayName("A target removed from the graveyard is not returned and the discard cost stays paid")
     void removedTargetDoesNotRefundDiscard() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TorturedExistence());
         Card discarded = new SpinedWurm();
         Card target = new SpinedWurm();
@@ -209,11 +208,5 @@ class TorturedExistenceTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discarded);
         assertThat(gd.findExiledCard(target.getId())).isNotNull();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void setUpMain() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

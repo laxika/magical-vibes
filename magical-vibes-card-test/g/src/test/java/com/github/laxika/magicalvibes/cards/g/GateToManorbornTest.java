@@ -166,9 +166,7 @@ class GateToManorbornTest extends BaseCardTest {
     }
 
     private Permanent addReadyGate() {
-        Permanent gate = harness.addToBattlefieldAndReturn(player1, new GateToManorborn());
-        gate.setSummoningSick(false);
-        return gate;
+        return addCreatureReady(player1, new GateToManorborn());
     }
 
     private void addSeekMana() {

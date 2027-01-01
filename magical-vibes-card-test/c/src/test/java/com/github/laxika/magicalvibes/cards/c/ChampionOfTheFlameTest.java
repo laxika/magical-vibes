@@ -163,21 +163,15 @@ class ChampionOfTheFlameTest extends BaseCardTest {
     }
 
     private Permanent addChampionReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ChampionOfTheFlame());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ChampionOfTheFlame());
     }
 
     private Permanent addEquipmentReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new LeoninScimitar());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new LeoninScimitar());
     }
 
     private Permanent addAuraReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new HolyStrength());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new HolyStrength());
     }
 
     @Test

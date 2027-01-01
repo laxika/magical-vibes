@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CantBeControlledByOtherPlayersEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -25,7 +24,7 @@ class PerplexingChimeraTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PerplexingChimera());
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 2);
-        preparePlayerTwoMainPhase();
+        prepareMainPhase(player2);
 
         harness.castCreature(player2, 0);
         harness.passBothPriorities();
@@ -42,7 +41,7 @@ class PerplexingChimeraTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PerplexingChimera());
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 2);
-        preparePlayerTwoMainPhase();
+        prepareMainPhase(player2);
 
         harness.castCreature(player2, 0);
         harness.passBothPriorities();
@@ -60,7 +59,7 @@ class PerplexingChimeraTest extends BaseCardTest {
         Permanent newTarget = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        preparePlayerTwoMainPhase();
+        prepareMainPhase(player2);
 
         harness.castInstant(player2, 0, originalTarget.getId());
         harness.passBothPriorities();
@@ -82,7 +81,7 @@ class PerplexingChimeraTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        preparePlayerTwoMainPhase();
+        prepareMainPhase(player2);
 
         harness.castInstant(player2, 0, target.getId());
         harness.passBothPriorities();
@@ -112,7 +111,7 @@ class PerplexingChimeraTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PerplexingChimera());
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 2);
-        preparePlayerTwoMainPhase();
+        prepareMainPhase(player2);
 
         harness.castCreature(player2, 0);
 
@@ -128,7 +127,7 @@ class PerplexingChimeraTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PerplexingChimera());
         harness.setHand(player2, List.of(new Shock(), new Shock()));
         harness.addMana(player2, ManaColor.RED, 2);
-        preparePlayerTwoMainPhase();
+        prepareMainPhase(player2);
 
         harness.castInstant(player2, 0, player1.getId());
         harness.castInstant(player2, 0, player1.getId());
@@ -151,7 +150,7 @@ class PerplexingChimeraTest extends BaseCardTest {
         Permanent chimera = harness.addToBattlefieldAndReturn(player1, new PerplexingChimera());
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 2);
-        preparePlayerTwoMainPhase();
+        prepareMainPhase(player2);
 
         harness.castCreature(player2, 0);
         gd.playerBattlefields.get(player1.getId()).remove(chimera);
@@ -170,7 +169,7 @@ class PerplexingChimeraTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        preparePlayerTwoMainPhase();
+        prepareMainPhase(player2);
 
         harness.castInstant(player2, 0, target.getId());
         harness.passBothPriorities();
@@ -188,7 +187,7 @@ class PerplexingChimeraTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        preparePlayerTwoMainPhase();
+        prepareMainPhase(player2);
 
         harness.castInstant(player2, 0, target.getId());
         harness.passBothPriorities();
@@ -212,7 +211,7 @@ class PerplexingChimeraTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PerplexingChimera());
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 2);
-        preparePlayerTwoMainPhase();
+        prepareMainPhase(player2);
 
         harness.castCreature(player2, 0);
         harness.passBothPriorities();
@@ -231,7 +230,7 @@ class PerplexingChimeraTest extends BaseCardTest {
         harness.addToBattlefield(player1, restrictedChimera);
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 2);
-        preparePlayerTwoMainPhase();
+        prepareMainPhase(player2);
 
         harness.castCreature(player2, 0);
         harness.passBothPriorities();
@@ -240,11 +239,5 @@ class PerplexingChimeraTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Perplexing Chimera");
         harness.assertOnBattlefield(player2, "Grizzly Bears");
-    }
-
-    private void preparePlayerTwoMainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

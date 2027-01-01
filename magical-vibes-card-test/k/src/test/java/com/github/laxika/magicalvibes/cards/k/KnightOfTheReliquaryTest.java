@@ -225,8 +225,6 @@ class KnightOfTheReliquaryTest extends BaseCardTest {
     }
 
     private Permanent addKnight(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent knight = harness.addToBattlefieldAndReturn(player, new KnightOfTheReliquary());
-        knight.setSummoningSick(false);
-        return knight;
+        return addCreatureReady(player, new KnightOfTheReliquary());
     }
 }

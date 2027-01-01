@@ -156,9 +156,7 @@ class KhalniHeartExpeditionTest extends BaseCardTest {
     }
 
     private Permanent addExpedition() {
-        Permanent expedition = harness.addToBattlefieldAndReturn(player1, new KhalniHeartExpedition());
-        expedition.setSummoningSick(false);
-        return expedition;
+        return addCreatureReady(player1, new KhalniHeartExpedition());
     }
 
 }

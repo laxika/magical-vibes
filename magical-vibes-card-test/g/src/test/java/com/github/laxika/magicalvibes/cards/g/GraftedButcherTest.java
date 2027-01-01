@@ -70,7 +70,7 @@ class GraftedButcherTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(butcher));
         harness.addToBattlefield(player1, new GrizzlyBears());
         addReturnMana();
-        setSorcerySpeed();
+        prepareMainPhase();
 
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
@@ -86,7 +86,7 @@ class GraftedButcherTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(butcher));
         harness.addToBattlefield(player1, new Spellbook());
         addReturnMana();
-        setSorcerySpeed();
+        prepareMainPhase();
 
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
@@ -116,7 +116,7 @@ class GraftedButcherTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(activated, other));
         harness.addToBattlefield(player1, new Spellbook());
         addReturnMana();
-        setSorcerySpeed();
+        prepareMainPhase();
 
         harness.activateGraveyardAbility(player1, 0);
         harness.assertInGraveyard(player1, "Spellbook");
@@ -133,7 +133,7 @@ class GraftedButcherTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new GraftedButcher()));
         harness.addToBattlefield(player1, new Spellbook());
         addReturnMana();
-        setSorcerySpeed();
+        prepareMainPhase();
 
         harness.activateGraveyardAbility(player1, 0);
         harness.passBothPriorities();
@@ -147,7 +147,7 @@ class GraftedButcherTest extends BaseCardTest {
     @Test
     @DisplayName("Phyrexians entering after the menace trigger resolves do not gain menace")
     void latePhyrexiansDoNotGainMenace() {
-        setSorcerySpeed();
+        prepareMainPhase();
         harness.castFromHand(player1, new GraftedButcher(), "{1}{B}");
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -168,7 +168,7 @@ class GraftedButcherTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new GraftedButcher()));
         harness.addToBattlefield(player2, new GraftedButcher());
         addReturnMana();
-        setSorcerySpeed();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateGraveyardAbility(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
@@ -197,7 +197,7 @@ class GraftedButcherTest extends BaseCardTest {
     void cannotActivateWithANonemptyStack() {
         harness.setGraveyard(player1, List.of(new GraftedButcher()));
         harness.addToBattlefield(player1, new Spellbook());
-        setSorcerySpeed();
+        prepareMainPhase();
         harness.castFromHand(player1, new GraftedButcher(), "{1}{B}");
         addReturnMana();
 
@@ -210,10 +210,5 @@ class GraftedButcherTest extends BaseCardTest {
     private void addReturnMana() {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-    }
-
-    private void setSorcerySpeed() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
     }
 }

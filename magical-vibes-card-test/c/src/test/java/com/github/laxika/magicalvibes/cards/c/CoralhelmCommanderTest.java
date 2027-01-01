@@ -25,7 +25,7 @@ class CoralhelmCommanderTest extends BaseCardTest {
     void levelsUpAtThresholds() {
         Permanent commander = addCreatureReady(player1, new CoralhelmCommander());
 
-        assertStats(commander, 2, 2);
+        assertPowerToughness(commander, 2, 2);
         assertThat(gqs.hasKeyword(gd, commander, Keyword.FLYING)).isFalse();
 
         prepareForLeveling(player1);
@@ -33,14 +33,14 @@ class CoralhelmCommanderTest extends BaseCardTest {
         levelUp(player1);
 
         assertThat(commander.getCounterCount(CounterType.LEVEL)).isEqualTo(2);
-        assertStats(commander, 3, 3);
+        assertPowerToughness(commander, 3, 3);
         assertThat(gqs.hasKeyword(gd, commander, Keyword.FLYING)).isTrue();
 
         levelUp(player1);
         levelUp(player1);
 
         assertThat(commander.getCounterCount(CounterType.LEVEL)).isEqualTo(4);
-        assertStats(commander, 4, 4);
+        assertPowerToughness(commander, 4, 4);
         assertThat(gqs.hasKeyword(gd, commander, Keyword.FLYING)).isTrue();
     }
 
@@ -57,10 +57,10 @@ class CoralhelmCommanderTest extends BaseCardTest {
             levelUp(player1);
         }
 
-        assertStats(commander, 4, 4);
-        assertStats(allyMerfolk, 3, 3);
-        assertStats(nonMerfolk, 1, 1);
-        assertStats(opponentMerfolk, 2, 2);
+        assertPowerToughness(commander, 4, 4);
+        assertPowerToughness(allyMerfolk, 3, 3);
+        assertPowerToughness(nonMerfolk, 1, 1);
+        assertPowerToughness(opponentMerfolk, 2, 2);
     }
 
     @Test
@@ -86,18 +86,18 @@ class CoralhelmCommanderTest extends BaseCardTest {
         Permanent ally = addCreatureReady(player1, new CoralhelmCommander());
         commander.setCounterCount(CounterType.LEVEL, 5);
 
-        assertStats(commander, 4, 4);
-        assertStats(ally, 3, 3);
+        assertPowerToughness(commander, 4, 4);
+        assertPowerToughness(ally, 3, 3);
         assertThat(gqs.hasKeyword(gd, commander, Keyword.FLYING)).isTrue();
 
         commander.setCounterCount(CounterType.LEVEL, 3);
-        assertStats(commander, 3, 3);
-        assertStats(ally, 2, 2);
+        assertPowerToughness(commander, 3, 3);
+        assertPowerToughness(ally, 2, 2);
         assertThat(gqs.hasKeyword(gd, commander, Keyword.FLYING)).isTrue();
 
         commander.setCounterCount(CounterType.LEVEL, 1);
-        assertStats(commander, 2, 2);
-        assertStats(ally, 2, 2);
+        assertPowerToughness(commander, 2, 2);
+        assertPowerToughness(ally, 2, 2);
         assertThat(gqs.hasKeyword(gd, commander, Keyword.FLYING)).isFalse();
     }
 
@@ -110,9 +110,9 @@ class CoralhelmCommanderTest extends BaseCardTest {
         first.setCounterCount(CounterType.LEVEL, 4);
         second.setCounterCount(CounterType.LEVEL, 4);
 
-        assertStats(first, 5, 5);
-        assertStats(second, 5, 5);
-        assertStats(ally, 4, 4);
+        assertPowerToughness(first, 5, 5);
+        assertPowerToughness(second, 5, 5);
+        assertPowerToughness(ally, 4, 4);
     }
 
     @Test
@@ -128,7 +128,7 @@ class CoralhelmCommanderTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(commander.getCounterCount(CounterType.LEVEL)).isEqualTo(1);
-        assertStats(commander, 2, 2);
+        assertPowerToughness(commander, 2, 2);
         assertThat(gqs.hasKeyword(gd, commander, Keyword.FLYING)).isFalse();
     }
 
@@ -153,11 +153,11 @@ class CoralhelmCommanderTest extends BaseCardTest {
         Permanent commander = addCreatureReady(player1, new CoralhelmCommander());
         commander.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
 
-        assertStats(commander, 4, 4);
+        assertPowerToughness(commander, 4, 4);
         assertThat(gqs.hasKeyword(gd, commander, Keyword.FLYING)).isFalse();
 
         commander.setCounterCount(CounterType.LEVEL, 2);
-        assertStats(commander, 5, 5);
+        assertPowerToughness(commander, 5, 5);
         assertThat(gqs.hasKeyword(gd, commander, Keyword.FLYING)).isTrue();
     }
 
@@ -174,7 +174,7 @@ class CoralhelmCommanderTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, commander.getId());
 
-        assertStats(commander, 1, 1);
+        assertPowerToughness(commander, 1, 1);
         assertThat(commander.getCounterCount(CounterType.LEVEL)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, commander, Keyword.FLYING)).isFalse();
     }
@@ -189,10 +189,5 @@ class CoralhelmCommanderTest extends BaseCardTest {
     private void levelUp(Player player) {
         harness.activateAbility(player, 0, 0, null, null);
         harness.passBothPriorities();
-    }
-
-    private void assertStats(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
     }
 }

@@ -87,9 +87,7 @@ class AbandonedAirTempleTest extends BaseCardTest {
     }
 
     private Permanent addReadyTemple(Player player) {
-        Permanent temple = harness.addToBattlefieldAndReturn(player, new AbandonedAirTemple());
-        temple.setSummoningSick(false);
-        return temple;
+        return addCreatureReady(player, new AbandonedAirTemple());
     }
 
     @Test

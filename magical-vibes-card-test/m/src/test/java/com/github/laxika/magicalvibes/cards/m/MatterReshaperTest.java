@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.u.UntamedHunger;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -26,7 +25,7 @@ class MatterReshaperTest extends BaseCardTest {
     @DisplayName("Accepting Matter Reshaper's death trigger puts an eligible permanent onto the battlefield")
     void acceptsEligiblePermanent() {
         Forest forest = new Forest();
-        setLibrary(forest);
+        harness.setLibrary(player1, forest);
         killMatterReshaper();
 
         harness.passBothPriorities();
@@ -43,7 +42,7 @@ class MatterReshaperTest extends BaseCardTest {
     @DisplayName("Declining Matter Reshaper's death trigger puts an eligible permanent into hand")
     void declinesEligiblePermanent() {
         Forest forest = new Forest();
-        setLibrary(forest);
+        harness.setLibrary(player1, forest);
         killMatterReshaper();
 
         harness.passBothPriorities();
@@ -58,7 +57,7 @@ class MatterReshaperTest extends BaseCardTest {
     @DisplayName("Matter Reshaper puts a revealed nonpermanent card into hand")
     void putsNonpermanentIntoHand() {
         WrathOfGod wrathOfGod = new WrathOfGod();
-        setLibrary(wrathOfGod);
+        harness.setLibrary(player1, wrathOfGod);
         killMatterReshaper();
 
         harness.passBothPriorities();
@@ -72,7 +71,7 @@ class MatterReshaperTest extends BaseCardTest {
     @DisplayName("Matter Reshaper puts a revealed permanent with mana value greater than three into hand")
     void putsOverLimitPermanentIntoHand() {
         SerraAngel serraAngel = new SerraAngel();
-        setLibrary(serraAngel);
+        harness.setLibrary(player1, serraAngel);
         killMatterReshaper();
 
         harness.passBothPriorities();
@@ -88,10 +87,6 @@ class MatterReshaperTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 4);
 
         harness.castAndResolveSorcery(player1, 0, 0);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     @Test

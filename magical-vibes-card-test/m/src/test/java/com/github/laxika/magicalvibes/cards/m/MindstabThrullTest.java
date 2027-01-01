@@ -22,12 +22,8 @@ class MindstabThrullTest extends BaseCardTest {
         return addCreatureReady(player1, new MindstabThrull());
     }
 
-    private int attackerIndex(Permanent attacker) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
-    }
-
     private void declareUnblockedAttack(Permanent attacker) {
-        declareAttackers(List.of(attackerIndex(attacker)));
+        declareAttackers(List.of(battlefieldIndex(attacker)));
         resolveAllTriggers();
     }
 
@@ -78,7 +74,7 @@ class MindstabThrullTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Unsummon()));
         harness.setHand(player2, List.of(new MindstabThrull(), new MindstabThrull(), new MindstabThrull()));
         Permanent thrull = addAttacker();
-        declareAttackersAndPrepareBlockers(List.of(attackerIndex(thrull)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(thrull)));
         harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
                 () -> gs.declareBlockers(gd, player2, List.of()));
 
@@ -104,10 +100,10 @@ class MindstabThrullTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new MindstabThrull());
 
         Permanent attacker = addAttacker();
-        declareAttackersAndPrepareBlockers(List.of(attackerIndex(attacker)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(attacker)));
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                gd.playerBattlefields.get(player2.getId()).indexOf(blocker), attackerIndex(attacker))));
+                gd.playerBattlefields.get(player2.getId()).indexOf(blocker), battlefieldIndex(attacker))));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertOnBattlefield(player1, "Mindstab Thrull");
@@ -121,7 +117,7 @@ class MindstabThrullTest extends BaseCardTest {
         addCreatureReady(player2, new MindstabThrull());
         Permanent attacker = addAttacker();
 
-        declareAttackersAndPrepareBlockers(List.of(attackerIndex(attacker)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(attacker)));
         gs.declareBlockers(gd, player2, List.of());
         resolveAllTriggers();
 

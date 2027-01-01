@@ -50,9 +50,9 @@ class RabbleRousingTest extends BaseCardTest {
     @DisplayName("Attacking with multiple creatures creates that many Citizens")
     void createsCitizenTokensForAttackers() {
         Permanent rabbleRousing = addRabbleRousingWithImprint(new GrizzlyBears());
-        addReadyCreature(new GrizzlyBears());
-        addReadyCreature(new GrizzlyBears());
-        addReadyCreature(new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(List.of(1, 2, 3));
         harness.passBothPriorities();
@@ -67,7 +67,7 @@ class RabbleRousingTest extends BaseCardTest {
     void playsImprintedCardAtTenCreatures() {
         addRabbleRousingWithImprint(new GrizzlyBears());
         for (int i = 0; i < 9; i++) {
-            addReadyCreature(new GrizzlyBears());
+            addCreatureReady(player1, new GrizzlyBears());
         }
 
         declareAttackers(List.of(1));
@@ -87,7 +87,7 @@ class RabbleRousingTest extends BaseCardTest {
         Card imprinted = new GrizzlyBears();
         addRabbleRousingWithImprint(imprinted);
         for (int i = 0; i < 9; i++) {
-            addReadyCreature(new GrizzlyBears());
+            addCreatureReady(player1, new GrizzlyBears());
         }
 
         declareAttackers(List.of(1));
@@ -105,7 +105,7 @@ class RabbleRousingTest extends BaseCardTest {
         Card imprinted = new Plains();
         addRabbleRousingWithImprint(imprinted);
         for (int i = 0; i < 9; i++) {
-            addReadyCreature(new GrizzlyBears());
+            addCreatureReady(player1, new GrizzlyBears());
         }
         harness.allowAnotherLandPlay(player1);
 
@@ -124,7 +124,7 @@ class RabbleRousingTest extends BaseCardTest {
         Card imprinted = new Plains();
         Permanent source = addRabbleRousingWithImprint(imprinted);
         for (int i = 0; i < 9; i++) {
-            addReadyCreature(new GrizzlyBears());
+            addCreatureReady(player1, new GrizzlyBears());
         }
         gd.payLandDrop(player1.getId());
 
@@ -147,7 +147,7 @@ class RabbleRousingTest extends BaseCardTest {
         Card imprinted = new GrizzlyBears();
         addRabbleRousingWithImprint(imprinted);
         for (int i = 0; i < 8; i++) {
-            addReadyCreature(new GrizzlyBears());
+            addCreatureReady(player1, new GrizzlyBears());
         }
         addCreatureReady(player2, new GrizzlyBears());
 
@@ -163,8 +163,8 @@ class RabbleRousingTest extends BaseCardTest {
     @DisplayName("Attacker count is fixed when attackers are declared")
     void countsDeclaredAttackersEvenIfOneLeaves() {
         addRabbleRousingWithImprint(new GrizzlyBears());
-        Permanent removedAttacker = addReadyCreature(new GrizzlyBears());
-        addReadyCreature(new GrizzlyBears());
+        Permanent removedAttacker = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(List.of(1, 2));
         gd.playerBattlefields.get(player1.getId()).remove(removedAttacker);
@@ -202,7 +202,7 @@ class RabbleRousingTest extends BaseCardTest {
         Permanent source = addRabbleRousingWithImprint(imprinted);
         gd.playerGraveyards.get(player1.getId()).clear();
         for (int i = 0; i < 9; i++) {
-            addReadyCreature(new GrizzlyBears());
+            addCreatureReady(player1, new GrizzlyBears());
         }
 
         declareAttackers(List.of(1));
@@ -223,9 +223,5 @@ class RabbleRousingTest extends BaseCardTest {
         gd.setImprintedCard(rabbleRousing.getCard(), imprinted);
         gd.addToExile(player1.getId(), imprinted);
         return rabbleRousing;
-    }
-
-    private Permanent addReadyCreature(Card creature) {
-        return addCreatureReady(player1, creature);
     }
 }

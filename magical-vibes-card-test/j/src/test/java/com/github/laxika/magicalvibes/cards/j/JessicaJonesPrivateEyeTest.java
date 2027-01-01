@@ -136,8 +136,6 @@ class JessicaJonesPrivateEyeTest extends BaseCardTest {
     }
 
     private Permanent addReadyJessica() {
-        Permanent jessica = harness.addToBattlefieldAndReturn(player1, new JessicaJonesPrivateEye());
-        jessica.setSummoningSick(false);
-        return jessica;
+        return addCreatureReady(player1, new JessicaJonesPrivateEye());
     }
 }

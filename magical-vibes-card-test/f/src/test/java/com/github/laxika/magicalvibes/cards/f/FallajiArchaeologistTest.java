@@ -29,7 +29,7 @@ class FallajiArchaeologistTest extends BaseCardTest {
     @DisplayName("ETB mills three and offers a milled noncreature, nonland card for the hand")
     void acceptsMilledNoncreatureNonlandCard() {
         ScatterRay spell = new ScatterRay();
-        setLibrary(spell, new TocasiasDigSite(), new ArgothianSprite());
+        harness.setLibrary(player1, spell, new TocasiasDigSite(), new ArgothianSprite());
 
         Permanent archaeologist = castAndResolveEtb();
 
@@ -47,7 +47,7 @@ class FallajiArchaeologistTest extends BaseCardTest {
     @DisplayName("Declining the eligible milled card puts a +1/+1 counter on Fallaji Archaeologist")
     void declinesEligibleCardAndGetsCounter() {
         ScatterRay spell = new ScatterRay();
-        setLibrary(spell, new TocasiasDigSite(), new ArgothianSprite());
+        harness.setLibrary(player1, spell, new TocasiasDigSite(), new ArgothianSprite());
 
         Permanent archaeologist = castAndResolveEtb();
         chooseOfferedCards(player1);
@@ -60,7 +60,7 @@ class FallajiArchaeologistTest extends BaseCardTest {
     @Test
     @DisplayName("Creature and land cards are not eligible and the counter is automatic")
     void noEligibleCardGetsCounter() {
-        setLibrary(new TocasiasDigSite(), new ArgothianSprite(), new TocasiasDigSite());
+        harness.setLibrary(player1, new TocasiasDigSite(), new ArgothianSprite(), new TocasiasDigSite());
 
         Permanent archaeologist = castAndResolveEtb();
 
@@ -75,7 +75,7 @@ class FallajiArchaeologistTest extends BaseCardTest {
         ScatterRay spell = new ScatterRay();
         EnergyRefractor artifact = new EnergyRefractor();
         PrisonSentence enchantment = new PrisonSentence();
-        setLibrary(spell, artifact, enchantment);
+        harness.setLibrary(player1, spell, artifact, enchantment);
 
         Permanent archaeologist = castAndResolveEtb();
         chooseOfferedCards(player1, 0);
@@ -92,7 +92,7 @@ class FallajiArchaeologistTest extends BaseCardTest {
         ScatterRay spell = new ScatterRay();
         EnergyRefractor artifact = new EnergyRefractor();
         TocasiasDigSite land = new TocasiasDigSite();
-        setLibrary(spell, artifact, land);
+        harness.setLibrary(player1, spell, artifact, land);
 
         Permanent archaeologist = castAndResolveEtb();
         assertThat(archaeologist.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -110,7 +110,7 @@ class FallajiArchaeologistTest extends BaseCardTest {
         ScatterRay spell = new ScatterRay();
         EnergyRefractor artifact = new EnergyRefractor();
         PrisonSentence enchantment = new PrisonSentence();
-        setLibrary(spell, artifact, enchantment);
+        harness.setLibrary(player1, spell, artifact, enchantment);
 
         Permanent archaeologist = castAndResolveEtb();
         chooseOfferedCards(player1, 2);
@@ -124,7 +124,7 @@ class FallajiArchaeologistTest extends BaseCardTest {
     @Test
     @DisplayName("The counter is added once and only after every eligible offer is declined")
     void declinesAllEligibleCardsBeforeCounter() {
-        setLibrary(new ScatterRay(), new EnergyRefractor(), new PrisonSentence());
+        harness.setLibrary(player1, new ScatterRay(), new EnergyRefractor(), new PrisonSentence());
 
         Permanent archaeologist = castAndResolveEtb();
         assertThat(archaeologist.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -140,7 +140,7 @@ class FallajiArchaeologistTest extends BaseCardTest {
     @DisplayName("Artifact creatures cannot be returned by the ability")
     void artifactCreatureIsNotEligible() {
         TocasiasOnulet creature = new TocasiasOnulet();
-        setLibrary(creature, new ArgothianSprite(), new TocasiasDigSite());
+        harness.setLibrary(player1, creature, new ArgothianSprite(), new TocasiasDigSite());
 
         Permanent archaeologist = castAndResolveEtb();
 
@@ -156,7 +156,7 @@ class FallajiArchaeologistTest extends BaseCardTest {
         ScatterRay oldSpell = new ScatterRay();
         EnergyRefractor fourthCard = new EnergyRefractor();
         harness.setGraveyard(player1, List.of(oldSpell));
-        setLibrary(new TocasiasDigSite(), new ArgothianSprite(), new TocasiasOnulet(), fourthCard);
+        harness.setLibrary(player1, new TocasiasDigSite(), new ArgothianSprite(), new TocasiasOnulet(), fourthCard);
 
         Permanent archaeologist = castAndResolveEtb();
 
@@ -171,7 +171,7 @@ class FallajiArchaeologistTest extends BaseCardTest {
     @DisplayName("A short library is milled completely and still allows returning a card")
     void shortLibraryStillReturnsCard() {
         EnergyRefractor artifact = new EnergyRefractor();
-        setLibrary(artifact);
+        harness.setLibrary(player1, artifact);
 
         Permanent archaeologist = castAndResolveEtb();
         chooseOfferedCards(player1, 0);
@@ -185,7 +185,7 @@ class FallajiArchaeologistTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library still gives a counter")
     void emptyLibraryGetsCounter() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         Permanent archaeologist = castAndResolveEtb();
 
@@ -201,7 +201,7 @@ class FallajiArchaeologistTest extends BaseCardTest {
         ScatterRay spell = new ScatterRay();
         TocasiasDigSite land = new TocasiasDigSite();
         ArgothianSprite creature = new ArgothianSprite();
-        setLibrary(spell, land, creature);
+        harness.setLibrary(player1, spell, land, creature);
         harness.castFromHand(player1, new FallajiArchaeologist(), "{1}{U}");
         harness.passBothPriorities();
         Permanent archaeologist = findPermanent(player1, "Fallaji Archaeologist");
@@ -225,9 +225,5 @@ class FallajiArchaeologistTest extends BaseCardTest {
         harness.castFromHand(player1, new FallajiArchaeologist(), "{1}{U}");
         resolveAllTriggers();
         return findPermanent(player1, "Fallaji Archaeologist");
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

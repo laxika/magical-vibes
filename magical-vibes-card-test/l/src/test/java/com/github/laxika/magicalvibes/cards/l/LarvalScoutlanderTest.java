@@ -32,7 +32,7 @@ class LarvalScoutlanderTest extends BaseCardTest {
         Forest forest = new Forest();
         Mountain mountain = new Mountain();
         Island island = new Island();
-        setLibrary(forest, mountain, island);
+        harness.setLibrary(player1, forest, mountain, island);
 
         castLarvalScoutlander();
         assertThat(gd.interaction.activeInteraction())
@@ -57,7 +57,7 @@ class LarvalScoutlanderTest extends BaseCardTest {
         Forest land = new Forest();
         harness.addToBattlefield(player1, land);
         Forest forest = new Forest();
-        setLibrary(forest);
+        harness.setLibrary(player1, forest);
 
         castLarvalScoutlander();
         harness.handleMayAbilityChosen(player1, false);
@@ -73,7 +73,7 @@ class LarvalScoutlanderTest extends BaseCardTest {
     void enteringCanSacrificeLander() {
         createLander();
         Forest forest = new Forest();
-        setLibrary(forest);
+        harness.setLibrary(player1, forest);
 
         castLarvalScoutlander();
         harness.handleMayAbilityChosen(player1, true);
@@ -166,7 +166,7 @@ class LarvalScoutlanderTest extends BaseCardTest {
     void searchMayChooseZeroLands() {
         Permanent sacrificedLand = harness.addToBattlefieldAndReturn(player1, new Forest());
         Forest forest = new Forest();
-        setLibrary(forest);
+        harness.setLibrary(player1, forest);
 
         castLarvalScoutlander();
         harness.handleMayAbilityChosen(player1, true);
@@ -238,18 +238,10 @@ class LarvalScoutlanderTest extends BaseCardTest {
         harness.handleCardChosen(player1, index);
     }
 
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
-    }
-
     private Permanent findPermanent(Card card) {
         return gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() == card)
                 .findFirst()
                 .orElseThrow();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

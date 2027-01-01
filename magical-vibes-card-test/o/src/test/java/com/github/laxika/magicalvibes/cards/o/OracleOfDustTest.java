@@ -82,9 +82,7 @@ class OracleOfDustTest extends BaseCardTest {
     }
 
     private Permanent addReadyOracle() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new OracleOfDust());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new OracleOfDust());
     }
 
     @Test

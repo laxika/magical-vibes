@@ -27,9 +27,9 @@ class SpireMechcycleTest extends BaseCardTest {
     @Test
     @DisplayName("Exhaust taps another Mount or Vehicle, animates permanently, and counts other permanents")
     void exhaustTapsAnotherPermanentAndAnimatesPermanently() {
-        Permanent spireMechcycle = addReady(new SpireMechcycle());
-        Permanent firstVehicle = addReady(new VoyagerGlidecar());
-        Permanent secondVehicle = addReady(new VoyagerGlidecar());
+        Permanent spireMechcycle = addCreatureReady(player1, new SpireMechcycle());
+        Permanent firstVehicle = addCreatureReady(player1, new VoyagerGlidecar());
+        Permanent secondVehicle = addCreatureReady(player1, new VoyagerGlidecar());
 
         harness.activateAbility(player1, 0, null, null);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
@@ -52,8 +52,8 @@ class SpireMechcycleTest extends BaseCardTest {
     @Test
     @DisplayName("Crew 2 animates Spire Mechcycle until end of turn")
     void crewAnimatesUntilEndOfTurn() {
-        Permanent spireMechcycle = addReady(new SpireMechcycle());
-        Permanent firstCrew = addReady(new GrizzlyBears());
+        Permanent spireMechcycle = addCreatureReady(player1, new SpireMechcycle());
+        Permanent firstCrew = addCreatureReady(player1, new GrizzlyBears());
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
@@ -71,7 +71,7 @@ class SpireMechcycleTest extends BaseCardTest {
     @Test
     @DisplayName("Exhaust cannot be activated without another untapped Mount or Vehicle")
     void exhaustRequiresAnotherUntappedMountOrVehicle() {
-        addReady(new SpireMechcycle());
+        addCreatureReady(player1, new SpireMechcycle());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -80,8 +80,8 @@ class SpireMechcycleTest extends BaseCardTest {
     @Test
     @DisplayName("Exhaust can be activated only once")
     void exhaustCanBeActivatedOnlyOnce() {
-        addReady(new SpireMechcycle());
-        addReady(new VoyagerGlidecar());
+        addCreatureReady(player1, new SpireMechcycle());
+        addCreatureReady(player1, new VoyagerGlidecar());
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -107,8 +107,8 @@ class SpireMechcycleTest extends BaseCardTest {
 
     @Test
     void tappedVehicleCannotPayExhaustCost() {
-        addReady(new SpireMechcycle());
-        addReady(new VoyagerGlidecar()).tap();
+        addCreatureReady(player1, new SpireMechcycle());
+        addCreatureReady(player1, new VoyagerGlidecar()).tap();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -116,7 +116,7 @@ class SpireMechcycleTest extends BaseCardTest {
 
     @Test
     void opponentsVehicleCannotPayExhaustCost() {
-        addReady(new SpireMechcycle());
+        addCreatureReady(player1, new SpireMechcycle());
         harness.addToBattlefield(player2, new VoyagerGlidecar());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
@@ -125,8 +125,8 @@ class SpireMechcycleTest extends BaseCardTest {
 
     @Test
     void exhaustCountsAtResolutionAndIgnoresOpponentsVehicles() {
-        Permanent spire = addReady(new SpireMechcycle());
-        addReady(new VoyagerGlidecar());
+        Permanent spire = addCreatureReady(player1, new SpireMechcycle());
+        addCreatureReady(player1, new VoyagerGlidecar());
         harness.addToBattlefield(player2, new VoyagerGlidecar());
 
         harness.activateAbility(player1, 0, null, null);
@@ -138,9 +138,9 @@ class SpireMechcycleTest extends BaseCardTest {
 
     @Test
     void crewingAfterExhaustDoesNotEndPermanentAnimation() {
-        Permanent spire = addReady(new SpireMechcycle());
-        Permanent glidecar = addReady(new VoyagerGlidecar());
-        addReady(new GloryheathLynx());
+        Permanent spire = addCreatureReady(player1, new SpireMechcycle());
+        Permanent glidecar = addCreatureReady(player1, new VoyagerGlidecar());
+        addCreatureReady(player1, new GloryheathLynx());
         harness.activateAbility(player1, 0, null, null);
         harness.handlePermanentChosen(player1, glidecar.getId());
         harness.passBothPriorities();
@@ -157,9 +157,9 @@ class SpireMechcycleTest extends BaseCardTest {
 
     @Test
     void exhaustDoesNotOverwriteAnExistingBasePowerToughnessEffect() {
-        Permanent spire = addReady(new SpireMechcycle());
-        addReady(new VoyagerGlidecar());
-        addReady(new GloryheathLynx());
+        Permanent spire = addCreatureReady(player1, new SpireMechcycle());
+        addCreatureReady(player1, new VoyagerGlidecar());
+        addCreatureReady(player1, new GloryheathLynx());
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
 
@@ -173,11 +173,5 @@ class SpireMechcycleTest extends BaseCardTest {
         assertThat(spire.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gqs.getEffectivePower(gd, spire)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, spire)).isEqualTo(3);
-    }
-
-    private Permanent addReady(com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

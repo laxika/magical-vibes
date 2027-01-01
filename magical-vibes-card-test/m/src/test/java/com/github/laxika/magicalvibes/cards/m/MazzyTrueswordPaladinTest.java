@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.cards.s.ShortSword;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -235,14 +234,5 @@ class MazzyTrueswordPaladinTest extends BaseCardTest {
         harness.castInstant(player2, 0, target.getId());
         harness.passBothPriorities();
         resolveAllTriggers();
-    }
-
-    private void declareAttackers(Player player, List<Integer> attackerIndices,
-                                  Map<Integer, java.util.UUID> attackTargets) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player, attackerIndices, attackTargets);
     }
 }

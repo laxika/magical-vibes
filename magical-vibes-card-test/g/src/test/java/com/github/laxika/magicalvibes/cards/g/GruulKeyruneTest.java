@@ -131,8 +131,6 @@ class GruulKeyruneTest extends BaseCardTest {
     }
 
     private Permanent addReadyKeyrune(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new GruulKeyrune());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new GruulKeyrune());
     }
 }

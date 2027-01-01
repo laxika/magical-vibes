@@ -42,7 +42,8 @@ class MirrorShieldTest extends BaseCardTest {
         Permanent shield = addCreatureReady(player2, new MirrorShield());
         shield.setAttachedTo(creature.getId());
 
-        declareBlock(attacker, creature);
+        prepareDeclareBlockers();
+        declareBlock(creature, attacker);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(attacker);
@@ -60,7 +61,8 @@ class MirrorShieldTest extends BaseCardTest {
 
         Permanent blocker = addCreatureReady(player2, new MossViper());
 
-        declareBlock(creature, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, creature);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(blocker);
@@ -78,7 +80,8 @@ class MirrorShieldTest extends BaseCardTest {
         Permanent shield = addCreatureReady(player2, new MirrorShield());
         shield.setAttachedTo(creature.getId());
 
-        declareBlock(attacker, creature);
+        prepareDeclareBlockers();
+        declareBlock(creature, attacker);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -152,7 +155,8 @@ class MirrorShieldTest extends BaseCardTest {
         Permanent opposingShield = harness.addToBattlefieldAndReturn(player2, new MirrorShield());
         opposingShield.setAttachedTo(blocker.getId());
 
-        declareBlock(attacker, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, attacker);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Moss Viper");
@@ -187,7 +191,8 @@ class MirrorShieldTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new MossViper());
 
-        declareBlock(attacker, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, attacker);
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId()).remove(shield);
         harness.passBothPriorities();
@@ -204,7 +209,8 @@ class MirrorShieldTest extends BaseCardTest {
         Permanent shield = harness.addToBattlefieldAndReturn(player1, new MirrorShield());
         shield.setAttachedTo(blocker.getId());
 
-        declareBlock(attacker, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, attacker);
 
         assertThat(gd.stack).singleElement().satisfies(trigger -> {
             assertThat(trigger.getControllerId()).isEqualTo(player2.getId());
@@ -220,7 +226,8 @@ class MirrorShieldTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new MossViper());
 
-        declareBlock(attacker, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, attacker);
 
         assertThat(gd.stack).singleElement().satisfies(trigger ->
                 assertThat(trigger.getSourcePermanentId()).isEqualTo(attacker.getId()));
@@ -242,15 +249,9 @@ class MirrorShieldTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new MossViper());
 
-        declareBlock(attacker, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, attacker);
 
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void declareBlock(Permanent attacker, Permanent blocker) {
-        prepareDeclareBlockers();
-        int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
-        int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIndex, attackerIndex)));
     }
 }

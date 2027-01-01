@@ -134,9 +134,7 @@ class BloodCryptTest extends BaseCardTest {
     }
 
     private Permanent addCryptReady(Player player) {
-        Permanent crypt = harness.addToBattlefieldAndReturn(player, new BloodCrypt());
-        crypt.setSummoningSick(false);
-        return crypt;
+        return addCreatureReady(player, new BloodCrypt());
     }
 
     private Permanent findCrypt(Player player) {

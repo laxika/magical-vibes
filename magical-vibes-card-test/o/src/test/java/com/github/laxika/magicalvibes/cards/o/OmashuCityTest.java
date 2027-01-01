@@ -131,8 +131,6 @@ class OmashuCityTest extends BaseCardTest {
     }
 
     private Permanent addReadyLand() {
-        Permanent land = harness.addToBattlefieldAndReturn(player1, new OmashuCity());
-        land.setSummoningSick(false);
-        return land;
+        return addCreatureReady(player1, new OmashuCity());
     }
 }

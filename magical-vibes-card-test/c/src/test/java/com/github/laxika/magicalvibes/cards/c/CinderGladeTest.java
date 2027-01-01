@@ -122,9 +122,7 @@ class CinderGladeTest extends BaseCardTest {
     }
 
     private Permanent addReadyCinderGlade(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new CinderGlade());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new CinderGlade());
     }
 
     private Permanent findCinderGlade(Player player) {

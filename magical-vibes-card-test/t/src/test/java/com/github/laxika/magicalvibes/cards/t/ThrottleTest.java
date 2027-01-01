@@ -22,7 +22,7 @@ class ThrottleTest extends BaseCardTest {
     @Test
     @DisplayName("Gives target creature -4/-4 until end of turn")
     void givesTargetCreatureMinusFourMinusFour() {
-        Permanent target = addCreature(player2, new ElderscaleWurm());
+        Permanent target = addCreatureReady(player2, new ElderscaleWurm());
         harness.setHand(player1, List.of(new Throttle()));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
@@ -36,7 +36,7 @@ class ThrottleTest extends BaseCardTest {
     @Test
     @DisplayName("Kills a creature whose toughness is reduced to zero")
     void killsCreatureWithZeroToughness() {
-        Permanent target = addCreature(player2, new AirElemental());
+        Permanent target = addCreatureReady(player2, new AirElemental());
         harness.setHand(player1, List.of(new Throttle()));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
@@ -50,7 +50,7 @@ class ThrottleTest extends BaseCardTest {
     @Test
     @DisplayName("The reduction wears off at end of turn")
     void reductionWearsOffAtEndOfTurn() {
-        Permanent target = addCreature(player2, new ElderscaleWurm());
+        Permanent target = addCreatureReady(player2, new ElderscaleWurm());
         harness.setHand(player1, List.of(new Throttle()));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
@@ -68,7 +68,7 @@ class ThrottleTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot target a noncreature permanent")
     void cannotTargetNonCreature() {
-        addCreature(player1, new ElderscaleWurm());
+        addCreatureReady(player1, new ElderscaleWurm());
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
         harness.setHand(player1, List.of(new Throttle()));
         harness.addMana(player1, ManaColor.BLACK, 5);
@@ -139,11 +139,5 @@ class ThrottleTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Elderscale Wurm");
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .filteredOn(card -> card instanceof Throttle).hasSize(2);
-    }
-
-    private Permanent addCreature(com.github.laxika.magicalvibes.model.Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

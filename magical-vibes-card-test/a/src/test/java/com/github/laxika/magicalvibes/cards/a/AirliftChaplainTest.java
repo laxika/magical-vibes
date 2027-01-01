@@ -27,7 +27,7 @@ class AirliftChaplainTest extends BaseCardTest {
     @DisplayName("ETB mills three and offers a milled Plains for the hand")
     void acceptsMilledPlains() {
         Plains plains = new Plains();
-        setLibrary(plains, new Forest(), new Disenchant());
+        harness.setLibrary(player1, plains, new Forest(), new Disenchant());
 
         Permanent chaplain = castAndResolveEtb();
 
@@ -43,7 +43,7 @@ class AirliftChaplainTest extends BaseCardTest {
     @DisplayName("ETB offers a creature with mana value three or less")
     void acceptsLowManaValueCreature() {
         AmbushParatrooper bears = new AmbushParatrooper();
-        setLibrary(bears, new AeronautCavalry(), new Forest());
+        harness.setLibrary(player1, bears, new AeronautCavalry(), new Forest());
 
         Permanent chaplain = castAndResolveEtb();
 
@@ -60,7 +60,7 @@ class AirliftChaplainTest extends BaseCardTest {
     @DisplayName("Declining the only eligible card puts a +1/+1 counter on Airlift Chaplain")
     void declinesEligibleCardAndGetsCounter() {
         Plains plains = new Plains();
-        setLibrary(plains, new Forest(), new Disenchant());
+        harness.setLibrary(player1, plains, new Forest(), new Disenchant());
 
         Permanent chaplain = castAndResolveEtb();
         chooseOfferedCards(player1);
@@ -73,7 +73,7 @@ class AirliftChaplainTest extends BaseCardTest {
     @Test
     @DisplayName("The counter is only put on the creature after all eligible offers are declined")
     void declinesAllEligibleCardsBeforeCounter() {
-        setLibrary(new Plains(), new AmbushParatrooper(), new Forest());
+        harness.setLibrary(player1, new Plains(), new AmbushParatrooper(), new Forest());
 
         Permanent chaplain = castAndResolveEtb();
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
@@ -86,7 +86,7 @@ class AirliftChaplainTest extends BaseCardTest {
     @Test
     @DisplayName("No eligible milled card automatically puts a +1/+1 counter on Airlift Chaplain")
     void noEligibleCardGetsCounter() {
-        setLibrary(new Forest(), new Disenchant(), new AeronautCavalry());
+        harness.setLibrary(player1, new Forest(), new Disenchant(), new AeronautCavalry());
 
         Permanent chaplain = castAndResolveEtb();
 
@@ -100,7 +100,7 @@ class AirliftChaplainTest extends BaseCardTest {
     void returnsOnlyOneOfMultipleEligibleCards() {
         Plains plains = new Plains();
         AmbushParatrooper creature = new AmbushParatrooper();
-        setLibrary(plains, creature, new Forest());
+        harness.setLibrary(player1, plains, creature, new Forest());
 
         Permanent chaplain = castAndResolveEtb();
         chooseOfferedCards(player1, 0);
@@ -116,7 +116,7 @@ class AirliftChaplainTest extends BaseCardTest {
     void returnsSecondEligibleCard() {
         Plains plains = new Plains();
         AirliftChaplain milledChaplain = new AirliftChaplain();
-        setLibrary(plains, milledChaplain, new Forest());
+        harness.setLibrary(player1, plains, milledChaplain, new Forest());
 
         Permanent chaplain = castAndResolveEtb();
         chooseOfferedCards(player1, 1);
@@ -131,7 +131,7 @@ class AirliftChaplainTest extends BaseCardTest {
     @DisplayName("A short library is milled completely and still allows returning a card")
     void shortLibraryStillReturnsCard() {
         Plains plains = new Plains();
-        setLibrary(plains);
+        harness.setLibrary(player1, plains);
 
         Permanent chaplain = castAndResolveEtb();
         chooseOfferedCards(player1, 0);
@@ -145,7 +145,7 @@ class AirliftChaplainTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library still gives the counter")
     void emptyLibraryGetsCounter() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         Permanent chaplain = castAndResolveEtb();
 
@@ -159,7 +159,7 @@ class AirliftChaplainTest extends BaseCardTest {
     void cannotReturnPreviouslyGraveyardedCard() {
         Plains oldPlains = new Plains();
         harness.setGraveyard(player1, List.of(oldPlains));
-        setLibrary(new Forest(), new Disenchant(), new AeronautCavalry());
+        harness.setLibrary(player1, new Forest(), new Disenchant(), new AeronautCavalry());
 
         Permanent chaplain = castAndResolveEtb();
 
@@ -175,7 +175,7 @@ class AirliftChaplainTest extends BaseCardTest {
     void returnsMilledCardExiledInstead() {
         harness.addToBattlefield(player1, new RestInPeace());
         Plains plains = new Plains();
-        setLibrary(plains, new Forest(), new Disenchant());
+        harness.setLibrary(player1, plains, new Forest(), new Disenchant());
 
         Permanent chaplain = castAndResolveEtb();
         assertThat(gd.findExiledCard(plains.getId())).isNotNull();
@@ -191,7 +191,7 @@ class AirliftChaplainTest extends BaseCardTest {
     @DisplayName("If Airlift Chaplain dies in response, its ability still mills and offers only the milled cards")
     void stillMillsAndReturnsCardAfterSourceDies() {
         Plains plains = new Plains();
-        setLibrary(plains, new Forest(), new Disenchant());
+        harness.setLibrary(player1, plains, new Forest(), new Disenchant());
         killChaplainInResponse();
 
         resolveAllTriggers();
@@ -208,7 +208,7 @@ class AirliftChaplainTest extends BaseCardTest {
     @DisplayName("Declining after Airlift Chaplain died in response finishes the ability without a counter")
     void decliningAfterSourceDiesDoesNothing() {
         Plains plains = new Plains();
-        setLibrary(plains, new Forest(), new Disenchant());
+        harness.setLibrary(player1, plains, new Forest(), new Disenchant());
         killChaplainInResponse();
 
         resolveAllTriggers();
@@ -237,9 +237,5 @@ class AirliftChaplainTest extends BaseCardTest {
         harness.castFromHand(player1, new AirliftChaplain(), "{2}{W}");
         resolveAllTriggers();
         return findPermanent(player1, "Airlift Chaplain");
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

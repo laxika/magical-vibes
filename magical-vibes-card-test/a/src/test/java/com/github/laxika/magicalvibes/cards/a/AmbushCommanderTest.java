@@ -51,7 +51,7 @@ class AmbushCommanderTest extends BaseCardTest {
     void newAnimatedForestCannotTapForMana() {
         harness.addToBattlefield(player1, new AmbushCommander());
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
-        prepareForActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.tapPermanent(player1, 1))
                 .isInstanceOf(IllegalStateException.class);
@@ -63,7 +63,7 @@ class AmbushCommanderTest extends BaseCardTest {
     void establishedAnimatedForestTapsForMana() {
         harness.addToBattlefield(player1, new AmbushCommander());
         Permanent forest = addCreatureReady(player1, new Forest());
-        prepareForActivation();
+        prepareMainPhase();
 
         harness.tapPermanent(player1, 1);
 
@@ -99,7 +99,7 @@ class AmbushCommanderTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AmbushCommander());
         Permanent elf = harness.addToBattlefieldAndReturn(player1, new ElvishMystic());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -118,7 +118,7 @@ class AmbushCommanderTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AmbushCommander());
         Permanent elf = harness.addToBattlefieldAndReturn(player1, new ElvishMystic());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -139,17 +139,12 @@ class AmbushCommanderTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AmbushCommander());
         harness.addToBattlefield(player1, new ElvishMystic());
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Mountain());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, land.getId()))
                 .isInstanceOf(IllegalStateException.class);
-    }
-
-    private void prepareForActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
     }
 
     @Test

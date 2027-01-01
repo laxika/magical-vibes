@@ -91,15 +91,11 @@ class FishingGearTest extends BaseCardTest {
     }
 
     private Permanent addReadyGear() {
-        Permanent gear = harness.addToBattlefieldAndReturn(player1, new FishingGear());
-        gear.setSummoningSick(false);
-        return gear;
+        return addCreatureReady(player1, new FishingGear());
     }
 
     private Permanent addReadyCreature() {
-        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        creature.setSummoningSick(false);
-        return creature;
+        return addCreatureReady(player1, new GrizzlyBears());
     }
 
     private Permanent findPermanent(com.github.laxika.magicalvibes.model.Player player, Card card) {

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.w.WoodlandChangeling;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -19,18 +18,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({GlenElendraPranksters.class, Tarfire.class, WoodlandChangeling.class})
 class GlenElendraPrankstersTest extends BaseCardTest {
 
-    /** Puts player1 on defense during player2's turn so player1 may cast an instant. */
-    private void enterOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Casting during an opponent's turn requires a target before the may choice")
     void triggersDuringOpponentTurn() {
         harness.addToBattlefield(player1, new GlenElendraPranksters());
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Tarfire()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -48,7 +40,7 @@ class GlenElendraPrankstersTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GlenElendraPranksters());
         UUID bearsId = harness.addToBattlefieldAndReturn(player1, new WoodlandChangeling()).getId();
 
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Tarfire()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -67,7 +59,7 @@ class GlenElendraPrankstersTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GlenElendraPranksters());
         harness.addToBattlefield(player1, new WoodlandChangeling());
 
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Tarfire()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -98,7 +90,7 @@ class GlenElendraPrankstersTest extends BaseCardTest {
     @DisplayName("An opponent casting a spell does not trigger it")
     void doesNotTriggerForOpponentsSpell() {
         harness.addToBattlefield(player1, new GlenElendraPranksters());
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Tarfire()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -114,7 +106,7 @@ class GlenElendraPrankstersTest extends BaseCardTest {
         UUID ownBearsId = harness.addToBattlefieldAndReturn(player1, new WoodlandChangeling()).getId();
         UUID opponentBearsId = harness.addToBattlefieldAndReturn(player2, new WoodlandChangeling()).getId();
 
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Tarfire()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -136,7 +128,7 @@ class GlenElendraPrankstersTest extends BaseCardTest {
     @DisplayName("Pranksters can return itself before the spell that triggered it resolves")
     void canReturnItselfBeforeTriggeringSpellResolves() {
         UUID prankstersId = harness.addToBattlefieldAndReturn(player1, new GlenElendraPranksters()).getId();
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Tarfire()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -159,7 +151,7 @@ class GlenElendraPrankstersTest extends BaseCardTest {
         WoodlandChangeling borrowed = new WoodlandChangeling();
         borrowed.setOwnerId(player2.getId());
         UUID borrowedId = harness.addToBattlefieldAndReturn(player1, borrowed).getId();
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Tarfire()));
         harness.addMana(player1, ManaColor.RED, 1);
 

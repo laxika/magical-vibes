@@ -32,7 +32,7 @@ class PashalikMonsTest extends BaseCardTest {
         Permanent piker = harness.addToBattlefieldAndReturn(player1, new GoblinPiker());
         harness.setLife(player2, 20);
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castAndResolveInstant(player2, 0, piker.getId());
@@ -51,7 +51,7 @@ class PashalikMonsTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setLife(player2, 20);
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castAndResolveInstant(player2, 0, bears.getId());
@@ -190,12 +190,6 @@ class PashalikMonsTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Grizzly Bears");
         harness.assertLife(player2, 19);
     }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }
 
 @CardUsed({PashalikMons.class, RagingGoblin.class, GrizzlyBears.class, Shock.class})
@@ -278,9 +272,5 @@ class Mh1PashalikMonsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, target.getId());
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

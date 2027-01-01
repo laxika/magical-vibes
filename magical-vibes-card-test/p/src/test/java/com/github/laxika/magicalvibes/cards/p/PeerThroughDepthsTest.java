@@ -25,7 +25,7 @@ class PeerThroughDepthsTest extends BaseCardTest {
     @Test
     @DisplayName("Only instant and sorcery cards among the top five are offered")
     void offersOnlyInstantsAndSorceries() {
-        setupTopFive(List.of(new ReachThroughMists(), new HanaKami(), new LavaSpike(), new Island(), new Swamp()));
+        harness.setLibrary(player1, List.of(new ReachThroughMists(), new HanaKami(), new LavaSpike(), new Island(), new Swamp()));
         cast();
 
         GameData gd = harness.getGameData();
@@ -39,7 +39,7 @@ class PeerThroughDepthsTest extends BaseCardTest {
     @Test
     @DisplayName("Chosen instant or sorcery goes to hand and the rest are ordered onto the bottom")
     void chosenCardToHandRestOnBottom() {
-        setupTopFive(List.of(new ReachThroughMists(), new HanaKami(), new LavaSpike(), new Island(), new Swamp()));
+        harness.setLibrary(player1, List.of(new ReachThroughMists(), new HanaKami(), new LavaSpike(), new Island(), new Swamp()));
         cast();
 
         GameData gd = harness.getGameData();
@@ -64,7 +64,7 @@ class PeerThroughDepthsTest extends BaseCardTest {
     @Test
     @DisplayName("The reveal is optional — declining keeps all five and bottoms them")
     void mayDecline() {
-        setupTopFive(List.of(new ReachThroughMists(), new HanaKami(), new LavaSpike(), new Island(), new Swamp()));
+        harness.setLibrary(player1, List.of(new ReachThroughMists(), new HanaKami(), new LavaSpike(), new Island(), new Swamp()));
         cast();
 
         GameData gd = harness.getGameData();
@@ -78,7 +78,7 @@ class PeerThroughDepthsTest extends BaseCardTest {
     @Test
     @DisplayName("With no instant or sorcery among the top five, all are put on the bottom")
     void noEligibleCardsGoesStraightToReorder() {
-        setupTopFive(List.of(new HanaKami(), new Island(), new Swamp(), new Island(), new HanaKami()));
+        harness.setLibrary(player1, List.of(new HanaKami(), new Island(), new Swamp(), new Island(), new HanaKami()));
         cast();
 
         GameData gd = harness.getGameData();
@@ -100,7 +100,7 @@ class PeerThroughDepthsTest extends BaseCardTest {
     @Test
     @DisplayName("With fewer than five cards, all available cards are considered")
     void considersShortLibrary() {
-        setupTopFive(List.of(new ReachThroughMists(), new HanaKami(), new Island()));
+        harness.setLibrary(player1, List.of(new ReachThroughMists(), new HanaKami(), new Island()));
         cast();
 
         GameData gd = harness.getGameData();
@@ -178,10 +178,6 @@ class PeerThroughDepthsTest extends BaseCardTest {
     private void cast() {
         harness.castFromHand(player1, new PeerThroughDepths(), "{1}{U}");
         harness.passBothPriorities();
-    }
-
-    private void setupTopFive(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private int indexOf(List<Card> cards, String name) {

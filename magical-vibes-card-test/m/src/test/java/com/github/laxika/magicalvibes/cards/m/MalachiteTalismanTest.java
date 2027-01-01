@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,12 +28,6 @@ class MalachiteTalismanTest extends BaseCardTest {
         giveManaSource(player2);
     }
 
-    private void setUpOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private Permanent addTappedBears(com.github.laxika.magicalvibes.model.Player owner) {
         Permanent bears = addCreatureReady(owner, new BalduvianBears());
         bears.tap();
@@ -46,7 +39,7 @@ class MalachiteTalismanTest extends BaseCardTest {
     void payUntapsTarget() {
         harness.addToBattlefield(player1, new MalachiteTalisman());
         Permanent bears = addTappedBears(player1);
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castFromHand(player2, new BalduvianBears(), "{1}{G}");
 
@@ -72,7 +65,7 @@ class MalachiteTalismanTest extends BaseCardTest {
     void declineLeavesTapped() {
         harness.addToBattlefield(player1, new MalachiteTalisman());
         Permanent bears = addTappedBears(player1);
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castFromHand(player2, new BalduvianBears(), "{1}{G}");
 
@@ -101,7 +94,7 @@ class MalachiteTalismanTest extends BaseCardTest {
     void nonGreenDoesNotTrigger() {
         harness.addToBattlefield(player1, new MalachiteTalisman());
         addTappedBears(player1);
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new BalduvianBarbarians(), "{1}{R}{R}");
 
         assertThat(gd.stack).noneMatch(e -> e.getEntryType() == StackEntryType.TRIGGERED_ABILITY
@@ -113,7 +106,7 @@ class MalachiteTalismanTest extends BaseCardTest {
     void untapsOpponentPermanent() {
         harness.addToBattlefield(player1, new MalachiteTalisman());
         Permanent bears = addTappedBears(player2);
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castFromHand(player2, new BalduvianBears(), "{1}{G}");
 
@@ -130,7 +123,7 @@ class MalachiteTalismanTest extends BaseCardTest {
     void greenNoncreatureSpellTriggers() {
         harness.addToBattlefield(player1, new MalachiteTalisman());
         Permanent bears = addTappedBears(player1);
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castFromHand(player2, new FyndhornPollen(), "{2}{G}");
 
@@ -171,7 +164,7 @@ class MalachiteTalismanTest extends BaseCardTest {
     void cannotPayLeavesTargetTapped() {
         harness.addToBattlefield(player1, new MalachiteTalisman());
         Permanent bears = addTappedBears(player1);
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new BalduvianBears(), "{1}{G}");
 
         harness.handlePermanentChosen(player1, bears.getId());
@@ -187,7 +180,7 @@ class MalachiteTalismanTest extends BaseCardTest {
     @DisplayName("An untapped permanent is a legal target and payment still costs three mana")
     void canPayForUntappedTarget() {
         Permanent talisman = harness.addToBattlefieldAndReturn(player1, new MalachiteTalisman());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.castFromHand(player2, new BalduvianBears(), "{1}{G}");
 
@@ -206,7 +199,7 @@ class MalachiteTalismanTest extends BaseCardTest {
     void triggerResolvesWithoutSource() {
         Permanent talisman = harness.addToBattlefieldAndReturn(player1, new MalachiteTalisman());
         Permanent bears = addTappedBears(player1);
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castFromHand(player2, new BalduvianBears(), "{1}{G}");
         harness.handlePermanentChosen(player1, bears.getId());
@@ -225,7 +218,7 @@ class MalachiteTalismanTest extends BaseCardTest {
     void missingTargetPreventsPayment() {
         harness.addToBattlefield(player1, new MalachiteTalisman());
         Permanent bears = addTappedBears(player1);
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castFromHand(player2, new BalduvianBears(), "{1}{G}");
         harness.handlePermanentChosen(player1, bears.getId());

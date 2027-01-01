@@ -23,10 +23,10 @@ class MadRatterTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new MadRatter());
         addCardsToDeck(2);
 
-        draw();
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
 
-        draw();
+        drawCard(player1);
         resolveTopOfStack();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(3);
@@ -41,10 +41,10 @@ class MadRatterTest extends BaseCardTest {
         Permanent ratter = harness.addToBattlefieldAndReturn(player1, new MadRatter());
         addCardsToDeck(3);
 
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
         resolveTopOfStack();
-        draw();
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(3);
@@ -58,8 +58,8 @@ class MadRatterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MadRatter());
         addCardsToDeck(2);
 
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         resolveTopOfStack();
 
@@ -95,10 +95,10 @@ class MadRatterTest extends BaseCardTest {
     @DisplayName("A first draw before Mad Ratter enters still counts")
     void firstDrawBeforeEnteringCounts() {
         addCardsToDeck(2);
-        draw();
+        drawCard(player1);
         harness.addToBattlefield(player1, new MadRatter());
 
-        draw();
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         resolveTopOfStack();
 
@@ -109,11 +109,11 @@ class MadRatterTest extends BaseCardTest {
     @DisplayName("Entering after the second draw does not trigger on the third")
     void enteringAfterSecondDrawDoesNotTrigger() {
         addCardsToDeck(3);
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
         harness.addToBattlefield(player1, new MadRatter());
 
-        draw();
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Rat")).isEmpty();
@@ -122,10 +122,6 @@ class MadRatterTest extends BaseCardTest {
     private void addCardsToDeck(int count) {
         harness.setLibrary(player1, IntStream.range(0, count)
                 .mapToObj(i -> new RovingKeep()).toList());
-    }
-
-    private void draw() {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
     }
 
     private void resolveTopOfStack() {

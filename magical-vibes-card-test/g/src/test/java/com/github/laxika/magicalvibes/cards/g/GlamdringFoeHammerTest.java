@@ -231,8 +231,6 @@ class GlamdringFoeHammerTest extends BaseCardTest {
     }
 
     private Permanent addReadyGlamdring(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent glamdring = harness.addToBattlefieldAndReturn(player, new GlamdringFoeHammer());
-        glamdring.setSummoningSick(false);
-        return glamdring;
+        return addCreatureReady(player, new GlamdringFoeHammer());
     }
 }

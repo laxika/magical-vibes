@@ -148,7 +148,7 @@ class ArguelsBloodFastTest extends BaseCardTest {
         addCreatureReady(player1, createCreature("Beefy Beast", 2, 4));
         harness.setLife(player1, 10);
 
-        int templeIdx = indexOf(player1, temple);
+        int templeIdx = battlefieldIndex(player1, temple);
         harness.activateAbility(player1, templeIdx, 0, null, null);
         assertThat(gd.stack.getFirst().isNonTargeting()).isTrue();
         harness.passBothPriorities();
@@ -167,7 +167,7 @@ class ArguelsBloodFastTest extends BaseCardTest {
         addCreatureReady(player1, createCreature("Goblin Token", 1, 1));
         harness.setLife(player1, 10);
 
-        int templeIdx = indexOf(player1, temple);
+        int templeIdx = battlefieldIndex(player1, temple);
         harness.activateAbility(player1, templeIdx, 0, null, null);
         harness.passBothPriorities();
 
@@ -207,7 +207,7 @@ class ArguelsBloodFastTest extends BaseCardTest {
         Permanent temple = addTransformedTemple(player1);
         addCreatureReady(player2, new LoomingAltisaur());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, temple), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, temple), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
     }
@@ -219,7 +219,7 @@ class ArguelsBloodFastTest extends BaseCardTest {
         temple.tap();
         addCreatureReady(player1, new LoomingAltisaur());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, temple), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, temple), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player1, "Looming Altisaur");
     }
@@ -232,7 +232,7 @@ class ArguelsBloodFastTest extends BaseCardTest {
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         harness.setLife(player1, 10);
 
-        harness.activateAbility(player1, indexOf(player1, temple), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, temple), 0, null, null);
 
         assertThat(temple.isTapped()).isTrue();
         harness.assertInGraveyard(player1, "Looming Altisaur");
@@ -247,7 +247,7 @@ class ArguelsBloodFastTest extends BaseCardTest {
         Permanent temple = addTransformedTemple(player1);
         int before = gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK);
 
-        harness.tapPermanent(player1, indexOf(player1, temple));
+        harness.tapPermanent(player1, battlefieldIndex(player1, temple));
 
         assertThat(temple.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(before + 1);
@@ -264,7 +264,7 @@ class ArguelsBloodFastTest extends BaseCardTest {
         gd.playerDecks.get(player1.getId()).addFirst(new LoomingAltisaur());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        harness.activateAbility(player1, indexOf(player1, enchantment), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, enchantment), null, null);
 
         harness.assertLife(player1, 8);
         assertThat(enchantment.isTapped()).isFalse();
@@ -282,7 +282,7 @@ class ArguelsBloodFastTest extends BaseCardTest {
         Permanent chosen = addCreatureReady(player1, new LoomingAltisaur());
         harness.setLife(player1, 10);
 
-        harness.activateAbility(player1, indexOf(player1, temple), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, temple), 0, null, null);
         harness.handlePermanentChosen(player1, chosen.getId());
         harness.passBothPriorities();
 
@@ -302,7 +302,7 @@ class ArguelsBloodFastTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        harness.activateAbility(player1, indexOf(player1, enchantment), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, enchantment), 0, null, null);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 12);
@@ -319,7 +319,7 @@ class ArguelsBloodFastTest extends BaseCardTest {
         animateUntilEndOfTurn(temple, 2, 3);
         harness.setLife(player1, 10);
 
-        harness.activateAbility(player1, indexOf(player1, temple), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, temple), 0, null, null);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 13);
@@ -349,9 +349,5 @@ class ArguelsBloodFastTest extends BaseCardTest {
         card.setPower(power);
         card.setToughness(toughness);
         return card;
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

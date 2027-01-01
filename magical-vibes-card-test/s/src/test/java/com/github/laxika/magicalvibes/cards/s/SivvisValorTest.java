@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -39,9 +38,9 @@ class SivvisValorTest extends BaseCardTest {
         harness.castInstant(player1, 0, target.getId());
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, pyromancer1), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer1), null, target.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, pyromancer2), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer2), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isZero();
@@ -86,7 +85,7 @@ class SivvisValorTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isEqualTo(1);
@@ -105,7 +104,7 @@ class SivvisValorTest extends BaseCardTest {
         harness.castInstantWithAlternateCost(player1, 0, target.getId(), List.of(paymentCreature.getId()));
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(plains.isTapped()).isFalse();
@@ -140,7 +139,7 @@ class SivvisValorTest extends BaseCardTest {
 
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player2, indexOf(player2, source), null, target.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, source), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerPoisonCounters.getOrDefault(player1.getId(), 0)).isEqualTo(1);
@@ -160,7 +159,7 @@ class SivvisValorTest extends BaseCardTest {
 
         harness.castInstantWithAlternateCost(player1, 0, target.getId(), List.of(target.getId()));
         harness.passBothPriorities();
-        harness.activateAbility(player2, indexOf(player2, source), null, target.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, source), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
@@ -237,7 +236,7 @@ class SivvisValorTest extends BaseCardTest {
         harness.castInstant(player1, 0, target.getId());
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, source), null, other.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), null, other.getId());
         harness.passBothPriorities();
 
         assertThat(other.getMarkedDamage()).isEqualTo(1);
@@ -253,7 +252,7 @@ class SivvisValorTest extends BaseCardTest {
         Permanent source = addCreatureReady(player1, new ProdigalPyromancer());
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new Batterskull());
         harness.addMana(player1, ManaColor.COLORLESS, 5);
-        harness.activateAbility(player1, indexOf(player1, equipment), 1, null, source.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, equipment), 1, null, source.getId());
         harness.passBothPriorities();
 
         harness.setHand(player1, List.of(new SivvisValor()));
@@ -261,14 +260,10 @@ class SivvisValorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castInstant(player1, 0, target.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, source), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(target.getMarkedDamage()).isZero();
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

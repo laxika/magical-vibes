@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -27,8 +26,8 @@ class RalZarekTest extends BaseCardTest {
     @DisplayName("+1 taps the first target and untaps the second")
     void plusOneTapsThenUntaps() {
         Permanent ral = addReadyRal(player1, 4);
-        Permanent toTap = addPermanent(player2, new GrizzlyBears());
-        Permanent toUntap = addPermanent(player1, new Mountain());
+        Permanent toTap = addCreatureReady(player2, new GrizzlyBears());
+        Permanent toUntap = addCreatureReady(player1, new Mountain());
         toUntap.tap();
 
         harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(toTap.getId(), toUntap.getId()));
@@ -43,7 +42,7 @@ class RalZarekTest extends BaseCardTest {
     @DisplayName("+1 cannot choose the same permanent for both targets")
     void plusOneRequiresTwoDifferentPermanents() {
         addReadyRal(player1, 4);
-        Permanent bears = addPermanent(player1, new GrizzlyBears());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
         assertThatThrownBy(() ->
                 harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(bears.getId(), bears.getId())))
@@ -54,7 +53,7 @@ class RalZarekTest extends BaseCardTest {
     @DisplayName("+1 cannot be activated with only one target")
     void plusOneRequiresBothTargets() {
         addReadyRal(player1, 4);
-        Permanent bears = addPermanent(player1, new GrizzlyBears());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
         assertThatThrownBy(() ->
                 harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(bears.getId())))
@@ -65,7 +64,7 @@ class RalZarekTest extends BaseCardTest {
     @DisplayName("-2 deals 3 damage to a target creature")
     void minusTwoDamagesCreature() {
         Permanent ral = addReadyRal(player1, 4);
-        Permanent bears = addPermanent(player2, new GrizzlyBears());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
 
         harness.activateAbility(player1, 0, 1, null, bears.getId());
         harness.passBothPriorities();
@@ -112,8 +111,8 @@ class RalZarekTest extends BaseCardTest {
     @DisplayName("+1 still untaps the second target after the first leaves the battlefield")
     void plusOneUntapsWhenFirstTargetLeaves() {
         addReadyRal(player1, 4);
-        Permanent toTap = addPermanent(player2, new GrizzlyBears());
-        Permanent toUntap = addPermanent(player1, new Mountain());
+        Permanent toTap = addCreatureReady(player2, new GrizzlyBears());
+        Permanent toUntap = addCreatureReady(player1, new Mountain());
         toUntap.tap();
 
         harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(toTap.getId(), toUntap.getId()));
@@ -128,8 +127,8 @@ class RalZarekTest extends BaseCardTest {
     @DisplayName("+1 still taps the first target after the second leaves the battlefield")
     void plusOneTapsWhenSecondTargetLeaves() {
         addReadyRal(player1, 4);
-        Permanent toTap = addPermanent(player2, new GrizzlyBears());
-        Permanent toUntap = addPermanent(player1, new Mountain());
+        Permanent toTap = addCreatureReady(player2, new GrizzlyBears());
+        Permanent toUntap = addCreatureReady(player1, new Mountain());
         toUntap.tap();
 
         harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(toTap.getId(), toUntap.getId()));
@@ -173,12 +172,6 @@ class RalZarekTest extends BaseCardTest {
         perm.setSummoningSick(false);
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        return perm;
-    }
-
-    private Permanent addPermanent(Player player, Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
         return perm;
     }
 }

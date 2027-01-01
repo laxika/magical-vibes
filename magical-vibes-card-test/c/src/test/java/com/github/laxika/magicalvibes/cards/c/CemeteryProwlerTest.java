@@ -230,10 +230,4 @@ class CemeteryProwlerTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
         harness.passBothPriorities();
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

@@ -187,10 +187,6 @@ class EbonyFlyTest extends BaseCardTest {
         return addCreatureReady(player1, new EbonyFly());
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     private void activateAnimation(Permanent fly) {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.activateAbility(player1, battlefieldIndex(fly), 1, null, null);

@@ -121,9 +121,7 @@ class MogissFavorTest extends BaseCardTest {
     }
 
     private Permanent addReadyBear() {
-        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        bears.setSummoningSick(false);
-        return bears;
+        return addCreatureReady(player1, new GrizzlyBears());
     }
 
     @Test

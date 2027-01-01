@@ -20,7 +20,7 @@ class BloodPoetTest extends BaseCardTest {
     @Test
     void plusOneGivesSparkCounterAndLifelinkUntilEndOfTurn() {
         Permanent poet = addPoet();
-        prepareSparkAbilityActivation();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -33,7 +33,7 @@ class BloodPoetTest extends BaseCardTest {
     void onlyOneSparkAbilityCanBeActivatedAcrossAllControlledPermanentsEachTurn() {
         addPoet();
         addPoet();
-        prepareSparkAbilityActivation();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -48,7 +48,7 @@ class BloodPoetTest extends BaseCardTest {
         GrizzlyBears discarded = new GrizzlyBears();
         harness.setHand(player2, List.of(discarded));
         gd.playerSparkCounters.put(player1.getId(), 3);
-        prepareSparkAbilityActivation();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 1, null, player2.getId());
         harness.passBothPriorities();
@@ -65,7 +65,7 @@ class BloodPoetTest extends BaseCardTest {
     void minusThreeCannotTargetItsController() {
         addPoet();
         gd.playerSparkCounters.put(player1.getId(), 3);
-        prepareSparkAbilityActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, player1.getId()))
                 .hasMessageContaining("opponent");
@@ -75,7 +75,7 @@ class BloodPoetTest extends BaseCardTest {
     @Test
     void lifelinkExpiresAfterTheTurn() {
         Permanent poet = addPoet();
-        prepareSparkAbilityActivation();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -93,7 +93,7 @@ class BloodPoetTest extends BaseCardTest {
     void minusThreeRequiresEnoughSparkCounters() {
         addPoet();
         gd.playerSparkCounters.put(player1.getId(), 2);
-        prepareSparkAbilityActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, player2.getId()))
                 .hasMessageContaining("Not enough spark counters");
@@ -105,7 +105,7 @@ class BloodPoetTest extends BaseCardTest {
     @Test
     void sparkCannotBeActivatedOutsideAMainPhase() {
         addPoet();
-        prepareSparkAbilityActivation();
+        prepareMainPhase();
         harness.forceStep(TurnStep.UPKEEP);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
@@ -119,7 +119,7 @@ class BloodPoetTest extends BaseCardTest {
     void sparkCannotBeActivatedWithAnotherAbilityOnTheStack() {
         addPoet();
         harness.addToBattlefield(player2, new BloodPoet());
-        prepareSparkAbilityActivation();
+        prepareMainPhase();
         harness.activateAbility(player1, 0, 0, null, null);
         harness.forceActivePlayer(player2);
 
@@ -136,7 +136,7 @@ class BloodPoetTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         gd.lastDiscardedCardManaValue = 3;
         gd.playerSparkCounters.put(player1.getId(), 3);
-        prepareSparkAbilityActivation();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 1, null, player2.getId());
         harness.passBothPriorities();
@@ -153,7 +153,7 @@ class BloodPoetTest extends BaseCardTest {
         BloodPoet retained = new BloodPoet();
         harness.setHand(player2, List.of(retained, discarded));
         gd.playerSparkCounters.put(player1.getId(), 3);
-        prepareSparkAbilityActivation();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 1, null, player2.getId());
         harness.passBothPriorities();
@@ -167,11 +167,5 @@ class BloodPoetTest extends BaseCardTest {
 
     private Permanent addPoet() {
         return harness.addToBattlefieldAndReturn(player1, new BloodPoet());
-    }
-
-    private void prepareSparkAbilityActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

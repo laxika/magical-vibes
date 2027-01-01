@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -144,9 +143,5 @@ class TheWindCrystalTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, laterCreature, Keyword.FLYING)).isFalse();
         assertThat(gqs.hasKeyword(gd, laterCreature, Keyword.LIFELINK)).isFalse();
-    }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

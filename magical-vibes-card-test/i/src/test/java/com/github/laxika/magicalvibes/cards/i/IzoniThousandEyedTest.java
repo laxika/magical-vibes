@@ -175,8 +175,6 @@ class IzoniThousandEyedTest extends BaseCardTest {
     }
 
     private Permanent addReadyIzoni(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new IzoniThousandEyed());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new IzoniThousandEyed());
     }
 }

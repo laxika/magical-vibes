@@ -116,9 +116,7 @@ class KravensCatsTest extends BaseCardTest {
     }
 
     private Permanent addReadyCats(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new KravensCats());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new KravensCats());
     }
 
     private void addManaForAbility(Player player) {

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.s.Spellbook;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -23,16 +22,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({TradingPost.class, AngelsFeather.class, GrizzlyBears.class, Shock.class, Spellbook.class})
 class TradingPostTest extends BaseCardTest {
 
-    private void setUpMain() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Discarding a card gains 4 life")
     void discardGainsFourLife() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TradingPost());
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -49,7 +42,7 @@ class TradingPostTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot activate the life-gain ability with an empty hand")
     void cannotGainLifeWithoutCardToDiscard() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TradingPost());
         harness.setHand(player1, new ArrayList<>());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -61,7 +54,7 @@ class TradingPostTest extends BaseCardTest {
     @Test
     @DisplayName("Paying 1 life creates a 0/1 Goat token")
     void payLifeCreatesGoat() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TradingPost());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         int startingLife = gd.playerLifeTotals.get(player1.getId());
@@ -78,7 +71,7 @@ class TradingPostTest extends BaseCardTest {
     @Test
     @DisplayName("Sacrificing a creature returns a targeted artifact card from the graveyard to hand")
     void sacrificeCreatureReturnsArtifact() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TradingPost());
         harness.addToBattlefield(player1, new GrizzlyBears());
         Card feather = new AngelsFeather();
@@ -96,7 +89,7 @@ class TradingPostTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot target a nonartifact graveyard card with the recursion ability")
     void cannotReturnNonArtifact() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TradingPost());
         harness.addToBattlefield(player1, new GrizzlyBears());
         Card shock = new Shock();
@@ -111,7 +104,7 @@ class TradingPostTest extends BaseCardTest {
     @Test
     @DisplayName("Sacrificing an artifact draws a card")
     void sacrificeArtifactDrawsCard() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TradingPost());
         harness.addToBattlefield(player1, new Spellbook());
         harness.setHand(player1, new ArrayList<>());
@@ -128,7 +121,7 @@ class TradingPostTest extends BaseCardTest {
     @Test
     @DisplayName("Trading Post can sacrifice itself to draw a card")
     void canSacrificeTradingPostItself() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TradingPost());
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
@@ -146,7 +139,7 @@ class TradingPostTest extends BaseCardTest {
     @Test
     @DisplayName("Discard is paid before the life gain resolves")
     void discardIsAnActivationCost() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TradingPost());
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -165,7 +158,7 @@ class TradingPostTest extends BaseCardTest {
     @Test
     @DisplayName("Life is paid before the Goat token is created")
     void lifeIsAnActivationCost() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TradingPost());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         int startingLife = gd.playerLifeTotals.get(player1.getId());
@@ -181,7 +174,7 @@ class TradingPostTest extends BaseCardTest {
     @Test
     @DisplayName("A tapped Trading Post cannot activate another ability")
     void cannotActivateTwiceWithoutUntapping() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TradingPost());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -195,7 +188,7 @@ class TradingPostTest extends BaseCardTest {
     @Test
     @DisplayName("The Goat ability requires one mana")
     void cannotActivateWithoutMana() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TradingPost());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
@@ -205,7 +198,7 @@ class TradingPostTest extends BaseCardTest {
     @Test
     @DisplayName("Recursion requires a creature to sacrifice")
     void cannotReturnArtifactWithoutCreature() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TradingPost());
         Card artifact = new Spellbook();
         harness.setGraveyard(player1, List.of(artifact));
@@ -219,7 +212,7 @@ class TradingPostTest extends BaseCardTest {
     @Test
     @DisplayName("Recursion cannot target an artifact in an opponent's graveyard")
     void cannotReturnOpponentsArtifact() {
-        setUpMain();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new TradingPost());
         harness.addToBattlefield(player1, new GrizzlyBears());
         Card artifact = new Spellbook();

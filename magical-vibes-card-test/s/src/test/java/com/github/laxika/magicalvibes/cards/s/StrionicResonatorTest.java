@@ -33,9 +33,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class StrionicResonatorTest extends BaseCardTest {
 
     private Permanent addReadyResonator() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new StrionicResonator());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player1, new StrionicResonator());
     }
 
     private int findBattlefieldIndex(Player player, String name) {

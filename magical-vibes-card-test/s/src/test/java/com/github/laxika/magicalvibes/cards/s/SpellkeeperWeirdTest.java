@@ -149,12 +149,6 @@ class SpellkeeperWeirdTest extends BaseCardTest {
     }
 
     private Permanent addReadySpellkeeper() {
-        Permanent spellkeeper = harness.addToBattlefieldAndReturn(player1, new SpellkeeperWeird());
-        spellkeeper.setSummoningSick(false);
-        return spellkeeper;
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
+        return addCreatureReady(player1, new SpellkeeperWeird());
     }
 }

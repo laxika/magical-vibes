@@ -126,7 +126,6 @@ class PyroclasticElementalTest extends BaseCardTest {
     }
 
     private void addReadyElemental(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new PyroclasticElemental());
-        perm.setSummoningSick(false);
+        addCreatureReady(player, new PyroclasticElemental());
     }
 }

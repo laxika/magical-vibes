@@ -219,8 +219,7 @@ class DjinnOfTheFountainTest extends BaseCardTest {
     }
 
     private Permanent addReadyDjinn() {
-        Permanent djinn = harness.addToBattlefieldAndReturn(player1, new DjinnOfTheFountain());
-        djinn.setSummoningSick(false);
+        Permanent djinn = addCreatureReady(player1, new DjinnOfTheFountain());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

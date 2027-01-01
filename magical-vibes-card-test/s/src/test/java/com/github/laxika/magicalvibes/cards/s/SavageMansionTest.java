@@ -143,8 +143,6 @@ class SavageMansionTest extends BaseCardTest {
     }
 
     private Permanent addReadyMansion() {
-        Permanent mansion = harness.addToBattlefieldAndReturn(player1, new SavageMansion());
-        mansion.setSummoningSick(false);
-        return mansion;
+        return addCreatureReady(player1, new SavageMansion());
     }
 }

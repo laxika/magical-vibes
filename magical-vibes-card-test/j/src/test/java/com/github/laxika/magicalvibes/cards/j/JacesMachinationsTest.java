@@ -37,7 +37,7 @@ class JacesMachinationsTest extends BaseCardTest {
         Permanent jace = jaceTokens().getFirst();
         harness.setLibrary(player1, List.of(new Forest()));
 
-        harness.activateAbility(player1, indexOf(jace), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(jace), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(jace.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
@@ -53,7 +53,7 @@ class JacesMachinationsTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         castMachinations();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(ajani), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(ajani), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -70,7 +70,7 @@ class JacesMachinationsTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(jace), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(jace), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -79,10 +79,6 @@ class JacesMachinationsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castAndResolveInstant(player1, 0);
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 
     private List<Permanent> jaceTokens() {

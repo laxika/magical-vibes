@@ -248,14 +248,10 @@ class SonicScrewdriverTest extends BaseCardTest {
     }
 
     private Permanent addReadySonicScrewdriver(Player player) {
-        Permanent screwdriver = harness.addToBattlefieldAndReturn(player, new SonicScrewdriver());
-        screwdriver.setSummoningSick(false);
-        return screwdriver;
+        return addCreatureReady(player, new SonicScrewdriver());
     }
 
     private Permanent addReadyCreature(Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        creature.setSummoningSick(false);
-        return creature;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 }

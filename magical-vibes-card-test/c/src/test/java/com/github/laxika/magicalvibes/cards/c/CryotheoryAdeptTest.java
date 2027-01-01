@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({CryotheoryAdept.class, KrotiqNestguard.class, Mountain.class})
 class CryotheoryAdeptTest extends BaseCardTest {
 
-    private void prepareMainPhase() {
+    private void prepareCast() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -31,7 +31,7 @@ class CryotheoryAdeptTest extends BaseCardTest {
     void tapsAndStunsOpponentCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new KrotiqNestguard());
         harness.setGraveyard(player1, List.of(new CryotheoryAdept()));
-        prepareMainPhase();
+        prepareCast();
 
         harness.activateGraveyardAbility(player1, 0, target.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(1);
@@ -47,7 +47,7 @@ class CryotheoryAdeptTest extends BaseCardTest {
     void canTargetOwnCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new KrotiqNestguard());
         harness.setGraveyard(player1, List.of(new CryotheoryAdept()));
-        prepareMainPhase();
+        prepareCast();
 
         harness.activateGraveyardAbility(player1, 0, target.getId());
         harness.passBothPriorities();
@@ -61,7 +61,7 @@ class CryotheoryAdeptTest extends BaseCardTest {
     void rejectsNoncreatureTarget() {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Mountain());
         harness.setGraveyard(player1, List.of(new CryotheoryAdept()));
-        prepareMainPhase();
+        prepareCast();
 
         assertThatThrownBy(() -> harness.activateGraveyardAbility(player1, 0, land.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -88,7 +88,7 @@ class CryotheoryAdeptTest extends BaseCardTest {
     void stunPreventsNextUntap() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new KrotiqNestguard());
         harness.setGraveyard(player1, List.of(new CryotheoryAdept()));
-        prepareMainPhase();
+        prepareCast();
 
         harness.activateGraveyardAbility(player1, 0, target.getId());
         harness.passBothPriorities();

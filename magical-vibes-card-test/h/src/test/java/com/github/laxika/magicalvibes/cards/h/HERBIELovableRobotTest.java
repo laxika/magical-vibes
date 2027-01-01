@@ -152,9 +152,7 @@ class HERBIELovableRobotTest extends BaseCardTest {
     }
 
     private Permanent addReadyHerbie() {
-        Permanent herbie = harness.addToBattlefieldAndReturn(player1, new HERBIELovableRobot());
-        herbie.setSummoningSick(false);
-        return herbie;
+        return addCreatureReady(player1, new HERBIELovableRobot());
     }
 
     private void advanceToBeginningOfCombat() {

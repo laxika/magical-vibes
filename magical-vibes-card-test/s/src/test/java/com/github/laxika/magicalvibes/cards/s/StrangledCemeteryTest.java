@@ -92,9 +92,7 @@ class StrangledCemeteryTest extends BaseCardTest {
     }
 
     private Permanent addReadyCemetery() {
-        Permanent cemetery = harness.addToBattlefieldAndReturn(player1, new StrangledCemetery());
-        cemetery.setSummoningSick(false);
-        return cemetery;
+        return addCreatureReady(player1, new StrangledCemetery());
     }
 
     private Permanent cemetery() {

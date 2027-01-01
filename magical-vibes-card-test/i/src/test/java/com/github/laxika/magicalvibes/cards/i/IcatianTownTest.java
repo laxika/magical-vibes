@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -18,14 +17,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({IcatianTown.class})
 class IcatianTownTest extends BaseCardTest {
 
-    private void prepareMain(Player active) {
-        harness.forceActivePlayer(active);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void castAndResolveIcatianTown() {
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.castFromHand(player1, new IcatianTown(), "{5}{W}");
         harness.passBothPriorities();
     }
@@ -79,7 +72,7 @@ class IcatianTownTest extends BaseCardTest {
     @Test
     @DisplayName("Icatian Town creates no tokens until it resolves")
     void createsTokensOnlyOnResolution() {
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.castFromHand(player1, new IcatianTown(), "{5}{W}");
 
         assertThat(gd.stack).hasSize(1);
@@ -98,7 +91,7 @@ class IcatianTownTest extends BaseCardTest {
     @Test
     @DisplayName("Player two receives the Citizens when they cast Icatian Town")
     void playerTwoCreatesTheirOwnTokens() {
-        prepareMain(player2);
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new IcatianTown(), "{5}{W}");
         harness.passBothPriorities();
 

@@ -208,14 +208,11 @@ class WallOfFrostTest extends BaseCardTest {
     }
 
     private Permanent addReadyWall(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new WallOfFrost());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new WallOfFrost());
     }
 
     private Permanent addReadyAttacker(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new RuneclawBear());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new RuneclawBear());
         perm.setAttacking(true);
         return perm;
     }

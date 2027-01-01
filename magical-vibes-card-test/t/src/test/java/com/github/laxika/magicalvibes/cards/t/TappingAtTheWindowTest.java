@@ -23,7 +23,7 @@ class TappingAtTheWindowTest extends BaseCardTest {
         Card forest = new Forest();
         Card creature = new DawnhartRejuvenator();
         Card noncreature = new ReturnToNature();
-        setLibrary(forest, creature, noncreature);
+        harness.setLibrary(player1, forest, creature, noncreature);
 
         castFromHand();
 
@@ -42,7 +42,7 @@ class TappingAtTheWindowTest extends BaseCardTest {
         Card forest = new Forest();
         Card creature = new DawnhartRejuvenator();
         Card noncreature = new ReturnToNature();
-        setLibrary(forest, creature, noncreature);
+        harness.setLibrary(player1, forest, creature, noncreature);
 
         castFromHand();
         chooseCard(-1);
@@ -58,7 +58,7 @@ class TappingAtTheWindowTest extends BaseCardTest {
         Card creature = new DawnhartRejuvenator();
         Card noncreature = new ReturnToNature();
         TappingAtTheWindow spell = new TappingAtTheWindow();
-        setLibrary(forest, creature, noncreature);
+        harness.setLibrary(player1, forest, creature, noncreature);
         harness.setGraveyard(player1, List.of(spell));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -77,7 +77,7 @@ class TappingAtTheWindowTest extends BaseCardTest {
         Card forest = new Forest();
         Card creature = new DawnhartRejuvenator();
         Card noncreature = new ReturnToNature();
-        setLibrary(forest, creature, noncreature);
+        harness.setLibrary(player1, forest, creature, noncreature);
         gd.gameLog.clear();
 
         castFromHand();
@@ -99,7 +99,7 @@ class TappingAtTheWindowTest extends BaseCardTest {
         Card noncreature = new ReturnToNature();
         Card otherForest = new Forest();
         Card untouched = new DawnhartRejuvenator();
-        setLibrary(forest, noncreature, otherForest, untouched);
+        harness.setLibrary(player1, forest, noncreature, otherForest, untouched);
 
         castFromHand();
 
@@ -114,7 +114,7 @@ class TappingAtTheWindowTest extends BaseCardTest {
     void shortLibraryStillAllowsChoosingOneCreature() {
         Card first = new DawnhartRejuvenator();
         Card second = new DawnhartRejuvenator();
-        setLibrary(first, second);
+        harness.setLibrary(player1, first, second);
 
         castFromHand();
         chooseCard(1);
@@ -127,7 +127,7 @@ class TappingAtTheWindowTest extends BaseCardTest {
 
     @Test
     void emptyLibraryResolvesWithoutAChoice() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         castFromHand();
 
@@ -149,9 +149,5 @@ class TappingAtTheWindowTest extends BaseCardTest {
 
     private void chooseCard(int index) {
         harness.handleCardChosen(player1, index);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

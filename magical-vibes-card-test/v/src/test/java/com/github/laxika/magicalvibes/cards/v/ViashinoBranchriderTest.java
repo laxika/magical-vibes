@@ -129,9 +129,7 @@ class ViashinoBranchriderTest extends BaseCardTest {
     }
 
     private Permanent addReadyBranchrider() {
-        Permanent branchrider = harness.addToBattlefieldAndReturn(player1, new ViashinoBranchrider());
-        branchrider.setSummoningSick(false);
-        return branchrider;
+        return addCreatureReady(player1, new ViashinoBranchrider());
     }
 
     private Permanent battlefieldBranchrider() {

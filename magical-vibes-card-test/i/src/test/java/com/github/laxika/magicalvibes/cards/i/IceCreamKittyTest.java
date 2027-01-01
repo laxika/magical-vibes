@@ -251,8 +251,4 @@ class IceCreamKittyTest extends BaseCardTest {
         assertThat(kitty.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

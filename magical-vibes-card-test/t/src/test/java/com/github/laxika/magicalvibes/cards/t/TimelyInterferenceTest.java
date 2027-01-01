@@ -174,9 +174,7 @@ class TimelyInterferenceTest extends BaseCardTest {
     }
 
     private Permanent addCreatureReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new SunbathingRootwalla());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new SunbathingRootwalla());
     }
 
     private void addKickedMana() {

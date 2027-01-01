@@ -194,8 +194,4 @@ class DrossSkullbombTest extends BaseCardTest {
     private Permanent addSkullbomb() {
         return harness.addToBattlefieldAndReturn(player1, new DrossSkullbomb());
     }
-
-    private int battlefieldIndex(Permanent skullbomb) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(skullbomb);
-    }
 }

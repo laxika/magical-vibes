@@ -209,20 +209,14 @@ class ShellSkulkinTest extends BaseCardTest {
     }
 
     private Permanent addReadySkulkin(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ShellSkulkin());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ShellSkulkin());
     }
 
     private Permanent addReadyBlueCreature(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new IndigoFaerie());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new IndigoFaerie());
     }
 
     private Permanent addReadyRedCreature(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CinderPyromancer());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new CinderPyromancer());
     }
 }

@@ -208,8 +208,7 @@ class DwarvenHoldTest extends BaseCardTest {
     }
 
     private Permanent addHoldWithCounters(int counters) {
-        Permanent hold = harness.addToBattlefieldAndReturn(player1, new DwarvenHold());
-        hold.setSummoningSick(false);
+        Permanent hold = addCreatureReady(player1, new DwarvenHold());
         if (counters > 0) {
             hold.setCounterCount(CounterType.STORAGE, counters);
         }

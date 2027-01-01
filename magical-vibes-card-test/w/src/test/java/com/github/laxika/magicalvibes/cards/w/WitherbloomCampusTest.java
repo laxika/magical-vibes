@@ -63,9 +63,7 @@ class WitherbloomCampusTest extends BaseCardTest {
     }
 
     private Permanent addReadyCampus() {
-        Permanent campus = harness.addToBattlefieldAndReturn(player1, new WitherbloomCampus());
-        campus.setSummoningSick(false);
-        return campus;
+        return addCreatureReady(player1, new WitherbloomCampus());
     }
 
     @Test

@@ -35,7 +35,7 @@ class ThaumaticCompassTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        int idx = indexOf(player1, compass);
+        int idx = battlefieldIndex(player1, compass);
         harness.activateAbility(player1, idx, null, null);
         harness.passBothPriorities(); // resolve ability
 
@@ -121,7 +121,7 @@ class ThaumaticCompassTest extends BaseCardTest {
     void spiresBasicTapAddsColorless() {
         Permanent spires = addTransformedSpires(player1);
 
-        int spiresIdx = indexOf(player1, spires);
+        int spiresIdx = battlefieldIndex(player1, spires);
         harness.activateAbility(player1, spiresIdx, 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isGreaterThanOrEqualTo(1);
@@ -142,7 +142,7 @@ class ThaumaticCompassTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
 
-        int spiresIdx = indexOf(player1, spires);
+        int spiresIdx = battlefieldIndex(player1, spires);
         harness.activateAbility(player1, spiresIdx, 1, null, attacker.getId());
         harness.passBothPriorities(); // resolve ability
 
@@ -166,7 +166,7 @@ class ThaumaticCompassTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
 
-        int spiresIdx = indexOf(player1, spires);
+        int spiresIdx = battlefieldIndex(player1, spires);
         assertThatThrownBy(() -> harness.activateAbility(player1, spiresIdx, 1, null, ownAttacker.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -183,7 +183,7 @@ class ThaumaticCompassTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
 
-        int spiresIdx = indexOf(player1, spires);
+        int spiresIdx = battlefieldIndex(player1, spires);
         assertThatThrownBy(() -> harness.activateAbility(player1, spiresIdx, 1, null, nonAttacker.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -229,7 +229,7 @@ class ThaumaticCompassTest extends BaseCardTest {
         attacker.tap();
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.activateAbility(player1, indexOf(player1, spires), 1, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, spires), 1, null, attacker.getId());
         attacker.setAttacking(false);
         attacker.setAttackTarget(null);
         harness.passBothPriorities();
@@ -246,7 +246,7 @@ class ThaumaticCompassTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.activateAbility(player1, indexOf(player1, compass), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, compass), null, null);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, -1);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -283,9 +283,5 @@ class ThaumaticCompassTest extends BaseCardTest {
 
     private Permanent addLandReady(Player player) {
         return harness.addToBattlefieldAndReturn(player, new Forest());
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

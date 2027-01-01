@@ -84,7 +84,7 @@ class NezumiShortfangTest extends BaseCardTest {
         Permanent shortfang = addCreatureReady(player1, card);
         harness.setHand(player2, List.of(new NezumiCutthroat()));
         harness.addMana(player1, ManaColor.BLACK, 2);
-        harness.activateAbility(player1, indexOf(player1, shortfang), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shortfang), null, player2.getId());
 
         shortfang.setFlipped(true);
 
@@ -103,7 +103,7 @@ class NezumiShortfangTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, indexOf(player1, shortfang), null, player1.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, shortfang), null, player1.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class)).isNull();
@@ -242,7 +242,7 @@ class NezumiShortfangTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        harness.activateAbility(player1, indexOf(player1, shortfang), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shortfang), null, player2.getId());
 
         assertThat(shortfang.isTapped()).isTrue();
         assertThat(shortfang.isFlipped()).isFalse();
@@ -264,11 +264,7 @@ class NezumiShortfangTest extends BaseCardTest {
 
     private void activateShortfang(Permanent shortfang) {
         harness.addMana(player1, ManaColor.BLACK, 2);
-        harness.activateAbility(player1, indexOf(player1, shortfang), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shortfang), null, player2.getId());
         harness.passBothPriorities();
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

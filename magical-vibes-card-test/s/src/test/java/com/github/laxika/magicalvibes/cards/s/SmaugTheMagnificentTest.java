@@ -116,9 +116,6 @@ class SmaugTheMagnificentTest extends BaseCardTest {
         card.setSubtypes(List.of(CardSubtype.TREASURE));
         card.setToken(true);
 
-        Permanent permanent = new Permanent(card);
-        permanent.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(permanent);
-        return permanent;
+        return addCreatureReady(player, card);
     }
 }

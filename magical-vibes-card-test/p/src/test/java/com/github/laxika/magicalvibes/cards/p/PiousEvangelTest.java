@@ -45,7 +45,7 @@ class PiousEvangelTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        forceMainPhase();
+        prepareMainPhase();
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
@@ -60,7 +60,7 @@ class PiousEvangelTest extends BaseCardTest {
         Permanent evangel = addCreatureReady(player1, new PiousEvangel());
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        forceMainPhase();
+        prepareMainPhase();
 
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(evangel), null, null);
         harness.passBothPriorities();
@@ -113,7 +113,7 @@ class PiousEvangelTest extends BaseCardTest {
         Permanent disciple = addCreatureReady(player1, new PiousEvangel());
         harness.addToBattlefield(player1, new Forest());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        forceMainPhase();
+        prepareMainPhase();
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(disciple), null, null);
         harness.passBothPriorities();
     }
@@ -157,7 +157,7 @@ class PiousEvangelTest extends BaseCardTest {
         Permanent evangel = addCreatureReady(player1, new PiousEvangel());
         harness.addToBattlefield(player2, new Forest());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        forceMainPhase();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -175,7 +175,7 @@ class PiousEvangelTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        forceMainPhase();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, null);
 
@@ -211,7 +211,7 @@ class PiousEvangelTest extends BaseCardTest {
         evangel.setSummoningSick(true);
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        forceMainPhase();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -227,7 +227,7 @@ class PiousEvangelTest extends BaseCardTest {
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
-        forceMainPhase();
+        prepareMainPhase();
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -240,11 +240,5 @@ class PiousEvangelTest extends BaseCardTest {
         harness.assertLife(player2, 20);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void forceMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

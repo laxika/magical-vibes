@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -177,9 +176,5 @@ class IizukaTheRuthlessTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, samuraiBeforeResolution, Keyword.DOUBLE_STRIKE)).isTrue();
         Permanent samuraiAfterResolution = addCreatureReady(player1, new ArabaMothrider());
         assertThat(gqs.hasKeyword(gd, samuraiAfterResolution, Keyword.DOUBLE_STRIKE)).isFalse();
-    }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

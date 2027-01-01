@@ -22,7 +22,7 @@ class UbulSarGatekeepersTest extends BaseCardTest {
     @Test
     @DisplayName("With two Gates, the chosen opponent creature gets -2/-2 and dies")
     void twoGatesShrinksOpponentCreature() {
-        setUpTurn();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new AzoriusGuildgate());
         harness.addToBattlefield(player1, new BorosGuildgate());
         harness.addToBattlefield(player2, new KraulWarrior());
@@ -39,7 +39,7 @@ class UbulSarGatekeepersTest extends BaseCardTest {
     @Test
     @DisplayName("Trigger prompt only offers creatures an opponent controls")
     void promptOffersOnlyOpponentCreatures() {
-        setUpTurn();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new AzoriusGuildgate());
         harness.addToBattlefield(player1, new BorosGuildgate());
         harness.addToBattlefield(player1, new KraulWarrior());
@@ -59,7 +59,7 @@ class UbulSarGatekeepersTest extends BaseCardTest {
     @Test
     @DisplayName("With only one Gate the trigger does not fire and no target is chosen")
     void oneGateDoesNotTrigger() {
-        setUpTurn();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new AzoriusGuildgate());
         harness.addToBattlefield(player2, new KraulWarrior());
 
@@ -75,7 +75,7 @@ class UbulSarGatekeepersTest extends BaseCardTest {
     @Test
     @DisplayName("Gates an opponent controls do not count")
     void opponentGatesDoNotCount() {
-        setUpTurn();
+        prepareMainPhase();
         harness.addToBattlefield(player2, new AzoriusGuildgate());
         harness.addToBattlefield(player2, new BorosGuildgate());
         harness.addToBattlefield(player2, new KraulWarrior());
@@ -91,7 +91,7 @@ class UbulSarGatekeepersTest extends BaseCardTest {
     @Test
     @DisplayName("ETB fizzles if the target leaves the battlefield before resolution")
     void fizzlesIfTargetRemoved() {
-        setUpTurn();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new AzoriusGuildgate());
         harness.addToBattlefield(player1, new BorosGuildgate());
         harness.addToBattlefield(player2, new KraulWarrior());
@@ -110,7 +110,7 @@ class UbulSarGatekeepersTest extends BaseCardTest {
     @Test
     @DisplayName("The Gate condition is checked again when the trigger resolves")
     void losingGateBeforeResolutionPreventsShrink() {
-        setUpTurn();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new AzoriusGuildgate());
         var gate = harness.addToBattlefieldAndReturn(player1, new BorosGuildgate());
         var target = harness.addToBattlefieldAndReturn(player2, new UbulSarGatekeepers());
@@ -130,7 +130,7 @@ class UbulSarGatekeepersTest extends BaseCardTest {
     @Test
     @DisplayName("The shrink lasts through the end step and expires during cleanup")
     void shrinkExpiresAtEndOfTurn() {
-        setUpTurn();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new AzoriusGuildgate());
         harness.addToBattlefield(player1, new BorosGuildgate());
         var target = harness.addToBattlefieldAndReturn(player2, new UbulSarGatekeepers());
@@ -153,7 +153,7 @@ class UbulSarGatekeepersTest extends BaseCardTest {
     @Test
     @DisplayName("Two Gates with the same name satisfy the condition")
     void sameNamedGatesCountSeparately() {
-        setUpTurn();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new AzoriusGuildgate());
         harness.addToBattlefield(player1, new AzoriusGuildgate());
         var target = harness.addToBattlefieldAndReturn(player2, new UbulSarGatekeepers());
@@ -170,7 +170,7 @@ class UbulSarGatekeepersTest extends BaseCardTest {
     @Test
     @DisplayName("With no opposing creatures no target or trigger remains pending")
     void noLegalTargets() {
-        setUpTurn();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new AzoriusGuildgate());
         harness.addToBattlefield(player1, new BorosGuildgate());
 
@@ -180,11 +180,6 @@ class UbulSarGatekeepersTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         harness.assertOnBattlefield(player1, "Ubul Sar Gatekeepers");
-    }
-
-    private void setUpTurn() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
     }
 
     private void castGatekeepers() {

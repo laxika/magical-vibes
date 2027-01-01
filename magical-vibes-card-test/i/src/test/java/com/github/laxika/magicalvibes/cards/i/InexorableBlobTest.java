@@ -71,9 +71,7 @@ class InexorableBlobTest extends BaseCardTest {
     }
 
     private Permanent addReadyBlob() {
-        Permanent blob = harness.addToBattlefieldAndReturn(player1, new InexorableBlob());
-        blob.setSummoningSick(false);
-        return blob;
+        return addCreatureReady(player1, new InexorableBlob());
     }
 
     @Test

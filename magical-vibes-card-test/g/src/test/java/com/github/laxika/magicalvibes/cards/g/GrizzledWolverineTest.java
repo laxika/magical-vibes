@@ -206,10 +206,6 @@ class GrizzledWolverineTest extends BaseCardTest {
         assertThat(PermanentGrants.toughnessBoostOf(gd, wolverine)).isEqualTo(0);
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     private void setupBlockedWolverine(Permanent wolverine, Permanent blocker) {
         wolverine.setAttacking(true);
         prepareDeclareBlockers();

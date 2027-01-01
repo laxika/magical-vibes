@@ -170,12 +170,6 @@ class ChameleonMasterOfDisguiseTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, targetId);
     }
 
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void addMayhemMana() {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);

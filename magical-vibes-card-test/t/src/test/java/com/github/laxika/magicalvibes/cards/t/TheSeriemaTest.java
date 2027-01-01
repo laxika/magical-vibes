@@ -153,9 +153,6 @@ class TheSeriemaTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(creature.isTapped()).isFalse();
     }
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 
     @Test
     @DisplayName("Gives no indestructible below seven charge counters")

@@ -114,19 +114,13 @@ class BogGnarrTest extends BaseCardTest {
 
     private void castBlackSpell(Player caster) {
         if (caster == player2) {
-            prepareOpponentMainPhase();
+            prepareMainPhase(player2);
         }
         harness.castFromHand(caster, new MournfulZombie(), "{2}{B}");
     }
 
     private void castSpellAsOpponent(Card spell, String manaCost) {
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, spell, manaCost);
-    }
-
-    private void prepareOpponentMainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

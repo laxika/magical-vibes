@@ -23,7 +23,7 @@ class FledglingDragonTest extends BaseCardTest {
         Permanent dragon = addCreatureReady(player1, new FledglingDragon());
         harness.setGraveyard(player1, graveyardWithSevenCards().subList(0, 6));
 
-        assertStats(dragon, 2, 2);
+        assertPowerToughness(dragon, 2, 2);
     }
 
     @Test
@@ -31,7 +31,7 @@ class FledglingDragonTest extends BaseCardTest {
         Permanent dragon = addCreatureReady(player1, new FledglingDragon());
         harness.setGraveyard(player1, graveyardWithSevenCards());
 
-        assertStats(dragon, 5, 5);
+        assertPowerToughness(dragon, 5, 5);
     }
 
     @Test
@@ -43,18 +43,18 @@ class FledglingDragonTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertStats(dragon, 6, 5);
+        assertPowerToughness(dragon, 6, 5);
     }
 
     @Test
     void thresholdEffectsEndWhenGraveyardDropsBelowSeven() {
         Permanent dragon = addCreatureReady(player1, new FledglingDragon());
         harness.setGraveyard(player1, graveyardWithSevenCards());
-        assertStats(dragon, 5, 5);
+        assertPowerToughness(dragon, 5, 5);
 
         harness.setGraveyard(player1, graveyardWithSevenCards().subList(0, 6));
 
-        assertStats(dragon, 2, 2);
+        assertPowerToughness(dragon, 2, 2);
     }
 
     @Test
@@ -76,24 +76,19 @@ class FledglingDragonTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        assertStats(dragon, 6, 5);
+        assertPowerToughness(dragon, 6, 5);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertStats(dragon, 5, 5);
+        assertPowerToughness(dragon, 5, 5);
     }
 
     private List<Card> graveyardWithSevenCards() {
         return List.of(
                 new SuntailHawk(), new SuntailHawk(), new SuntailHawk(), new SuntailHawk(),
                 new SuntailHawk(), new SuntailHawk(), new SuntailHawk());
-    }
-
-    private void assertStats(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
     }
 
     @Test
@@ -104,13 +99,13 @@ class FledglingDragonTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        assertStats(dragon, 6, 5);
+        assertPowerToughness(dragon, 6, 5);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        assertStats(dragon, 5, 5);
+        assertPowerToughness(dragon, 5, 5);
     }
 
     @Test
@@ -118,7 +113,7 @@ class FledglingDragonTest extends BaseCardTest {
         Permanent dragon = addCreatureReady(player1, new FledglingDragon());
         harness.setGraveyard(player2, graveyardWithSevenCardsForJudReview());
 
-        assertStats(dragon, 2, 2);
+        assertPowerToughness(dragon, 2, 2);
     }
 
     @Test
@@ -140,10 +135,10 @@ class FledglingDragonTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.setGraveyard(player1, graveyardWithSevenCards().subList(0, 6));
-        assertStats(dragon, 2, 2);
+        assertPowerToughness(dragon, 2, 2);
         harness.passBothPriorities();
 
-        assertStats(dragon, 3, 2);
+        assertPowerToughness(dragon, 3, 2);
     }
 
     @Test
@@ -154,13 +149,13 @@ class FledglingDragonTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        assertStats(dragon, 6, 5);
+        assertPowerToughness(dragon, 6, 5);
 
         harness.setGraveyard(player1, graveyardWithSevenCards().subList(0, 6));
-        assertStats(dragon, 3, 2);
+        assertPowerToughness(dragon, 3, 2);
 
         harness.setGraveyard(player1, graveyardWithSevenCards());
-        assertStats(dragon, 6, 5);
+        assertPowerToughness(dragon, 6, 5);
     }
 
     @Test
@@ -176,7 +171,7 @@ class FledglingDragonTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        assertStats(dragon, 7, 5);
+        assertPowerToughness(dragon, 7, 5);
         assertThat(dragon.isTapped()).isTrue();
     }
 

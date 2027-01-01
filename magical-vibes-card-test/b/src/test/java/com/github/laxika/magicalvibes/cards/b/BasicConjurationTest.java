@@ -24,7 +24,7 @@ class BasicConjurationTest extends BaseCardTest {
     void offersCreatureAndGainsLife() {
         GrizzlyBears bears = new GrizzlyBears();
         HillGiant giant = new HillGiant();
-        setupTopSix(bears, new Shock(), new Forest(), giant, new Shock(), new Forest());
+        harness.setLibrary(player1, bears, new Shock(), new Forest(), giant, new Shock(), new Forest());
 
         castBasicConjuration();
 
@@ -46,7 +46,7 @@ class BasicConjurationTest extends BaseCardTest {
     @Test
     @DisplayName("Declining the creature reveal bottoms all six cards and still gains life")
     void decliningRevealGainsLife() {
-        setupTopSix(new GrizzlyBears(), new Shock(), new Forest(), new HillGiant(), new Shock(), new Forest());
+        harness.setLibrary(player1, new GrizzlyBears(), new Shock(), new Forest(), new HillGiant(), new Shock(), new Forest());
 
         castBasicConjuration();
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -60,7 +60,7 @@ class BasicConjurationTest extends BaseCardTest {
     @Test
     @DisplayName("With no creature among the top six, the cards are bottomed without a choice")
     void noCreatureNeedsNoChoice() {
-        setupTopSix(new Shock(), new Forest(), new Shock(), new Forest(), new Shock(), new Forest());
+        harness.setLibrary(player1, new Shock(), new Forest(), new Shock(), new Forest(), new Shock(), new Forest());
 
         castBasicConjuration();
 
@@ -73,7 +73,7 @@ class BasicConjurationTest extends BaseCardTest {
     @DisplayName("A single creature in a short library may still be declined")
     void singleCreatureMayBeDeclined() {
         GrizzlyBears bears = new GrizzlyBears();
-        setupTopSix(bears);
+        harness.setLibrary(player1, bears);
 
         castBasicConjuration();
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -87,7 +87,7 @@ class BasicConjurationTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library still allows the three life gain")
     void emptyLibraryStillGainsLife() {
-        setupTopSix();
+        harness.setLibrary(player1, List.of());
 
         castBasicConjuration();
 
@@ -130,9 +130,5 @@ class BasicConjurationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castAndResolveSorcery(player1, 0, 0);
-    }
-
-    private void setupTopSix(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

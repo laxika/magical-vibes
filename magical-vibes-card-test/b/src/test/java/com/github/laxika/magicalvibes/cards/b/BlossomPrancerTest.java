@@ -28,7 +28,7 @@ class BlossomPrancerTest extends BaseCardTest {
     void etbOffersCreatureAndEnchantmentCards() {
         Card creature = new GrizzlyBears();
         Card enchantment = new GloriousAnthem();
-        setupTopCards(creature, new Shock(), enchantment, new Forest(), new Shock());
+        harness.setLibrary(player1, creature, new Shock(), enchantment, new Forest(), new Shock());
 
         castAndResolveEtb();
 
@@ -42,7 +42,7 @@ class BlossomPrancerTest extends BaseCardTest {
     @DisplayName("Taking a card puts it into hand and does not gain life")
     void takingCardPutsItIntoHandWithoutLifeGain() {
         Card creature = new GrizzlyBears();
-        setupTopCards(creature, new Shock(), new Forest(), new Shock(), new Forest());
+        harness.setLibrary(player1, creature, new Shock(), new Forest(), new Shock(), new Forest());
 
         castAndResolveEtb();
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
@@ -56,7 +56,7 @@ class BlossomPrancerTest extends BaseCardTest {
     @Test
     @DisplayName("Taking no card gains four life")
     void takingNoCardGainsFourLife() {
-        setupTopCards(new Shock(), new Forest(), new Shock(), new Forest(), new Shock());
+        harness.setLibrary(player1, new Shock(), new Forest(), new Shock(), new Forest(), new Shock());
 
         castAndResolveEtb();
 
@@ -91,7 +91,7 @@ class BlossomPrancerTest extends BaseCardTest {
     void choosingEnchantmentFromShortLibraryDoesNotGainLife() {
         Card enchantment = new CarefulCultivation();
         Card land = new Forest();
-        setupTopCards(enchantment, land);
+        harness.setLibrary(player1, enchantment, land);
 
         castAndResolveEtb();
         harness.handleMultipleCardsChosen(player1, List.of(enchantment.getId()));
@@ -104,7 +104,7 @@ class BlossomPrancerTest extends BaseCardTest {
 
     @Test
     void emptyLibraryStillGainsFourLife() {
-        setupTopCards();
+        harness.setLibrary(player1, List.of());
 
         castAndResolveEtb();
 
@@ -112,10 +112,6 @@ class BlossomPrancerTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
-    }
-
-    private void setupTopCards(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     private void castAndResolveEtb() {

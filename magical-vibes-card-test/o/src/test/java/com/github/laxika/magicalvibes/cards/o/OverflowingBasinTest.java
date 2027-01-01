@@ -82,8 +82,6 @@ class OverflowingBasinTest extends BaseCardTest {
     }
 
     private Permanent addReadyBasin() {
-        Permanent basin = harness.addToBattlefieldAndReturn(player1, new OverflowingBasin());
-        basin.setSummoningSick(false);
-        return basin;
+        return addCreatureReady(player1, new OverflowingBasin());
     }
 }

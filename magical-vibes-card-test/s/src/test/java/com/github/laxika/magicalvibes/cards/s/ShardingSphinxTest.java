@@ -19,21 +19,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ShardingSphinxTest extends BaseCardTest {
 
     private Permanent addReadySphinx() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new ShardingSphinx());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player1, new ShardingSphinx());
     }
 
     private Permanent addReadyArtifactCreature() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new EtheriumSculptor());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player1, new EtheriumSculptor());
     }
 
     private Permanent addReadyNonArtifactCreature() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new CylianElf());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player1, new CylianElf());
     }
 
     private void runCombatDamage() {

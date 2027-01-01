@@ -125,8 +125,6 @@ class CatharticAdeptTest extends BaseCardTest {
     }
 
     private Permanent addReadyAdept(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CatharticAdept());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new CatharticAdept());
     }
 }

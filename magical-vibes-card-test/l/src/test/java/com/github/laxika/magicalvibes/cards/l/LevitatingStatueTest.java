@@ -172,10 +172,4 @@ class LevitatingStatueTest extends BaseCardTest {
     private Permanent addStatue() {
         return harness.addToBattlefieldAndReturn(player1, new LevitatingStatue());
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

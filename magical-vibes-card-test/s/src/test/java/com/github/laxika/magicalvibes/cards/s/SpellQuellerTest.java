@@ -41,15 +41,9 @@ class SpellQuellerTest extends BaseCardTest {
         harness.passBothPriorities();     // Queller resolves and enters
     }
 
-    private void resetForFollowUpSpell() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     /** Kills the Queller with a Lightning Bolt cast by player2. */
     private void boltTheQueller() {
-        resetForFollowUpSpell();
+        prepareMainPhase();
         harness.setHand(player2, List.of(new LightningBolt()));
         harness.addMana(player2, ManaColor.RED, 1);
         UUID quellerId = harness.getPermanentId(player1, "Spell Queller");

@@ -117,8 +117,6 @@ class MoorlandInquisitorTest extends BaseCardTest {
     }
 
     private Permanent addInquisitorReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new MoorlandInquisitor());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new MoorlandInquisitor());
     }
 }

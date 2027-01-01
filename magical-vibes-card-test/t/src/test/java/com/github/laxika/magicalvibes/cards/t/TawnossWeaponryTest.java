@@ -234,15 +234,11 @@ class TawnossWeaponryTest extends BaseCardTest {
     }
 
     private Permanent addReadyWeaponry(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new TawnossWeaponry());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new TawnossWeaponry());
     }
 
     private Permanent addReadyBear(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 
     private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {

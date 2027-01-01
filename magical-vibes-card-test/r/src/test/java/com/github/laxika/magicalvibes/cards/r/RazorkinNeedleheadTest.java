@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -42,7 +41,7 @@ class RazorkinNeedleheadTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new RazorkinNeedlehead()));
         harness.setLife(player2, 20);
 
-        draw(player2);
+        drawCard(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
@@ -55,7 +54,7 @@ class RazorkinNeedleheadTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new RazorkinNeedlehead()));
         harness.setLife(player1, 20);
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
@@ -68,8 +67,8 @@ class RazorkinNeedleheadTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new RazorkinNeedlehead(), new RazorkinNeedlehead()));
         harness.setLife(player2, 20);
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
         assertThat(gd.stack).hasSize(2);
 
         resolveAllTriggers();
@@ -86,7 +85,7 @@ class RazorkinNeedleheadTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        draw(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).hasSize(2);
         harness.assertLife(player2, 20);
@@ -102,7 +101,7 @@ class RazorkinNeedleheadTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new RazorkinNeedlehead()));
         harness.setLife(player2, 20);
 
-        draw(player2);
+        drawCard(player2);
         needlehead.setMarkedDamage(2);
         harness.runStateBasedActions();
 
@@ -123,9 +122,5 @@ class RazorkinNeedleheadTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, needlehead, Keyword.FIRST_STRIKE)).isTrue();
         harness.forceActivePlayer(player1);
         assertThat(gqs.hasKeyword(gd, needlehead, Keyword.FIRST_STRIKE)).isFalse();
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

@@ -101,7 +101,7 @@ class WarsTollTest extends BaseCardTest {
     void creatureThatCanOnlyAttackAloneIsNotForcedToJoin() {
         harness.addToBattlefield(player1, new WarsToll());
         Permanent attacker = addReadyCreature(player2);
-        Permanent canOnlyAttackAlone = addReadyCreature(player2, new MasterOfCruelties());
+        Permanent canOnlyAttackAlone = addCreatureReady(player2, new MasterOfCruelties());
 
         assertThatCode(() -> harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> declareAttackers(player2,
@@ -131,7 +131,7 @@ class WarsTollTest extends BaseCardTest {
     @DisplayName("A creature restricted to attacking alone can attack alone under War's Toll")
     void creatureRestrictedToAttackingAloneCanBeTheAttacker() {
         harness.addToBattlefield(player1, new WarsToll());
-        Permanent aloneAttacker = addReadyCreature(player2, new MasterOfCruelties());
+        Permanent aloneAttacker = addCreatureReady(player2, new MasterOfCruelties());
         Permanent otherCreature = addReadyCreature(player2);
 
         assertThatCode(() -> harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
@@ -227,13 +227,6 @@ class WarsTollTest extends BaseCardTest {
     }
 
     private Permanent addReadyCreature(com.github.laxika.magicalvibes.model.Player player) {
-        return addReadyCreature(player, new AssaultZeppelid());
-    }
-
-    private Permanent addReadyCreature(com.github.laxika.magicalvibes.model.Player player,
-                                       com.github.laxika.magicalvibes.model.Card card) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, card);
-        creature.setSummoningSick(false);
-        return creature;
+        return addCreatureReady(player, new AssaultZeppelid());
     }
 }

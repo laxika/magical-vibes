@@ -27,7 +27,7 @@ class TiamatTest extends BaseCardTest {
     @Test
     @DisplayName("Cast ETB searches for up to five differently named Dragons other than Tiamat")
     void castEtbSearchesForDistinctDragons() {
-        setLibrary(new Tiamat(), new GrizzlyBears(), new ShivanDragon(), new ShivanDragon(),
+        harness.setLibrary(player1, new Tiamat(), new GrizzlyBears(), new ShivanDragon(), new ShivanDragon(),
                 new GoldspanDragon(), new BalefireDragon(), new BroodmateDragon(), new LightningDragon());
         castTiamat();
 
@@ -60,7 +60,7 @@ class TiamatTest extends BaseCardTest {
     void uncastTiamatDoesNotSearch() {
         Tiamat target = new Tiamat();
         harness.setGraveyard(player1, List.of(target));
-        setLibrary(new ShivanDragon());
+        harness.setLibrary(player1, new ShivanDragon());
         harness.setHand(player1, List.of(new BeaconOfUnrest()));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
@@ -76,7 +76,7 @@ class TiamatTest extends BaseCardTest {
     @Test
     @DisplayName("The search may be declined even when eligible Dragons exist")
     void mayChooseNoDragons() {
-        setLibrary(new ShivanDragon(), new BroodmateDragon());
+        harness.setLibrary(player1, new ShivanDragon(), new BroodmateDragon());
         castTiamat();
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -92,7 +92,7 @@ class TiamatTest extends BaseCardTest {
     @Test
     @DisplayName("The search may stop after fewer than five Dragons")
     void mayStopAfterOneDragon() {
-        setLibrary(new ShivanDragon(), new ShivanDragon(), new BroodmateDragon());
+        harness.setLibrary(player1, new ShivanDragon(), new ShivanDragon(), new BroodmateDragon());
         castTiamat();
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -112,7 +112,7 @@ class TiamatTest extends BaseCardTest {
     @Test
     @DisplayName("The search finishes when only duplicate or excluded cards remain")
     void searchFinishesWhenNoDistinctDragonsRemain() {
-        setLibrary(new ShivanDragon(), new ShivanDragon(), new Tiamat(), new GrizzlyBears());
+        harness.setLibrary(player1, new ShivanDragon(), new ShivanDragon(), new Tiamat(), new GrizzlyBears());
         castTiamat();
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -155,10 +155,6 @@ class TiamatTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castCreature(player1, 0);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     private PendingInteraction.LibrarySearch activeSearch() {

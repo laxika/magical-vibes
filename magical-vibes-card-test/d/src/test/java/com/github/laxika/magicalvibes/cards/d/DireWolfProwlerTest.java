@@ -141,9 +141,7 @@ class DireWolfProwlerTest extends BaseCardTest {
     }
 
     private Permanent addReadyProwler() {
-        Permanent prowler = harness.addToBattlefieldAndReturn(player1, new DireWolfProwler());
-        prowler.setSummoningSick(false);
-        return prowler;
+        return addCreatureReady(player1, new DireWolfProwler());
     }
 
     private void addActivationMana() {

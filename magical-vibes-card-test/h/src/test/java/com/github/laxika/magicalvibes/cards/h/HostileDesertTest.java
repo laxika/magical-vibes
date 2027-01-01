@@ -156,8 +156,6 @@ class HostileDesertTest extends BaseCardTest {
     }
 
     private Permanent addDesertReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new HostileDesert());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new HostileDesert());
     }
 }

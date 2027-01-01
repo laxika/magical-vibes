@@ -173,8 +173,7 @@ class LochMareTest extends BaseCardTest {
     }
 
     private Permanent addReadyLochMare(Player player) {
-        Permanent lochMare = harness.addToBattlefieldAndReturn(player, new LochMare());
-        lochMare.setSummoningSick(false);
+        Permanent lochMare = addCreatureReady(player, new LochMare());
         lochMare.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 3);
         return lochMare;
     }

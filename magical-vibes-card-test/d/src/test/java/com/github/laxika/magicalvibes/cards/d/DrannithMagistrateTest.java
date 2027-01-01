@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.cards.s.SpawnsireOfUlamog;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -33,7 +32,7 @@ class DrannithMagistrateTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new ThinkTwice()));
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
-        setupPlayer2Active();
+        prepareMainPhase(player2);
 
         assertThatThrownBy(() -> harness.castFlashback(player2, 0))
                 .isInstanceOf(IllegalStateException.class)
@@ -47,7 +46,7 @@ class DrannithMagistrateTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new ThinkTwice()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        setupPlayer1Active();
+        prepareMainPhase();
 
         harness.castFlashback(player1, 0);
 
@@ -61,7 +60,7 @@ class DrannithMagistrateTest extends BaseCardTest {
         EternalScourge scourge = new EternalScourge();
         harness.setExile(player2, List.of(scourge));
         harness.addMana(player2, ManaColor.COLORLESS, 3);
-        setupPlayer2Active();
+        prepareMainPhase(player2);
 
         assertThatThrownBy(() -> harness.castFromExile(player2, scourge.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -75,7 +74,7 @@ class DrannithMagistrateTest extends BaseCardTest {
         EternalScourge scourge = new EternalScourge();
         harness.setExile(player1, List.of(scourge));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        setupPlayer1Active();
+        prepareMainPhase();
 
         harness.castFromExile(player1, scourge.getId());
 
@@ -89,7 +88,7 @@ class DrannithMagistrateTest extends BaseCardTest {
         harness.addToBattlefield(player2, new PrecognitionField());
         harness.setLibrary(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        setupPlayer2Active();
+        prepareMainPhase(player2);
 
         assertThatThrownBy(() -> harness.castFromLibraryTop(player2, player1.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -102,7 +101,7 @@ class DrannithMagistrateTest extends BaseCardTest {
         harness.addToBattlefield(player1, new DrannithMagistrate());
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        setupPlayer2Active();
+        prepareMainPhase(player2);
 
         harness.castInstant(player2, 0, player1.getId());
 
@@ -116,7 +115,7 @@ class DrannithMagistrateTest extends BaseCardTest {
         harness.addToBattlefield(player1, new PrecognitionField());
         harness.setLibrary(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
-        setupPlayer1Active();
+        prepareMainPhase();
 
         harness.castAndResolveFromLibraryTop(player1, player2.getId());
 
@@ -132,7 +131,7 @@ class DrannithMagistrateTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Shock(), new Shock()));
         harness.addMana(player2, ManaColor.RED, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
-        setupPlayer2Active();
+        prepareMainPhase(player2);
 
         assertThatThrownBy(() -> harness.castFromExile(player2, scourge.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -156,7 +155,7 @@ class DrannithMagistrateTest extends BaseCardTest {
         harness.setHand(player2, List.of(new MerfolkTrickster()));
         harness.addMana(player2, ManaColor.BLUE, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
-        setupPlayer2Active();
+        prepareMainPhase(player2);
 
         harness.castCreature(player2, 0, 0,
                 harness.getPermanentId(player1, "Drannith Magistrate"));
@@ -179,7 +178,7 @@ class DrannithMagistrateTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
-        setupPlayer2Active();
+        prepareMainPhase(player2);
 
         harness.castCreature(player2, 0);
         harness.passBothPriorities();
@@ -202,7 +201,7 @@ class DrannithMagistrateTest extends BaseCardTest {
         EternalScourge scourge = new EternalScourge();
         gd.playerSideboards.put(player2.getId(), new ArrayList<>(List.of(scourge)));
         harness.addMana(player2, ManaColor.COLORLESS, 20);
-        setupPlayer2Active();
+        prepareMainPhase(player2);
 
         harness.activateAbility(player2, 0, 1, null, null);
         harness.passBothPriorities();
@@ -213,17 +212,5 @@ class DrannithMagistrateTest extends BaseCardTest {
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(scourge.getId()));
         assertThat(gd.playerSideboards.get(player2.getId())).containsExactly(scourge);
         harness.assertNotOnBattlefield(player2, "Eternal Scourge");
-    }
-
-    private void setupPlayer1Active() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

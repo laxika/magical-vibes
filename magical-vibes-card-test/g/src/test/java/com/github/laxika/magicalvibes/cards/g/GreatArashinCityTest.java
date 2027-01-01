@@ -190,9 +190,7 @@ class GreatArashinCityTest extends BaseCardTest {
     }
 
     private Permanent addCityReady(Player player) {
-        Permanent city = harness.addToBattlefieldAndReturn(player, new GreatArashinCity());
-        city.setSummoningSick(false);
-        return city;
+        return addCreatureReady(player, new GreatArashinCity());
     }
 
     private Permanent findCity(Player player) {

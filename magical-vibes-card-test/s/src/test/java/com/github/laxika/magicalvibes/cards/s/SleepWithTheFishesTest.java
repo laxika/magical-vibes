@@ -120,9 +120,7 @@ class SleepWithTheFishesTest extends BaseCardTest {
     }
 
     private Permanent addCreatureReady(Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new SewerCrocodile());
-        creature.setSummoningSick(false);
-        return creature;
+        return addCreatureReady(player, new SewerCrocodile());
     }
 
     private void castSleepWithTheFishes(Permanent target) {

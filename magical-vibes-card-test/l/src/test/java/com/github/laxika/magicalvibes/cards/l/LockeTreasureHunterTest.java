@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -30,7 +29,10 @@ class LockeTreasureHunterTest extends BaseCardTest {
         Permanent attacker = addReadyLocke();
         attacker.setAttacking(true);
 
-        assertThatThrownBy(() -> declareBlock(blocker, attacker))
+        assertThatThrownBy(() -> {
+            prepareDeclareBlockers();
+            declareBlock(blocker, attacker);
+        })
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -41,6 +43,7 @@ class LockeTreasureHunterTest extends BaseCardTest {
         Permanent attacker = addReadyLocke();
         attacker.setAttacking(true);
 
+        prepareDeclareBlockers();
         declareBlock(blocker, attacker);
 
         assertThat(blocker.isBlocking()).isTrue();
@@ -198,14 +201,6 @@ class LockeTreasureHunterTest extends BaseCardTest {
 
     private Permanent addReadyLocke() {
         return addCreatureReady(player1, new LockeTreasureHunter());
-    }
-
-    private void declareBlock(Permanent blocker, Permanent attacker) {
-        prepareDeclareBlockers();
-
-        int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
-        int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIndex, attackerIndex)));
     }
 
     @Test

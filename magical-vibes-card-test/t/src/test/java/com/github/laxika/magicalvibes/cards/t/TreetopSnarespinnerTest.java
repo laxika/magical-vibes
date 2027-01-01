@@ -25,7 +25,7 @@ class TreetopSnarespinnerTest extends BaseCardTest {
     void putsCounterOnTargetCreatureYouControl() {
         Permanent snarespinner = addReadySnarespinner();
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        prepareSorcerySpeed();
+        prepareMainPhase();
         addAbilityMana();
 
         harness.activateAbility(player1, 0, null, target.getId());
@@ -40,7 +40,7 @@ class TreetopSnarespinnerTest extends BaseCardTest {
     void cannotTargetOpponentCreature() {
         addReadySnarespinner();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        prepareSorcerySpeed();
+        prepareMainPhase();
         addAbilityMana();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
@@ -69,7 +69,7 @@ class TreetopSnarespinnerTest extends BaseCardTest {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new TreetopSnarespinner());
         source.setSummoningSick(true);
         source.tap();
-        prepareSorcerySpeed();
+        prepareMainPhase();
         addAbilityMana();
 
         harness.activateAbility(player1, 0, null, source.getId());
@@ -83,7 +83,7 @@ class TreetopSnarespinnerTest extends BaseCardTest {
     @DisplayName("Ability may be activated again after resolving during the same main phase")
     void canActivateRepeatedly() {
         Permanent source = addReadySnarespinner();
-        prepareSorcerySpeed();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 6);
 
         harness.activateAbility(player1, 0, null, source.getId());
@@ -99,7 +99,7 @@ class TreetopSnarespinnerTest extends BaseCardTest {
     @DisplayName("Ability cannot be activated while another ability is on the stack")
     void cannotActivateWithNonemptyStack() {
         Permanent source = addReadySnarespinner();
-        prepareSorcerySpeed();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 6);
         harness.activateAbility(player1, 0, null, source.getId());
 
@@ -115,7 +115,7 @@ class TreetopSnarespinnerTest extends BaseCardTest {
     @DisplayName("Ability cannot be activated during your upkeep")
     void cannotActivateOutsideMainPhase() {
         Permanent source = addReadySnarespinner();
-        prepareSorcerySpeed();
+        prepareMainPhase();
         harness.forceStep(TurnStep.UPKEEP);
         addAbilityMana();
 
@@ -129,7 +129,7 @@ class TreetopSnarespinnerTest extends BaseCardTest {
     void targetMustStillBeControlledOnResolution() {
         addReadySnarespinner();
         Permanent target = harness.addToBattlefieldAndReturn(player1, new TreetopSnarespinner());
-        prepareSorcerySpeed();
+        prepareMainPhase();
         addAbilityMana();
         harness.activateAbility(player1, 0, null, target.getId());
 
@@ -146,7 +146,7 @@ class TreetopSnarespinnerTest extends BaseCardTest {
     void resolvesWithoutSource() {
         Permanent source = addReadySnarespinner();
         Permanent target = harness.addToBattlefieldAndReturn(player1, new TreetopSnarespinner());
-        prepareSorcerySpeed();
+        prepareMainPhase();
         addAbilityMana();
         harness.activateAbility(player1, 0, null, target.getId());
 
@@ -174,12 +174,6 @@ class TreetopSnarespinnerTest extends BaseCardTest {
 
     private Permanent addReadySnarespinner() {
         return addCreatureReady(player1, new TreetopSnarespinner());
-    }
-
-    private void prepareSorcerySpeed() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void addAbilityMana() {

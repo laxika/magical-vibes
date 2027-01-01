@@ -250,8 +250,7 @@ class RaphaelMostAttitudeTest extends BaseCardTest {
     }
 
     private Permanent addRaphael() {
-        Permanent raphael = harness.addToBattlefieldAndReturn(player1, new RaphaelMostAttitude());
-        raphael.setSummoningSick(false);
+        Permanent raphael = addCreatureReady(player1, new RaphaelMostAttitude());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return raphael;

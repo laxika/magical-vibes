@@ -64,9 +64,7 @@ class LegionVanguardTest extends BaseCardTest {
     }
 
     private Permanent addReadyVanguard() {
-        Permanent vanguard = harness.addToBattlefieldAndReturn(player1, new LegionVanguard());
-        vanguard.setSummoningSick(false);
-        return vanguard;
+        return addCreatureReady(player1, new LegionVanguard());
     }
 
     @Test

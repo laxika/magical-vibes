@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.a.AdamantWill;
 import com.github.laxika.magicalvibes.cards.b.BalothGorger;
 import com.github.laxika.magicalvibes.cards.c.ColdWaterSnapper;
 import com.github.laxika.magicalvibes.cards.f.Forest;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -27,8 +26,8 @@ class HaphazardBombardmentTest extends BaseCardTest {
     @Test
     @DisplayName("ETB puts aim counters on all opponent nonenchantment permanents when 4 or fewer")
     void etbPutsAimCountersOnAllWhenFourOrFewer() {
-        Permanent bears1 = addCreature(player2, new BalothGorger());
-        Permanent bears2 = addCreature(player2, new BalothGorger());
+        Permanent bears1 = addCreatureReady(player2, new BalothGorger());
+        Permanent bears2 = addCreatureReady(player2, new BalothGorger());
 
         castHaphazardBombardment(player1);
 
@@ -40,10 +39,10 @@ class HaphazardBombardmentTest extends BaseCardTest {
     @Test
     @DisplayName("ETB puts aim counters on exactly 4 when opponent has exactly 4 nonenchantment permanents")
     void etbPutsAimCountersOnExactlyFour() {
-        Permanent c1 = addCreature(player2, new BalothGorger());
-        Permanent c2 = addCreature(player2, new BalothGorger());
-        Permanent c3 = addCreature(player2, new BalothGorger());
-        Permanent c4 = addCreature(player2, new BalothGorger());
+        Permanent c1 = addCreatureReady(player2, new BalothGorger());
+        Permanent c2 = addCreatureReady(player2, new BalothGorger());
+        Permanent c3 = addCreatureReady(player2, new BalothGorger());
+        Permanent c4 = addCreatureReady(player2, new BalothGorger());
 
         castHaphazardBombardment(player1);
 
@@ -56,7 +55,7 @@ class HaphazardBombardmentTest extends BaseCardTest {
     @Test
     @DisplayName("ETB does not put aim counters on enchantments")
     void etbSkipsEnchantments() {
-        Permanent bears = addCreature(player2, new BalothGorger());
+        Permanent bears = addCreatureReady(player2, new BalothGorger());
         Permanent enchantment = addEnchantment(player2);
 
         castHaphazardBombardment(player1);
@@ -80,8 +79,8 @@ class HaphazardBombardmentTest extends BaseCardTest {
     @Test
     @DisplayName("ETB does not put aim counters on own permanents")
     void etbDoesNotAffectOwnPermanents() {
-        Permanent ownBears = addCreature(player1, new BalothGorger());
-        Permanent oppBears = addCreature(player2, new BalothGorger());
+        Permanent ownBears = addCreatureReady(player1, new BalothGorger());
+        Permanent oppBears = addCreatureReady(player2, new BalothGorger());
 
         castHaphazardBombardment(player1);
 
@@ -103,8 +102,8 @@ class HaphazardBombardmentTest extends BaseCardTest {
     @Test
     @DisplayName("End step trigger destroys one permanent with aim counter when 2+ have counters")
     void endStepDestroysOneWhenTwoOrMoreHaveCounters() {
-        Permanent bears1 = addCreature(player2, new BalothGorger());
-        Permanent bears2 = addCreature(player2, new BalothGorger());
+        Permanent bears1 = addCreatureReady(player2, new BalothGorger());
+        Permanent bears2 = addCreatureReady(player2, new BalothGorger());
         bears1.setCounterCount(CounterType.AIM, 1);
         bears2.setCounterCount(CounterType.AIM, 1);
 
@@ -124,7 +123,7 @@ class HaphazardBombardmentTest extends BaseCardTest {
     @Test
     @DisplayName("End step trigger does not fire when fewer than 2 permanents have aim counters")
     void endStepDoesNotFireWhenFewerThanTwoCounters() {
-        Permanent bears = addCreature(player2, new BalothGorger());
+        Permanent bears = addCreatureReady(player2, new BalothGorger());
         bears.setCounterCount(CounterType.AIM, 1);
 
         addBombardmentToBattlefield(player1);
@@ -137,7 +136,7 @@ class HaphazardBombardmentTest extends BaseCardTest {
     @Test
     @DisplayName("End step trigger does not fire when no permanents have aim counters")
     void endStepDoesNotFireWhenNoCounters() {
-        addCreature(player2, new BalothGorger());
+        addCreatureReady(player2, new BalothGorger());
 
         addBombardmentToBattlefield(player1);
         advanceToEndStep(player1);
@@ -148,8 +147,8 @@ class HaphazardBombardmentTest extends BaseCardTest {
     @Test
     @DisplayName("End step trigger re-checks condition on resolution — fizzles if only 1 left")
     void endStepFizzlesIfConditionNoLongerMet() {
-        Permanent bears1 = addCreature(player2, new BalothGorger());
-        Permanent bears2 = addCreature(player2, new BalothGorger());
+        Permanent bears1 = addCreatureReady(player2, new BalothGorger());
+        Permanent bears2 = addCreatureReady(player2, new BalothGorger());
         bears1.setCounterCount(CounterType.AIM, 1);
         bears2.setCounterCount(CounterType.AIM, 1);
 
@@ -171,8 +170,8 @@ class HaphazardBombardmentTest extends BaseCardTest {
     @Test
     @DisplayName("End step trigger only fires on controller's end step")
     void endStepOnlyFiresOnControllersEndStep() {
-        Permanent bears1 = addCreature(player2, new BalothGorger());
-        Permanent bears2 = addCreature(player2, new BalothGorger());
+        Permanent bears1 = addCreatureReady(player2, new BalothGorger());
+        Permanent bears2 = addCreatureReady(player2, new BalothGorger());
         bears1.setCounterCount(CounterType.AIM, 1);
         bears2.setCounterCount(CounterType.AIM, 1);
 
@@ -188,8 +187,8 @@ class HaphazardBombardmentTest extends BaseCardTest {
 
     @Test
     void hexproofDoesNotPreventAimCountersOrDestruction() {
-        Permanent first = addCreature(player2, new ColdWaterSnapper());
-        Permanent second = addCreature(player2, new ColdWaterSnapper());
+        Permanent first = addCreatureReady(player2, new ColdWaterSnapper());
+        Permanent second = addCreatureReady(player2, new ColdWaterSnapper());
         castHaphazardBombardment(player1);
 
         assertThat(first.getCounterCount(CounterType.AIM)).isEqualTo(1);
@@ -217,7 +216,7 @@ class HaphazardBombardmentTest extends BaseCardTest {
     @Test
     void choosesExactlyFourOfFiveEligiblePermanents() {
         List<Permanent> creatures = java.util.stream.IntStream.range(0, 5)
-                .mapToObj(i -> addCreature(player2, new BalothGorger())).toList();
+                .mapToObj(i -> addCreatureReady(player2, new BalothGorger())).toList();
 
         castHaphazardBombardment(player1);
         harness.handleMultiplePermanentsChosen(player1,
@@ -230,7 +229,7 @@ class HaphazardBombardmentTest extends BaseCardTest {
 
     @Test
     void multipleAimCountersOnOnePermanentDoNotMeetThreshold() {
-        Permanent creature = addCreature(player2, new BalothGorger());
+        Permanent creature = addCreatureReady(player2, new BalothGorger());
         creature.setCounterCount(CounterType.AIM, 4);
         addBombardmentToBattlefield(player1);
 
@@ -242,8 +241,8 @@ class HaphazardBombardmentTest extends BaseCardTest {
 
     @Test
     void ownAimCountersDoNotMeetThreshold() {
-        Permanent own = addCreature(player1, new BalothGorger());
-        Permanent opponent = addCreature(player2, new BalothGorger());
+        Permanent own = addCreatureReady(player1, new BalothGorger());
+        Permanent opponent = addCreatureReady(player2, new BalothGorger());
         own.setCounterCount(CounterType.AIM, 1);
         opponent.setCounterCount(CounterType.AIM, 1);
         addBombardmentToBattlefield(player1);
@@ -255,7 +254,7 @@ class HaphazardBombardmentTest extends BaseCardTest {
 
     @Test
     void indestructiblePermanentCountsForThresholdButIsExcludedFromRandomDestruction() {
-        Permanent protectedCreature = addCreature(player2, new BalothGorger());
+        Permanent protectedCreature = addCreatureReady(player2, new BalothGorger());
         protectedCreature.setCounterCount(CounterType.AIM, 1);
         addBombardmentToBattlefield(player1);
 
@@ -264,7 +263,7 @@ class HaphazardBombardmentTest extends BaseCardTest {
         // to keep the creature indestructible while the trigger resolves.
         for (int i = 0; i < 16; i++) {
             grantIndestructible(protectedCreature);
-            Permanent vulnerable = addCreature(player2, new BalothGorger());
+            Permanent vulnerable = addCreatureReady(player2, new BalothGorger());
             vulnerable.setCounterCount(CounterType.AIM, 1);
             advanceToEndStep(player1);
             assertThat(gd.stack).hasSize(1);
@@ -297,12 +296,6 @@ class HaphazardBombardmentTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player, new HaphazardBombardment());
     }
 
-    private Permanent addCreature(Player player, Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
-        return perm;
-    }
-
     private Permanent addEnchantment(Player player) {
         return harness.addToBattlefieldAndReturn(player, new HaphazardBombardment());
     }
@@ -322,7 +315,7 @@ class HaphazardBombardmentTest extends BaseCardTest {
     @DisplayName("Fewer than four can't be chosen while four qualify, and the prompt carries that minimum")
     void cantChooseFewerThanFour() {
         List<Permanent> creatures = java.util.stream.IntStream.range(0, 5)
-                .mapToObj(i -> addCreature(player2, new BalothGorger())).toList();
+                .mapToObj(i -> addCreatureReady(player2, new BalothGorger())).toList();
 
         castHaphazardBombardment(player1);
 

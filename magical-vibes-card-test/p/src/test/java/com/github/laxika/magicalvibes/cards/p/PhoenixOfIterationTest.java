@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -22,7 +21,7 @@ class PhoenixOfIterationTest extends BaseCardTest {
     @Test
     void cheapInstantPerpetuallyBoostsPhoenixWithoutReturningIt() {
         Permanent phoenix = addReadyPhoenix(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
@@ -37,7 +36,7 @@ class PhoenixOfIterationTest extends BaseCardTest {
     @Test
     void fiveManaSpellMayExileAndReturnBattlefieldPhoenixTapped() {
         addReadyPhoenix(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -56,7 +55,7 @@ class PhoenixOfIterationTest extends BaseCardTest {
     void fiveManaSpellFromGraveyardMayReturnPhoenixTappedWithPerpetualBoost() {
         PhoenixOfIteration phoenix = new PhoenixOfIteration();
         harness.setGraveyard(player1, List.of(phoenix));
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -74,7 +73,7 @@ class PhoenixOfIterationTest extends BaseCardTest {
     @Test
     void decliningReturnKeepsBattlefieldPhoenixUntappedAndBoosted() {
         Permanent phoenix = addReadyPhoenix(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
 
@@ -90,7 +89,7 @@ class PhoenixOfIterationTest extends BaseCardTest {
     @Test
     void fourManaSpellDoesNotOfferReturn() {
         harness.setGraveyard(player1, List.of(new PhoenixOfIteration()));
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.setHand(player1, List.of(new Hurricane()));
 
@@ -104,14 +103,14 @@ class PhoenixOfIterationTest extends BaseCardTest {
     @Test
     void graveyardBoostsAccumulateAndSurviveReturn() {
         harness.setGraveyard(player1, List.of(new PhoenixOfIteration()));
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.RED, 2);
         harness.setHand(player1, List.of(new Shock(), new Shock()));
         harness.castAndResolveInstant(player1, 0, player2.getId());
         resolveAllTriggers();
         harness.castAndResolveInstant(player1, 0, player2.getId());
         resolveAllTriggers();
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
 
@@ -127,14 +126,14 @@ class PhoenixOfIterationTest extends BaseCardTest {
     @Test
     void decliningGraveyardReturnPreservesBoostForLaterTrigger() {
         harness.setGraveyard(player1, List.of(new PhoenixOfIteration()));
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
         harness.castAndResolveSorcery(player1, 0, 4);
         harness.handleMayAbilityChosen(player1, false);
         resolveAllTriggers();
         harness.assertInGraveyard(player1, "Phoenix of Iteration");
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
 
@@ -149,7 +148,7 @@ class PhoenixOfIterationTest extends BaseCardTest {
     @Test
     void opponentsInstantDoesNotBoostPhoenix() {
         Permanent phoenix = addReadyPhoenix(player1);
-        setUpMainPhase(player2);
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.RED, 1);
         harness.setHand(player2, List.of(new Shock()));
 
@@ -162,7 +161,7 @@ class PhoenixOfIterationTest extends BaseCardTest {
     @Test
     void creatureSpellDoesNotBoostPhoenix() {
         Permanent phoenix = addReadyPhoenix(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new PhoenixOfIteration()));
@@ -180,7 +179,7 @@ class PhoenixOfIterationTest extends BaseCardTest {
         PhoenixOfIteration phoenix = new PhoenixOfIteration();
         harness.setGraveyard(player1, List.of(phoenix));
         harness.addToBattlefield(player2, new TormodsCrypt());
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
         harness.castSorcery(player1, 0, 4);
@@ -198,10 +197,5 @@ class PhoenixOfIterationTest extends BaseCardTest {
 
     private Permanent addReadyPhoenix(Player player) {
         return addCreatureReady(player, new PhoenixOfIteration());
-    }
-
-    private void setUpMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
     }
 }

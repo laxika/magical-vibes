@@ -97,7 +97,7 @@ class FealtyToTheRealmTest extends BaseCardTest {
                 .getBean(com.github.laxika.magicalvibes.service.battlefield.CreatureControlService.class)
                 .reconcileControl(gd));
         creature.setSummoningSick(false);
-        forceAttackersStep(player2);
+        prepareDeclareAttackers(player2);
         int creatureIndex = gd.playerBattlefields.get(player2.getId()).indexOf(creature);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () ->
@@ -155,12 +155,5 @@ class FealtyToTheRealmTest extends BaseCardTest {
         declareAttackers(player2, List.of());
 
         assertThat(creature.isAttacking()).isFalse();
-    }
-
-    private void forceAttackersStep(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 }

@@ -74,7 +74,7 @@ class CharforgerTest extends BaseCardTest {
         Permanent charforger = harness.addToBattlefieldAndReturn(player1, new Charforger());
         charforger.setCounterCount(CounterType.OIL, 3);
         Card top = putCardOnTopOfLibrary();
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, null);
         assertThat(charforger.getCounterCount(CounterType.OIL)).isZero();
@@ -92,7 +92,7 @@ class CharforgerTest extends BaseCardTest {
     void cannotActivateWithoutThreeOilCounters() {
         Permanent charforger = harness.addToBattlefieldAndReturn(player1, new Charforger());
         charforger.setCounterCount(CounterType.OIL, 2);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -163,7 +163,7 @@ class CharforgerTest extends BaseCardTest {
         Permanent charforger = harness.addToBattlefieldAndReturn(player1, new Charforger());
         charforger.setCounterCount(CounterType.OIL, 3);
         Card top = putCardOnTopOfLibrary();
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
 
@@ -184,7 +184,7 @@ class CharforgerTest extends BaseCardTest {
         charforger.setCounterCount(CounterType.OIL, 3);
         Forest land = new Forest();
         harness.setLibrary(player1, List.of(land));
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
 
@@ -199,7 +199,7 @@ class CharforgerTest extends BaseCardTest {
         Permanent charforger = harness.addToBattlefieldAndReturn(player1, new Charforger());
         charforger.setCounterCount(CounterType.OIL, 4);
         harness.setLibrary(player1, List.of());
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, null);
         assertThat(charforger.getCounterCount(CounterType.OIL)).isEqualTo(1);
@@ -213,7 +213,7 @@ class CharforgerTest extends BaseCardTest {
         Permanent charforger = harness.addToBattlefieldAndReturn(player1, new Charforger());
         charforger.setCounterCount(CounterType.OIL, 3);
         Card top = putCardOnTopOfLibrary();
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
         harness.forceStep(TurnStep.UPKEEP);
         harness.activateAbility(player1, 0, 0, null, null);
         harness.withAutoStop(TurnStep.UPKEEP, harness::passBothPriorities);
@@ -230,12 +230,12 @@ class CharforgerTest extends BaseCardTest {
         Permanent charforger = harness.addToBattlefieldAndReturn(player1, new Charforger());
         charforger.setCounterCount(CounterType.OIL, 3);
         Card top = putCardOnTopOfLibrary();
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
 
         harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -249,7 +249,7 @@ class CharforgerTest extends BaseCardTest {
         Permanent charforger = harness.addToBattlefieldAndReturn(player1, new Charforger());
         charforger.setCounterCount(CounterType.OIL, 3);
         Card top = putCardOnTopOfLibrary();
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
         harness.activateAbility(player1, 0, 0, null, null);
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, charforger));
         harness.passBothPriorities();
@@ -271,11 +271,5 @@ class CharforgerTest extends BaseCardTest {
         Card card = new Cankerbloom();
         harness.setLibrary(player1, List.of(card));
         return card;
-    }
-
-    private void enterMainWithPriority(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

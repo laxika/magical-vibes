@@ -165,8 +165,4 @@ class ZadasCommandoTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(blocker.getCard());
         harness.assertLife(player2, 20);
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

@@ -81,9 +81,7 @@ class GroundlingPouncerTest extends BaseCardTest {
     }
 
     private Permanent addReadyPouncer(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new GroundlingPouncer());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new GroundlingPouncer());
     }
 
     @Test

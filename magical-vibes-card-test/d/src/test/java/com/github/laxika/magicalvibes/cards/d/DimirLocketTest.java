@@ -127,8 +127,6 @@ class DimirLocketTest extends BaseCardTest {
     }
 
     private Permanent addReadyLocket() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new DimirLocket());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new DimirLocket());
     }
 }

@@ -92,9 +92,7 @@ class NeglectedManorTest extends BaseCardTest {
     }
 
     private Permanent addReadyManor() {
-        Permanent manor = harness.addToBattlefieldAndReturn(player1, new NeglectedManor());
-        manor.setSummoningSick(false);
-        return manor;
+        return addCreatureReady(player1, new NeglectedManor());
     }
 
     private Permanent manor() {

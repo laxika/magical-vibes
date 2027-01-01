@@ -26,7 +26,7 @@ class ArcanumThingsTest extends BaseCardTest {
     @Test
     @DisplayName("Equipment swap exchanges Arcanum Things for an Equipment from hand")
     void exchangesEquipmentForEquipmentFromHand() {
-        Permanent creature = addCreature(new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         addEquipment(creature, new ArcanumThings());
         harness.setHand(player1, List.of(new LeoninScimitar()));
         addSwapMana();
@@ -48,7 +48,7 @@ class ArcanumThingsTest extends BaseCardTest {
     @Test
     @DisplayName("Declining Equipment swap leaves the source Equipment attached")
     void decliningLeavesSourceEquipmentInPlay() {
-        Permanent creature = addCreature(new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         addEquipment(creature, new ArcanumThings());
         harness.setHand(player1, List.of(new LeoninScimitar()));
         addSwapMana();
@@ -67,7 +67,7 @@ class ArcanumThingsTest extends BaseCardTest {
     @Test
     @DisplayName("Equipment swap does not offer an Equipment that cannot attach")
     void incompatibleEquipmentCannotBeChosen() {
-        Permanent creature = addCreature(new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         addEquipment(creature, new ArcanumThings());
         harness.setHand(player1, List.of(new KondasBanner()));
         addSwapMana();
@@ -87,8 +87,8 @@ class ArcanumThingsTest extends BaseCardTest {
     @DisplayName("Equip grants flying only to the equipped creature")
     void equipGrantsFlying() {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new ArcanumThings());
-        Permanent creature = addCreature(new GrizzlyBears());
-        Permanent other = addCreature(new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        Permanent other = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, 0, null, creature.getId());
@@ -121,7 +121,7 @@ class ArcanumThingsTest extends BaseCardTest {
     @Test
     @DisplayName("Equipment swap cannot exchange an Equipment owned by another player")
     void cannotSwapEquipmentOwnedByOpponent() {
-        Permanent creature = addCreature(new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         ArcanumThings card = new ArcanumThings();
         card.setOwnerId(player2.getId());
         addEquipment(creature, card);
@@ -139,7 +139,7 @@ class ArcanumThingsTest extends BaseCardTest {
     @Test
     @DisplayName("Equipment swap does nothing when there is no Equipment in hand")
     void noEquipmentInHand() {
-        Permanent creature = addCreature(new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         Permanent equipment = addEquipment(creature, new ArcanumThings());
         harness.setHand(player1, List.of(new GrizzlyBears()));
         addSwapMana();
@@ -157,7 +157,7 @@ class ArcanumThingsTest extends BaseCardTest {
     @Test
     @DisplayName("Equipment swap does nothing if its source has left the battlefield")
     void sourceMustRemainOnBattlefield() {
-        Permanent creature = addCreature(new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         Permanent equipment = addEquipment(creature, new ArcanumThings());
         harness.setHand(player1, List.of(new LeoninScimitar()));
         addSwapMana();
@@ -176,7 +176,7 @@ class ArcanumThingsTest extends BaseCardTest {
     @CardUsed({ArcanumThings.class, EnormousEnergyBlade.class, GrizzlyBears.class})
     @DisplayName("An Equipment attached by Equipment swap triggers its becomes-attached ability (CR 701.12e)")
     void replacementEquipmentBecomesAttached() {
-        Permanent creature = addCreature(new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         addEquipment(creature, new ArcanumThings());
         harness.setHand(player1, List.of(new EnormousEnergyBlade()));
         addSwapMana();
@@ -211,12 +211,6 @@ class ArcanumThingsTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(3);
     }
 
-    private Permanent addCreature(Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, card);
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
     private Permanent addEquipment(Permanent creature, Card card) {
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, card);
         equipment.setAttachedTo(creature.getId());
@@ -232,7 +226,7 @@ class ArcanumThingsTest extends BaseCardTest {
     @CardUsed({ArcanumThings.class, SanctuaryBlade.class, GrizzlyBears.class})
     @DisplayName("Sanctuary Blade attached by Equipment swap asks its as-attached choice after Arcanum Things returned to hand")
     void swapAsksSanctuaryBladeChoice() {
-        Permanent creature = addCreature(new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         addEquipment(creature, new ArcanumThings());
         harness.setHand(player1, List.of(new SanctuaryBlade()));
         addSwapMana();
@@ -256,7 +250,7 @@ class ArcanumThingsTest extends BaseCardTest {
     @CardUsed({ArcanumThings.class, PsychicPaper.class, GrizzlyBears.class})
     @DisplayName("Psychic Paper attached by Equipment swap asks its as-attached choice after Arcanum Things returned to hand")
     void swapAsksPsychicPaperChoice() {
-        Permanent creature = addCreature(new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         addEquipment(creature, new ArcanumThings());
         harness.setHand(player1, List.of(new PsychicPaper()));
         addSwapMana();

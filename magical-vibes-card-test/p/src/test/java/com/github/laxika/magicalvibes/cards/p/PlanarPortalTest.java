@@ -114,9 +114,7 @@ class PlanarPortalTest extends BaseCardTest {
     }
 
     private Permanent addReadyPortal(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new PlanarPortal());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new PlanarPortal());
     }
 
     @Test

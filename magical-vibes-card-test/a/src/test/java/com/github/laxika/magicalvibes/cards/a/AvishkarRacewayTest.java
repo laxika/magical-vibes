@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -22,7 +21,7 @@ class AvishkarRacewayTest extends BaseCardTest {
     @DisplayName("Taps for one colorless mana without max speed")
     void tapsForColorlessMana() {
         addRaceway(player1);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, null);
 
@@ -37,7 +36,7 @@ class AvishkarRacewayTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         gd.playerSpeeds.put(player1.getId(), 4);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.handleCardChosen(player1, 0);
@@ -55,7 +54,7 @@ class AvishkarRacewayTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Forest()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         gd.playerSpeeds.put(player1.getId(), 3);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -67,7 +66,7 @@ class AvishkarRacewayTest extends BaseCardTest {
     @DisplayName("Playing Raceway starts only its controller's engines")
     void playingRacewayStartsOnlyItsControllersEngines() {
         harness.setHand(player1, List.of(new AvishkarRaceway()));
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.playLand(player1, 0);
 
@@ -80,7 +79,7 @@ class AvishkarRacewayTest extends BaseCardTest {
     void enteringRacewayDoesNotResetExistingSpeed() {
         gd.playerSpeeds.put(player1.getId(), 3);
         harness.setHand(player1, List.of(new AvishkarRaceway()));
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.playLand(player1, 0);
 
@@ -91,7 +90,7 @@ class AvishkarRacewayTest extends BaseCardTest {
     @DisplayName("Speed increases only once a turn, and only when an opponent loses life")
     void speedIncreasesOnlyOnceWhenOpponentLosesLifeOnControllersTurn() {
         addRaceway(player1);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
         harness.runStateBasedActions();
 
         harness.inMutationScope(() -> harness.getLifeSupport()
@@ -113,7 +112,7 @@ class AvishkarRacewayTest extends BaseCardTest {
     @DisplayName("An opponent losing life on their own turn does not increase speed")
     void opponentsLifeLossOnTheirTurnDoesNotIncreaseSpeed() {
         addRaceway(player1);
-        forceSorcerySpeed(player2);
+        prepareMainPhase(player2);
         harness.runStateBasedActions();
 
         harness.inMutationScope(() -> harness.getLifeSupport()
@@ -129,7 +128,7 @@ class AvishkarRacewayTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Forest()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         gd.playerSpeeds.put(player1.getId(), 3);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.inMutationScope(() -> harness.getLifeSupport()
                 .applyLifeLoss(gd, player2.getId(), 1, "Life loss"));
@@ -152,7 +151,7 @@ class AvishkarRacewayTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         gd.playerSpeeds.put(player1.getId(), 4);
-        forceSorcerySpeed(player2);
+        prepareMainPhase(player2);
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.handleCardChosen(player1, 0);
@@ -175,7 +174,7 @@ class AvishkarRacewayTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         gd.playerSpeeds.put(player1.getId(), 4);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -194,7 +193,7 @@ class AvishkarRacewayTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Forest()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         gd.playerSpeeds.put(player1.getId(), 4);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -212,7 +211,7 @@ class AvishkarRacewayTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         gd.playerSpeeds.put(player1.getId(), 1);
         gd.playerSpeeds.put(player2.getId(), 4);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -231,7 +230,7 @@ class AvishkarRacewayTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         gd.playerSpeeds.put(player1.getId(), 4);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.handleCardChosen(player1, 1);
@@ -246,11 +245,5 @@ class AvishkarRacewayTest extends BaseCardTest {
 
     private Permanent addRaceway(Player player) {
         return harness.addToBattlefieldAndReturn(player, new AvishkarRaceway());
-    }
-
-    private void forceSorcerySpeed(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

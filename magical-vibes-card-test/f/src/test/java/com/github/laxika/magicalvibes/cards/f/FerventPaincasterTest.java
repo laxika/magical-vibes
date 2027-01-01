@@ -155,8 +155,6 @@ class FerventPaincasterTest extends BaseCardTest {
     }
 
     private Permanent addReadyPaincaster(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new FerventPaincaster());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new FerventPaincaster());
     }
 }

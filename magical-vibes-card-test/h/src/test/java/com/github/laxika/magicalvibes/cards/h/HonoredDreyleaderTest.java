@@ -152,10 +152,7 @@ class HonoredDreyleaderTest extends BaseCardTest {
             card.setToughness(1);
         }
 
-        Permanent permanent = new Permanent(card);
-        permanent.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(permanent);
-        return permanent;
+        return addCreatureReady(player, card);
     }
 
     private void triggerPermanentEntry(Player controller, Permanent enteringPermanent) {

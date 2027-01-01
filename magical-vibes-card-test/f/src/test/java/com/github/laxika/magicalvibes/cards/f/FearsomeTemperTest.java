@@ -194,8 +194,7 @@ class FearsomeTemperTest extends BaseCardTest {
     }
 
     private Permanent addEnchantedCreature() {
-        Permanent creature = harness.addToBattlefieldAndReturn(player1, new OreskosSunGuide());
-        creature.setSummoningSick(false);
+        Permanent creature = addCreatureReady(player1, new OreskosSunGuide());
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new FearsomeTemper());
         aura.setAttachedTo(creature.getId());
         return creature;

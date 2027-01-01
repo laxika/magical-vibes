@@ -122,9 +122,7 @@ class TurbulentMoorTest extends BaseCardTest {
     }
 
     private Permanent addReadyMoor(Player player) {
-        Permanent moor = harness.addToBattlefieldAndReturn(player, new TurbulentMoor());
-        moor.setSummoningSick(false);
-        return moor;
+        return addCreatureReady(player, new TurbulentMoor());
     }
 
     private void addLands(Player player, int count) {

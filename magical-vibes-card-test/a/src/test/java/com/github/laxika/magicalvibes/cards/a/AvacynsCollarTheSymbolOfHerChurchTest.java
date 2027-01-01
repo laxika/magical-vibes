@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.cards.t.TavernSmasher;
 import com.github.laxika.magicalvibes.model.DayNight;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -37,7 +36,7 @@ class AvacynsCollarTheSymbolOfHerChurchTest extends BaseCardTest {
                 new AvacynsCollarTheSymbolOfHerChurch());
         addShackleMana();
 
-        harness.activateAbility(player1, indexOf(player1, collar), null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, collar), null, creature.getId());
         harness.passBothPriorities();
 
         assertThat(collar.getAttachedTo()).isEqualTo(creature.getId());
@@ -53,7 +52,7 @@ class AvacynsCollarTheSymbolOfHerChurchTest extends BaseCardTest {
         addShackleMana();
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, collar), null, ownCreature.getId()))
+                player1, battlefieldIndex(player1, collar), null, ownCreature.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.forceActivePlayer(player1);
@@ -61,7 +60,7 @@ class AvacynsCollarTheSymbolOfHerChurchTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, collar), null, opponentCreature.getId()))
+                player1, battlefieldIndex(player1, collar), null, opponentCreature.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -71,7 +70,7 @@ class AvacynsCollarTheSymbolOfHerChurchTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player2, new BottleGnomes());
         Permanent collar = attachCollar(creature);
 
-        assertThatThrownBy(() -> declareAttackers(player2, List.of(indexOf(player2, creature))))
+        assertThatThrownBy(() -> declareAttackers(player2, List.of(battlefieldIndex(player2, creature))))
                 .isInstanceOf(IllegalStateException.class);
 
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
@@ -79,11 +78,11 @@ class AvacynsCollarTheSymbolOfHerChurchTest extends BaseCardTest {
         prepareDeclareBlockers(player1);
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, creature), indexOf(player1, attacker)))))
+                List.of(new BlockerAssignment(battlefieldIndex(player2, creature), battlefieldIndex(player1, attacker)))))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player2, indexOf(player2, creature), null, null))
+                player2, battlefieldIndex(player2, creature), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be activated");
 
@@ -109,7 +108,7 @@ class AvacynsCollarTheSymbolOfHerChurchTest extends BaseCardTest {
         Permanent elves = addCreatureReady(player2, new LlanowarElves());
         attachCollar(elves);
 
-        assertThatThrownBy(() -> harness.tapPermanent(player2, indexOf(player2, elves)))
+        assertThatThrownBy(() -> harness.tapPermanent(player2, battlefieldIndex(player2, elves)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be activated");
 
@@ -127,7 +126,7 @@ class AvacynsCollarTheSymbolOfHerChurchTest extends BaseCardTest {
         addShackleMana();
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, collar), null, artifact.getId()))
+                player1, battlefieldIndex(player1, collar), null, artifact.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(collar.isAttached()).isFalse();
@@ -172,16 +171,16 @@ class AvacynsCollarTheSymbolOfHerChurchTest extends BaseCardTest {
         Permanent collar = attachCollar(first);
         addShackleMana();
 
-        harness.activateAbility(player1, indexOf(player1, collar), null, second.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, collar), null, second.getId());
         harness.passBothPriorities();
 
         assertThat(collar.getAttachedTo()).isEqualTo(second.getId());
         assertThatThrownBy(() -> harness.activateAbility(
-                player2, indexOf(player2, second), null, null))
+                player2, battlefieldIndex(player2, second), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be activated");
 
-        harness.activateAbility(player2, indexOf(player2, first), null, null);
+        harness.activateAbility(player2, battlefieldIndex(player2, first), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(first);
@@ -196,14 +195,14 @@ class AvacynsCollarTheSymbolOfHerChurchTest extends BaseCardTest {
         Permanent collar = attachCollar(first);
         addShackleMana();
 
-        harness.activateAbility(player1, indexOf(player1, collar), null, second.getId());
-        harness.activateAbility(player2, indexOf(player2, second), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, collar), null, second.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, second), null, null);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(second);
         assertThat(collar.getAttachedTo()).isEqualTo(first.getId());
-        assertThatThrownBy(() -> declareAttackers(player2, List.of(indexOf(player2, first))))
+        assertThatThrownBy(() -> declareAttackers(player2, List.of(battlefieldIndex(player2, first))))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -216,9 +215,5 @@ class AvacynsCollarTheSymbolOfHerChurchTest extends BaseCardTest {
 
     private void addShackleMana() {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

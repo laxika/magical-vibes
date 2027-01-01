@@ -104,8 +104,6 @@ class SandsteppeCitadelTest extends BaseCardTest {
     }
 
     private Permanent addCitadelReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new SandsteppeCitadel());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new SandsteppeCitadel());
     }
 }

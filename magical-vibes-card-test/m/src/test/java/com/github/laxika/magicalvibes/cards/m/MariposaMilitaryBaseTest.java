@@ -166,9 +166,7 @@ class MariposaMilitaryBaseTest extends BaseCardTest {
     }
 
     private Permanent addReadyBase(Player player) {
-        Permanent base = harness.addToBattlefieldAndReturn(player, new MariposaMilitaryBase());
-        base.setSummoningSick(false);
-        return base;
+        return addCreatureReady(player, new MariposaMilitaryBase());
     }
 
     @Test

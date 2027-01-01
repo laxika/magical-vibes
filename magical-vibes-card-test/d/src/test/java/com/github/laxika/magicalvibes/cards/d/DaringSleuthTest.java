@@ -208,7 +208,6 @@ class DaringSleuthTest extends BaseCardTest {
                 List.of(new SacrificeSelfCost(), new DrawCardEffect()),
                 "{2}, Sacrifice this token: Draw a card."
         ));
-        Permanent clue = harness.addToBattlefieldAndReturn(player, clueCard);
-        clue.setSummoningSick(false);
+        addCreatureReady(player, clueCard);
     }
 }

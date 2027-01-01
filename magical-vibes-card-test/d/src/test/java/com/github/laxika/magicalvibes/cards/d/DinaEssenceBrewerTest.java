@@ -27,7 +27,7 @@ class DinaEssenceBrewerTest extends BaseCardTest {
     @DisplayName("Sacrificing another creature gains life and puts counters equal to its power")
     void sacrificeAbilityUsesSacrificedPower() {
         Permanent dina = addReadyDina();
-        addReadyCreature(new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setLife(player1, 10);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -66,7 +66,7 @@ class DinaEssenceBrewerTest extends BaseCardTest {
     @DisplayName("Rejects a target creature controlled by an opponent")
     void rejectsOpponentCreatureTarget() {
         addReadyDina();
-        addReadyCreature(new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
         UUID opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).getId();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -163,11 +163,7 @@ class DinaEssenceBrewerTest extends BaseCardTest {
     }
 
     private Permanent addReadyDina() {
-        return addReadyCreature(new DinaEssenceBrewer());
-    }
-
-    private Permanent addReadyCreature(com.github.laxika.magicalvibes.model.Card card) {
-        return addCreatureReady(player1, card);
+        return addCreatureReady(player1, new DinaEssenceBrewer());
     }
 
     private void chooseFirstSacrificeIfNeeded() {

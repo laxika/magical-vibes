@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -27,7 +26,7 @@ class FoggySwampHuntersTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, hunters, Keyword.MENACE)).isFalse();
 
         harness.setLibrary(player1, List.of(new FoggySwampHunters()));
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gqs.hasKeyword(gd, hunters, Keyword.LIFELINK)).isFalse();
         assertThat(gqs.hasKeyword(gd, hunters, Keyword.MENACE)).isFalse();
@@ -39,11 +38,11 @@ class FoggySwampHuntersTest extends BaseCardTest {
         Permanent hunters = addHunters();
         harness.setLibrary(player1, List.of(new FoggySwampHunters(), new FoggySwampHunters()));
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gqs.hasKeyword(gd, hunters, Keyword.LIFELINK)).isFalse();
         assertThat(gqs.hasKeyword(gd, hunters, Keyword.MENACE)).isFalse();
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gqs.hasKeyword(gd, hunters, Keyword.LIFELINK)).isTrue();
         assertThat(gqs.hasKeyword(gd, hunters, Keyword.MENACE)).isTrue();
@@ -55,8 +54,8 @@ class FoggySwampHuntersTest extends BaseCardTest {
         Permanent hunters = addHunters();
         harness.setLibrary(player2, List.of(new FoggySwampHunters(), new FoggySwampHunters()));
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(gqs.hasKeyword(gd, hunters, Keyword.LIFELINK)).isFalse();
         assertThat(gqs.hasKeyword(gd, hunters, Keyword.MENACE)).isFalse();
@@ -66,15 +65,15 @@ class FoggySwampHuntersTest extends BaseCardTest {
     void countsDrawsBeforeEnteringAndKeepsKeywordsAfterThirdDraw() {
         harness.setLibrary(player1, List.of(new FoggySwampHunters(), new FoggySwampHunters(),
                 new FoggySwampHunters()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         Permanent hunters = addHunters();
 
         assertThat(gqs.hasKeyword(gd, hunters, Keyword.LIFELINK)).isTrue();
         assertThat(gqs.hasKeyword(gd, hunters, Keyword.MENACE)).isTrue();
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gqs.hasKeyword(gd, hunters, Keyword.LIFELINK)).isTrue();
         assertThat(gqs.hasKeyword(gd, hunters, Keyword.MENACE)).isTrue();
@@ -86,8 +85,8 @@ class FoggySwampHuntersTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new FoggySwampHunters(), new FoggySwampHunters(),
                 new FoggySwampHunters(), new FoggySwampHunters()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         assertThat(gqs.hasKeyword(gd, hunters, Keyword.LIFELINK)).isTrue();
         assertThat(gqs.hasKeyword(gd, hunters, Keyword.MENACE)).isTrue();
 
@@ -98,10 +97,10 @@ class FoggySwampHuntersTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, hunters, Keyword.LIFELINK)).isFalse();
         assertThat(gqs.hasKeyword(gd, hunters, Keyword.MENACE)).isFalse();
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gqs.hasKeyword(gd, hunters, Keyword.LIFELINK)).isFalse();
         assertThat(gqs.hasKeyword(gd, hunters, Keyword.MENACE)).isFalse();
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gqs.hasKeyword(gd, hunters, Keyword.LIFELINK)).isTrue();
         assertThat(gqs.hasKeyword(gd, hunters, Keyword.MENACE)).isTrue();
@@ -111,8 +110,8 @@ class FoggySwampHuntersTest extends BaseCardTest {
     void lifelinkGainsLifeFromCombatDamageAfterTwoDraws() {
         Permanent hunters = addHunters();
         harness.setLibrary(player1, List.of(new FoggySwampHunters(), new FoggySwampHunters()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
         hunters.setAttacking(true);
@@ -143,8 +142,8 @@ class FoggySwampHuntersTest extends BaseCardTest {
         Permanent firstBlocker = harness.addToBattlefieldAndReturn(player2, new FoggySwampHunters());
         Permanent secondBlocker = harness.addToBattlefieldAndReturn(player2, new FoggySwampHunters());
         harness.setLibrary(player1, List.of(new FoggySwampHunters(), new FoggySwampHunters()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         declareAttackersAndPrepareBlockers(List.of(0));
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
@@ -166,7 +165,7 @@ class FoggySwampHuntersTest extends BaseCardTest {
         hunters.setSummoningSick(false);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new FoggySwampHunters());
         harness.setLibrary(player1, List.of(new FoggySwampHunters()));
-        draw(player1);
+        drawCard(player1);
         declareAttackersAndPrepareBlockers(List.of(0));
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
@@ -176,9 +175,5 @@ class FoggySwampHuntersTest extends BaseCardTest {
 
     private Permanent addHunters() {
         return harness.addToBattlefieldAndReturn(player1, new FoggySwampHunters());
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

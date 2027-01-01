@@ -77,9 +77,7 @@ class EzrimAgencyChiefTest extends BaseCardTest {
     }
 
     private Permanent addReadyEzrim(Player player) {
-        Permanent ezrim = harness.addToBattlefieldAndReturn(player, new EzrimAgencyChief());
-        ezrim.setSummoningSick(false);
-        return ezrim;
+        return addCreatureReady(player, new EzrimAgencyChief());
     }
 
     @Test

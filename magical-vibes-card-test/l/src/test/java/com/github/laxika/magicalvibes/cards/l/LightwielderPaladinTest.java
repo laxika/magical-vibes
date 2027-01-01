@@ -1,11 +1,9 @@
 package com.github.laxika.magicalvibes.cards.l;
 
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.b.BlackKnight;
 import com.github.laxika.magicalvibes.cards.d.DrudgeSkeletons;
@@ -27,12 +25,6 @@ import static org.assertj.core.api.Assertions.assertThat;
         BlackKnight.class, Megrim.class, Unsummon.class})
 class LightwielderPaladinTest extends BaseCardTest {
 
-    private Permanent addReadyCreature(Player player, Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
-        return perm;
-    }
-
     private void dealUnblockedDamage() {
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.BlockerDeclaration) {
             gs.declareBlockers(gd, player2, List.of());
@@ -45,8 +37,8 @@ class LightwielderPaladinTest extends BaseCardTest {
     @Test
     @DisplayName("Combat damage trigger presents may ability choice when defender has black permanent")
     void combatDamageTriggerPresentsMayChoice() {
-        Permanent paladin = addReadyCreature(player1, new LightwielderPaladin());
-        Permanent target = addReadyCreature(player2, new DrudgeSkeletons());
+        Permanent paladin = addCreatureReady(player1, new LightwielderPaladin());
+        Permanent target = addCreatureReady(player2, new DrudgeSkeletons());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(paladin)));
         dealUnblockedDamage();
@@ -60,8 +52,8 @@ class LightwielderPaladinTest extends BaseCardTest {
     @Test
     @DisplayName("Accepting may and choosing a black permanent exiles it")
     void exilesBlackPermanent() {
-        Permanent paladin = addReadyCreature(player1, new LightwielderPaladin());
-        Permanent blackKnight = addReadyCreature(player2, new DrudgeSkeletons());
+        Permanent paladin = addCreatureReady(player1, new LightwielderPaladin());
+        Permanent blackKnight = addCreatureReady(player2, new DrudgeSkeletons());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(paladin)));
         dealUnblockedDamage();
@@ -76,8 +68,8 @@ class LightwielderPaladinTest extends BaseCardTest {
     @Test
     @DisplayName("Accepting may and choosing a red permanent exiles it")
     void exilesRedPermanent() {
-        Permanent paladin = addReadyCreature(player1, new LightwielderPaladin());
-        Permanent dragon = addReadyCreature(player2, new ShivanDragon());
+        Permanent paladin = addCreatureReady(player1, new LightwielderPaladin());
+        Permanent dragon = addCreatureReady(player2, new ShivanDragon());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(paladin)));
         dealUnblockedDamage();
@@ -92,8 +84,8 @@ class LightwielderPaladinTest extends BaseCardTest {
     @Test
     @DisplayName("Declining the may ability does nothing")
     void declineDoesNothing() {
-        Permanent paladin = addReadyCreature(player1, new LightwielderPaladin());
-        Permanent blackKnight = addReadyCreature(player2, new DrudgeSkeletons());
+        Permanent paladin = addCreatureReady(player1, new LightwielderPaladin());
+        Permanent blackKnight = addCreatureReady(player2, new DrudgeSkeletons());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(paladin)));
         dealUnblockedDamage();
@@ -108,8 +100,8 @@ class LightwielderPaladinTest extends BaseCardTest {
     @Test
     @DisplayName("No trigger when defender has no black or red permanents")
     void noTriggerWhenNoValidTargets() {
-        Permanent paladin = addReadyCreature(player1, new LightwielderPaladin());
-        addReadyCreature(player2, new RuneclawBear()); // green, not a valid target
+        Permanent paladin = addCreatureReady(player1, new LightwielderPaladin());
+        addCreatureReady(player2, new RuneclawBear()); // green, not a valid target
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(paladin)));
         dealUnblockedDamage();
@@ -120,7 +112,7 @@ class LightwielderPaladinTest extends BaseCardTest {
     @Test
     @DisplayName("No trigger when defender has no permanents")
     void noTriggerWhenNoPermanents() {
-        Permanent paladin = addReadyCreature(player1, new LightwielderPaladin());
+        Permanent paladin = addCreatureReady(player1, new LightwielderPaladin());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(paladin)));
         dealUnblockedDamage();
@@ -131,10 +123,10 @@ class LightwielderPaladinTest extends BaseCardTest {
     @Test
     @DisplayName("Valid targets only include black or red permanents of the damaged player")
     void onlyBlackOrRedFromDamagedPlayer() {
-        Permanent paladin = addReadyCreature(player1, new LightwielderPaladin());
-        Permanent ownBlack = addReadyCreature(player1, new DrudgeSkeletons());  // own black permanent
-        Permanent enemyGreen = addReadyCreature(player2, new RuneclawBear()); // enemy green
-        Permanent enemyBlack = addReadyCreature(player2, new DrudgeSkeletons()); // enemy black
+        Permanent paladin = addCreatureReady(player1, new LightwielderPaladin());
+        Permanent ownBlack = addCreatureReady(player1, new DrudgeSkeletons());  // own black permanent
+        Permanent enemyGreen = addCreatureReady(player2, new RuneclawBear()); // enemy green
+        Permanent enemyBlack = addCreatureReady(player2, new DrudgeSkeletons()); // enemy black
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(paladin)));
         dealUnblockedDamage();
@@ -149,8 +141,8 @@ class LightwielderPaladinTest extends BaseCardTest {
     @DisplayName("Paladin deals combat damage even if may is declined")
     void dealsCombatDamage() {
         harness.setLife(player2, 20);
-        Permanent paladin = addReadyCreature(player1, new LightwielderPaladin());
-        Permanent target = addReadyCreature(player2, new DrudgeSkeletons());
+        Permanent paladin = addCreatureReady(player1, new LightwielderPaladin());
+        Permanent target = addCreatureReady(player2, new DrudgeSkeletons());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(paladin)));
         dealUnblockedDamage();
@@ -165,8 +157,8 @@ class LightwielderPaladinTest extends BaseCardTest {
     @Test
     @DisplayName("Game advances after exile choice is made")
     void gameAdvancesAfterChoice() {
-        Permanent paladin = addReadyCreature(player1, new LightwielderPaladin());
-        Permanent blackKnight = addReadyCreature(player2, new DrudgeSkeletons());
+        Permanent paladin = addCreatureReady(player1, new LightwielderPaladin());
+        Permanent blackKnight = addCreatureReady(player2, new DrudgeSkeletons());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(paladin)));
         dealUnblockedDamage();
@@ -181,7 +173,7 @@ class LightwielderPaladinTest extends BaseCardTest {
     @Test
     @DisplayName("The trigger can exile a black noncreature permanent")
     void exilesBlackEnchantment() {
-        Permanent paladin = addReadyCreature(player1, new LightwielderPaladin());
+        Permanent paladin = addCreatureReady(player1, new LightwielderPaladin());
         Permanent enchantment = harness.addToBattlefieldAndReturn(player2, new Megrim());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(paladin)));
@@ -198,9 +190,9 @@ class LightwielderPaladinTest extends BaseCardTest {
     @Test
     @DisplayName("Protection from white prevents a black permanent from being targeted")
     void cannotTargetBlackKnight() {
-        Permanent paladin = addReadyCreature(player1, new LightwielderPaladin());
-        Permanent protectedKnight = addReadyCreature(player2, new BlackKnight());
-        Permanent target = addReadyCreature(player2, new DrudgeSkeletons());
+        Permanent paladin = addCreatureReady(player1, new LightwielderPaladin());
+        Permanent protectedKnight = addCreatureReady(player2, new BlackKnight());
+        Permanent target = addCreatureReady(player2, new DrudgeSkeletons());
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(paladin)));
         dealUnblockedDamage();
@@ -213,9 +205,9 @@ class LightwielderPaladinTest extends BaseCardTest {
     @Test
     @DisplayName("A target returned to hand in response is not replaced by another target")
     void targetLeavingBattlefieldStopsExile() {
-        Permanent paladin = addReadyCreature(player1, new LightwielderPaladin());
-        Permanent target = addReadyCreature(player2, new DrudgeSkeletons());
-        addReadyCreature(player2, new ShivanDragon());
+        Permanent paladin = addCreatureReady(player1, new LightwielderPaladin());
+        Permanent target = addCreatureReady(player2, new DrudgeSkeletons());
+        addCreatureReady(player2, new ShivanDragon());
         harness.setHand(player1, List.of(new Unsummon()));
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(paladin)));
@@ -236,8 +228,8 @@ class LightwielderPaladinTest extends BaseCardTest {
     @Test
     @DisplayName("The trigger still resolves after Paladin leaves the battlefield")
     void sourceLeavingBattlefieldDoesNotStopExile() {
-        Permanent paladin = addReadyCreature(player1, new LightwielderPaladin());
-        Permanent target = addReadyCreature(player2, new DrudgeSkeletons());
+        Permanent paladin = addCreatureReady(player1, new LightwielderPaladin());
+        Permanent target = addCreatureReady(player2, new DrudgeSkeletons());
         harness.setHand(player1, List.of(new Unsummon()));
 
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(paladin)));
@@ -258,9 +250,9 @@ class LightwielderPaladinTest extends BaseCardTest {
     @Test
     @DisplayName("First strike kills a blocker without triggering the player damage ability")
     void blockedPaladinDoesNotTrigger() {
-        Permanent paladin = addReadyCreature(player1, new LightwielderPaladin());
-        addReadyCreature(player2, new RuneclawBear());
-        addReadyCreature(player2, new DrudgeSkeletons());
+        Permanent paladin = addCreatureReady(player1, new LightwielderPaladin());
+        addCreatureReady(player2, new RuneclawBear());
+        addCreatureReady(player2, new DrudgeSkeletons());
         harness.setLife(player2, 20);
 
         declareAttackersAndPrepareBlockers(

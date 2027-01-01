@@ -25,7 +25,7 @@ class BoundInGoldTest extends BaseCardTest {
     @Test
     @DisplayName("Bound in Gold can enchant a permanent and stops its non-mana abilities")
     void enchantsPermanentAndStopsNonManaAbilities() {
-        Permanent fountain = addPermanent(player1, new FountainOfYouth());
+        Permanent fountain = addCreatureReady(player1, new FountainOfYouth());
         castBoundInGold(player2, fountain);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -78,7 +78,7 @@ class BoundInGoldTest extends BaseCardTest {
     void enchantedCreatureCannotCrewVehicle() {
         Permanent enchantedCreature = addCreatureReady(player1, new GrizzlyBears());
         Permanent otherCreature = addCreatureReady(player1, new GrizzlyBears());
-        Permanent copter = addPermanent(player1, new SmugglersCopter());
+        Permanent copter = addCreatureReady(player1, new SmugglersCopter());
         castBoundInGold(player2, enchantedCreature);
 
         harness.activateAbility(player1, 2, null, null);
@@ -93,7 +93,7 @@ class BoundInGoldTest extends BaseCardTest {
     @DisplayName("An enchanted Vehicle cannot activate its own crew ability")
     void enchantedVehicleCannotActivateCrew() {
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
-        Permanent copter = addPermanent(player1, new SmugglersCopter());
+        Permanent copter = addCreatureReady(player1, new SmugglersCopter());
         castBoundInGold(player2, copter);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, null, null))
@@ -106,7 +106,7 @@ class BoundInGoldTest extends BaseCardTest {
     @Test
     @DisplayName("Non-mana abilities become usable again when Bound in Gold leaves")
     void abilityBecomesUsableAfterAuraLeaves() {
-        Permanent fountain = addPermanent(player1, new FountainOfYouth());
+        Permanent fountain = addCreatureReady(player1, new FountainOfYouth());
         castBoundInGold(player2, fountain);
         Permanent aura = findPermanent(player2, "Bound in Gold");
         gd.playerBattlefields.get(player2.getId()).remove(aura);
@@ -119,12 +119,6 @@ class BoundInGoldTest extends BaseCardTest {
 
         assertThat(fountain.isTapped()).isTrue();
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore + 1);
-    }
-
-    private Permanent addPermanent(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 
     private void castBoundInGold(Player controller, Permanent target) {

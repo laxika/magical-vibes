@@ -24,7 +24,7 @@ class WitchsMarkTest extends BaseCardTest {
         Card firstDraw = new Forest();
         Card secondDraw = new Forest();
         Permanent target = harness.addToBattlefieldAndReturn(player1, new BoundaryLandsRanger());
-        setDeck(firstDraw, secondDraw);
+        harness.setLibrary(player1, firstDraw, secondDraw);
         harness.setHand(player1, List.of(new WitchsMark(), discarded));
         addMana();
 
@@ -45,7 +45,7 @@ class WitchsMarkTest extends BaseCardTest {
         Card kept = new BoundaryLandsRanger();
         Card topCard = new Forest();
         Permanent target = harness.addToBattlefieldAndReturn(player1, new BoundaryLandsRanger());
-        setDeck(topCard);
+        harness.setLibrary(player1, topCard);
         harness.setHand(player1, List.of(new WitchsMark(), kept));
         addMana();
 
@@ -87,7 +87,7 @@ class WitchsMarkTest extends BaseCardTest {
         Card discarded = new BoundaryLandsRanger();
         Card firstDraw = new Forest();
         Card secondDraw = new Forest();
-        setDeck(firstDraw, secondDraw);
+        harness.setLibrary(player1, firstDraw, secondDraw);
         harness.setHand(player1, List.of(new WitchsMark(), discarded));
         addMana();
 
@@ -104,7 +104,7 @@ class WitchsMarkTest extends BaseCardTest {
     void emptyHandCannotDrawButStillCreatesRole() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new BoundaryLandsRanger());
         Card topCard = new Forest();
-        setDeck(topCard);
+        harness.setLibrary(player1, topCard);
         harness.setHand(player1, List.of(new WitchsMark()));
         addMana();
 
@@ -120,7 +120,7 @@ class WitchsMarkTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new BoundaryLandsRanger());
         Card kept = new Forest();
         Card topCard = new Forest();
-        setDeck(topCard);
+        harness.setLibrary(player1, topCard);
         harness.setHand(player1, List.of(new WitchsMark(), kept));
         addMana();
         harness.castSorcery(player1, 0, List.of(target.getId()));
@@ -177,10 +177,6 @@ class WitchsMarkTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(target.getCard());
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
-    }
-
-    private void setDeck(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     private void addMana() {

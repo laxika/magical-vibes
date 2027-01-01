@@ -28,7 +28,7 @@ class ForcemageAdvocateTest extends BaseCardTest {
         Card returnedCard = new KrosanReclamation();
         harness.setGraveyard(player2, List.of(returnedCard));
 
-        harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(returnedCard.getId(), creature.getId()));
         harness.passBothPriorities();
 
@@ -45,7 +45,7 @@ class ForcemageAdvocateTest extends BaseCardTest {
         Card ownCard = new KrosanReclamation();
         harness.setGraveyard(player1, List.of(ownCard));
 
-        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(ownCard.getId(), creature.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -57,7 +57,7 @@ class ForcemageAdvocateTest extends BaseCardTest {
         Card returnedCard = new KrosanReclamation();
         harness.setGraveyard(player2, List.of(returnedCard));
 
-        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(returnedCard.getId(), nonCreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -70,10 +70,10 @@ class ForcemageAdvocateTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(returnedCard));
 
         var ability = advocate.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst();
-        ValidTargetsResponse firstTargets = harness.getValidTargetService().computeValidTargetsForAbility(gd, advocate.getCard(), ability, player1.getId(), index(advocate), List.of(), null);
+        ValidTargetsResponse firstTargets = harness.getValidTargetService().computeValidTargetsForAbility(gd, advocate.getCard(), ability, player1.getId(), battlefieldIndex(advocate), List.of(), null);
         assertThat(firstTargets.validGraveyardCardIds()).containsExactly(returnedCard.getId());
 
-        ValidTargetsResponse creatureTargets = harness.getValidTargetService().computeValidTargetsForAbility(gd, advocate.getCard(), ability, player1.getId(), index(advocate), List.of(returnedCard.getId()), null);
+        ValidTargetsResponse creatureTargets = harness.getValidTargetService().computeValidTargetsForAbility(gd, advocate.getCard(), ability, player1.getId(), battlefieldIndex(advocate), List.of(returnedCard.getId()), null);
         assertThat(creatureTargets.validPermanentIds()).contains(creature.getId());
     }
 
@@ -84,7 +84,7 @@ class ForcemageAdvocateTest extends BaseCardTest {
         Card returnedCard = new KrosanReclamation();
         harness.setGraveyard(player2, List.of(returnedCard));
 
-        harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(returnedCard.getId(), creature.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(creature);
         harness.passBothPriorities();
@@ -101,7 +101,7 @@ class ForcemageAdvocateTest extends BaseCardTest {
         Card returnedCard = new KrosanReclamation();
         harness.setGraveyard(player2, List.of(returnedCard));
 
-        harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(returnedCard.getId(), creature.getId()));
         harness.setGraveyard(player2, List.of());
         harness.passBothPriorities();
@@ -116,7 +116,7 @@ class ForcemageAdvocateTest extends BaseCardTest {
         Card returnedCard = new EpicStruggle();
         harness.setGraveyard(player2, List.of(returnedCard));
 
-        harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(returnedCard.getId(), advocate.getId()));
         harness.passBothPriorities();
 
@@ -130,7 +130,7 @@ class ForcemageAdvocateTest extends BaseCardTest {
         Card returnedCard = new KrosanReclamation();
         harness.setGraveyard(player2, List.of(returnedCard));
 
-        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(returnedCard.getId(), advocate.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -142,17 +142,13 @@ class ForcemageAdvocateTest extends BaseCardTest {
         Card returnedCard = new KrosanReclamation();
         harness.setGraveyard(player2, List.of(returnedCard));
 
-        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(returnedCard.getId(), advocate.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
     private Permanent addReadyAdvocate() {
         return addCreatureReady(player1, new ForcemageAdvocate());
-    }
-
-    private int index(Permanent advocate) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(advocate);
     }
 
     @Test
@@ -162,7 +158,7 @@ class ForcemageAdvocateTest extends BaseCardTest {
         Card returnedCard = new FuneralPyre();
         harness.setGraveyard(player2, List.of(returnedCard));
 
-        harness.activateAbilityWithMultiTargets(player1, index(advocate), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(returnedCard.getId(), creature.getId()));
         harness.passBothPriorities();
 

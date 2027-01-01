@@ -28,8 +28,7 @@ class GoblinArsonistTest extends BaseCardTest {
         arsonist.setSummoningSick(false);
         arsonist.setAttacking(true);
 
-        Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GorehornMinotaurs());
-        blocker.setSummoningSick(false);
+        Permanent blocker = addCreatureReady(player2, new GorehornMinotaurs());
         blocker.setBlocking(true);
         blockAttackerAt(blocker, 0);
 

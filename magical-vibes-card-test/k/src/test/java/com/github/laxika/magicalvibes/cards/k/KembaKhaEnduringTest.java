@@ -231,8 +231,7 @@ class KembaKhaEnduringTest extends BaseCardTest {
     }
 
     private Permanent addEquipment(Player player, Permanent host) {
-        Permanent equipment = harness.addToBattlefieldAndReturn(player, new LeoninScimitar());
-        equipment.setSummoningSick(false);
+        Permanent equipment = addCreatureReady(player, new LeoninScimitar());
         if (host != null) {
             equipment.setAttachedTo(host.getId());
         }

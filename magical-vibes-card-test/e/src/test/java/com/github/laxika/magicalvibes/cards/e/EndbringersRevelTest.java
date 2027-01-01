@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.r.RhysticCave;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -26,7 +25,7 @@ class EndbringersRevelTest extends BaseCardTest {
         int revelIndex = addRevelIndex();
         Card creature = new DivingGriffin();
         harness.setGraveyard(player2, List.of(creature));
-        prepareForSorcerySpeedActivation(player2);
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.COLORLESS, 4);
 
         harness.activateAbilityWithGraveyardTargets(player2, revelIndex, 0, List.of(creature.getId()));
@@ -42,7 +41,7 @@ class EndbringersRevelTest extends BaseCardTest {
         int revelIndex = addRevelIndex();
         Card creature = new DivingGriffin();
         harness.setGraveyard(player2, List.of(creature));
-        prepareForSorcerySpeedActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.activateAbilityWithGraveyardTargets(player1, revelIndex, 0, List.of(creature.getId()));
@@ -58,7 +57,7 @@ class EndbringersRevelTest extends BaseCardTest {
         int revelIndex = addRevelIndex();
         Card creature = new DivingGriffin();
         harness.setGraveyard(player1, List.of(creature));
-        prepareForSorcerySpeedActivation(player2);
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.COLORLESS, 4);
 
         harness.activateAbilityWithGraveyardTargets(player2, revelIndex, 0, List.of(creature.getId()));
@@ -91,7 +90,7 @@ class EndbringersRevelTest extends BaseCardTest {
         int revelIndex = addRevelIndex();
         Card creature = new DivingGriffin();
         harness.setGraveyard(player2, List.of(creature));
-        prepareForSorcerySpeedActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player2, ManaColor.COLORLESS, 4);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
@@ -106,7 +105,7 @@ class EndbringersRevelTest extends BaseCardTest {
         int revelIndex = addRevelIndex();
         Card nonCreature = new RhysticCave();
         harness.setGraveyard(player1, List.of(nonCreature));
-        prepareForSorcerySpeedActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
@@ -120,7 +119,7 @@ class EndbringersRevelTest extends BaseCardTest {
         int revelIndex = addRevelIndex();
         Card creature = new DivingGriffin();
         harness.setGraveyard(player1, List.of(creature));
-        prepareForSorcerySpeedActivation(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(
                 player1, revelIndex, 0, List.of(creature.getId())))
@@ -133,7 +132,7 @@ class EndbringersRevelTest extends BaseCardTest {
         int revelIndex = addRevelIndex();
         Card creature = new DivingGriffin();
         harness.setGraveyard(player1, List.of(creature));
-        prepareForSorcerySpeedActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 8);
 
         harness.activateAbilityWithGraveyardTargets(player1, revelIndex, 0, List.of(creature.getId()));
@@ -150,7 +149,7 @@ class EndbringersRevelTest extends BaseCardTest {
         int revelIndex = addRevelIndex();
         Card creature = new DivingGriffin();
         harness.setGraveyard(player2, List.of(creature));
-        prepareForSorcerySpeedActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.activateAbilityWithGraveyardTargets(player1, revelIndex, 0, List.of(creature.getId()));
@@ -170,7 +169,7 @@ class EndbringersRevelTest extends BaseCardTest {
         int revelIndex = addRevelIndex();
         Card creature = new DivingGriffin();
         harness.setGraveyard(player2, List.of(creature));
-        prepareForSorcerySpeedActivation(player2);
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.COLORLESS, 4);
 
         harness.activateAbilityWithGraveyardTargets(player2, revelIndex, 0, List.of(creature.getId()));
@@ -190,7 +189,7 @@ class EndbringersRevelTest extends BaseCardTest {
         Card first = new DivingGriffin();
         Card second = new DivingGriffin();
         harness.setGraveyard(player2, List.of(first, second));
-        prepareForSorcerySpeedActivation(player2);
+        prepareMainPhase(player2);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.addMana(player2, ManaColor.WHITE, 8);
 
@@ -207,11 +206,5 @@ class EndbringersRevelTest extends BaseCardTest {
     private int addRevelIndex() {
         Permanent revel = harness.addToBattlefieldAndReturn(player1, new EndbringersRevel());
         return gd.playerBattlefields.get(player1.getId()).indexOf(revel);
-    }
-
-    private void prepareForSorcerySpeedActivation(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

@@ -154,8 +154,7 @@ class ConsecratedByBloodTest extends BaseCardTest {
 
     /** Puts a ready Grizzly Bears on player1's battlefield enchanted by a resolved Consecrated by Blood. */
     private Permanent enchantedBears() {
-        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        bears.setSummoningSick(false);
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new ConsecratedByBlood()));
         harness.addMana(player1, ManaColor.BLACK, 4);
         harness.castEnchantment(player1, 0, bears.getId());

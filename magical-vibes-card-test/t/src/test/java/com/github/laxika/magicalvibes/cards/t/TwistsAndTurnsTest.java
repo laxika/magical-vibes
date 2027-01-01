@@ -118,8 +118,7 @@ class TwistsAndTurnsTest extends BaseCardTest {
 
     private Permanent addTransformedMaze(Player player) {
         TwistsAndTurns frontFace = new TwistsAndTurns();
-        Permanent maze = harness.addToBattlefieldAndReturn(player, frontFace);
-        maze.setSummoningSick(false);
+        Permanent maze = addCreatureReady(player, frontFace);
         maze.setCard(frontFace.getBackFaceCard());
         maze.setTransformed(true);
         return maze;

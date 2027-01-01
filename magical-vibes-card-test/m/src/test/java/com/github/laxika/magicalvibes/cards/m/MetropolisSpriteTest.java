@@ -105,8 +105,6 @@ class MetropolisSpriteTest extends BaseCardTest {
     }
 
     private Permanent addReadyMetropolisSprite(Player player) {
-        Permanent sprite = harness.addToBattlefieldAndReturn(player, new MetropolisSprite());
-        sprite.setSummoningSick(false);
-        return sprite;
+        return addCreatureReady(player, new MetropolisSprite());
     }
 }

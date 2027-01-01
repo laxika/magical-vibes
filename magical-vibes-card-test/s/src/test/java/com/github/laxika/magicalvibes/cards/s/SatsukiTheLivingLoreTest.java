@@ -167,10 +167,6 @@ class SatsukiTheLivingLoreTest extends BaseCardTest {
         harness.assertNotInHand(player1, "Jukai Naturalist");
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     private void killSatsuki() {
         Permanent satsuki = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard() instanceof SatsukiTheLivingLore)

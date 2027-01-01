@@ -119,9 +119,7 @@ class SlumberingCerberusTest extends BaseCardTest {
     }
 
     private Permanent addReadyCerberus(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SlumberingCerberus());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SlumberingCerberus());
     }
 
     private void advanceToNextTurn(Player currentActivePlayer) {

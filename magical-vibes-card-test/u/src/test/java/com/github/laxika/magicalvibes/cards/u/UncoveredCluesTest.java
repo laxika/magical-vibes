@@ -22,7 +22,7 @@ class UncoveredCluesTest extends BaseCardTest {
     @Test
     @DisplayName("Offers a multi-pick of instant/sorcery cards among the top four, capped at two")
     void offersMultiPickCappedAtTwo() {
-        setupTopFour(List.of(new Shock(), new GrizzlyBears(), new Shock(), new Forest()));
+        harness.setLibrary(player1, List.of(new Shock(), new GrizzlyBears(), new Shock(), new Forest()));
         castClues();
 
         GameData gd = harness.getGameData();
@@ -38,7 +38,7 @@ class UncoveredCluesTest extends BaseCardTest {
     void putsTwoChosenCardsIntoHand() {
         Shock first = new Shock();
         Shock second = new Shock();
-        setupTopFour(List.of(first, new GrizzlyBears(), second, new Forest()));
+        harness.setLibrary(player1, List.of(first, new GrizzlyBears(), second, new Forest()));
         castClues();
 
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
@@ -51,7 +51,7 @@ class UncoveredCluesTest extends BaseCardTest {
     @Test
     @DisplayName("Declining reveals keeps hand empty and bottoms all four looked-at cards")
     void decliningKeepsHandEmpty() {
-        setupTopFour(List.of(new Shock(), new GrizzlyBears(), new Shock(), new Forest()));
+        harness.setLibrary(player1, List.of(new Shock(), new GrizzlyBears(), new Shock(), new Forest()));
         castClues();
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -65,7 +65,7 @@ class UncoveredCluesTest extends BaseCardTest {
     @Test
     @DisplayName("With no instant or sorcery among the top four, nothing goes to hand")
     void noMatchingCardsPutsNothingIntoHand() {
-        setupTopFour(List.of(new GrizzlyBears(), new Forest(), new GrizzlyBears(), new Forest()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new Forest(), new GrizzlyBears(), new Forest()));
         castClues();
 
         GameData gd = harness.getGameData();
@@ -139,9 +139,5 @@ class UncoveredCluesTest extends BaseCardTest {
     private void castClues() {
         harness.castFromHand(player1, new UncoveredClues(), "{2}{U}");
         harness.passBothPriorities();
-    }
-
-    private void setupTopFour(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 }

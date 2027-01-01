@@ -75,7 +75,7 @@ class BrasssTunnelGrinderTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(discovered));
         harness.setHand(player1, List.of(new BrasssTunnelGrinder()));
 
-        harness.activateAbility(player1, indexOf(player1, rift), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, rift), 0, null, null);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castArtifact(player1, 0);
         harness.passBothPriorities();
@@ -169,7 +169,7 @@ class BrasssTunnelGrinderTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(discovered));
         harness.setHand(player1, List.of(spell));
         harness.setHand(player2, List.of(new ConfoundingRiddle()));
-        harness.activateAbility(player1, indexOf(player1, rift), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, rift), 0, null, null);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castArtifact(player1, 0);
         harness.addMana(player2, ManaColor.BLUE, 1);
@@ -206,7 +206,7 @@ class BrasssTunnelGrinderTest extends BaseCardTest {
         Permanent rift = addTransformedGrinder();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SunshotMilitia());
         harness.setHand(player1, List.of(new Abrade()));
-        harness.activateAbility(player1, indexOf(player1, rift), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, rift), 0, null, null);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castModalInstantWithModes(player1, 0, 1, new int[]{0}, target.getId(), List.of());
 
@@ -226,10 +226,6 @@ class BrasssTunnelGrinderTest extends BaseCardTest {
         permanent.setCard(card.getBackFaceCard());
         permanent.setTransformed(true);
         return permanent;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
 

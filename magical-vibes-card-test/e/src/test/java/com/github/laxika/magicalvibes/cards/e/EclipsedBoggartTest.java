@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -26,7 +25,7 @@ class EclipsedBoggartTest extends BaseCardTest {
         GoblinArsonist goblin = new GoblinArsonist();
         Swamp swamp = new Swamp();
         Mountain mountain = new Mountain();
-        setupTopCards(List.of(goblin, new Plains(), swamp, mountain));
+        harness.setLibrary(player1, List.of(goblin, new Plains(), swamp, mountain));
         castAndResolveEtb();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -40,7 +39,7 @@ class EclipsedBoggartTest extends BaseCardTest {
     @DisplayName("Choosing a matching card puts it into hand and bottoms the rest randomly")
     void choosingMatchingCardPutsItIntoHand() {
         GoblinArsonist goblin = new GoblinArsonist();
-        setupTopCards(List.of(goblin, new Plains(), new GrizzlyBears(), new Plains()));
+        harness.setLibrary(player1, List.of(goblin, new Plains(), new GrizzlyBears(), new Plains()));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of(goblin.getId()));
@@ -54,7 +53,7 @@ class EclipsedBoggartTest extends BaseCardTest {
     @DisplayName("Declining the optional reveal bottoms all four cards")
     void decliningBottomsEverything() {
         GoblinArsonist goblin = new GoblinArsonist();
-        setupTopCards(List.of(goblin, new Plains(), new GrizzlyBears(), new Plains()));
+        harness.setLibrary(player1, List.of(goblin, new Plains(), new GrizzlyBears(), new Plains()));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -67,7 +66,7 @@ class EclipsedBoggartTest extends BaseCardTest {
     @Test
     @DisplayName("With no Goblin, Swamp, or Mountain among the top four, no choice is needed")
     void noMatchingCardNeedsNoChoice() {
-        setupTopCards(List.of(new GrizzlyBears(), new Plains(), new GrizzlyBears(), new Plains()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new Plains(), new GrizzlyBears(), new Plains()));
         castAndResolveEtb();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -82,7 +81,7 @@ class EclipsedBoggartTest extends BaseCardTest {
         Plains second = new Plains();
         Plains third = new Plains();
         Mountain untouched = new Mountain();
-        setupTopCards(List.of(swamp, first, second, third, untouched));
+        harness.setLibrary(player1, List.of(swamp, first, second, third, untouched));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of(swamp.getId()));
@@ -99,7 +98,7 @@ class EclipsedBoggartTest extends BaseCardTest {
     void shortLibraryAllowsChoosingMountain() {
         Mountain mountain = new Mountain();
         Plains plains = new Plains();
-        setupTopCards(List.of(plains, mountain));
+        harness.setLibrary(player1, List.of(plains, mountain));
         castAndResolveEtb();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -115,16 +114,13 @@ class EclipsedBoggartTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library finishes the triggered ability without a choice")
     void emptyLibraryFinishesWithoutChoice() {
-        setupTopCards(List.of());
+        harness.setLibrary(player1, List.of());
         castAndResolveEtb();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
-    }
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private void castAndResolveEtb() {

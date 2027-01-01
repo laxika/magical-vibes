@@ -163,8 +163,6 @@ class NeglectedHeirloomTest extends BaseCardTest {
     }
 
     private Permanent addHeirloomReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new NeglectedHeirloom());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new NeglectedHeirloom());
     }
 }

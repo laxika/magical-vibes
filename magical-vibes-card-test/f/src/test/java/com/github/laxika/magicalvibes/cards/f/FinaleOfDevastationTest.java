@@ -40,7 +40,7 @@ class FinaleOfDevastationTest extends BaseCardTest {
         Card libraryAirElemental = new AirElemental();
         Card graveyardBear = new GrizzlyBears();
         Card graveyardAirElemental = new AirElemental();
-        setLibrary(libraryBear, libraryAirElemental);
+        harness.setLibrary(player1, libraryBear, libraryAirElemental);
         harness.setGraveyard(player1, List.of(graveyardBear, graveyardAirElemental));
 
         castFinale(2);
@@ -64,7 +64,7 @@ class FinaleOfDevastationTest extends BaseCardTest {
     @DisplayName("At X=10, gives all controlled creatures +X/+X and haste")
     void givesBonusAtTen() {
         Card libraryCreature = new LlanowarElves();
-        setLibrary(libraryCreature);
+        harness.setLibrary(player1, libraryCreature);
         harness.addToBattlefield(player1, new GrizzlyBears());
 
         castFinale(10);
@@ -96,7 +96,7 @@ class FinaleOfDevastationTest extends BaseCardTest {
     @DisplayName("No bonus below ten")
     void noBonusBelowTen() {
         Card creature = new GrizzlyBears();
-        setLibrary(creature);
+        harness.setLibrary(player1, creature);
         castFinale(9);
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardFound(player1, creature);
@@ -111,7 +111,7 @@ class FinaleOfDevastationTest extends BaseCardTest {
     @Test
     @DisplayName("Bonus without finding creature only affects existing own creatures and expires")
     void bonusWithoutFindingCreatureOnlyAffectsExistingOwnCreaturesAndExpires() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         harness.setGraveyard(player1, List.of());
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new GrizzlyBears());
@@ -141,7 +141,7 @@ class FinaleOfDevastationTest extends BaseCardTest {
     @Test
     @DisplayName("Bonus still applies when library search finds nothing by choice")
     void bonusStillAppliesWhenLibrarySearchFindsNothingByChoice() {
-        setLibrary(new LlanowarElves());
+        harness.setLibrary(player1, new LlanowarElves());
         harness.addToBattlefield(player1, new GrizzlyBears());
         castFinale(10);
         harness.handleMayAbilityChosen(player1, true);
@@ -158,7 +158,7 @@ class FinaleOfDevastationTest extends BaseCardTest {
     @DisplayName("A creature with X in its cost gets the bonus before state-based actions")
     void creatureWithXInItsCostGetsBonusBeforeStateBasedActions() {
         Card creature = new UginsConjurant();
-        setLibrary(creature);
+        harness.setLibrary(player1, creature);
         castFinale(10);
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardFound(player1, creature);
@@ -177,7 +177,7 @@ class FinaleOfDevastationTest extends BaseCardTest {
     void onlyGraveyardCreatureIsFoundUnasked() {
         Card bears = new GrizzlyBears();
         harness.addToBattlefield(player1, new DesecratedTomb());
-        setLibrary(new LlanowarElves());
+        harness.setLibrary(player1, new LlanowarElves());
         harness.setGraveyard(player1, List.of(bears));
         castFinale(2);
 
@@ -194,7 +194,7 @@ class FinaleOfDevastationTest extends BaseCardTest {
     void creaturesThatCannotEnterAreNotOffered() {
         harness.addToBattlefield(player2, new GrafdiggersCage());
         Permanent elves = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
-        setLibrary(new GrizzlyBears());
+        harness.setLibrary(player1, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(new GrizzlyBears()));
         castFinale(10);
 
@@ -210,7 +210,7 @@ class FinaleOfDevastationTest extends BaseCardTest {
     @DisplayName("Under an opponent's Opposition Agent, the found creature is exiled instead of entering")
     void oppositionAgentExilesTheFoundCreature() {
         Card bears = new GrizzlyBears();
-        setLibrary(bears);
+        harness.setLibrary(player1, bears);
         harness.setGraveyard(player1, List.of());
         harness.addToBattlefield(player2, new OppositionAgent());
         castFinale(2);
@@ -227,9 +227,5 @@ class FinaleOfDevastationTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FinaleOfDevastation()));
         harness.addMana(player1, ManaColor.GREEN, xValue + 2);
         harness.castAndResolveSorcery(player1, 0, xValue);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

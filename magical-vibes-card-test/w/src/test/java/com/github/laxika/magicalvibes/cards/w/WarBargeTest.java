@@ -24,9 +24,9 @@ class WarBargeTest extends BaseCardTest {
         Permanent barge = addBarge();
         Permanent troll = addDrowned(player2);
 
-        enterMain();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(barge), 0, null, troll.getId());
+        harness.activateAbility(player1, battlefieldIndex(barge), 0, null, troll.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, troll, Keyword.ISLANDWALK)).isTrue();
@@ -45,11 +45,11 @@ class WarBargeTest extends BaseCardTest {
         WaitingEffects.addRegenerationShields(gd, firstDrowned.getId(), 1);
         WaitingEffects.addRegenerationShields(gd, secondDrowned.getId(), 1);
 
-        enterMain();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 6);
-        harness.activateAbility(player1, indexOf(barge), 0, null, firstDrowned.getId());
+        harness.activateAbility(player1, battlefieldIndex(barge), 0, null, firstDrowned.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(barge), 0, null, secondDrowned.getId());
+        harness.activateAbility(player1, battlefieldIndex(barge), 0, null, secondDrowned.getId());
         harness.passBothPriorities();
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, barge));
@@ -68,9 +68,9 @@ class WarBargeTest extends BaseCardTest {
         Permanent drowned = addDrowned(player2);
         WaitingEffects.addRegenerationShields(gd, drowned.getId(), 1);
 
-        enterMain();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(barge), 0, null, drowned.getId());
+        harness.activateAbility(player1, battlefieldIndex(barge), 0, null, drowned.getId());
         harness.passBothPriorities();
 
         harness.inMutationScope(() -> harness.departures().destroy(gd, barge));
@@ -86,9 +86,9 @@ class WarBargeTest extends BaseCardTest {
         Permanent barge = addBarge();
         Permanent originalDrowned = addDrowned(player2);
 
-        enterMain();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(barge), 0, null, originalDrowned.getId());
+        harness.activateAbility(player1, battlefieldIndex(barge), 0, null, originalDrowned.getId());
         harness.passBothPriorities();
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
@@ -109,9 +109,9 @@ class WarBargeTest extends BaseCardTest {
         Permanent originalBarge = addBarge();
         Permanent drowned = addDrowned(player2);
 
-        enterMain();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(originalBarge), 0, null, drowned.getId());
+        harness.activateAbility(player1, battlefieldIndex(originalBarge), 0, null, drowned.getId());
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToHand(gd, originalBarge));
@@ -133,9 +133,9 @@ class WarBargeTest extends BaseCardTest {
         Permanent barge = addBarge();
         Permanent troll = addDrowned(player2);
 
-        enterMain();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(barge), 0, null, troll.getId());
+        harness.activateAbility(player1, battlefieldIndex(barge), 0, null, troll.getId());
         harness.passBothPriorities();
 
         advanceToNextTurn(player1);
@@ -151,9 +151,9 @@ class WarBargeTest extends BaseCardTest {
         Permanent barge = addBarge();
         Permanent otherBarge = harness.addToBattlefieldAndReturn(player2, new WarBarge());
 
-        enterMain();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(barge), 0, null, otherBarge.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(barge), 0, null, otherBarge.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -164,9 +164,9 @@ class WarBargeTest extends BaseCardTest {
         barge.tap();
         Permanent drowned = addDrowned(player1);
 
-        enterMain();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(barge), 0, null, drowned.getId());
+        harness.activateAbility(player1, battlefieldIndex(barge), 0, null, drowned.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, drowned, Keyword.ISLANDWALK)).isTrue();
@@ -185,9 +185,9 @@ class WarBargeTest extends BaseCardTest {
         Permanent barge = addBarge();
         Permanent originalDrowned = addDrowned(player2);
 
-        enterMain();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(barge), 0, null, originalDrowned.getId());
+        harness.activateAbility(player1, battlefieldIndex(barge), 0, null, originalDrowned.getId());
         harness.inMutationScope(() -> harness.getPermanentRemovalService()
                 .removePermanentToHand(gd, originalDrowned));
         Permanent replacementDrowned = addDrowned(player2);
@@ -209,16 +209,6 @@ class WarBargeTest extends BaseCardTest {
 
     private Permanent addDrowned(Player player) {
         return harness.addToBattlefieldAndReturn(player, new Drowned());
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
-    private void enterMain() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void advanceToNextTurn(Player currentActivePlayer) {

@@ -179,9 +179,7 @@ class BespokeBattlegarbTest extends BaseCardTest {
     }
 
     private Permanent addEquipmentReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new BespokeBattlegarb());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new BespokeBattlegarb());
     }
 
     private void advanceToBeginningOfCombat() {

@@ -29,7 +29,7 @@ class GamekeeperTest extends BaseCardTest {
         Card nonCreatureBefore = new ScentOfJasmine();
         Card creature = new AncientSilverback();
         Card nonCreatureAfter = new ScentOfJasmine();
-        setLibrary(nonCreatureBefore, creature, nonCreatureAfter);
+        harness.setLibrary(player1, nonCreatureBefore, creature, nonCreatureAfter);
 
         destroyGamekeeper(gamekeeper);
         resolveDeathTriggerToMayChoice();
@@ -51,7 +51,7 @@ class GamekeeperTest extends BaseCardTest {
         Permanent gamekeeper = putGamekeeperOnBattlefield();
         Card nonCreature = new ScentOfJasmine();
         Card creature = new AncientSilverback();
-        setLibrary(nonCreature, creature);
+        harness.setLibrary(player1, nonCreature, creature);
 
         destroyGamekeeper(gamekeeper);
         resolveDeathTriggerToMayChoice();
@@ -71,7 +71,7 @@ class GamekeeperTest extends BaseCardTest {
         Permanent gamekeeper = putGamekeeperOnBattlefield();
         Card firstNonCreature = new ScentOfJasmine();
         Card secondNonCreature = new ScentOfJasmine();
-        setLibrary(firstNonCreature, secondNonCreature);
+        harness.setLibrary(player1, firstNonCreature, secondNonCreature);
 
         destroyGamekeeper(gamekeeper);
         resolveDeathTriggerToMayChoice();
@@ -89,7 +89,7 @@ class GamekeeperTest extends BaseCardTest {
         Permanent gamekeeper = putGamekeeperOnBattlefield();
         Card nonCreature = new ScentOfJasmine();
         Card creature = new AncientSilverback();
-        setLibrary(nonCreature, creature);
+        harness.setLibrary(player1, nonCreature, creature);
 
         destroyGamekeeper(gamekeeper);
 
@@ -143,7 +143,7 @@ class GamekeeperTest extends BaseCardTest {
     @DisplayName("An empty library does not prevent Gamekeeper from being exiled")
     void acceptingWithEmptyLibraryExilesGamekeeper() {
         Permanent gamekeeper = putGamekeeperOnBattlefield();
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         destroyGamekeeper(gamekeeper);
         resolveDeathTriggerToMayChoice();
@@ -161,7 +161,7 @@ class GamekeeperTest extends BaseCardTest {
         Permanent gamekeeper = putGamekeeperOnBattlefield();
         Card creature = new AncientSilverback();
         Card nextCard = new ScentOfJasmine();
-        setLibrary(creature, nextCard);
+        harness.setLibrary(player1, creature, nextCard);
 
         destroyGamekeeper(gamekeeper);
         resolveDeathTriggerToMayChoice();
@@ -179,7 +179,7 @@ class GamekeeperTest extends BaseCardTest {
     void oldTriggerCannotExileNewGraveyardObject() {
         Permanent gamekeeper = putGamekeeperOnBattlefield();
         Card creature = new AncientSilverback();
-        setLibrary(creature);
+        harness.setLibrary(player1, creature);
         destroyGamekeeper(gamekeeper);
 
         harness.setHand(player1, List.of(new CorpseDance()));
@@ -201,10 +201,6 @@ class GamekeeperTest extends BaseCardTest {
 
     private Permanent putGamekeeperOnBattlefield() {
         return harness.addToBattlefieldAndReturn(player1, new Gamekeeper());
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     private void destroyGamekeeper(Permanent gamekeeper) {

@@ -25,7 +25,7 @@ class GlissasRetrieverTest extends BaseCardTest {
         Permanent retriever = addCreatureReady(player1, new GlissasRetriever());
         retriever.setAttacking(true);
 
-        beginBlockers();
+        prepareDeclareBlockers();
         int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(retriever);
 
@@ -41,7 +41,7 @@ class GlissasRetrieverTest extends BaseCardTest {
         Permanent retriever = addCreatureReady(player1, new GlissasRetriever());
         retriever.setAttacking(true);
 
-        beginBlockers();
+        prepareDeclareBlockers();
         int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(retriever);
 
@@ -95,12 +95,5 @@ class GlissasRetrieverTest extends BaseCardTest {
                 .anyMatch(card -> card.getId().equals(retriever.getCard().getId()));
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .anyMatch(card -> card.getId().equals(target.getId()));
-    }
-
-    private void beginBlockers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
     }
 }

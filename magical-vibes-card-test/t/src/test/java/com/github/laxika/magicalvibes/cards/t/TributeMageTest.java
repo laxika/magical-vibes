@@ -34,7 +34,7 @@ class TributeMageTest extends BaseCardTest {
     @Test
     @DisplayName("Accepting the search offers only artifact cards with mana value 2")
     void acceptingSearchOffersMatchingArtifacts() {
-        setLibrary(new CopperMyr(), new ExpeditionMap(), new GrizzlyBears());
+        harness.setLibrary(player1, new CopperMyr(), new ExpeditionMap(), new GrizzlyBears());
         castTributeMage();
 
         resolveEtb();
@@ -49,7 +49,7 @@ class TributeMageTest extends BaseCardTest {
     @DisplayName("Choosing an eligible artifact puts it into hand")
     void choosingEligibleArtifactPutsItIntoHand() {
         CopperMyr copperMyr = new CopperMyr();
-        setLibrary(copperMyr);
+        harness.setLibrary(player1, copperMyr);
         castTributeMage();
 
         resolveEtb();
@@ -64,7 +64,7 @@ class TributeMageTest extends BaseCardTest {
     @DisplayName("Declining the search does not search")
     void decliningSearchDoesNotSearch() {
         CopperMyr copperMyr = new CopperMyr();
-        setLibrary(copperMyr);
+        harness.setLibrary(player1, copperMyr);
         castTributeMage();
 
         resolveEtb();
@@ -77,7 +77,7 @@ class TributeMageTest extends BaseCardTest {
     @Test
     @DisplayName("No eligible artifact ends the search without prompting")
     void noEligibleArtifactEndsSearch() {
-        setLibrary(new ExpeditionMap(), new GrizzlyBears());
+        harness.setLibrary(player1, new ExpeditionMap(), new GrizzlyBears());
         castTributeMage();
 
         resolveEtb();
@@ -91,7 +91,7 @@ class TributeMageTest extends BaseCardTest {
     @DisplayName("Artifacts above mana value 2 are excluded from the search")
     void artifactsAboveTwoAreExcluded() {
         LesserMasticore eligible = new LesserMasticore();
-        setLibrary(new ScrapyardRecombiner(), eligible);
+        harness.setLibrary(player1, new ScrapyardRecombiner(), eligible);
         castTributeMage();
 
         resolveEtb();
@@ -105,7 +105,7 @@ class TributeMageTest extends BaseCardTest {
     @DisplayName("The search may fail to find even when an eligible artifact is present")
     void mayFailToFindEligibleArtifact() {
         LesserMasticore eligible = new LesserMasticore();
-        setLibrary(eligible);
+        harness.setLibrary(player1, eligible);
         castTributeMage();
 
         resolveEtb();
@@ -121,7 +121,7 @@ class TributeMageTest extends BaseCardTest {
     @Test
     @DisplayName("Searching an empty library finishes without a card choice")
     void emptyLibraryFinishesSearch() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         castTributeMage();
 
         resolveEtb();
@@ -139,7 +139,7 @@ class TributeMageTest extends BaseCardTest {
         LesserMasticore chosen = new LesserMasticore();
         ScrapyardRecombiner remaining = new ScrapyardRecombiner();
         LesserMasticore opponentsCard = new LesserMasticore();
-        setLibrary(chosen, remaining);
+        harness.setLibrary(player1, chosen, remaining);
         harness.setLibrary(player2, List.of(opponentsCard));
         castTributeMage();
 
@@ -165,9 +165,5 @@ class TributeMageTest extends BaseCardTest {
     private void resolveEtb() {
         harness.passBothPriorities();
         harness.passBothPriorities();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

@@ -98,8 +98,4 @@ class HomewardPathTest extends BaseCardTest {
         assertThat(ownCreature.isSummoningSick()).isFalse();
         assertThat(opposingCreature.isSummoningSick()).isFalse();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

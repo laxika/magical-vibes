@@ -156,8 +156,6 @@ class ChampionOfRhonasTest extends BaseCardTest {
     }
 
     private Permanent addReadyChampion(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ChampionOfRhonas());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ChampionOfRhonas());
     }
 }

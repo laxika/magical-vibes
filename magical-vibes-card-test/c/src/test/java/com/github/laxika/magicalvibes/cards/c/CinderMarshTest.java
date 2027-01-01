@@ -128,8 +128,6 @@ class CinderMarshTest extends BaseCardTest {
     }
 
     private Permanent addReadyMarsh(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CinderMarsh());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new CinderMarsh());
     }
 }

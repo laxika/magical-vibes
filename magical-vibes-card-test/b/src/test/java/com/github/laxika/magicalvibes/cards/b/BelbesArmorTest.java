@@ -133,9 +133,7 @@ class BelbesArmorTest extends BaseCardTest {
     }
 
     private Permanent addReadyArmor(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new BelbesArmor());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new BelbesArmor());
     }
 
     private Permanent addCreature(Player player) {

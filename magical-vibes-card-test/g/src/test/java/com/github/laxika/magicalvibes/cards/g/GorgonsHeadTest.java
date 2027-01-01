@@ -147,9 +147,7 @@ class GorgonsHeadTest extends BaseCardTest {
     }
 
     private Permanent addHeadReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new GorgonsHead());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new GorgonsHead());
     }
 
     private Permanent addHeadAttached(Player player, Permanent creature) {

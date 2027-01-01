@@ -77,7 +77,7 @@ class ArmingGalaTest extends BaseCardTest {
         advanceToEndStep(player2);
 
         assertThat(gd.stack).isEmpty();
-        assertPowerAndToughness(creature, 2, 2);
+        assertPowerToughness(creature, 2, 2);
     }
 
     @Test
@@ -89,14 +89,14 @@ class ArmingGalaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent late = addCreatureReady(player1, new GrizzlyBears());
-        assertPowerAndToughness(early, 3, 3);
-        assertPowerAndToughness(late, 2, 2);
+        assertPowerToughness(early, 3, 3);
+        assertPowerToughness(late, 2, 2);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
 
-        assertPowerAndToughness(early, 4, 4);
-        assertPowerAndToughness(late, 3, 3);
+        assertPowerToughness(early, 4, 4);
+        assertPowerToughness(late, 3, 3);
     }
 
     @Test
@@ -114,7 +114,7 @@ class ArmingGalaTest extends BaseCardTest {
         harness.castFromHand(player1, bears, "{1}{G}");
         harness.passBothPriorities();
 
-        assertPowerAndToughness(findPermanentForCard(bears), 3, 3);
+        assertPowerToughness(findPermanentForCard(bears), 3, 3);
     }
 
     @Test
@@ -132,7 +132,7 @@ class ArmingGalaTest extends BaseCardTest {
         Permanent copy = findPermanent(player1, "Grizzly Bears");
         advanceToEndStep(player1);
         harness.passBothPriorities();
-        assertPowerAndToughness(copy, 3, 3);
+        assertPowerToughness(copy, 3, 3);
 
         returnToHand(copy);
         prepareMainPhase();
@@ -142,7 +142,7 @@ class ArmingGalaTest extends BaseCardTest {
 
         // A 0/0 Clone that perpetually got +1/+1 survives without copying anything.
         harness.assertOnBattlefield(player1, "Clone");
-        assertPowerAndToughness(findPermanentForCard(cloneCard), 1, 1);
+        assertPowerToughness(findPermanentForCard(cloneCard), 1, 1);
     }
 
     @Test
@@ -152,12 +152,12 @@ class ArmingGalaTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ArmingGala());
         Permanent futureSight = harness.addToBattlefieldAndReturn(player1, new FutureSight());
         harness.addToBattlefield(player1, new Opalescence());
-        assertPowerAndToughness(futureSight, 5, 5);
+        assertPowerToughness(futureSight, 5, 5);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
 
-        assertPowerAndToughness(futureSight, 6, 6);
+        assertPowerToughness(futureSight, 6, 6);
     }
 
     @Test
@@ -166,17 +166,12 @@ class ArmingGalaTest extends BaseCardTest {
     void boostsItselfWhileCreature() {
         Permanent gala = harness.addToBattlefieldAndReturn(player1, new ArmingGala());
         harness.addToBattlefield(player1, new Opalescence());
-        assertPowerAndToughness(gala, 5, 5);
+        assertPowerToughness(gala, 5, 5);
 
         advanceToEndStep(player1);
         harness.passBothPriorities();
 
-        assertPowerAndToughness(gala, 6, 6);
-    }
-
-    private void assertPowerAndToughness(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
+        assertPowerToughness(gala, 6, 6);
     }
 
     private void returnToHand(Permanent permanent) {
@@ -190,12 +185,6 @@ class ArmingGalaTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.passUntil(activePlayer, TurnStep.END_STEP);
-    }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void addBearMana() {

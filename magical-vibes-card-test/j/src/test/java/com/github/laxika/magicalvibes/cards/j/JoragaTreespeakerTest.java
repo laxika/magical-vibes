@@ -22,20 +22,20 @@ class JoragaTreespeakerTest extends BaseCardTest {
     void levelsUpAtThresholds() {
         Permanent treespeaker = addCreatureReady(player1, new JoragaTreespeaker());
 
-        assertStats(treespeaker, 1, 1);
+        assertPowerToughness(treespeaker, 1, 1);
 
         prepareForLeveling(player1, 10);
         levelUp(player1, 1);
         assertThat(treespeaker.getCounterCount(CounterType.LEVEL)).isEqualTo(1);
-        assertStats(treespeaker, 1, 2);
+        assertPowerToughness(treespeaker, 1, 2);
 
         levelUp(player1, 3);
         assertThat(treespeaker.getCounterCount(CounterType.LEVEL)).isEqualTo(4);
-        assertStats(treespeaker, 1, 2);
+        assertPowerToughness(treespeaker, 1, 2);
 
         levelUp(player1, 1);
         assertThat(treespeaker.getCounterCount(CounterType.LEVEL)).isEqualTo(5);
-        assertStats(treespeaker, 1, 4);
+        assertPowerToughness(treespeaker, 1, 4);
     }
 
     @Test
@@ -81,7 +81,7 @@ class JoragaTreespeakerTest extends BaseCardTest {
         prepareForLeveling(player1, 12);
         levelUp(player1, 6);
 
-        assertStats(treespeaker, 1, 4);
+        assertPowerToughness(treespeaker, 1, 4);
         harness.activateAbility(player1, 0, 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
@@ -175,10 +175,5 @@ class JoragaTreespeakerTest extends BaseCardTest {
             harness.activateAbility(player, 0, 0, null, null);
             harness.passBothPriorities();
         }
-    }
-
-    private void assertStats(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
     }
 }

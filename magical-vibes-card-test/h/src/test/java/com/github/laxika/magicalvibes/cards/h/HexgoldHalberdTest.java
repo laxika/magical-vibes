@@ -148,9 +148,7 @@ class HexgoldHalberdTest extends BaseCardTest {
     }
 
     private Permanent addHalberdReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new HexgoldHalberd());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new HexgoldHalberd());
     }
 
     private void addManaForHexgoldHalberd() {

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -61,7 +60,7 @@ class TomakulHonorGuardTest extends BaseCardTest {
         Permanent honorGuard = addReadyHonorGuard();
         Permanent sorcerer = harness.addToBattlefieldAndReturn(player2, new ProdigalSorcerer());
         sorcerer.setSummoningSick(false);
-        forceOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.activateAbility(player2, 0, null, honorGuard.getId());
         harness.passBothPriorities();
@@ -107,7 +106,7 @@ class TomakulHonorGuardTest extends BaseCardTest {
         Permanent honorGuard = addReadyHonorGuard();
         Permanent sorcerer = harness.addToBattlefieldAndReturn(player2, new ProdigalSorcerer());
         sorcerer.setSummoningSick(false);
-        forceOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.BLUE, 2);
 
         harness.activateAbility(player2, 0, null, honorGuard.getId());
@@ -125,21 +124,13 @@ class TomakulHonorGuardTest extends BaseCardTest {
                 .anyMatch(permanent -> permanent.getId().equals(sorcerer.getId()));
     }
     private Permanent addReadyHonorGuard() {
-        Permanent honorGuard = harness.addToBattlefieldAndReturn(player1, new TomakulHonorGuard());
-        honorGuard.setSummoningSick(false);
-        return honorGuard;
+        return addCreatureReady(player1, new TomakulHonorGuard());
     }
 
     private void prepareOpponentCast(List<Card> hand,
                                      ManaColor color, int mana) {
-        forceOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, hand);
         harness.addMana(player2, color, mana);
-    }
-
-    private void forceOpponentMainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

@@ -412,9 +412,7 @@ class DesolationTest extends BaseCardTest {
         Permanent wheel = harness.addToBattlefieldAndReturn(player, new WheelOfSunAndMoon());
         wheel.setAttachedTo(player.getId());
         harness.setLibrary(player, List.of(new Forest()));
-        Permanent arbor = harness.addToBattlefieldAndReturn(player, new DryadArbor());
-        arbor.setSummoningSick(false);
-        return arbor;
+        return addCreatureReady(player, new DryadArbor());
     }
 
     private void resolveEndStep(Player activePlayer) {

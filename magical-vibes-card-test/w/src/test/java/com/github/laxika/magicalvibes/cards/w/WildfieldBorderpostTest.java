@@ -176,8 +176,6 @@ class WildfieldBorderpostTest extends BaseCardTest {
     }
 
     private Permanent addReadyBorderpost(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new WildfieldBorderpost());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new WildfieldBorderpost());
     }
 }

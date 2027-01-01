@@ -30,8 +30,8 @@ class GoldForgedThopteryxTest extends BaseCardTest {
     @Test
     @DisplayName("Ward 2 protects legendary permanents you control")
     void wardProtectsLegendaryPermanent() {
-        Permanent legendary = addReadyPermanent(player1, legendaryBears());
-        addReadyPermanent(player1, new GoldForgedThopteryx());
+        Permanent legendary = addCreatureReady(player1, legendaryBears());
+        addCreatureReady(player1, new GoldForgedThopteryx());
 
         castShockAt(player2, legendary);
         harness.passBothPriorities();
@@ -43,8 +43,8 @@ class GoldForgedThopteryxTest extends BaseCardTest {
     @Test
     @DisplayName("Ward 2 does not protect nonlegendary permanents")
     void wardDoesNotProtectNonlegendaryPermanent() {
-        Permanent bears = addReadyPermanent(player1, new GrizzlyBears());
-        addReadyPermanent(player1, new GoldForgedThopteryx());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GoldForgedThopteryx());
 
         castShockAt(player2, bears);
         harness.passBothPriorities();
@@ -56,8 +56,8 @@ class GoldForgedThopteryxTest extends BaseCardTest {
     @Test
     @DisplayName("Paying ward 2 lets a spell targeting a legendary permanent resolve")
     void payingWardLetsSpellResolve() {
-        Permanent legendary = addReadyPermanent(player1, legendaryBears());
-        addReadyPermanent(player1, new GoldForgedThopteryx());
+        Permanent legendary = addCreatureReady(player1, legendaryBears());
+        addCreatureReady(player1, new GoldForgedThopteryx());
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -78,7 +78,7 @@ class GoldForgedThopteryxTest extends BaseCardTest {
     void wardCountersOpponentActivatedAbility() {
         Permanent legendary = harness.addToBattlefieldAndReturn(player1, new JirinaDauntlessGeneral());
         harness.addToBattlefield(player1, new GoldForgedThopteryx());
-        addReadyPermanent(player2, new ProdigalPyromancer());
+        addCreatureReady(player2, new ProdigalPyromancer());
 
         harness.activateAbility(player2, 0, null, legendary.getId());
         harness.passBothPriorities();
@@ -186,12 +186,6 @@ class GoldForgedThopteryxTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         bears.setSupertypes(Set.of(CardSupertype.LEGENDARY));
         return bears;
-    }
-
-    private Permanent addReadyPermanent(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 
     private void castShockAt(Player caster, Permanent target) {

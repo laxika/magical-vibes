@@ -68,7 +68,7 @@ class MirkwoodTest extends BaseCardTest {
         Permanent spider = addCreatureReady(player1, new ArachnusSpinner());
         Permanent wolf = addCreatureReady(player1, new HowlpackWolf());
         addCounterAbilityMana(2);
-        readyMainPhase();
+        prepareMainPhase();
 
         harness.activateAbility(player1, battlefieldIndex(firstMirkwood), 1, null, spider.getId());
         harness.passBothPriorities();
@@ -124,7 +124,7 @@ class MirkwoodTest extends BaseCardTest {
         Permanent mirkwood = addReadyMirkwood();
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
         addCounterAbilityMana();
-        readyMainPhase();
+        prepareMainPhase();
 
         harness.activateAbility(player1, battlefieldIndex(mirkwood), 1, null, bear.getId());
 
@@ -146,7 +146,7 @@ class MirkwoodTest extends BaseCardTest {
         Permanent mirkwood = addReadyMirkwood();
         Permanent bear = addCreatureReady(player2, new GrizzlyBears());
         addCounterAbilityMana();
-        readyMainPhase();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(
                 player1, battlefieldIndex(mirkwood), 1, null, bear.getId()))
@@ -162,7 +162,7 @@ class MirkwoodTest extends BaseCardTest {
         Permanent mirkwood = harness.enterBattlefieldAndReturn(player1, new Mirkwood());
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
         addCounterAbilityMana();
-        readyMainPhase();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(
                 player1, battlefieldIndex(mirkwood), 1, null, bear.getId()))
@@ -178,7 +178,7 @@ class MirkwoodTest extends BaseCardTest {
         Permanent secondMirkwood = addReadyMirkwood();
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
         addCounterAbilityMana(2);
-        readyMainPhase();
+        prepareMainPhase();
         harness.activateAbility(player1, battlefieldIndex(firstMirkwood), 1, null, bear.getId());
 
         assertThatThrownBy(() -> harness.activateAbility(
@@ -204,7 +204,7 @@ class MirkwoodTest extends BaseCardTest {
         assertThat(gqs.hasEffectiveSubtype(gd, enchantment, CardSubtype.BEAR)).isTrue();
         assertThat(gqs.isCreature(gd, enchantment)).isFalse();
         addCounterAbilityMana();
-        readyMainPhase();
+        prepareMainPhase();
 
         harness.activateAbility(player1, battlefieldIndex(mirkwood), 1, null, enchantment.getId());
         harness.passBothPriorities();
@@ -220,7 +220,7 @@ class MirkwoodTest extends BaseCardTest {
         addCounterAbilityMana();
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.setHand(player1, List.of(new ArtificialEvolution()));
-        readyMainPhase();
+        prepareMainPhase();
         harness.activateAbility(player1, battlefieldIndex(mirkwood), 1, null, bear.getId());
         harness.castInstant(player1, 0, bear.getId());
         harness.passBothPriorities();
@@ -266,15 +266,5 @@ class MirkwoodTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2 * activations);
         harness.addMana(player1, ManaColor.BLACK, activations);
         harness.addMana(player1, ManaColor.GREEN, activations);
-    }
-
-    private void readyMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

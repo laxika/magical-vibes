@@ -223,9 +223,7 @@ class SwordOfHoursTest extends BaseCardTest {
     }
 
     private Permanent addSwordReady(Player player) {
-        Permanent sword = harness.addToBattlefieldAndReturn(player, new SwordOfHours());
-        sword.setSummoningSick(false);
-        return sword;
+        return addCreatureReady(player, new SwordOfHours());
     }
 
     @Test

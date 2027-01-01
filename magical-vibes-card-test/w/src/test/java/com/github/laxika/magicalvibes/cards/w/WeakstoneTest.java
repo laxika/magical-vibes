@@ -106,8 +106,7 @@ class WeakstoneTest extends BaseCardTest {
     }
 
     private Permanent addAttacker(Player controller, Player attackTarget) {
-        Permanent attacker = harness.addToBattlefieldAndReturn(controller, new GrizzlyBears());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(controller, new GrizzlyBears());
         attacker.setAttacking(true);
         attacker.setAttackTarget(attackTarget.getId());
         return attacker;

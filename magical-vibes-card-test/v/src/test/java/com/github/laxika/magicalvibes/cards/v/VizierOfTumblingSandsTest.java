@@ -162,8 +162,6 @@ class VizierOfTumblingSandsTest extends BaseCardTest {
     }
 
     private Permanent addReadyVizier(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new VizierOfTumblingSands());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new VizierOfTumblingSands());
     }
 }

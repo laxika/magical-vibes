@@ -27,7 +27,7 @@ class BountyOfSkemfarTest extends BaseCardTest {
         Card forest = new Forest();
         Card elf = new LlanowarElves();
         Card secondForest = new Forest();
-        setLibrary(forest, new GrizzlyBears(), elf, new Shock(), secondForest, new Shock());
+        harness.setLibrary(player1, forest, new GrizzlyBears(), elf, new Shock(), secondForest, new Shock());
 
         castAndResolve();
 
@@ -47,7 +47,7 @@ class BountyOfSkemfarTest extends BaseCardTest {
         Card shock = new Shock();
         Card secondForest = new Forest();
         Card secondShock = new Shock();
-        setLibrary(forest, bear, elf, shock, secondForest, secondShock);
+        harness.setLibrary(player1, forest, bear, elf, shock, secondForest, secondShock);
 
         castAndResolve();
         chooseLibraryCard(0);
@@ -73,7 +73,7 @@ class BountyOfSkemfarTest extends BaseCardTest {
         Card shock = new Shock();
         Card secondForest = new Forest();
         Card secondShock = new Shock();
-        setLibrary(forest, bear, elf, shock, secondForest, secondShock);
+        harness.setLibrary(player1, forest, bear, elf, shock, secondForest, secondShock);
 
         castAndResolve();
         chooseLibraryCard(-1);
@@ -100,7 +100,7 @@ class BountyOfSkemfarTest extends BaseCardTest {
         Card secondForest = new Forest();
         Card secondShock = new Shock();
         List<Card> topCards = List.of(forest, bear, elf, shock, secondForest, secondShock);
-        setLibrary(topCards.toArray(Card[]::new));
+        harness.setLibrary(player1, topCards.toArray(Card[]::new));
 
         castAndResolve();
         chooseLibraryCard(-1);
@@ -117,11 +117,6 @@ class BountyOfSkemfarTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 3);
         harness.castSorcery(player1, 0, 0);
         harness.passBothPriorities();
-    }
-
-    private void setLibrary(Card... cards) {
-        gd.playerDecks.get(player1.getId()).clear();
-        gd.playerDecks.get(player1.getId()).addAll(List.of(cards));
     }
 
     private void chooseLibraryCard(int index) {

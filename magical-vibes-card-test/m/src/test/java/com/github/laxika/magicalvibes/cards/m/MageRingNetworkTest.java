@@ -138,8 +138,7 @@ class MageRingNetworkTest extends BaseCardTest {
     }
 
     private Permanent addNetwork(int counters) {
-        Permanent network = harness.addToBattlefieldAndReturn(player1, new MageRingNetwork());
-        network.setSummoningSick(false);
+        Permanent network = addCreatureReady(player1, new MageRingNetwork());
         if (counters > 0) {
             network.setCounterCount(CounterType.STORAGE, counters);
         }

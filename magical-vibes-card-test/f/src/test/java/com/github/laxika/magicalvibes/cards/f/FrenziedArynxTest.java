@@ -159,8 +159,6 @@ class FrenziedArynxTest extends BaseCardTest {
     }
 
     private Permanent addReadyArynx() {
-        Permanent arynx = harness.addToBattlefieldAndReturn(player1, new FrenziedArynx());
-        arynx.setSummoningSick(false);
-        return arynx;
+        return addCreatureReady(player1, new FrenziedArynx());
     }
 }

@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.t.TrollAscetic;
-import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -33,13 +32,6 @@ class LoyalSentryTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, card);
         attacker.setAttacking(true);
         return attacker;
-    }
-
-    private void declareBlock(Permanent blocker, Permanent attacker) {
-        prepareDeclareBlockers(player1);
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
-                gd.playerBattlefields.get(player1.getId()).indexOf(attacker))));
     }
 
     @Test
@@ -87,6 +79,7 @@ class LoyalSentryTest extends BaseCardTest {
         Permanent sentryPerm = addSentryBlocker();
         Permanent atkPerm = addAttacker(2, 2);
 
+        prepareDeclareBlockers();
         declareBlock(sentryPerm, atkPerm);
 
         assertThat(gd.stack).hasSize(1);
@@ -102,6 +95,7 @@ class LoyalSentryTest extends BaseCardTest {
     @Test
     @DisplayName("When block trigger resolves, both Loyal Sentry and blocked creature are destroyed")
     void blockTriggerDestroysBothCreatures() {
+        prepareDeclareBlockers();
         declareBlock(addSentryBlocker(), addAttacker(2, 2));
 
         // Trigger is on the stack — resolve it
@@ -119,6 +113,7 @@ class LoyalSentryTest extends BaseCardTest {
     @Test
     @DisplayName("Loyal Sentry destroys a large creature it blocks")
     void destroysLargeCreature() {
+        prepareDeclareBlockers();
         declareBlock(addSentryBlocker(), addAttacker(10, 10));
         harness.passBothPriorities();
 
@@ -134,6 +129,7 @@ class LoyalSentryTest extends BaseCardTest {
     void destroyedAttackerDealsNoDamageToPlayer() {
         harness.setLife(player2, 20);
 
+        prepareDeclareBlockers();
         declareBlock(addSentryBlocker(), addAttacker(5, 5));
         // Resolve the block trigger
         harness.passBothPriorities();
@@ -150,6 +146,7 @@ class LoyalSentryTest extends BaseCardTest {
         Permanent sentryPerm = addSentryBlocker();
         Permanent atkPerm = addAttacker(2, 2);
 
+        prepareDeclareBlockers();
         declareBlock(sentryPerm, atkPerm);
 
         // Remove the attacker before trigger resolves
@@ -168,6 +165,7 @@ class LoyalSentryTest extends BaseCardTest {
         Permanent sentryPerm = addSentryBlocker();
         Permanent atkPerm = addAttacker(2, 2);
 
+        prepareDeclareBlockers();
         declareBlock(sentryPerm, atkPerm);
 
         // Remove Loyal Sentry before trigger resolves
@@ -185,6 +183,7 @@ class LoyalSentryTest extends BaseCardTest {
     @Test
     @DisplayName("Block trigger generates appropriate game log entries")
     void blockTriggerGeneratesLogEntries() {
+        prepareDeclareBlockers();
         declareBlock(addSentryBlocker(), addAttacker(2, 2));
 
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("Loyal Sentry") && log.contains("block") && log.contains("trigger"));
@@ -203,6 +202,7 @@ class LoyalSentryTest extends BaseCardTest {
         Permanent blockerPerm = addCreatureReady(player2, new GrizzlyBears());
         Permanent atkPerm = addAttacker(2, 2);
 
+        prepareDeclareBlockers();
         declareBlock(blockerPerm, atkPerm);
 
         assertThat(gd.stack).isEmpty();
@@ -229,6 +229,7 @@ class LoyalSentryTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new TrollAscetic());
         attacker.setAttacking(true);
 
+        prepareDeclareBlockers();
         declareBlock(addSentryBlocker(), attacker);
         resolveAllTriggers();
 
@@ -245,6 +246,7 @@ class LoyalSentryTest extends BaseCardTest {
         attacker.setAttacking(true);
         harness.setLife(player2, 20);
 
+        prepareDeclareBlockers();
         declareBlock(addSentryBlocker(), attacker);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);

@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -90,10 +89,10 @@ class BreachTest extends BaseCardTest {
         Permanent attacker = castBreachOn(new GorillaWarrior());
         Permanent blocker = addCreatureReady(player2, new CoralMerfolk());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, attacker)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, attacker)));
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, attacker)))))
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("fear");
     }
@@ -105,11 +104,11 @@ class BreachTest extends BaseCardTest {
         Permanent blackBlocker = addCreatureReady(player2, new BloodVassal());
         Permanent artifactBlocker = addCreatureReady(player2, new Cathodion());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, attacker)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, attacker)));
 
         gs.declareBlockers(gd, player2, List.of(
-                new BlockerAssignment(indexOf(player2, blackBlocker), indexOf(player1, attacker)),
-                new BlockerAssignment(indexOf(player2, artifactBlocker), indexOf(player1, attacker))));
+                new BlockerAssignment(battlefieldIndex(player2, blackBlocker), battlefieldIndex(player1, attacker)),
+                new BlockerAssignment(battlefieldIndex(player2, artifactBlocker), battlefieldIndex(player1, attacker))));
 
         assertThat(blackBlocker.isBlocking()).isTrue();
         assertThat(artifactBlocker.isBlocking()).isTrue();
@@ -124,7 +123,7 @@ class BreachTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         harness.castInstant(player1, 0, target.getId());
-        harness.activateAbility(player1, indexOf(player1, target), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, target), 0, null, null);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Blood Vassal");
@@ -168,9 +167,5 @@ class BreachTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
         harness.castAndResolveInstant(player1, 0, target.getId());
         return target;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

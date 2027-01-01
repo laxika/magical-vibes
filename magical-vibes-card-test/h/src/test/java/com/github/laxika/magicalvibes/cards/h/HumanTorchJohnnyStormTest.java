@@ -26,7 +26,7 @@ class HumanTorchJohnnyStormTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new CaptainAmericaSuperSoldier()));
         harness.setLife(player2, 20);
 
-        draw(player1.getId());
+        drawCard(player1);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
@@ -46,7 +46,7 @@ class HumanTorchJohnnyStormTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new CaptainAmericaSuperSoldier()));
         harness.setLife(player2, 20);
 
-        draw(player1.getId());
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
@@ -99,7 +99,7 @@ class HumanTorchJohnnyStormTest extends BaseCardTest {
         harness.addToBattlefield(player2, new CaptainAmericaSuperSoldier());
         harness.setLibrary(player1, List.of(new CaptainAmericaSuperSoldier()));
 
-        draw(player1.getId());
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
@@ -113,7 +113,7 @@ class HumanTorchJohnnyStormTest extends BaseCardTest {
         harness.addToBattlefield(player1, new CaptainAmericaSuperSoldier());
         harness.setLibrary(player2, List.of(new CaptainAmericaSuperSoldier()));
 
-        draw(player2.getId());
+        drawCard(player2);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
@@ -127,7 +127,7 @@ class HumanTorchJohnnyStormTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HumanTorchJohnnyStorm());
         harness.setLibrary(player1, List.of(new CaptainAmericaSuperSoldier()));
 
-        draw(player1.getId());
+        drawCard(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.inMutationScope(() -> {
@@ -148,16 +148,12 @@ class HumanTorchJohnnyStormTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new CaptainAmericaSuperSoldier(), new CaptainAmericaSuperSoldier()));
 
         for (int i = 0; i < 2; i++) {
-            draw(player1.getId());
+            drawCard(player1);
             harness.passBothPriorities();
             harness.handlePermanentChosen(player1, player2.getId());
             harness.passBothPriorities();
         }
 
         harness.assertLife(player2, 18);
-    }
-
-    private void draw(java.util.UUID playerId) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, playerId));
     }
 }

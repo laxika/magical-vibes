@@ -128,9 +128,7 @@ class TowerWorkerTest extends BaseCardTest {
     }
 
     private Permanent addReadyTowerWorker() {
-        Permanent towerWorker = harness.addToBattlefieldAndReturn(player1, new TowerWorker());
-        towerWorker.setSummoningSick(false);
-        return towerWorker;
+        return addCreatureReady(player1, new TowerWorker());
     }
 
     private void addNamedPermanent(Player player, String name, CardType type) {

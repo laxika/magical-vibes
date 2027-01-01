@@ -71,7 +71,7 @@ class MonkClassTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(exiledCard);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         assertThatThrownBy(() -> harness.castFromExile(player1, exiledCard.getId()))
@@ -169,7 +169,7 @@ class MonkClassTest extends BaseCardTest {
     @DisplayName("Level 3 can't skip level 2 and levelling is sorcery speed")
     void cannotSkipLevelTwoOrLevelUpAtInstantSpeed() {
         Permanent monkClass = harness.addToBattlefieldAndReturn(player1, new MonkClass());
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -213,7 +213,7 @@ class MonkClassTest extends BaseCardTest {
 
         harness.inMutationScope(() -> harness.departures().destroy(gd, monkClass));
         harness.assertNotOnBattlefield(player1, "Monk Class");
-        prepareForSorcery();
+        prepareMainPhase();
         harness.setHand(player1, List.of(new GnollHunter()));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -239,7 +239,7 @@ class MonkClassTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(exiledLand);
 
-        prepareForSorcery();
+        prepareMainPhase();
         harness.setHand(player1, List.of(new GnollHunter()));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castCreature(player1, 0);
@@ -251,7 +251,7 @@ class MonkClassTest extends BaseCardTest {
     }
 
     private void levelUpToTwo(Permanent monkClass) {
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.activateAbility(player1, battlefieldIndex(monkClass), 0, null, null);
@@ -262,21 +262,11 @@ class MonkClassTest extends BaseCardTest {
         levelUpToTwo(monkClass);
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, battlefieldIndex(monkClass), 1, null, null);
         harness.passBothPriorities();
-    }
-
-    private void prepareForSorcery() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

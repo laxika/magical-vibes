@@ -216,10 +216,4 @@ class VolrathsDungeonTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player2.getId())).startsWith(chosenCard, oldTop);
         harness.assertInGraveyard(player1, "Raging Goblin");
     }
-
-    private void prepareMainPhase(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

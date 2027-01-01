@@ -142,8 +142,6 @@ class MadProphetTest extends BaseCardTest {
     }
 
     private Permanent addReadyProphet(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new MadProphet());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new MadProphet());
     }
 }

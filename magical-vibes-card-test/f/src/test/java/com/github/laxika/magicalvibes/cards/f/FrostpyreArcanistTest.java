@@ -63,7 +63,7 @@ class FrostpyreArcanistTest extends BaseCardTest {
     @DisplayName("ETB search offers an instant or sorcery sharing a graveyard name")
     void etbSearchOffersMatchingInstantOrSorcery() {
         harness.setGraveyard(player1, List.of(new BeholdTheMultiverse()));
-        setLibrary(new BeholdTheMultiverse(), new Ravenform(), new Mistwalker());
+        harness.setLibrary(player1, new BeholdTheMultiverse(), new Ravenform(), new Mistwalker());
         castFrostpyreArcanist();
 
         harness.passBothPriorities();
@@ -80,7 +80,7 @@ class FrostpyreArcanistTest extends BaseCardTest {
     @DisplayName("ETB search puts the chosen matching card into hand")
     void etbSearchPutsChosenCardIntoHand() {
         harness.setGraveyard(player1, List.of(new BeholdTheMultiverse()));
-        setLibrary(new BeholdTheMultiverse(), new Ravenform());
+        harness.setLibrary(player1, new BeholdTheMultiverse(), new Ravenform());
         castFrostpyreArcanist();
 
         harness.passBothPriorities();
@@ -125,7 +125,7 @@ class FrostpyreArcanistTest extends BaseCardTest {
     @DisplayName("The search can find a sorcery but excludes matching creatures")
     void searchFindsSorceryAndExcludesMatchingCreature() {
         harness.setGraveyard(player1, List.of(new Ravenform(), new Mistwalker()));
-        setLibrary(new Ravenform(), new Mistwalker(), new BeholdTheMultiverse());
+        harness.setLibrary(player1, new Ravenform(), new Mistwalker(), new BeholdTheMultiverse());
         castFrostpyreArcanist();
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -148,7 +148,7 @@ class FrostpyreArcanistTest extends BaseCardTest {
     void opponentsGraveyardDoesNotProvideMatchingNames() {
         harness.setGraveyard(player1, List.of());
         harness.setGraveyard(player2, List.of(new Ravenform()));
-        setLibrary(new Ravenform());
+        harness.setLibrary(player1, new Ravenform());
         castFrostpyreArcanist();
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -163,7 +163,7 @@ class FrostpyreArcanistTest extends BaseCardTest {
     @DisplayName("The controller may fail to find even when a matching card exists")
     void mayFailToFindMatchingCard() {
         harness.setGraveyard(player1, List.of(new Ravenform()));
-        setLibrary(new Ravenform());
+        harness.setLibrary(player1, new Ravenform());
         castFrostpyreArcanist();
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -179,7 +179,7 @@ class FrostpyreArcanistTest extends BaseCardTest {
     @DisplayName("The search checks graveyard names when the trigger resolves")
     void searchUsesGraveyardAtResolution() {
         harness.setGraveyard(player1, List.of(new Ravenform()));
-        setLibrary(new Ravenform(), new BeholdTheMultiverse());
+        harness.setLibrary(player1, new Ravenform(), new BeholdTheMultiverse());
         castFrostpyreArcanist();
         harness.passBothPriorities();
         harness.setGraveyard(player1, List.of(new BeholdTheMultiverse()));
@@ -196,7 +196,7 @@ class FrostpyreArcanistTest extends BaseCardTest {
     @DisplayName("An empty library ends the search without a choice")
     void emptyLibraryCompletesSearch() {
         harness.setGraveyard(player1, List.of(new Ravenform()));
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         castFrostpyreArcanist();
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -211,9 +211,5 @@ class FrostpyreArcanistTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.castCreature(player1, 0);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

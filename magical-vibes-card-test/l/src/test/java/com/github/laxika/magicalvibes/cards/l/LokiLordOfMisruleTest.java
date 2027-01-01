@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.t.ThrunTheLastTroll;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -22,10 +21,10 @@ class LokiLordOfMisruleTest extends BaseCardTest {
     @Test
     @DisplayName("Copies each other creature you control and removes legendary")
     void copiesOtherControlledCreaturesWithoutLegendary() {
-        Permanent loki = addReady(player1, new LokiLordOfMisrule());
-        Permanent target = addReady(player1, new ThrunTheLastTroll());
-        Permanent other = addReady(player1, new GrizzlyBears());
-        Permanent opponent = addReady(player2, new GrizzlyBears());
+        Permanent loki = addCreatureReady(player1, new LokiLordOfMisrule());
+        Permanent target = addCreatureReady(player1, new ThrunTheLastTroll());
+        Permanent other = addCreatureReady(player1, new GrizzlyBears());
+        Permanent opponent = addCreatureReady(player2, new GrizzlyBears());
 
         activate(loki, target);
 
@@ -40,9 +39,9 @@ class LokiLordOfMisruleTest extends BaseCardTest {
     @Test
     @DisplayName("Temporary copies revert at cleanup")
     void copiesRevertAtEndOfTurn() {
-        Permanent loki = addReady(player1, new LokiLordOfMisrule());
-        Permanent target = addReady(player1, new HillGiant());
-        Permanent other = addReady(player1, new GrizzlyBears());
+        Permanent loki = addCreatureReady(player1, new LokiLordOfMisrule());
+        Permanent target = addCreatureReady(player1, new HillGiant());
+        Permanent other = addCreatureReady(player1, new GrizzlyBears());
 
         activate(loki, target);
         assertThat(loki.getCard().getName()).isEqualTo("Hill Giant");
@@ -58,8 +57,8 @@ class LokiLordOfMisruleTest extends BaseCardTest {
 
     @Test
     void canChooseItselfAndOnlyOtherCreaturesLoseLegendary() {
-        Permanent loki = addReady(player1, new LokiLordOfMisrule());
-        Permanent other = addReady(player1, new GrizzlyBears());
+        Permanent loki = addCreatureReady(player1, new LokiLordOfMisrule());
+        Permanent other = addCreatureReady(player1, new GrizzlyBears());
 
         activate(loki, loki);
 
@@ -72,9 +71,9 @@ class LokiLordOfMisruleTest extends BaseCardTest {
 
     @Test
     void missingTargetPreventsAllCopies() {
-        Permanent loki = addReady(player1, new LokiLordOfMisrule());
-        Permanent target = addReady(player1, new HillGiant());
-        Permanent other = addReady(player1, new GrizzlyBears());
+        Permanent loki = addCreatureReady(player1, new LokiLordOfMisrule());
+        Permanent target = addCreatureReady(player1, new HillGiant());
+        Permanent other = addCreatureReady(player1, new GrizzlyBears());
         prepareActivation();
         harness.activateAbility(player1, battlefieldIndex(player1, loki), null, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(target);
@@ -88,14 +87,14 @@ class LokiLordOfMisruleTest extends BaseCardTest {
 
     @Test
     void creaturesPresentAtResolutionAreCopiedButLaterCreaturesAreNot() {
-        Permanent loki = addReady(player1, new LokiLordOfMisrule());
-        Permanent target = addReady(player1, new HillGiant());
+        Permanent loki = addCreatureReady(player1, new LokiLordOfMisrule());
+        Permanent target = addCreatureReady(player1, new HillGiant());
         prepareActivation();
         harness.activateAbility(player1, battlefieldIndex(player1, loki), null, target.getId());
-        Permanent beforeResolution = addReady(player1, new GrizzlyBears());
+        Permanent beforeResolution = addCreatureReady(player1, new GrizzlyBears());
 
         harness.passBothPriorities();
-        Permanent afterResolution = addReady(player1, new GrizzlyBears());
+        Permanent afterResolution = addCreatureReady(player1, new GrizzlyBears());
 
         assertThat(beforeResolution.getCard().getName()).isEqualTo("Hill Giant");
         assertThat(afterResolution.getCard().getName()).isEqualTo("Grizzly Bears");
@@ -103,8 +102,8 @@ class LokiLordOfMisruleTest extends BaseCardTest {
 
     @Test
     void cannotActivateOutsideMainPhase() {
-        Permanent loki = addReady(player1, new LokiLordOfMisrule());
-        Permanent target = addReady(player1, new GrizzlyBears());
+        Permanent loki = addCreatureReady(player1, new LokiLordOfMisrule());
+        Permanent target = addCreatureReady(player1, new GrizzlyBears());
         prepareActivation();
         harness.forceStep(TurnStep.UPKEEP);
 
@@ -116,8 +115,8 @@ class LokiLordOfMisruleTest extends BaseCardTest {
 
     @Test
     void cannotChooseOpponentsCreature() {
-        Permanent loki = addReady(player1, new LokiLordOfMisrule());
-        Permanent target = addReady(player2, new GrizzlyBears());
+        Permanent loki = addCreatureReady(player1, new LokiLordOfMisrule());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
         prepareActivation();
 
         assertThatThrownBy(() -> harness.activateAbility(
@@ -128,7 +127,7 @@ class LokiLordOfMisruleTest extends BaseCardTest {
     @Test
     void summoningSicknessPreventsPayingTapCost() {
         Permanent loki = harness.addToBattlefieldAndReturn(player1, new LokiLordOfMisrule());
-        Permanent target = addReady(player1, new GrizzlyBears());
+        Permanent target = addCreatureReady(player1, new GrizzlyBears());
         prepareActivation();
 
         assertThatThrownBy(() -> harness.activateAbility(
@@ -147,15 +146,5 @@ class LokiLordOfMisruleTest extends BaseCardTest {
         prepareActivation();
         harness.activateAbility(player1, battlefieldIndex(player1, loki), null, target.getId());
         harness.passBothPriorities();
-    }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
-    private Permanent addReady(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

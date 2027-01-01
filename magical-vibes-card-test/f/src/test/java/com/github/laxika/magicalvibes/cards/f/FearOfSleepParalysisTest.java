@@ -200,7 +200,7 @@ class FearOfSleepParalysisTest extends BaseCardTest {
         addCreatureReady(player2, new SoulDiviner());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         bears.setCounterCount(CounterType.STUN, 1);
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
 
         assertThatThrownBy(() -> harness.activateAbility(player2, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -214,7 +214,7 @@ class FearOfSleepParalysisTest extends BaseCardTest {
         Permanent lochMare = addCreatureReady(player2, new LochMare());
         lochMare.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 1);
         lochMare.setCounterCount(CounterType.STUN, 1);
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.BLUE, 2);
 
         harness.activateAbility(player2, 0, 0, null, null);
@@ -230,7 +230,7 @@ class FearOfSleepParalysisTest extends BaseCardTest {
         Permanent refinery = harness.addToBattlefieldAndReturn(player2, new MoxiteRefinery());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         bears.setCounterCount(CounterType.STUN, 1);
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(player2, 0, 0, 1, refinery.getId()))
@@ -244,7 +244,7 @@ class FearOfSleepParalysisTest extends BaseCardTest {
         harness.addToBattlefield(player1, new FearOfSleepParalysis());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         bears.setCounterCount(CounterType.STUN, 2);
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new RenderInert()));
         harness.setLibrary(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.BLACK, 3);
@@ -266,7 +266,7 @@ class FearOfSleepParalysisTest extends BaseCardTest {
         bears.setCounterCount(CounterType.STUN, 1);
         Card spell = new CivicGardener();
         harness.setLibrary(player2, List.of(spell));
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.GREEN, 2);
 
         assertThatThrownBy(() -> harness.castFromLibraryTop(player2, List.of(bears.getId())))
@@ -284,7 +284,7 @@ class FearOfSleepParalysisTest extends BaseCardTest {
         bears.setCounterCount(CounterType.STUN, 1);
         bears.setCounterCount(CounterType.TIME, 1);
         harness.setLibrary(player2, List.of(new CivicGardener()));
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.GREEN, 2);
 
         harness.castFromLibraryTop(player2, List.of(bears.getId()));
@@ -302,7 +302,7 @@ class FearOfSleepParalysisTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         bears.setCounterCount(CounterType.STUN, 6);
         harness.setGraveyard(player2, List.of(new QuilledGreatwurm()));
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.GREEN, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 4);
 
@@ -320,7 +320,7 @@ class FearOfSleepParalysisTest extends BaseCardTest {
         bears.setCounterCount(CounterType.STUN, 1);
         bears.setCounterCount(CounterType.TIME, 6);
         harness.setGraveyard(player2, List.of(new QuilledGreatwurm()));
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.GREEN, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 4);
 
@@ -333,11 +333,5 @@ class FearOfSleepParalysisTest extends BaseCardTest {
 
     private static List<UUID> sixTimes(Permanent permanent) {
         return Collections.nCopies(6, permanent.getId());
-    }
-
-    private void preparePlayer2MainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

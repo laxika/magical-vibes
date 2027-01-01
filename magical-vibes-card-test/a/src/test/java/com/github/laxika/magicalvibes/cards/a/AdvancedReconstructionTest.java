@@ -116,7 +116,7 @@ class AdvancedReconstructionTest extends BaseCardTest {
     void levelThreeReducesFlashbackCost() {
         Permanent reconstruction = harness.addToBattlefieldAndReturn(player1, new AdvancedReconstruction());
         levelUpToThree(reconstruction);
-        prepareForSorcery();
+        prepareMainPhase();
         Card looting = new FaithlessLooting();
         harness.setGraveyard(player1, List.of(looting));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -134,7 +134,7 @@ class AdvancedReconstructionTest extends BaseCardTest {
     void levelThreeReductionCountsForSpreeModesOffered() {
         Permanent reconstruction = harness.addToBattlefieldAndReturn(player1, new AdvancedReconstruction());
         levelUpToThree(reconstruction);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addToBattlefield(player2, new GrizzlyBears());
         Card derailment = exileWithPlayPermission(player1, new ExplosiveDerailment());
         // {R} plus the mode's {2}, less {2}.
@@ -154,7 +154,7 @@ class AdvancedReconstructionTest extends BaseCardTest {
     void levelThreeReductionCountsForSpreeModesPaidWithLands() {
         Permanent reconstruction = harness.addToBattlefieldAndReturn(player1, new AdvancedReconstruction());
         levelUpToThree(reconstruction);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new Mountain());
         harness.addToBattlefield(player2, new GrizzlyBears());
         Card derailment = exileWithPlayPermission(player1, new ExplosiveDerailment());
@@ -174,7 +174,7 @@ class AdvancedReconstructionTest extends BaseCardTest {
     void levelThreeReductionCountsForKickerOffered() {
         Permanent reconstruction = harness.addToBattlefieldAndReturn(player1, new AdvancedReconstruction());
         levelUpToThree(reconstruction);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addToBattlefield(player2, new GrizzlyBears());
         Card tearAsunder = exileWithPlayPermission(player1, new TearAsunder());
         // {1}{G} kicked with {1}{B}, less {2}.
@@ -194,7 +194,7 @@ class AdvancedReconstructionTest extends BaseCardTest {
     void levelTwoCannotBeActivatedTwice() {
         Permanent reconstruction = harness.addToBattlefieldAndReturn(player1, new AdvancedReconstruction());
         levelUpToTwo(reconstruction);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -268,7 +268,7 @@ class AdvancedReconstructionTest extends BaseCardTest {
     @DisplayName("At level 1, a card leaving your graveyard deals no damage")
     void levelOneDoesNotDealDamageWhenACardLeavesItsGraveyard() {
         harness.addToBattlefield(player1, new AdvancedReconstruction());
-        prepareForSorcery();
+        prepareMainPhase();
         Card creature = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(creature));
         harness.setHand(player1, List.of(new Disentomb()));
@@ -333,7 +333,7 @@ class AdvancedReconstructionTest extends BaseCardTest {
     @DisplayName("The level 3 ability can't be activated while the Class is level 1")
     void levelThreeCannotBeActivatedBeforeLevelTwo() {
         Permanent reconstruction = harness.addToBattlefieldAndReturn(player1, new AdvancedReconstruction());
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -384,7 +384,7 @@ class AdvancedReconstructionTest extends BaseCardTest {
     }
 
     private void levelUpToTwo(Permanent reconstruction) {
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.activateAbility(player1, battlefieldIndex(reconstruction), 0, null, null);
@@ -393,7 +393,7 @@ class AdvancedReconstructionTest extends BaseCardTest {
 
     private void levelUpToThree(Permanent reconstruction) {
         levelUpToTwo(reconstruction);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.activateAbility(player1, battlefieldIndex(reconstruction), 1, null, null);
@@ -405,15 +405,5 @@ class AdvancedReconstructionTest extends BaseCardTest {
         harness.forceStep(TurnStep.DRAW);
         harness.clearPriorityPassed();
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-    }
-
-    private void prepareForSorcery() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

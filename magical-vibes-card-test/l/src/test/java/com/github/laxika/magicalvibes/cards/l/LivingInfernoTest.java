@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.w.Wildsize;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +26,7 @@ class LivingInfernoTest extends BaseCardTest {
         Permanent inferno = addCreatureReady(player1, new LivingInferno());
         Permanent firstGristleback = addCreatureReady(player2, new Gristleback());
         Permanent secondGristleback = addCreatureReady(player2, new Gristleback());
-        prepareForActivation();
+        prepareMainPhase();
 
         harness.activateAbilityWithDamageAssignments(player1, 0, 0, null,
                 Map.of(firstGristleback.getId(), 4, secondGristleback.getId(), 4));
@@ -44,7 +43,7 @@ class LivingInfernoTest extends BaseCardTest {
     void cannotTargetNoncreaturePermanent() {
         addCreatureReady(player1, new LivingInferno());
         Permanent signet = harness.addToBattlefieldAndReturn(player2, new IzzetSignet());
-        prepareForActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbilityWithDamageAssignments(player1, 0, 0, null,
                 Map.of(signet.getId(), 8)))
@@ -55,7 +54,7 @@ class LivingInfernoTest extends BaseCardTest {
     @DisplayName("May choose zero targets, which deals and receives no damage")
     void mayChooseZeroTargets() {
         Permanent inferno = addCreatureReady(player1, new LivingInferno());
-        prepareForActivation();
+        prepareMainPhase();
 
         harness.activateAbilityWithDamageAssignments(player1, 0, 0, null, Map.of());
         harness.passBothPriorities();
@@ -70,7 +69,7 @@ class LivingInfernoTest extends BaseCardTest {
     void requiresAssigningAllPowerAsDamage() {
         Permanent inferno = addCreatureReady(player1, new LivingInferno());
         Permanent target = addCreatureReady(player2, new Gristleback());
-        prepareForActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbilityWithDamageAssignments(player1, 0, 0, null,
                 Map.of(target.getId(), 7)))
@@ -84,7 +83,7 @@ class LivingInfernoTest extends BaseCardTest {
     void damageDivisionIsFixedAtActivation() {
         Permanent inferno = addCreatureReady(player1, new LivingInferno());
         Permanent target = addCreatureReady(player2, new LivingInferno());
-        prepareForActivation();
+        prepareMainPhase();
 
         harness.activateAbilityWithDamageAssignments(player1, 0, 0, null, Map.of(target.getId(), 8));
         castAndResolveWildsize(player1, inferno);
@@ -100,7 +99,7 @@ class LivingInfernoTest extends BaseCardTest {
     void returnDamageUsesCurrentTargetPower() {
         Permanent inferno = addCreatureReady(player1, new LivingInferno());
         Permanent target = addCreatureReady(player2, new Gristleback());
-        prepareForActivation();
+        prepareMainPhase();
 
         harness.activateAbilityWithDamageAssignments(player1, 0, 0, null, Map.of(target.getId(), 8));
         castAndResolveWildsize(player2, target);
@@ -117,7 +116,7 @@ class LivingInfernoTest extends BaseCardTest {
         Permanent inferno = addCreatureReady(player1, new LivingInferno());
         Permanent sacrificed = addCreatureReady(player2, new Gristleback());
         Permanent remaining = addCreatureReady(player2, new Gristleback());
-        prepareForActivation();
+        prepareMainPhase();
 
         harness.activateAbilityWithDamageAssignments(player1, 0, 0, null,
                 Map.of(sacrificed.getId(), 7, remaining.getId(), 1));
@@ -135,7 +134,7 @@ class LivingInfernoTest extends BaseCardTest {
     void canTargetOwnCreature() {
         Permanent inferno = addCreatureReady(player1, new LivingInferno());
         Permanent target = addCreatureReady(player1, new Gristleback());
-        prepareForActivation();
+        prepareMainPhase();
 
         harness.activateAbilityWithDamageAssignments(player1, 0, 0, null, Map.of(target.getId(), 8));
         harness.passBothPriorities();
@@ -149,7 +148,7 @@ class LivingInfernoTest extends BaseCardTest {
     void doesNotResolveWhenAllTargetsAreIllegal() {
         Permanent inferno = addCreatureReady(player1, new LivingInferno());
         Permanent target = addCreatureReady(player2, new Gristleback());
-        prepareForActivation();
+        prepareMainPhase();
 
         harness.activateAbilityWithDamageAssignments(player1, 0, 0, null, Map.of(target.getId(), 8));
         harness.activateAbility(player2, 0, null, null);
@@ -167,7 +166,7 @@ class LivingInfernoTest extends BaseCardTest {
         Permanent inferno = addCreatureReady(player1, new LivingInferno());
         Permanent first = addCreatureReady(player2, new Gristleback());
         Permanent second = addCreatureReady(player2, new Gristleback());
-        prepareForActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbilityWithDamageAssignments(player1, 0, 0, null,
                 Map.of(first.getId(), 8, second.getId(), 0)))
@@ -182,11 +181,5 @@ class LivingInfernoTest extends BaseCardTest {
         harness.addMana(player, ManaColor.GREEN, 1);
         harness.addMana(player, ManaColor.COLORLESS, 2);
         harness.castAndResolveInstant(player, 0, target.getId());
-    }
-
-    private void prepareForActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

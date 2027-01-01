@@ -111,8 +111,7 @@ class SolGrailTest extends BaseCardTest {
 
     private Permanent addReadyGrail(Player player, CardColor chosenColor) {
         SolGrail card = new SolGrail();
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, card);
         perm.setChosenColor(chosenColor);
         return perm;
     }

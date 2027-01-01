@@ -2,10 +2,8 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.o.OtterPenguin;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -20,8 +18,8 @@ class TrustyBoomerangTest extends BaseCardTest {
     @Test
     @DisplayName("Resolving equip attaches Trusty Boomerang to target creature")
     void equipAttachesToCreature() {
-        Permanent creature = addReady(player1, new OtterPenguin());
-        Permanent boomerang = addReady(player1, new TrustyBoomerang());
+        Permanent creature = addCreatureReady(player1, new OtterPenguin());
+        Permanent boomerang = addCreatureReady(player1, new TrustyBoomerang());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 1, null, creature.getId());
@@ -33,10 +31,10 @@ class TrustyBoomerangTest extends BaseCardTest {
     @Test
     @DisplayName("Equipped creature taps a target creature and returns Trusty Boomerang to its owner's hand")
     void tapsCreatureAndReturnsBoomerangToHand() {
-        Permanent creature = addReady(player1, new OtterPenguin());
-        Permanent boomerang = addReady(player1, new TrustyBoomerang());
+        Permanent creature = addCreatureReady(player1, new OtterPenguin());
+        Permanent boomerang = addCreatureReady(player1, new TrustyBoomerang());
         boomerang.setAttachedTo(creature.getId());
-        Permanent target = addReady(player2, new OtterPenguin());
+        Permanent target = addCreatureReady(player2, new OtterPenguin());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
@@ -51,10 +49,10 @@ class TrustyBoomerangTest extends BaseCardTest {
     @Test
     @DisplayName("Granted ability cannot target a land")
     void cannotTargetLand() {
-        Permanent creature = addReady(player1, new OtterPenguin());
-        Permanent boomerang = addReady(player1, new TrustyBoomerang());
+        Permanent creature = addCreatureReady(player1, new OtterPenguin());
+        Permanent boomerang = addCreatureReady(player1, new TrustyBoomerang());
         boomerang.setAttachedTo(creature.getId());
-        Permanent target = addReady(player2, new Forest());
+        Permanent target = addCreatureReady(player2, new Forest());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, target.getId()))
@@ -64,10 +62,10 @@ class TrustyBoomerangTest extends BaseCardTest {
 
     @Test
     void illegalTargetPreventsBoomerangReturning() {
-        Permanent creature = addReady(player1, new OtterPenguin());
-        Permanent boomerang = addReady(player1, new TrustyBoomerang());
+        Permanent creature = addCreatureReady(player1, new OtterPenguin());
+        Permanent boomerang = addCreatureReady(player1, new TrustyBoomerang());
         boomerang.setAttachedTo(creature.getId());
-        Permanent target = addReady(player2, new OtterPenguin());
+        Permanent target = addCreatureReady(player2, new OtterPenguin());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
@@ -83,10 +81,10 @@ class TrustyBoomerangTest extends BaseCardTest {
 
     @Test
     void alreadyTappedTargetStillReturnsBoomerang() {
-        Permanent creature = addReady(player1, new OtterPenguin());
-        Permanent boomerang = addReady(player1, new TrustyBoomerang());
+        Permanent creature = addCreatureReady(player1, new OtterPenguin());
+        Permanent boomerang = addCreatureReady(player1, new TrustyBoomerang());
         boomerang.setAttachedTo(creature.getId());
-        Permanent target = addReady(player2, new OtterPenguin());
+        Permanent target = addCreatureReady(player2, new OtterPenguin());
         target.tap();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -100,8 +98,8 @@ class TrustyBoomerangTest extends BaseCardTest {
 
     @Test
     void canTargetTheEquippedCreatureItself() {
-        Permanent creature = addReady(player1, new OtterPenguin());
-        Permanent boomerang = addReady(player1, new TrustyBoomerang());
+        Permanent creature = addCreatureReady(player1, new OtterPenguin());
+        Permanent boomerang = addCreatureReady(player1, new TrustyBoomerang());
         boomerang.setAttachedTo(creature.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -114,12 +112,12 @@ class TrustyBoomerangTest extends BaseCardTest {
 
     @Test
     void returnsOnlyTheBoomerangThatGrantedTheActivatedAbility() {
-        Permanent creature = addReady(player1, new OtterPenguin());
-        Permanent first = addReady(player1, new TrustyBoomerang());
-        Permanent second = addReady(player1, new TrustyBoomerang());
+        Permanent creature = addCreatureReady(player1, new OtterPenguin());
+        Permanent first = addCreatureReady(player1, new TrustyBoomerang());
+        Permanent second = addCreatureReady(player1, new TrustyBoomerang());
         first.setAttachedTo(creature.getId());
         second.setAttachedTo(creature.getId());
-        Permanent target = addReady(player2, new OtterPenguin());
+        Permanent target = addCreatureReady(player2, new OtterPenguin());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
@@ -133,11 +131,11 @@ class TrustyBoomerangTest extends BaseCardTest {
 
     @Test
     void stillReturnsBoomerangAfterAttachmentChanges() {
-        Permanent creature = addReady(player1, new OtterPenguin());
-        Permanent boomerang = addReady(player1, new TrustyBoomerang());
-        Permanent otherCreature = addReady(player1, new OtterPenguin());
+        Permanent creature = addCreatureReady(player1, new OtterPenguin());
+        Permanent boomerang = addCreatureReady(player1, new TrustyBoomerang());
+        Permanent otherCreature = addCreatureReady(player1, new OtterPenguin());
         boomerang.setAttachedTo(creature.getId());
-        Permanent target = addReady(player2, new OtterPenguin());
+        Permanent target = addCreatureReady(player2, new OtterPenguin());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
@@ -152,10 +150,10 @@ class TrustyBoomerangTest extends BaseCardTest {
 
     @Test
     void returnsBoomerangToOwnerRatherThanAbilityController() {
-        Permanent creature = addReady(player1, new OtterPenguin());
-        Permanent boomerang = addReady(player2, new TrustyBoomerang());
+        Permanent creature = addCreatureReady(player1, new OtterPenguin());
+        Permanent boomerang = addCreatureReady(player2, new TrustyBoomerang());
         boomerang.setAttachedTo(creature.getId());
-        Permanent target = addReady(player2, new OtterPenguin());
+        Permanent target = addCreatureReady(player2, new OtterPenguin());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, 0, null, target.getId());
@@ -169,11 +167,11 @@ class TrustyBoomerangTest extends BaseCardTest {
 
     @Test
     void summoningSickCreatureCannotActivateGrantedTapAbility() {
-        Permanent creature = addReady(player1, new OtterPenguin());
+        Permanent creature = addCreatureReady(player1, new OtterPenguin());
         creature.setSummoningSick(true);
-        Permanent boomerang = addReady(player1, new TrustyBoomerang());
+        Permanent boomerang = addCreatureReady(player1, new TrustyBoomerang());
         boomerang.setAttachedTo(creature.getId());
-        Permanent target = addReady(player2, new OtterPenguin());
+        Permanent target = addCreatureReady(player2, new OtterPenguin());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, target.getId()))
@@ -182,11 +180,5 @@ class TrustyBoomerangTest extends BaseCardTest {
         assertThat(creature.isTapped()).isFalse();
         assertThat(target.isTapped()).isFalse();
         harness.assertNotInHand(player1, "Trusty Boomerang");
-    }
-
-    private Permanent addReady(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

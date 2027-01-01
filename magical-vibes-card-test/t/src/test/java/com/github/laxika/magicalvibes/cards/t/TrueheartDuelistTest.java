@@ -21,15 +21,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class TrueheartDuelistTest extends BaseCardTest {
 
     private int addDuelist() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player2, new TrueheartDuelist());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player2, new TrueheartDuelist());
         return gd.playerBattlefields.get(player2.getId()).indexOf(perm);
     }
 
     private void addAttackers(int count) {
         for (int i = 0; i < count; i++) {
-            Permanent atkPerm = harness.addToBattlefieldAndReturn(player1, new Colossapede());
-            atkPerm.setSummoningSick(false);
+            Permanent atkPerm = addCreatureReady(player1, new Colossapede());
             atkPerm.setAttacking(true);
         }
     }

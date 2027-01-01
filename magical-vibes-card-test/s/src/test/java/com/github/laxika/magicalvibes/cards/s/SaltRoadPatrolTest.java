@@ -20,7 +20,7 @@ class SaltRoadPatrolTest extends BaseCardTest {
     @DisplayName("Outlast puts a +1/+1 counter on Salt Road Patrol and taps it")
     void outlastPutsCounterAndTapsPatrol() {
         Permanent patrol = addPatrolReady(player1);
-        prepareSorcerySpeed();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
@@ -51,7 +51,7 @@ class SaltRoadPatrolTest extends BaseCardTest {
     void outlastRequiresUntappedPatrol() {
         Permanent patrol = addPatrolReady(player1);
         patrol.tap();
-        prepareSorcerySpeed();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
@@ -64,7 +64,7 @@ class SaltRoadPatrolTest extends BaseCardTest {
     @DisplayName("Outlast taps as a cost and adds its counter only on resolution")
     void outlastUsesTheStack() {
         Permanent patrol = addPatrolReady(player1);
-        prepareSorcerySpeed();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
@@ -83,7 +83,7 @@ class SaltRoadPatrolTest extends BaseCardTest {
     @DisplayName("Outlast cannot be activated with summoning sickness")
     void outlastRequiresCreatureReadyToTap() {
         Permanent patrol = harness.addToBattlefieldAndReturn(player1, new SaltRoadPatrol());
-        prepareSorcerySpeed();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
@@ -99,7 +99,7 @@ class SaltRoadPatrolTest extends BaseCardTest {
     @DisplayName("Outlast requires white mana")
     void outlastCannotBePaidWithOnlyColorlessMana() {
         Permanent patrol = addPatrolReady(player1);
-        prepareSorcerySpeed();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
@@ -114,7 +114,7 @@ class SaltRoadPatrolTest extends BaseCardTest {
     void outlastRequiresEmptyStack() {
         addPatrolReady(player1);
         Permanent secondPatrol = addPatrolReady(player1);
-        prepareSorcerySpeed();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.activateAbility(player1, 0, 0, null, null);
@@ -144,11 +144,5 @@ class SaltRoadPatrolTest extends BaseCardTest {
     }
     private Permanent addPatrolReady(Player player) {
         return addCreatureReady(player, new SaltRoadPatrol());
-    }
-
-    private void prepareSorcerySpeed() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

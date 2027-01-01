@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -21,7 +20,7 @@ class KazanduTuskcallerTest extends BaseCardTest {
     void createsOneElephantAtLevelsTwoThroughFive() {
         Permanent tuskcaller = addCreatureReady(player1, new KazanduTuskcaller());
         tuskcaller.setCounterCount(CounterType.LEVEL, 2);
-        prepareForAbility(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
@@ -37,7 +36,7 @@ class KazanduTuskcallerTest extends BaseCardTest {
     void createsTwoElephantsAtLevelSix() {
         Permanent tuskcaller = addCreatureReady(player1, new KazanduTuskcaller());
         tuskcaller.setCounterCount(CounterType.LEVEL, 6);
-        prepareForAbility(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
@@ -49,7 +48,7 @@ class KazanduTuskcallerTest extends BaseCardTest {
     @DisplayName("Kazandu Tuskcaller has no token ability before level two")
     void hasNoTokenAbilityBeforeLevelTwo() {
         addCreatureReady(player1, new KazanduTuskcaller());
-        prepareForAbility(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -58,7 +57,7 @@ class KazanduTuskcallerTest extends BaseCardTest {
     @Test
     void levelUpPaysManaUsesStackAndDoesNotTap() {
         Permanent tuskcaller = harness.addToBattlefieldAndReturn(player1, new KazanduTuskcaller());
-        prepareForAbility(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 2);
 
         harness.activateAbility(player1, 0, 0, null, null);
@@ -77,7 +76,7 @@ class KazanduTuskcallerTest extends BaseCardTest {
     @Test
     void levelUpRequiresOwnMainPhase() {
         addCreatureReady(player1, new KazanduTuskcaller());
-        prepareForAbility(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.forceStep(TurnStep.UPKEEP);
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
@@ -93,7 +92,7 @@ class KazanduTuskcallerTest extends BaseCardTest {
     void levelingThroughThresholdsChangesTokenCount() {
         Permanent tuskcaller = addCreatureReady(player1, new KazanduTuskcaller());
         tuskcaller.setCounterCount(CounterType.LEVEL, 1);
-        prepareForAbility(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -116,7 +115,7 @@ class KazanduTuskcallerTest extends BaseCardTest {
     @Test
     void tokenAbilityTracksUpperBoundaryAndRemovedCounters() {
         Permanent tuskcaller = addCreatureReady(player1, new KazanduTuskcaller());
-        prepareForAbility(player1);
+        prepareMainPhase(player1);
         int expectedTokens = 0;
         for (int level : new int[]{5, 7, 5, 2}) {
             tuskcaller.setCounterCount(CounterType.LEVEL, level);
@@ -153,7 +152,7 @@ class KazanduTuskcallerTest extends BaseCardTest {
     void tokenAbilityCannotIgnoreSummoningSickness() {
         Permanent tuskcaller = harness.addToBattlefieldAndReturn(player1, new KazanduTuskcaller());
         tuskcaller.setCounterCount(CounterType.LEVEL, 6);
-        prepareForAbility(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -164,18 +163,12 @@ class KazanduTuskcallerTest extends BaseCardTest {
     void pendingTokenAbilityRetainsItsOriginalAmountAfterLevelsAreRemoved() {
         Permanent tuskcaller = addCreatureReady(player1, new KazanduTuskcaller());
         tuskcaller.setCounterCount(CounterType.LEVEL, 6);
-        prepareForAbility(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 1, null, null);
         tuskcaller.setCounterCount(CounterType.LEVEL, 0);
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Elephant")).isEqualTo(2);
-    }
-
-    private void prepareForAbility(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

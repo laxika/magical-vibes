@@ -169,8 +169,6 @@ class HallarTheFirefletcherTest extends BaseCardTest {
     }
 
     private Permanent addReadyHallar(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new HallarTheFirefletcher());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new HallarTheFirefletcher());
     }
 }

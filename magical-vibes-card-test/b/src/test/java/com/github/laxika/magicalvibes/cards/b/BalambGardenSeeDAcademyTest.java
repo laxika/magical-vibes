@@ -188,15 +188,12 @@ class BalambGardenSeeDAcademyTest extends BaseCardTest {
     }
 
     private Permanent addReadyGarden() {
-        Permanent garden = harness.addToBattlefieldAndReturn(player1, new BalambGardenSeeDAcademy());
-        garden.setSummoningSick(false);
-        return garden;
+        return addCreatureReady(player1, new BalambGardenSeeDAcademy());
     }
 
     private Permanent addTransformedGarden() {
         BalambGardenSeeDAcademy card = new BalambGardenSeeDAcademy();
-        Permanent garden = harness.addToBattlefieldAndReturn(player1, card);
-        garden.setSummoningSick(false);
+        Permanent garden = addCreatureReady(player1, card);
         garden.setCard(card.getBackFaceCard());
         garden.setTransformed(true);
         return garden;

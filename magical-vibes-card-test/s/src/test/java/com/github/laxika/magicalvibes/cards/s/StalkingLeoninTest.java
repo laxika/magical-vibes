@@ -158,10 +158,6 @@ class StalkingLeoninTest extends BaseCardTest {
         harness.ensurePriority(player1);
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("With two opponents, the opponents are not told which one was secretly chosen")
     void secretChoiceIsNotLogged() {

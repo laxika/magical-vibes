@@ -23,8 +23,7 @@ class BoardedWindowTest extends BaseCardTest {
 
     /** Puts an attacking 2/2 on player2's battlefield attacking {@code attackTarget}. */
     private Permanent addAttacker(UUID attackTarget) {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player2, new GrizzlyBears());
         attacker.setAttacking(true);
         attacker.setAttackTarget(attackTarget);
         return attacker;

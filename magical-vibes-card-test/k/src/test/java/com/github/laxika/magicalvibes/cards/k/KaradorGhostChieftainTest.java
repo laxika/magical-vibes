@@ -222,10 +222,4 @@ class KaradorGhostChieftainTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         harness.assertInGraveyard(player1, "Walking Corpse");
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

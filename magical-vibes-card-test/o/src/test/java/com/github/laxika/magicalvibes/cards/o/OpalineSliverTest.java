@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.s.Snapback;
 import com.github.laxika.magicalvibes.cards.t.TelekineticSliver;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +27,7 @@ class OpalineSliverTest extends BaseCardTest {
         var sliverId = harness.getPermanentId(player1, "Opaline Sliver");
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        beginTurn(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castInstant(player2, 0, sliverId);
@@ -49,7 +48,7 @@ class OpalineSliverTest extends BaseCardTest {
         var sliverId = harness.getPermanentId(player2, "Metallic Sliver");
         int handBefore = gd.playerHands.get(player2.getId()).size();
 
-        beginTurn(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, sliverId);
@@ -69,7 +68,7 @@ class OpalineSliverTest extends BaseCardTest {
         harness.addToBattlefield(player1, new OpalineSliver());
         var sliverId = harness.getPermanentId(player1, "Opaline Sliver");
 
-        beginTurn(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, sliverId);
@@ -98,7 +97,7 @@ class OpalineSliverTest extends BaseCardTest {
         var sliver = harness.addToBattlefieldAndReturn(player1, new OpalineSliver());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        beginTurn(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Snapback()));
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -120,7 +119,7 @@ class OpalineSliverTest extends BaseCardTest {
         var sliver = harness.addToBattlefieldAndReturn(player1, new OpalineSliver());
         harness.addToBattlefield(player1, new OpalineSliver());
 
-        beginTurn(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Snapback()));
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -135,7 +134,7 @@ class OpalineSliverTest extends BaseCardTest {
         var opaline = harness.addToBattlefieldAndReturn(player1, new OpalineSliver());
         var otherSliver = harness.addToBattlefieldAndReturn(player1, new TelekineticSliver());
 
-        beginTurn(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Snapback()));
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -153,11 +152,5 @@ class OpalineSliverTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBeforeDraw + 1);
         harness.assertOnBattlefield(player1, "Telekinetic Sliver");
-    }
-
-    private void beginTurn(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

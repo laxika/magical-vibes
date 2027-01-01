@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.b.BorealGriffin;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -27,6 +26,7 @@ class FrostwebSpiderTest extends BaseCardTest {
         Permanent spider = addCreatureReady(player2, new FrostwebSpider());
         PermanentGrants.setToughnessBoost(gd, spider, 1);
 
+        prepareDeclareBlockers();
         declareBlock(spider, attacker);
         harness.passBothPriorities();
 
@@ -47,6 +47,7 @@ class FrostwebSpiderTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         PermanentGrants.setToughnessBoost(gd, spider, 1);
 
+        prepareDeclareBlockers();
         declareBlock(spider, attacker);
         leaveEndOfCombat();
 
@@ -61,6 +62,7 @@ class FrostwebSpiderTest extends BaseCardTest {
         Permanent spider = addCreatureReady(player2, new FrostwebSpider());
         spider.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
+        prepareDeclareBlockers();
         declareBlock(spider, attacker);
         resolveAllTriggers();
         harness.passUntil(TurnStep.END_OF_COMBAT);
@@ -72,14 +74,6 @@ class FrostwebSpiderTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(spider.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
-    }
-
-    private void declareBlock(Permanent blocker, Permanent attacker) {
-        prepareDeclareBlockers();
-
-        int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
-        int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIndex, attackerIndex)));
     }
 
     private void leaveEndOfCombat() {

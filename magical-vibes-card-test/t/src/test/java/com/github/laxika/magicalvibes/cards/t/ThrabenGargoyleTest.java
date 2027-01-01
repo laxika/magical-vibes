@@ -64,8 +64,6 @@ class ThrabenGargoyleTest extends BaseCardTest {
         assertThat(gargoyle.getCard()).isInstanceOf(StonewingAntagonizer.class);
     }
     private Permanent addReadyGargoyle() {
-        Permanent gargoyle = harness.addToBattlefieldAndReturn(player1, new ThrabenGargoyle());
-        gargoyle.setSummoningSick(false);
-        return gargoyle;
+        return addCreatureReady(player1, new ThrabenGargoyle());
     }
 }

@@ -97,7 +97,7 @@ class LegionsLandingTest extends BaseCardTest {
     void adantoTapAddsWhiteMana() {
         Permanent adanto = addTransformedAdanto(player1);
 
-        int adantoIdx = indexOf(player1, adanto);
+        int adantoIdx = battlefieldIndex(player1, adanto);
         harness.activateAbility(player1, adantoIdx, 0, null, null);
         // Mana ability resolves immediately (no stack) — don't pass priorities
         // which would advance steps and drain the mana pool
@@ -112,7 +112,7 @@ class LegionsLandingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        int adantoIdx = indexOf(player1, adanto);
+        int adantoIdx = battlefieldIndex(player1, adanto);
         harness.activateAbility(player1, adantoIdx, 1, null, null);
         harness.passBothPriorities();
 
@@ -140,7 +140,7 @@ class LegionsLandingTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
 
-        declareAttackers(List.of(indexOf(player1, vampire)));
+        declareAttackers(List.of(battlefieldIndex(player1, vampire)));
         resolveCombat();
 
         harness.assertLife(player1, 21);
@@ -154,7 +154,7 @@ class LegionsLandingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(player1, adanto), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, adanto), 1, null, null);
 
         assertThat(adanto.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isZero();
@@ -173,7 +173,7 @@ class LegionsLandingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, adanto), 1, null, null))
+                player1, battlefieldIndex(player1, adanto), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(adanto.isTapped()).isFalse();
@@ -238,7 +238,7 @@ class LegionsLandingTest extends BaseCardTest {
         declareAttackers(List.of(1, 2, 3));
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, landing), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, landing), 0, null, null);
 
         assertThat(landing.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
@@ -268,9 +268,5 @@ class LegionsLandingTest extends BaseCardTest {
 
     private Permanent addCreatureReady(Player player) {
         return addCreatureReady(player, new QueensBaySoldier());
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

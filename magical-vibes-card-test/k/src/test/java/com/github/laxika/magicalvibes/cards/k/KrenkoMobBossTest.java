@@ -28,7 +28,7 @@ class KrenkoMobBossTest extends BaseCardTest {
         addCreatureReady(player1, new MoggFlunkies());
         addCreatureReady(player1, new ElvishVisionary());
 
-        harness.activateAbility(player1, indexOf(krenko), null, null);
+        harness.activateAbility(player1, battlefieldIndex(krenko), null, null);
         harness.passBothPriorities();
 
         var tokens = findPermanents(player1, "Goblin");
@@ -46,7 +46,7 @@ class KrenkoMobBossTest extends BaseCardTest {
         addCreatureReady(player2, new MoggFlunkies());
         addCreatureReady(player2, new MoggFlunkies());
 
-        harness.activateAbility(player1, indexOf(krenko), null, null);
+        harness.activateAbility(player1, battlefieldIndex(krenko), null, null);
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Goblin")).hasSize(1);
@@ -56,7 +56,7 @@ class KrenkoMobBossTest extends BaseCardTest {
     void countsGoblinsAddedBeforeResolution() {
         Permanent krenko = addCreatureReady(player1, new KrenkoMobBoss());
 
-        harness.activateAbility(player1, indexOf(krenko), null, null);
+        harness.activateAbility(player1, battlefieldIndex(krenko), null, null);
         assertThat(krenko.isTapped()).isTrue();
         assertThat(findPermanents(player1, "Goblin")).isEmpty();
         addCreatureReady(player1, new MoggFlunkies());
@@ -72,7 +72,7 @@ class KrenkoMobBossTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Unsummon()));
         harness.addMana(player2, ManaColor.BLUE, 1);
 
-        harness.activateAbility(player1, indexOf(krenko), null, null);
+        harness.activateAbility(player1, battlefieldIndex(krenko), null, null);
         harness.castAndResolveInstant(player2, 0, goblin.getId());
         resolveAllTriggers();
 
@@ -87,7 +87,7 @@ class KrenkoMobBossTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Unsummon()));
         harness.addMana(player2, ManaColor.BLUE, 1);
 
-        harness.activateAbility(player1, indexOf(krenko), null, null);
+        harness.activateAbility(player1, battlefieldIndex(krenko), null, null);
         harness.castAndResolveInstant(player2, 0, krenko.getId());
         resolveAllTriggers();
 
@@ -102,7 +102,7 @@ class KrenkoMobBossTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Unsummon()));
         harness.addMana(player2, ManaColor.BLUE, 1);
 
-        harness.activateAbility(player1, indexOf(krenko), null, null);
+        harness.activateAbility(player1, battlefieldIndex(krenko), null, null);
         harness.castAndResolveInstant(player2, 0, krenko.getId());
         resolveAllTriggers();
 
@@ -113,12 +113,12 @@ class KrenkoMobBossTest extends BaseCardTest {
     @Test
     void countsPreviouslyCreatedGoblinTokens() {
         Permanent krenko = addCreatureReady(player1, new KrenkoMobBoss());
-        harness.activateAbility(player1, indexOf(krenko), null, null);
+        harness.activateAbility(player1, battlefieldIndex(krenko), null, null);
         harness.passBothPriorities();
         assertThat(findPermanents(player1, "Goblin")).hasSize(1);
 
         krenko.untap();
-        harness.activateAbility(player1, indexOf(krenko), null, null);
+        harness.activateAbility(player1, battlefieldIndex(krenko), null, null);
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Goblin")).hasSize(3).allSatisfy(token -> {
@@ -145,15 +145,11 @@ class KrenkoMobBossTest extends BaseCardTest {
     @Test
     void cannotActivateAgainWhileTapped() {
         Permanent krenko = addCreatureReady(player1, new KrenkoMobBoss());
-        harness.activateAbility(player1, indexOf(krenko), null, null);
+        harness.activateAbility(player1, battlefieldIndex(krenko), null, null);
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(krenko), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(krenko), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(findPermanents(player1, "Goblin")).hasSize(1);
-    }
-
-    private int indexOf(Permanent perm) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(perm);
     }
 }

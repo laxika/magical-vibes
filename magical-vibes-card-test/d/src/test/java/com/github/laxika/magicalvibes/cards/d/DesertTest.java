@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.cards.s.Squire;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -24,7 +23,7 @@ class DesertTest extends BaseCardTest {
     void addsColorlessMana() {
         Permanent desert = harness.addToBattlefieldAndReturn(player1, new Desert());
 
-        harness.activateAbility(player1, indexOf(player1, desert), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, desert), 0, null, null);
 
         assertThat(desert.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
@@ -39,7 +38,7 @@ class DesertTest extends BaseCardTest {
         declareAttackersAndPrepareBlockers(player2, List.of(0));
         harness.forceStep(TurnStep.END_OF_COMBAT);
 
-        harness.activateAbility(player1, indexOf(player1, desert), 1, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, desert), 1, null, attacker.getId());
         assertThat(desert.isTapped()).isTrue();
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
@@ -55,7 +54,7 @@ class DesertTest extends BaseCardTest {
         declareAttackersAndPrepareBlockers(List.of(1));
         harness.forceStep(TurnStep.END_OF_COMBAT);
 
-        harness.activateAbility(player1, indexOf(player1, desert), 1, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, desert), 1, null, attacker.getId());
         harness.passBothPriorities();
 
         assertThat(attacker.getMarkedDamage()).isEqualTo(1);
@@ -69,7 +68,7 @@ class DesertTest extends BaseCardTest {
         declareAttackersAndPrepareBlockers(player2, List.of(0));
         harness.forceStep(TurnStep.END_OF_COMBAT);
 
-        harness.activateAbility(player1, indexOf(player1, desert), 1, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, desert), 1, null, attacker.getId());
         attacker.setAttacking(false);
         harness.passBothPriorities();
 
@@ -85,7 +84,7 @@ class DesertTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_OF_COMBAT);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, desert), 1, null, creature.getId()))
+                player1, battlefieldIndex(player1, desert), 1, null, creature.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -98,7 +97,7 @@ class DesertTest extends BaseCardTest {
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, desert), 1, null, attacker.getId()))
+                player1, battlefieldIndex(player1, desert), 1, null, attacker.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("end of combat step");
     }
@@ -111,10 +110,10 @@ class DesertTest extends BaseCardTest {
         declareAttackersAndPrepareBlockers(player2, List.of(0));
         harness.forceStep(TurnStep.END_OF_COMBAT);
 
-        harness.activateAbility(player1, indexOf(player1, desert), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, desert), 0, null, null);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, desert), 1, null, attacker.getId()))
+                player1, battlefieldIndex(player1, desert), 1, null, attacker.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("already tapped");
     }
@@ -129,7 +128,7 @@ class DesertTest extends BaseCardTest {
 
         harness.withAutoStop(TurnStep.END_OF_COMBAT, () -> {
             gs.declareBlockers(gd, player1,
-                    List.of(new BlockerAssignment(indexOf(player1, blocker), 0)));
+                    List.of(new BlockerAssignment(battlefieldIndex(player1, blocker), 0)));
             harness.passUntil(TurnStep.END_OF_COMBAT);
         });
 
@@ -137,16 +136,12 @@ class DesertTest extends BaseCardTest {
         assertThat(attacker.getMarkedDamage()).isEqualTo(1);
         assertThat(blocker.getMarkedDamage()).isEqualTo(1);
 
-        harness.activateAbility(player1, indexOf(player1, desert), 1, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, desert), 1, null, attacker.getId());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Squire");
         harness.assertInGraveyard(player2, "Squire");
         harness.assertOnBattlefield(player1, "Squire");
         harness.assertLife(player1, 20);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

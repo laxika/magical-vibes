@@ -77,9 +77,7 @@ class WalkingAtlasTest extends BaseCardTest {
     }
 
     private Permanent addReadyAtlas(Player player) {
-        Permanent atlas = harness.addToBattlefieldAndReturn(player, new WalkingAtlas());
-        atlas.setSummoningSick(false);
-        return atlas;
+        return addCreatureReady(player, new WalkingAtlas());
     }
 
     @Test

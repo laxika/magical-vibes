@@ -166,8 +166,6 @@ class MemorialToGeniusTest extends BaseCardTest {
     }
 
     private Permanent addMemorialReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new MemorialToGenius());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new MemorialToGenius());
     }
 }

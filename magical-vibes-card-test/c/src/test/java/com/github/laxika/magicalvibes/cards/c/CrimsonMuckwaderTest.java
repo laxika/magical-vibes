@@ -110,18 +110,14 @@ class CrimsonMuckwaderTest extends BaseCardTest {
     }
 
     private Permanent addMuckwaderReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CrimsonMuckwader());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new CrimsonMuckwader());
     }
 
     private Permanent addCreatureReady(Player player, int power, int toughness) {
         GrizzlyBears card = new GrizzlyBears();
         card.setPower(power);
         card.setToughness(toughness);
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, card);
     }
 
     @Test

@@ -130,9 +130,7 @@ class DreadhordeButcherTest extends BaseCardTest {
     }
 
     private Permanent addReadyButcher() {
-        Permanent butcher = harness.addToBattlefieldAndReturn(player1, new DreadhordeButcher());
-        butcher.setSummoningSick(false);
-        return butcher;
+        return addCreatureReady(player1, new DreadhordeButcher());
     }
 
     @Test

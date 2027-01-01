@@ -190,8 +190,4 @@ class ExtinguisherBattleshipTest extends BaseCardTest {
         harness.castArtifact(player1, 0, targetId);
         resolveAllTriggers();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

@@ -23,8 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DualCastingTest extends BaseCardTest {
 
     private Permanent enchant(com.github.laxika.magicalvibes.model.Player creatureController) {
-        Permanent bearsPerm = harness.addToBattlefieldAndReturn(creatureController, new GrizzlyBears());
-        bearsPerm.setSummoningSick(false);
+        Permanent bearsPerm = addCreatureReady(creatureController, new GrizzlyBears());
 
         Permanent auraPerm = harness.addToBattlefieldAndReturn(player1, new DualCasting());
         auraPerm.setAttachedTo(bearsPerm.getId());

@@ -37,7 +37,7 @@ class KjeldoranEliteGuardTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(guard), 0, null, bears.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(guard), 0, null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -51,7 +51,7 @@ class KjeldoranEliteGuardTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(guard), 0, null, bears.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(guard), 0, null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -65,7 +65,7 @@ class KjeldoranEliteGuardTest extends BaseCardTest {
         int baseToughness = gqs.getEffectiveToughness(gd, bears);
 
         enterCombat();
-        harness.activateAbility(player1, indexOf(guard), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(guard), 0, null, bears.getId());
         harness.passBothPriorities();
 
         Permanent after = gqs.findPermanentById(gd, bears.getId());
@@ -84,7 +84,7 @@ class KjeldoranEliteGuardTest extends BaseCardTest {
         int baseToughness = gqs.getEffectiveToughness(gd, bears);
 
         enterCombat();
-        harness.activateAbility(player1, indexOf(guard), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(guard), 0, null, bears.getId());
         harness.passBothPriorities();
 
         harness.inMutationScope(() -> GameTestEngineContext.get().getBean(TurnCleanupService.class)
@@ -105,7 +105,7 @@ class KjeldoranEliteGuardTest extends BaseCardTest {
         int baseToughness = gqs.getEffectiveToughness(gd, bears);
 
         enterCombat();
-        harness.activateAbility(player1, indexOf(guard), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(guard), 0, null, bears.getId());
         harness.passBothPriorities();
 
         Permanent after = gqs.findPermanentById(gd, bears.getId());
@@ -127,7 +127,7 @@ class KjeldoranEliteGuardTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new BalduvianBears());
 
         enterCombat();
-        harness.activateAbility(player1, indexOf(guard), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(guard), 0, null, bears.getId());
         harness.passBothPriorities();
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, bears));
@@ -145,7 +145,7 @@ class KjeldoranEliteGuardTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new BalduvianBears());
 
         enterCombat();
-        harness.activateAbility(player1, indexOf(guard), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(guard), 0, null, bears.getId());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Kjeldoran Elite Guard");
@@ -159,7 +159,7 @@ class KjeldoranEliteGuardTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new BalduvianBears());
 
         enterCombat();
-        harness.activateAbility(player1, indexOf(guard), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(guard), 0, null, bears.getId());
         harness.passBothPriorities();
 
         harness.inMutationScope(() -> GameTestEngineContext.get().getBean(TurnCleanupService.class)
@@ -177,12 +177,8 @@ class KjeldoranEliteGuardTest extends BaseCardTest {
         Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
 
         enterCombat();
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(guard), 0, null, mountain.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(guard), 0, null, mountain.getId()))
                 .isInstanceOf(IllegalStateException.class);
-    }
-
-    private int indexOf(Permanent perm) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(perm);
     }
 
     @Test
@@ -194,7 +190,7 @@ class KjeldoranEliteGuardTest extends BaseCardTest {
         int baseToughness = gqs.getEffectiveToughness(gd, bears);
 
         enterCombat();
-        harness.activateAbility(player1, indexOf(guard), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(guard), 0, null, bears.getId());
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, guard));
         harness.passBothPriorities();
 
@@ -210,7 +206,7 @@ class KjeldoranEliteGuardTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new BalduvianBears());
 
         enterCombat();
-        harness.activateAbility(player1, indexOf(guard), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(guard), 0, null, bears.getId());
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, bears));
         harness.passBothPriorities();
 
@@ -227,7 +223,7 @@ class KjeldoranEliteGuardTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new BalduvianBears());
 
         enterCombat();
-        harness.activateAbility(player1, indexOf(guard), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(guard), 0, null, bears.getId());
         harness.passBothPriorities();
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, guard));
         gd.playerHands.get(player1.getId()).remove(card);

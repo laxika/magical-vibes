@@ -101,7 +101,7 @@ class MassacreWurmTest extends BaseCardTest {
         harness.setLife(player1, 20);
 
         // Player2 kills player1's creature
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -235,11 +235,5 @@ class MassacreWurmTest extends BaseCardTest {
         harness.assertInHand(player2, "Grizzly Bears");
         harness.assertLife(player2, 20);
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

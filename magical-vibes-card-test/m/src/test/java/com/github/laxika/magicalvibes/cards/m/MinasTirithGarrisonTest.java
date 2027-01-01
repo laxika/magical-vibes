@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.e.EliteVanguard;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -33,9 +32,9 @@ class MinasTirithGarrisonTest extends BaseCardTest {
     @Test
     @DisplayName("Attacking lets you tap Humans to draw for each one")
     void attacksTapHumansAndDraw() {
-        Permanent garrison = addReady(new MinasTirithGarrison());
-        Permanent human = addReady(new EliteVanguard());
-        Permanent nonHuman = addReady(new GrizzlyBears());
+        Permanent garrison = addCreatureReady(player1, new MinasTirithGarrison());
+        Permanent human = addCreatureReady(player1, new EliteVanguard());
+        Permanent nonHuman = addCreatureReady(player1, new GrizzlyBears());
         harness.setHand(player1, List.of());
 
         declareAttackers(List.of(0));
@@ -51,8 +50,8 @@ class MinasTirithGarrisonTest extends BaseCardTest {
     @Test
     @DisplayName("Attacking may tap no Humans")
     void mayTapNoHumans() {
-        Permanent human = addReady(new EliteVanguard());
-        addReady(new MinasTirithGarrison());
+        Permanent human = addCreatureReady(player1, new EliteVanguard());
+        addCreatureReady(player1, new MinasTirithGarrison());
         harness.setHand(player1, List.of());
 
         declareAttackers(List.of(1));
@@ -61,9 +60,5 @@ class MinasTirithGarrisonTest extends BaseCardTest {
 
         assertThat(human.isTapped()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-    }
-
-    private Permanent addReady(Card card) {
-        return addCreatureReady(player1, card);
     }
 }

@@ -91,8 +91,6 @@ class FiskTowerTest extends BaseCardTest {
     }
 
     private Permanent addReadyTower() {
-        Permanent tower = harness.addToBattlefieldAndReturn(player1, new FiskTower());
-        tower.setSummoningSick(false);
-        return tower;
+        return addCreatureReady(player1, new FiskTower());
     }
 }

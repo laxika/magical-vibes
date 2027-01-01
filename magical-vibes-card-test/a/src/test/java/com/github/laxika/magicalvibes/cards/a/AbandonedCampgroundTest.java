@@ -133,9 +133,7 @@ class AbandonedCampgroundTest extends BaseCardTest {
     }
 
     private Permanent addReadyCampground() {
-        Permanent campground = harness.addToBattlefieldAndReturn(player1, new AbandonedCampground());
-        campground.setSummoningSick(false);
-        return campground;
+        return addCreatureReady(player1, new AbandonedCampground());
     }
 
     private Permanent campground() {

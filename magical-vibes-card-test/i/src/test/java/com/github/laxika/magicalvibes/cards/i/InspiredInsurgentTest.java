@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -19,8 +18,8 @@ class InspiredInsurgentTest extends BaseCardTest {
 
     @Test
     void activationSacrificesItselfAndDestroysAnArtifact() {
-        Permanent insurgent = addReady(player1, new InspiredInsurgent());
-        Permanent target = addReady(player2, new LeoninScimitar());
+        Permanent insurgent = addCreatureReady(player1, new InspiredInsurgent());
+        Permanent target = addCreatureReady(player2, new LeoninScimitar());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, target.getId());
@@ -33,8 +32,8 @@ class InspiredInsurgentTest extends BaseCardTest {
 
     @Test
     void activationDestroysAnEnchantment() {
-        addReady(player1, new InspiredInsurgent());
-        Permanent target = addReady(player2, new GloriousAnthem());
+        addCreatureReady(player1, new InspiredInsurgent());
+        Permanent target = addCreatureReady(player2, new GloriousAnthem());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, target.getId());
@@ -46,8 +45,8 @@ class InspiredInsurgentTest extends BaseCardTest {
 
     @Test
     void cannotTargetAcreature() {
-        addReady(player1, new InspiredInsurgent());
-        Permanent target = addReady(player2, new GrizzlyBears());
+        addCreatureReady(player1, new InspiredInsurgent());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
@@ -56,24 +55,18 @@ class InspiredInsurgentTest extends BaseCardTest {
 
     @Test
     void cannotTargetALand() {
-        addReady(player1, new InspiredInsurgent());
-        Permanent target = addReady(player2, new Island());
+        addCreatureReady(player1, new InspiredInsurgent());
+        Permanent target = addCreatureReady(player2, new Island());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
-    private Permanent addReady(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
     @Test
     void sacrificeIsPaidBeforeTheTargetIsDestroyed() {
-        Permanent insurgent = addReady(player1, new InspiredInsurgent());
-        Permanent target = addReady(player2, new LeoninScimitar());
+        Permanent insurgent = addCreatureReady(player1, new InspiredInsurgent());
+        Permanent target = addCreatureReady(player2, new LeoninScimitar());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, target.getId());
@@ -106,8 +99,8 @@ class InspiredInsurgentTest extends BaseCardTest {
 
     @Test
     void cannotActivateWithoutManaAndDoesNotSacrificeSource() {
-        Permanent insurgent = addReady(player1, new InspiredInsurgent());
-        Permanent target = addReady(player2, new LeoninScimitar());
+        Permanent insurgent = addCreatureReady(player1, new InspiredInsurgent());
+        Permanent target = addCreatureReady(player2, new LeoninScimitar());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -120,7 +113,7 @@ class InspiredInsurgentTest extends BaseCardTest {
 
     @Test
     void cannotActivateWithoutATargetAndDoesNotSacrificeSource() {
-        Permanent insurgent = addReady(player1, new InspiredInsurgent());
+        Permanent insurgent = addCreatureReady(player1, new InspiredInsurgent());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))

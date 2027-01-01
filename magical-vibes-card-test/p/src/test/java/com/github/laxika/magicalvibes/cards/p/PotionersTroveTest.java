@@ -127,8 +127,6 @@ class PotionersTroveTest extends BaseCardTest {
     }
 
     private Permanent addReadyTrove() {
-        Permanent trove = harness.addToBattlefieldAndReturn(player1, new PotionersTrove());
-        trove.setSummoningSick(false);
-        return trove;
+        return addCreatureReady(player1, new PotionersTrove());
     }
 }

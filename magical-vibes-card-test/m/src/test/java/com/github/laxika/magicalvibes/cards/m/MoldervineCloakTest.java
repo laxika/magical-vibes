@@ -44,7 +44,7 @@ class MoldervineCloakTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(cloak));
         harness.setLibrary(player1, milled);
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
         harness.handleGraveyardCardChosen(player1, 0);
@@ -64,7 +64,7 @@ class MoldervineCloakTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         harness.setHand(player1, List.of());
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(topCard);
@@ -80,7 +80,7 @@ class MoldervineCloakTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(cloak));
         harness.setLibrary(player1, List.of(topCard, new CivicWayfinder()));
 
-        resolveDraw();
+        drawCard(player1);
         harness.handleGraveyardCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
@@ -132,7 +132,7 @@ class MoldervineCloakTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(chosenCloak));
         harness.setLibrary(player1, List.of(milledCloak, secondCard, remainingCard));
 
-        resolveDraw();
+        drawCard(player1);
         harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(chosenCloak);
@@ -166,9 +166,5 @@ class MoldervineCloakTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(LibraryHistory.cardsDrawn(gd.turnHistory(), player1.getId())).isZero();
         assertThat(gd.interaction.activeInteraction()).isNull();
-    }
-
-    private void resolveDraw() {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
     }
 }

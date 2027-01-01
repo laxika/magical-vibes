@@ -130,8 +130,7 @@ class TowerOfCoireallTest extends BaseCardTest {
     }
 
     private Permanent activateTowerAndSetAttacker() {
-        Permanent tower = harness.addToBattlefieldAndReturn(player1, new TowerOfCoireall());
-        tower.setSummoningSick(false);
+        Permanent tower = addCreatureReady(player1, new TowerOfCoireall());
         Permanent attacker = addCreatureReady(player1, new LandLeeches());
 
         harness.activateAbility(player1, 0, null, attacker.getId());
@@ -140,11 +139,5 @@ class TowerOfCoireallTest extends BaseCardTest {
         assertThat(tower.isTapped()).isTrue();
         attacker.setAttacking(true);
         return attacker;
-    }
-
-    private void declareBlock(Permanent blocker, Permanent attacker) {
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
-                gd.playerBattlefields.get(player1.getId()).indexOf(attacker))));
     }
 }

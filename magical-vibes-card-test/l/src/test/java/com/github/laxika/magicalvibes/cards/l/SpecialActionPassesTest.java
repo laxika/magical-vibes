@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.cards.t.TeferiMageOfZhalfir;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -28,15 +27,9 @@ import static org.assertj.core.api.Assertions.assertThat;
         LeoninArbiter.class, Shock.class, TeferiMageOfZhalfir.class})
 class SpecialActionPassesTest extends BaseCardTest {
 
-    private void main(Player active) {
-        harness.forceActivePlayer(active);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     /** {@code player2} casts Shock at {@code player1} in {@code active}'s main phase and passes. */
     private void opponentCastsShockAndPasses(Player active) {
-        main(active);
+        prepareMainPhase(active);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.ensurePriority(player2);
@@ -58,7 +51,7 @@ class SpecialActionPassesTest extends BaseCardTest {
     @DisplayName("Turning a permanent face up")
     void turningAPermanentFaceUp() {
         harness.setHand(player1, List.of(new BatteringCraghorn()));
-        main(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castCreatureWithMorph(player1, 0);
         harness.passBothPriorities();
@@ -76,7 +69,7 @@ class SpecialActionPassesTest extends BaseCardTest {
     @DisplayName("Playing a land with flash")
     void playingALandWithFlash() {
         harness.addToBattlefield(player1, new TeferiMageOfZhalfir());
-        main(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Shock(), new DryadArbor()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, player1.getId());
@@ -106,7 +99,7 @@ class SpecialActionPassesTest extends BaseCardTest {
     void plottingACard() {
         harness.addToBattlefield(player1, new FblthpLostOnTheRange());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new Forest()));
-        main(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.GREEN, 2);
         // The opponent acted after the active player passed, then passed themselves.
         gd.priorityPassedBy.add(player2.getId());

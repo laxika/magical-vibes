@@ -30,7 +30,7 @@ class OvergrownPestTest extends BaseCardTest {
         Card doubleFaced = new InvasionOfZendikar();
         Card split = new FarmMarket();
         List<Card> topFive = List.of(new Shock(), doubleFaced, split, land, new Shock());
-        setLibrary(topFive);
+        harness.setLibrary(player1, topFive);
 
         castAndResolve();
 
@@ -53,7 +53,7 @@ class OvergrownPestTest extends BaseCardTest {
     @DisplayName("With no land or double-faced card, all five cards go to the bottom")
     void noEligibleCardBottomsAllFive() {
         List<Card> topFive = List.of(new Shock(), new Shock(), new FarmMarket(), new Shock(), new Shock());
-        setLibrary(topFive);
+        harness.setLibrary(player1, topFive);
 
         castAndResolve();
 
@@ -69,7 +69,7 @@ class OvergrownPestTest extends BaseCardTest {
                 new OvergrownPest(), new OvergrownPest());
         Card sixth = new InvasionOfZendikar();
         Card seventh = new Forest();
-        setLibrary(List.of(rest.get(0), land, rest.get(1), rest.get(2), rest.get(3), sixth, seventh));
+        harness.setLibrary(player1, List.of(rest.get(0), land, rest.get(1), rest.get(2), rest.get(3), sixth, seventh));
 
         castAndResolve();
 
@@ -92,7 +92,7 @@ class OvergrownPestTest extends BaseCardTest {
         List<Card> topFive = List.of(new Forest(), new InvasionOfZendikar(),
                 new OvergrownPest(), new OvergrownPest(), new OvergrownPest());
         Card sixth = new Forest();
-        setLibrary(List.of(topFive.get(0), topFive.get(1), topFive.get(2),
+        harness.setLibrary(player1, List.of(topFive.get(0), topFive.get(1), topFive.get(2),
                 topFive.get(3), topFive.get(4), sixth));
 
         castAndResolve();
@@ -111,7 +111,7 @@ class OvergrownPestTest extends BaseCardTest {
     void shortLibraryAllowsSelection() {
         Card land = new Forest();
         Card other = new OvergrownPest();
-        setLibrary(List.of(other, land));
+        harness.setLibrary(player1, List.of(other, land));
 
         castAndResolve();
         harness.handleMultipleCardsChosen(player1, List.of(land.getId()));
@@ -124,7 +124,7 @@ class OvergrownPestTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library does not require a choice or cause a loss")
     void emptyLibraryResolvesWithoutChoice() {
-        setLibrary(List.of());
+        harness.setLibrary(player1, List.of());
 
         castAndResolve();
 
@@ -139,7 +139,7 @@ class OvergrownPestTest extends BaseCardTest {
     void cannotChooseBothLandAndDoubleFacedCard() {
         Card land = new Forest();
         Card doubleFaced = new InvasionOfZendikar();
-        setLibrary(List.of(land, doubleFaced));
+        harness.setLibrary(player1, List.of(land, doubleFaced));
 
         castAndResolve();
 
@@ -159,9 +159,5 @@ class OvergrownPestTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-    }
-
-    private void setLibrary(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 }

@@ -36,7 +36,7 @@ class BondersEnclaveTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.activateAbility(player1, indexOf(enclave), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(enclave), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(drawn);
@@ -50,7 +50,7 @@ class BondersEnclaveTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(enclave), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(enclave), 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("a creature with power 4 or greater");
     }
@@ -65,7 +65,7 @@ class BondersEnclaveTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn));
         harness.addMana(player1, ManaColor.GREEN, 3);
 
-        harness.activateAbility(player1, indexOf(enclave), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(enclave), 1, null, null);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(drawn);
         harness.passBothPriorities();
 
@@ -81,7 +81,7 @@ class BondersEnclaveTest extends BaseCardTest {
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(enclave), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(enclave), 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("a creature with power 4 or greater");
         assertThat(enclave.isTapped()).isFalse();
@@ -94,7 +94,7 @@ class BondersEnclaveTest extends BaseCardTest {
         harness.addToBattlefield(player2, new ColossalDreadmaw());
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(enclave), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(enclave), 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("a creature with power 4 or greater");
         assertThat(enclave.isTapped()).isFalse();
@@ -109,7 +109,7 @@ class BondersEnclaveTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.activateAbility(player1, indexOf(enclave), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(enclave), 1, null, null);
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 0);
         harness.passBothPriorities();
 
@@ -122,7 +122,7 @@ class BondersEnclaveTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ColossalDreadmaw());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(enclave), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(enclave), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(enclave.isTapped()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(2);
@@ -133,14 +133,10 @@ class BondersEnclaveTest extends BaseCardTest {
         Permanent enclave = harness.addToBattlefieldAndReturn(player1, new BondersEnclave());
         harness.addToBattlefield(player1, new ColossalDreadmaw());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(enclave), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(enclave), 0, null, null);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(enclave), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(enclave), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(3);
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

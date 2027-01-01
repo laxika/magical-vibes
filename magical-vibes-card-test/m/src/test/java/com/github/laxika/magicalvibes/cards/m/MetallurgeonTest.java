@@ -175,8 +175,7 @@ class MetallurgeonTest extends BaseCardTest {
     }
 
     private Permanent setupMetallurgeon() {
-        Permanent metallurgeon = harness.addToBattlefieldAndReturn(player1, new Metallurgeon());
-        metallurgeon.setSummoningSick(false);
+        Permanent metallurgeon = addCreatureReady(player1, new Metallurgeon());
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.forceActivePlayer(player1);
         return metallurgeon;

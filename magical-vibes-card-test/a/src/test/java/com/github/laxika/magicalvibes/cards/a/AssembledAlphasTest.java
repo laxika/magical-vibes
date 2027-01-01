@@ -27,7 +27,7 @@ class AssembledAlphasTest extends BaseCardTest {
     @DisplayName("Blocking deals 3 damage to the blocked creature and its controller")
     void blockingDamagesCreatureAndController() {
         Permanent alphas = addReady(player2);
-        Permanent attacker = addReady(player1, new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         TestCards.mutableCard(attacker).setToughness(4);
         attacker.setAttacking(true);
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
@@ -45,7 +45,7 @@ class AssembledAlphasTest extends BaseCardTest {
     void becomingBlockedDamagesBlockerAndController() {
         Permanent alphas = addReady(player1);
         alphas.setAttacking(true);
-        Permanent blocker = addReady(player2, new GrizzlyBears());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         TestCards.mutableCard(blocker).setToughness(4);
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
@@ -60,9 +60,9 @@ class AssembledAlphasTest extends BaseCardTest {
     @Test
     @DisplayName("Becoming blocked triggers once for each blocker")
     void becomingBlockedByMultipleCreaturesTriggersForEachBlocker() {
-        addReady(player1, new AssembledAlphas()).setAttacking(true);
-        Permanent firstBlocker = addReady(player2, new GrizzlyBears());
-        Permanent secondBlocker = addReady(player2, new GrizzlyBears());
+        addCreatureReady(player1, new AssembledAlphas()).setAttacking(true);
+        Permanent firstBlocker = addCreatureReady(player2, new GrizzlyBears());
+        Permanent secondBlocker = addCreatureReady(player2, new GrizzlyBears());
         TestCards.mutableCard(firstBlocker).setToughness(4);
         TestCards.mutableCard(secondBlocker).setToughness(4);
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
@@ -79,13 +79,7 @@ class AssembledAlphasTest extends BaseCardTest {
     }
 
     private Permanent addReady(Player player) {
-        return addReady(player, new AssembledAlphas());
-    }
-
-    private Permanent addReady(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new AssembledAlphas());
     }
 
     @Test
@@ -93,8 +87,8 @@ class AssembledAlphasTest extends BaseCardTest {
     @DisplayName("Blocking several creatures triggers once for each blocked creature")
     void blockingMultipleCreaturesTriggersForEachAttacker() {
         Permanent alphas = addReady(player2);
-        Permanent firstAttacker = addReady(player1, new GavonyUnhallowed());
-        Permanent secondAttacker = addReady(player1, new GavonyUnhallowed());
+        Permanent firstAttacker = addCreatureReady(player1, new GavonyUnhallowed());
+        Permanent secondAttacker = addCreatureReady(player1, new GavonyUnhallowed());
         firstAttacker.setAttacking(true);
         secondAttacker.setAttacking(true);
         harness.setHand(player1, List.of(new GiveNoGround()));
@@ -117,7 +111,7 @@ class AssembledAlphasTest extends BaseCardTest {
     @DisplayName("A blocker with protection from red is dealt no damage but its controller is")
     void preventedCreatureDamageStillDamagesController() {
         addReady(player1).setAttacking(true);
-        Permanent blocker = addReady(player2, new SilverKnight());
+        Permanent blocker = addCreatureReady(player2, new SilverKnight());
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
         declareBlock(List.of(new BlockerAssignment(0, 0)));
@@ -133,7 +127,7 @@ class AssembledAlphasTest extends BaseCardTest {
     @DisplayName("A blocker that changed control in response has its current controller damaged")
     void stolenBlockerDamagesItsCurrentController() {
         addReady(player1).setAttacking(true);
-        Permanent blocker = addReady(player2, new GavonyUnhallowed());
+        Permanent blocker = addCreatureReady(player2, new GavonyUnhallowed());
         int player1LifeBefore = gd.playerLifeTotals.get(player1.getId());
         int player2LifeBefore = gd.playerLifeTotals.get(player2.getId());
 
@@ -153,7 +147,7 @@ class AssembledAlphasTest extends BaseCardTest {
     @DisplayName("A blocker removed in response still has its controller damaged")
     void removedBlockerStillHasItsControllerDamaged() {
         addReady(player1).setAttacking(true);
-        Permanent blocker = addReady(player2, new GavonyUnhallowed());
+        Permanent blocker = addCreatureReady(player2, new GavonyUnhallowed());
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
         declareBlock(List.of(new BlockerAssignment(0, 0)));
@@ -168,7 +162,7 @@ class AssembledAlphasTest extends BaseCardTest {
     @DisplayName("A blocked attacker removed in response still has its controller damaged")
     void removedAttackerStillHasItsControllerDamaged() {
         addReady(player2);
-        Permanent attacker = addReady(player1, new GavonyUnhallowed());
+        Permanent attacker = addCreatureReady(player1, new GavonyUnhallowed());
         attacker.setAttacking(true);
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
@@ -185,7 +179,7 @@ class AssembledAlphasTest extends BaseCardTest {
     void removedAlphasStillDealsBothKindsOfDamage() {
         Permanent alphas = addReady(player1);
         alphas.setAttacking(true);
-        Permanent blocker = addReady(player2, new GavonyUnhallowed());
+        Permanent blocker = addCreatureReady(player2, new GavonyUnhallowed());
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
         declareBlock(List.of(new BlockerAssignment(0, 0)));

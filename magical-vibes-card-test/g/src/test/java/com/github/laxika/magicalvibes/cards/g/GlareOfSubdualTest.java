@@ -140,8 +140,4 @@ class GlareOfSubdualTest extends BaseCardTest {
     private Permanent addReadyCreature(Player player) {
         return addCreatureReady(player, new BorosRecruit());
     }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
 }

@@ -26,7 +26,7 @@ class EaterOfTheDeadTest extends BaseCardTest {
         Card creature = new Scarecrow();
         harness.setGraveyard(player2, List.of(creature));
 
-        harness.activateAbility(player1, indexOf(eater), 0, null, creature.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(eater), 0, null, creature.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
 
         assertThat(eater.isTapped()).isFalse();
@@ -41,7 +41,7 @@ class EaterOfTheDeadTest extends BaseCardTest {
         Card creature = new Scarecrow();
         harness.setGraveyard(player2, List.of(creature));
 
-        harness.activateAbility(player1, indexOf(eater), 0, null, creature.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(eater), 0, null, creature.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
 
         assertThat(eater.isTapped()).isFalse();
@@ -57,7 +57,7 @@ class EaterOfTheDeadTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(land));
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(eater), 0, null, land.getId(), Zone.GRAVEYARD))
+                player1, battlefieldIndex(eater), 0, null, land.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -68,7 +68,7 @@ class EaterOfTheDeadTest extends BaseCardTest {
         Card creature = new Scarecrow();
         harness.setGraveyard(player1, List.of(creature));
 
-        harness.activateAbility(player1, indexOf(eater), 0, null, creature.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(eater), 0, null, creature.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
 
         assertThat(eater.isTapped()).isFalse();
@@ -83,7 +83,7 @@ class EaterOfTheDeadTest extends BaseCardTest {
         Card creature = new Scarecrow();
         harness.setGraveyard(player2, List.of(creature));
 
-        harness.activateAbility(player1, indexOf(eater), 0, null, creature.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(eater), 0, null, creature.getId(), Zone.GRAVEYARD);
         eater.untap();
         harness.passBothPriorities();
 
@@ -99,7 +99,7 @@ class EaterOfTheDeadTest extends BaseCardTest {
         Card creature = new Scarecrow();
         harness.setGraveyard(player2, List.of(creature));
 
-        harness.activateAbility(player1, indexOf(eater), 0, null, creature.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(eater), 0, null, creature.getId(), Zone.GRAVEYARD);
         gd.playerGraveyards.get(player2.getId()).clear();
         harness.setExile(player2, List.of(creature));
         harness.passBothPriorities();
@@ -116,7 +116,7 @@ class EaterOfTheDeadTest extends BaseCardTest {
         Card creature = new Scarecrow();
         harness.setGraveyard(player2, List.of(creature));
 
-        harness.activateAbility(player1, indexOf(eater), 0, null, creature.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(eater), 0, null, creature.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
 
         assertThat(eater.isTapped()).isFalse();
@@ -130,7 +130,7 @@ class EaterOfTheDeadTest extends BaseCardTest {
         Card creature = new Scarecrow();
         harness.setGraveyard(player2, List.of(creature));
 
-        harness.activateAbility(player1, indexOf(eater), 0, null, creature.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(eater), 0, null, creature.getId(), Zone.GRAVEYARD);
         eater.tap();
         harness.passBothPriorities();
 
@@ -145,7 +145,7 @@ class EaterOfTheDeadTest extends BaseCardTest {
         Card creature = new Scarecrow();
         harness.setGraveyard(player2, List.of(creature));
 
-        harness.activateAbility(player1, indexOf(eater), 0, null, creature.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(eater), 0, null, creature.getId(), Zone.GRAVEYARD);
         eater.tap();
         harness.departures().toGraveyard(gd, eater);
         harness.passBothPriorities();
@@ -163,7 +163,7 @@ class EaterOfTheDeadTest extends BaseCardTest {
         Card creature = new Scarecrow();
         harness.setGraveyard(player2, List.of(creature));
 
-        harness.activateAbility(player1, indexOf(eater), 0, null, creature.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(eater), 0, null, creature.getId(), Zone.GRAVEYARD);
         eater.untap();
         harness.departures().toGraveyard(gd, eater);
         harness.passBothPriorities();
@@ -174,12 +174,6 @@ class EaterOfTheDeadTest extends BaseCardTest {
     }
 
     private Permanent addReadyEater() {
-        Permanent eater = harness.addToBattlefieldAndReturn(player1, new EaterOfTheDead());
-        eater.setSummoningSick(false);
-        return eater;
-    }
-
-    private int indexOf(Permanent eater) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(eater);
+        return addCreatureReady(player1, new EaterOfTheDead());
     }
 }

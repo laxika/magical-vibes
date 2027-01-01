@@ -207,9 +207,7 @@ class ThallidSoothsayerTest extends BaseCardTest {
     }
 
     private Permanent addReadySoothsayer(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ThallidSoothsayer());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ThallidSoothsayer());
     }
 
 }

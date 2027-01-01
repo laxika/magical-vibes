@@ -126,9 +126,7 @@ class PacesetterParagonTest extends BaseCardTest {
     }
 
     private Permanent addParagon() {
-        Permanent paragon = harness.addToBattlefieldAndReturn(player1, new PacesetterParagon());
-        paragon.setSummoningSick(false);
-        return paragon;
+        return addCreatureReady(player1, new PacesetterParagon());
     }
 
     private void addExhaustMana() {

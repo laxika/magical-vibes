@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -32,7 +31,7 @@ class GoblinSappersTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new BalduvianBears());
         harness.addMana(player1, ManaColor.RED, 2);
 
-        harness.activateAbility(player1, indexOf(player1, sappers), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sappers), 0, null, bears.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.hasCantBeBlocked(gd, bears)).isTrue();
@@ -50,7 +49,7 @@ class GoblinSappersTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.activateAbility(player1, indexOf(player1, sappers), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sappers), 0, null, bears.getId());
         harness.passBothPriorities();
 
         advanceThroughEndOfCombat();
@@ -70,7 +69,7 @@ class GoblinSappersTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.activateAbility(player1, indexOf(player1, sappers), 1, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sappers), 1, null, bears.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.hasCantBeBlocked(gd, bears)).isTrue();
@@ -89,7 +88,7 @@ class GoblinSappersTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.activateAbility(player1, indexOf(player1, sappers), 0, null, sappers.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sappers), 0, null, sappers.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.hasCantBeBlocked(gd, sappers)).isTrue();
@@ -109,7 +108,7 @@ class GoblinSappersTest extends BaseCardTest {
 
         UUID illegalTargetId = enemyBears.getId();
         Assertions.assertThrows(IllegalStateException.class, () ->
-                harness.activateAbility(player1, indexOf(player1, sappers), 0, null, illegalTargetId));
+                harness.activateAbility(player1, battlefieldIndex(player1, sappers), 0, null, illegalTargetId));
     }
 
     @Test
@@ -122,13 +121,13 @@ class GoblinSappersTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
-        harness.activateAbility(player1, indexOf(player1, sappers), 0, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sappers), 0, null, attacker.getId());
         harness.passBothPriorities();
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, attacker)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, attacker)));
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, blocker), indexOf(player1, attacker)))))
+                List.of(new BlockerAssignment(battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker)))))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -139,7 +138,7 @@ class GoblinSappersTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
         harness.addMana(player1, ManaColor.RED, 2);
-        harness.activateAbility(player1, indexOf(player1, sappers), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sappers), 0, null, bears.getId());
         harness.passBothPriorities();
 
         harness.passUntil(TurnStep.END_OF_COMBAT);
@@ -159,7 +158,7 @@ class GoblinSappersTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
         harness.addMana(player1, ManaColor.RED, 4);
-        harness.activateAbility(player1, indexOf(player1, sappers), 1, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sappers), 1, null, bears.getId());
         harness.passBothPriorities();
         gd.playerBattlefields.get(player1.getId()).remove(bears);
         gd.playerBattlefields.get(player2.getId()).add(bears);
@@ -179,7 +178,7 @@ class GoblinSappersTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_OF_COMBAT);
         harness.addMana(player1, ManaColor.RED, 2);
-        harness.activateAbility(player1, indexOf(player1, sappers), 0, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sappers), 0, null, bears.getId());
         harness.passBothPriorities();
 
         harness.passUntil(TurnStep.POSTCOMBAT_MAIN);
@@ -204,7 +203,7 @@ class GoblinSappersTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.activateAbility(player1, indexOf(player1, sappers), 0, null, zombie.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sappers), 0, null, zombie.getId());
         harness.passBothPriorities();
         harness.forceStep(TurnStep.END_OF_COMBAT);
         harness.passBothPriorities();
@@ -228,10 +227,6 @@ class GoblinSappersTest extends BaseCardTest {
     private void advanceThroughEndOfCombat() {
         harness.forceStep(TurnStep.END_OF_COMBAT);
         harness.passUntil(TurnStep.POSTCOMBAT_MAIN);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
 }

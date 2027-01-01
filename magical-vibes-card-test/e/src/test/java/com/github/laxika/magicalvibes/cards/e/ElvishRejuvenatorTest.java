@@ -21,7 +21,7 @@ class ElvishRejuvenatorTest extends BaseCardTest {
     @DisplayName("ETB offers one land from the top five and puts it onto the battlefield tapped")
     void offersLandAndPutsItOntoBattlefieldTapped() {
         Card forest = new Forest();
-        setLibrary(new Shock(), forest, new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, new Shock(), forest, new Shock(), new Shock(), new Shock());
         castAndResolve(new ElvishRejuvenator());
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -43,7 +43,7 @@ class ElvishRejuvenatorTest extends BaseCardTest {
     @Test
     @DisplayName("ETB does nothing when the top five contain no land")
     void doesNothingWithoutLand() {
-        setLibrary(new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
         castAndResolve(new ElvishRejuvenator());
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -78,7 +78,7 @@ class ElvishRejuvenatorTest extends BaseCardTest {
         Card secondLand = new Forest();
         Card sixth = new Forest();
         List<Card> rest = List.of(firstLand, new Shock(), new Shock(), new Shock());
-        setLibrary(firstLand, secondLand, rest.get(1), rest.get(2), rest.get(3), sixth);
+        harness.setLibrary(player1, firstLand, secondLand, rest.get(1), rest.get(2), rest.get(3), sixth);
         castAndResolve(new ElvishRejuvenator());
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -100,7 +100,7 @@ class ElvishRejuvenatorTest extends BaseCardTest {
     void looksAtAllAvailableCardsInShortLibrary() {
         Card forest = new Forest();
         Card shock = new Shock();
-        setLibrary(shock, forest);
+        harness.setLibrary(player1, shock, forest);
         castAndResolve(new ElvishRejuvenator());
 
         harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
@@ -114,16 +114,12 @@ class ElvishRejuvenatorTest extends BaseCardTest {
 
     @Test
     void emptyLibraryResolvesWithoutChoice() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         castAndResolve(new ElvishRejuvenator());
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         harness.assertOnBattlefield(player1, "Elvish Rejuvenator");
         assertThat(gd.interaction.activeInteraction()).isNull();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     private void castAndResolve(Card card) {

@@ -21,11 +21,11 @@ class EruditeWizardTest extends BaseCardTest {
         gd.playerDecks.get(player1.getId()).add(new GrizzlyBears());
         gd.playerDecks.get(player1.getId()).add(new GrizzlyBears());
 
-        draw(player1.getId());
+        drawCard(player1);
         assertThat(wizard.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         resolveAllTriggers();
 
         assertThat(wizard.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -38,8 +38,8 @@ class EruditeWizardTest extends BaseCardTest {
         gd.playerDecks.get(player2.getId()).add(new EruditeWizard());
         gd.playerDecks.get(player2.getId()).add(new EruditeWizard());
 
-        draw(player2.getId());
-        draw(player2.getId());
+        drawCard(player2);
+        drawCard(player2);
         resolveAllTriggers();
 
         assertThat(wizard.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -54,8 +54,8 @@ class EruditeWizardTest extends BaseCardTest {
         gd.playerDecks.get(player1.getId()).add(new EruditeWizard());
         gd.playerDecks.get(player1.getId()).add(new EruditeWizard());
 
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         assertThat(wizard.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
@@ -68,10 +68,10 @@ class EruditeWizardTest extends BaseCardTest {
     void firstDrawBeforeEnteringStillCounts() {
         gd.playerDecks.get(player1.getId()).add(new EruditeWizard());
         gd.playerDecks.get(player1.getId()).add(new EruditeWizard());
-        draw(player1.getId());
+        drawCard(player1);
         Permanent wizard = harness.addToBattlefieldAndReturn(player1, new EruditeWizard());
 
-        draw(player1.getId());
+        drawCard(player1);
         resolveAllTriggers();
 
         assertThat(wizard.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
@@ -85,17 +85,13 @@ class EruditeWizardTest extends BaseCardTest {
         gd.playerDecks.get(player1.getId()).add(new EruditeWizard());
         gd.playerDecks.get(player1.getId()).add(new EruditeWizard());
 
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         assertThat(gd.stack).hasSize(2);
         resolveAllTriggers();
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-    }
-
-    private void draw(java.util.UUID playerId) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, playerId));
     }
 
 }

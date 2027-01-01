@@ -38,8 +38,7 @@ class HixusPrisonWardenTest extends BaseCardTest {
 
     /** Attacks player2 with a Grizzly Bears and lets combat damage resolve. */
     private void attackWithBears() {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         attacker.setAttacking(true);
         resolveCombatWithoutBlocks();
         harness.passBothPriorities(); // exile trigger resolves

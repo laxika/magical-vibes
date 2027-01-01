@@ -182,9 +182,7 @@ class StolenStarkTechTest extends BaseCardTest {
     }
 
     private Permanent addCreatureReady(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        creature.setSummoningSick(false);
-        return creature;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 
     private void castStolenStarkTech(Permanent target) {

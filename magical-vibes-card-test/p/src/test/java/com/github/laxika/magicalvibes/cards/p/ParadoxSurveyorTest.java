@@ -26,7 +26,7 @@ class ParadoxSurveyorTest extends BaseCardTest {
     void etbOffersLandsAndXCards() {
         Card hurricane = new Hurricane();
         Card forest = new Forest();
-        setupTopCards(List.of(hurricane, forest, new GrizzlyBears(), new Shock(), new Divination()));
+        harness.setLibrary(player1, List.of(hurricane, forest, new GrizzlyBears(), new Shock(), new Divination()));
         castAndResolveEtb();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -40,7 +40,7 @@ class ParadoxSurveyorTest extends BaseCardTest {
     @DisplayName("Revealing an eligible card puts it into hand and bottoms the rest")
     void revealingEligibleCardPutsItIntoHand() {
         Card hurricane = new Hurricane();
-        setupTopCards(List.of(hurricane, new Forest(), new GrizzlyBears(), new Shock(), new Divination()));
+        harness.setLibrary(player1, List.of(hurricane, new Forest(), new GrizzlyBears(), new Shock(), new Divination()));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of(hurricane.getId()));
@@ -54,7 +54,7 @@ class ParadoxSurveyorTest extends BaseCardTest {
     @DisplayName("Declining the optional reveal bottoms all five cards")
     void decliningRevealBottomsEverything() {
         Card forest = new Forest();
-        setupTopCards(List.of(forest, new Hurricane(), new GrizzlyBears(), new Shock(), new Divination()));
+        harness.setLibrary(player1, List.of(forest, new Hurricane(), new GrizzlyBears(), new Shock(), new Divination()));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -67,7 +67,7 @@ class ParadoxSurveyorTest extends BaseCardTest {
     @Test
     @DisplayName("With no eligible card, the top five go straight to the bottom")
     void noEligibleCardNeedsNoChoice() {
-        setupTopCards(List.of(new GrizzlyBears(), new Shock(), new Divination(),
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new Shock(), new Divination(),
                 new GrizzlyBears(), new Shock()));
         castAndResolveEtb();
 
@@ -82,7 +82,7 @@ class ParadoxSurveyorTest extends BaseCardTest {
         List<Card> unchosen = List.of(new Hurricane(), new GrizzlyBears(), new Shock(), new Divination());
         Card sixth = new Forest();
         Card seventh = new Forest();
-        setupTopCards(List.of(forest, unchosen.get(0), unchosen.get(1), unchosen.get(2),
+        harness.setLibrary(player1, List.of(forest, unchosen.get(0), unchosen.get(1), unchosen.get(2),
                 unchosen.get(3), sixth, seventh));
         castAndResolveEtb();
 
@@ -105,7 +105,7 @@ class ParadoxSurveyorTest extends BaseCardTest {
     @DisplayName("A single eligible card in a short library may still be declined")
     void singleEligibleCardMayBeDeclined() {
         Card forest = new Forest();
-        setupTopCards(List.of(forest));
+        harness.setLibrary(player1, List.of(forest));
         castAndResolveEtb();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -121,17 +121,13 @@ class ParadoxSurveyorTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library resolves without a choice or a draw")
     void emptyLibraryResolvesWithoutChoice() {
-        setupTopCards(List.of());
+        harness.setLibrary(player1, List.of());
         castAndResolveEtb();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private void castAndResolveEtb() {

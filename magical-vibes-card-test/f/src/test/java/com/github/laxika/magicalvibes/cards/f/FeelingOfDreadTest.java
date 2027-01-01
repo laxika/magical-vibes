@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -23,8 +22,8 @@ class FeelingOfDreadTest extends BaseCardTest {
     @Test
     @DisplayName("Taps two target creatures")
     void tapsTwoTargetCreatures() {
-        Permanent creature1 = addReadyCreature(player2, new GrizzlyBears());
-        Permanent creature2 = addReadyCreature(player2, new GiantSpider());
+        Permanent creature1 = addCreatureReady(player2, new GrizzlyBears());
+        Permanent creature2 = addCreatureReady(player2, new GiantSpider());
 
         harness.setHand(player1, List.of(new FeelingOfDread()));
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -39,7 +38,7 @@ class FeelingOfDreadTest extends BaseCardTest {
     @Test
     @DisplayName("Can target just one creature")
     void canTargetJustOne() {
-        Permanent creature = addReadyCreature(player2, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
 
         harness.setHand(player1, List.of(new FeelingOfDread()));
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -53,9 +52,9 @@ class FeelingOfDreadTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot target more than two creatures")
     void cannotTargetMoreThanTwo() {
-        Permanent c1 = addReadyCreature(player2, new GrizzlyBears());
-        Permanent c2 = addReadyCreature(player2, new GiantSpider());
-        Permanent c3 = addReadyCreature(player2, new GrizzlyBears());
+        Permanent c1 = addCreatureReady(player2, new GrizzlyBears());
+        Permanent c2 = addCreatureReady(player2, new GiantSpider());
+        Permanent c3 = addCreatureReady(player2, new GrizzlyBears());
 
         harness.setHand(player1, List.of(new FeelingOfDread()));
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -69,7 +68,7 @@ class FeelingOfDreadTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot target a noncreature permanent")
     void cannotTargetNonCreature() {
-        addReadyCreature(player2, new GrizzlyBears()); // valid target so spell is playable
+        addCreatureReady(player2, new GrizzlyBears()); // valid target so spell is playable
         harness.addToBattlefield(player2, new FountainOfYouth());
         harness.setHand(player1, List.of(new FeelingOfDread()));
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -84,7 +83,7 @@ class FeelingOfDreadTest extends BaseCardTest {
     @Test
     @DisplayName("Goes to graveyard after resolving (normal cast)")
     void goesToGraveyardAfterResolving() {
-        Permanent creature = addReadyCreature(player2, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
 
         harness.setHand(player1, List.of(new FeelingOfDread()));
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -98,8 +97,8 @@ class FeelingOfDreadTest extends BaseCardTest {
     @Test
     @DisplayName("Skips targets that left the battlefield before resolution")
     void skipsRemovedTargets() {
-        Permanent creature1 = addReadyCreature(player2, new GrizzlyBears());
-        Permanent creature2 = addReadyCreature(player2, new GiantSpider());
+        Permanent creature1 = addCreatureReady(player2, new GrizzlyBears());
+        Permanent creature2 = addCreatureReady(player2, new GiantSpider());
 
         harness.setHand(player1, List.of(new FeelingOfDread()));
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -118,8 +117,8 @@ class FeelingOfDreadTest extends BaseCardTest {
     @Test
     @DisplayName("Flashback from graveyard taps target creatures")
     void flashbackTapsTargetCreatures() {
-        Permanent creature1 = addReadyCreature(player2, new GrizzlyBears());
-        Permanent creature2 = addReadyCreature(player2, new GiantSpider());
+        Permanent creature1 = addCreatureReady(player2, new GrizzlyBears());
+        Permanent creature2 = addCreatureReady(player2, new GiantSpider());
 
         harness.setGraveyard(player1, List.of(new FeelingOfDread()));
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -135,7 +134,7 @@ class FeelingOfDreadTest extends BaseCardTest {
     @Test
     @DisplayName("Flashback exiles the spell after resolving")
     void flashbackExilesAfterResolving() {
-        Permanent creature = addReadyCreature(player2, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
 
         harness.setGraveyard(player1, List.of(new FeelingOfDread()));
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -155,7 +154,7 @@ class FeelingOfDreadTest extends BaseCardTest {
     @Test
     @DisplayName("Flashback pays the flashback cost, not the mana cost")
     void flashbackPaysFlashbackCost() {
-        Permanent creature = addReadyCreature(player2, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
 
         harness.setGraveyard(player1, List.of(new FeelingOfDread()));
         // Only add blue mana (flashback cost is {1}{U}, not {1}{W})
@@ -171,7 +170,7 @@ class FeelingOfDreadTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot cast flashback without enough mana")
     void flashbackFailsWithoutMana() {
-        Permanent creature = addReadyCreature(player2, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
 
         harness.setGraveyard(player1, List.of(new FeelingOfDread()));
         // No mana added
@@ -183,7 +182,7 @@ class FeelingOfDreadTest extends BaseCardTest {
     @Test
     @DisplayName("Flashback removes card from graveyard when cast")
     void flashbackRemovesFromGraveyard() {
-        Permanent creature = addReadyCreature(player2, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
 
         harness.setGraveyard(player1, List.of(new FeelingOfDread()));
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -226,9 +225,9 @@ class FeelingOfDreadTest extends BaseCardTest {
     @Test
     @DisplayName("Can target an already tapped creature and a creature you control")
     void canTargetTappedAndOwnCreatures() {
-        Permanent tappedCreature = addReadyCreature(player2, new GrizzlyBears());
+        Permanent tappedCreature = addCreatureReady(player2, new GrizzlyBears());
         tappedCreature.tap();
-        Permanent ownCreature = addReadyCreature(player1, new GiantSpider());
+        Permanent ownCreature = addCreatureReady(player1, new GiantSpider());
         harness.setHand(player1, List.of(new FeelingOfDread()));
         harness.addMana(player1, ManaColor.WHITE, 2);
 
@@ -243,7 +242,7 @@ class FeelingOfDreadTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot choose the same creature twice")
     void cannotChooseDuplicateTarget() {
-        Permanent creature = addReadyCreature(player2, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new FeelingOfDread()));
         harness.addMana(player1, ManaColor.WHITE, 2);
 
@@ -255,7 +254,7 @@ class FeelingOfDreadTest extends BaseCardTest {
     @Test
     @DisplayName("Flashback exiles the spell even when all targets leave the battlefield")
     void flashbackExilesWhenAllTargetsLeave() {
-        Permanent creature = addReadyCreature(player2, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(new FeelingOfDread()));
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -268,11 +267,5 @@ class FeelingOfDreadTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(c -> c.getName().equals("Feeling of Dread"));
         assertThat(gd.stack).isEmpty();
-    }
-
-    private Permanent addReadyCreature(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
-        return perm;
     }
 }

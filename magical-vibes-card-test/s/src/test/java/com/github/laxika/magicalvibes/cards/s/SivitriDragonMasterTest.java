@@ -199,10 +199,6 @@ class SivitriDragonMasterTest extends BaseCardTest {
         gs.declareAttackers(gd, player, List.of(battlefieldIndex(player, attacker)), null, null);
     }
 
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("+1 prevents an attack by a player who can't lose life, as they can't pay its life cost")
     void plusOneRejectsAttackByPlayerWhoCantLoseLife() {

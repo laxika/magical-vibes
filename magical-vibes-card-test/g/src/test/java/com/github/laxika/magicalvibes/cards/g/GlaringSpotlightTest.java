@@ -92,9 +92,7 @@ class GlaringSpotlightTest extends BaseCardTest {
     }
 
     private Permanent addTyrant(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CarnageTyrant());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new CarnageTyrant());
     }
 
     @Test

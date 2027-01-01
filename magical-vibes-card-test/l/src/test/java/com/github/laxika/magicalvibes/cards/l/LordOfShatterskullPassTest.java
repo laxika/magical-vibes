@@ -31,19 +31,19 @@ class LordOfShatterskullPassTest extends BaseCardTest {
         levelUp(player1);
 
         assertThat(lord.getCounterCount(CounterType.LEVEL)).isEqualTo(1);
-        assertStats(lord, 6, 6);
+        assertPowerToughness(lord, 6, 6);
 
         for (int i = 0; i < 4; i++) {
             levelUp(player1);
         }
 
         assertThat(lord.getCounterCount(CounterType.LEVEL)).isEqualTo(5);
-        assertStats(lord, 6, 6);
+        assertPowerToughness(lord, 6, 6);
 
         levelUp(player1);
 
         assertThat(lord.getCounterCount(CounterType.LEVEL)).isEqualTo(6);
-        assertStats(lord, 6, 6);
+        assertPowerToughness(lord, 6, 6);
     }
 
     @Test
@@ -94,7 +94,7 @@ class LordOfShatterskullPassTest extends BaseCardTest {
         assertThat(lord.getCounterCount(CounterType.LEVEL)).isZero();
         harness.passBothPriorities();
         assertThat(lord.getCounterCount(CounterType.LEVEL)).isEqualTo(1);
-        assertStats(lord, 6, 6);
+        assertPowerToughness(lord, 6, 6);
         assertThat(lord.isTapped()).isTrue();
     }
 
@@ -230,10 +230,5 @@ class LordOfShatterskullPassTest extends BaseCardTest {
     private void levelUp(com.github.laxika.magicalvibes.model.Player player) {
         harness.activateAbility(player, 0, 0, null, null);
         harness.passBothPriorities();
-    }
-
-    private void assertStats(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
     }
 }

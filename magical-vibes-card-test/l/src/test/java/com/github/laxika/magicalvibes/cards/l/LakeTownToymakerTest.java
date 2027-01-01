@@ -165,8 +165,4 @@ class LakeTownToymakerTest extends BaseCardTest {
         drawCard(player);
         drawCard(player);
     }
-
-    private void drawCard(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
-    }
 }

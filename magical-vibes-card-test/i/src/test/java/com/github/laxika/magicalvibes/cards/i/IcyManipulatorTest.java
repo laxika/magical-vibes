@@ -318,9 +318,7 @@ class IcyManipulatorTest extends BaseCardTest {
     }
 
     private Permanent addReadyIcy(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new IcyManipulator());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new IcyManipulator());
     }
 
     private Permanent addReadyLand(Player player) {

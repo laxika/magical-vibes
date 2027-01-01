@@ -202,8 +202,4 @@ class LeonardoTheBalanceTest extends BaseCardTest {
     private void addMana(Player player, ManaColor color, int amount) {
         harness.addMana(player, color, amount);
     }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
 }

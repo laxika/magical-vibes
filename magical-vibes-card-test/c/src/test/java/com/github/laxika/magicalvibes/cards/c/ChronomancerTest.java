@@ -200,14 +200,6 @@ class ChronomancerTest extends BaseCardTest {
     }
 
     private Permanent addReadyChronomancer(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent chronomancer = harness.addToBattlefieldAndReturn(player, new Chronomancer());
-        chronomancer.setSummoningSick(false);
-        return chronomancer;
-    }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
+        return addCreatureReady(player, new Chronomancer());
     }
 }

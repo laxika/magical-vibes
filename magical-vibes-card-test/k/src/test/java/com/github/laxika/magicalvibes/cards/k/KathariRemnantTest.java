@@ -254,8 +254,6 @@ class KathariRemnantTest extends BaseCardTest {
     }
 
     private Permanent addKathariReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new KathariRemnant());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new KathariRemnant());
     }
 }

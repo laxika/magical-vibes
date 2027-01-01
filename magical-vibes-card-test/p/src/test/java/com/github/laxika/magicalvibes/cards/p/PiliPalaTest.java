@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -24,7 +23,7 @@ class PiliPalaTest extends BaseCardTest {
         Permanent pili = addTapped(player1, new PiliPala());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, null);
 
@@ -40,7 +39,7 @@ class PiliPalaTest extends BaseCardTest {
         addTapped(player1, new PiliPala());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, null);
         int before = gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN);
@@ -57,7 +56,7 @@ class PiliPalaTest extends BaseCardTest {
         addCreatureReady(player1, new PiliPala());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -70,7 +69,7 @@ class PiliPalaTest extends BaseCardTest {
     void producesEachColorWithoutUsingStack(ManaColor color) {
         Permanent pili = addTapped(player1, new PiliPala());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleListChoice(player1, color.name());
@@ -92,7 +91,7 @@ class PiliPalaTest extends BaseCardTest {
         pili.setSummoningSick(true);
         pili.tap();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -108,7 +107,7 @@ class PiliPalaTest extends BaseCardTest {
     void cannotActivateWithoutTwoMana() {
         Permanent pili = addTapped(player1, new PiliPala());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -124,11 +123,5 @@ class PiliPalaTest extends BaseCardTest {
         Permanent perm = addCreatureReady(player, card);
         perm.tap();
         return perm;
-    }
-
-    private void enterMainWithPriority(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

@@ -179,8 +179,7 @@ class Mh1FieryIsletTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
     private Permanent addReadyIslet(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new FieryIslet());
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(player, new FieryIslet());
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

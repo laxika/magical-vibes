@@ -40,7 +40,7 @@ class DroningBureaucratsTest extends BaseCardTest {
 
         activate(bureaucrats, 2);
 
-        assertThatThrownBy(() -> declareBlock(attacker, blockingCreature))
+        assertThatThrownBy(() -> attackAndBlock(attacker, blockingCreature))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't block");
     }
@@ -140,7 +140,7 @@ class DroningBureaucratsTest extends BaseCardTest {
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(creature)));
     }
 
-    private void declareBlock(Permanent attacker, Permanent blocker) {
+    private void attackAndBlock(Permanent attacker, Permanent blocker) {
         attacker.setAttacking(true);
         prepareDeclareBlockers(player1);
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(

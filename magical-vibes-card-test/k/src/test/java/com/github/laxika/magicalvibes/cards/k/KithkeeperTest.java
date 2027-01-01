@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.r.RagingGoblin;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -39,8 +38,8 @@ class KithkeeperTest extends BaseCardTest {
     @Test
     @DisplayName("Creates one token for each distinct color among permanents controlled")
     void createsTokensForDistinctColors() {
-        addPermanent(player1, new GrizzlyBears());
-        addPermanent(player1, new RagingGoblin());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new RagingGoblin());
         harness.setHand(player1, List.of(new Kithkeeper()));
         harness.addMana(player1, ManaColor.WHITE, 7);
 
@@ -54,9 +53,9 @@ class KithkeeperTest extends BaseCardTest {
     @Test
     @DisplayName("Tapping three creatures gives Kithkeeper +3/+0 and flying until end of turn")
     void abilityBoostsAndGrantsFlying() {
-        Permanent kithkeeper = addPermanent(player1, new Kithkeeper());
-        addPermanent(player1, new GrizzlyBears());
-        addPermanent(player1, new RagingGoblin());
+        Permanent kithkeeper = addCreatureReady(player1, new Kithkeeper());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new RagingGoblin());
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -77,8 +76,8 @@ class KithkeeperTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot activate without three untapped creatures")
     void cannotActivateWithoutThreeCreatures() {
-        addPermanent(player1, new Kithkeeper());
-        addPermanent(player1, new GrizzlyBears());
+        addCreatureReady(player1, new Kithkeeper());
+        addCreatureReady(player1, new GrizzlyBears());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -174,12 +173,6 @@ class KithkeeperTest extends BaseCardTest {
 
         assertThat(countKithkinTokens(player1)).isZero();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private Permanent addPermanent(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 
     private long countKithkinTokens(Player player) {

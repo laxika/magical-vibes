@@ -207,8 +207,7 @@ class SandSilosTest extends BaseCardTest {
     }
 
     private Permanent addSilosWithCounters(int counters) {
-        Permanent silos = harness.addToBattlefieldAndReturn(player1, new SandSilos());
-        silos.setSummoningSick(false);
+        Permanent silos = addCreatureReady(player1, new SandSilos());
         if (counters > 0) {
             silos.setCounterCount(CounterType.STORAGE, counters);
         }

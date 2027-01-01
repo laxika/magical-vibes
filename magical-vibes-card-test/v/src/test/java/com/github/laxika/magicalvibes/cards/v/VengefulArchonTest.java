@@ -320,8 +320,6 @@ class VengefulArchonTest extends BaseCardTest {
     }
 
     private Permanent addReadyArchon(Player player) {
-        Permanent archon = harness.addToBattlefieldAndReturn(player, new VengefulArchon());
-        archon.setSummoningSick(false);
-        return archon;
+        return addCreatureReady(player, new VengefulArchon());
     }
 }

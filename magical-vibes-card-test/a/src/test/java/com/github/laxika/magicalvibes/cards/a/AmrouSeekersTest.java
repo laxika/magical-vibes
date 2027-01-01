@@ -143,10 +143,4 @@ class AmrouSeekersTest extends BaseCardTest {
         seekers.setAttacking(true);
         return seekers;
     }
-
-    private void declareBlock(Permanent blocker, Permanent attacker) {
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
-                gd.playerBattlefields.get(player1.getId()).indexOf(attacker))));
-    }
 }

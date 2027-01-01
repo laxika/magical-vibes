@@ -103,8 +103,4 @@ class NukaColaVendingMachineTest extends BaseCardTest {
         harness.passBothPriorities();
         vendingMachine.untap();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

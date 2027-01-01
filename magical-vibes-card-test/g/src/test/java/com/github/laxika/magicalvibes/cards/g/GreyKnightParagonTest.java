@@ -147,8 +147,7 @@ class GreyKnightParagonTest extends BaseCardTest {
     }
 
     private Permanent addAttacker(Player player, Card card) {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player, card);
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player, card);
         attacker.setAttacking(true);
         return attacker;
     }

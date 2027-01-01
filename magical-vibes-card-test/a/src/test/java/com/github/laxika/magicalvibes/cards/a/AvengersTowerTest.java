@@ -124,7 +124,7 @@ class AvengersTowerTest extends BaseCardTest {
         Card instant = createNonCreature("Test Instant");
         Card artifact = createNonCreature("Test Artifact");
         Card belowTopThree = createNonCreature("Below Top Three");
-        setLibrary(hero, instant, artifact, belowTopThree);
+        harness.setLibrary(player1, hero, instant, artifact, belowTopThree);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.activateAbility(player1, 0, 2, null, null);
@@ -156,7 +156,7 @@ class AvengersTowerTest extends BaseCardTest {
         Card hero = createCreature("Test Hero", "{G}", CardSubtype.HERO);
         Card instant = createNonCreature("Test Instant");
         Card artifact = createNonCreature("Test Artifact");
-        setLibrary(hero, instant, artifact);
+        harness.setLibrary(player1, hero, instant, artifact);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.activateAbility(player1, 0, 2, null, null);
@@ -176,9 +176,7 @@ class AvengersTowerTest extends BaseCardTest {
     }
 
     private Permanent addReadyTower() {
-        Permanent tower = harness.addToBattlefieldAndReturn(player1, new AvengersTower());
-        tower.setSummoningSick(false);
-        return tower;
+        return addCreatureReady(player1, new AvengersTower());
     }
 
     private Card createCreature(String name, String manaCost, CardSubtype... subtypes) {
@@ -200,10 +198,6 @@ class AvengersTowerTest extends BaseCardTest {
         card.setManaCost("{R}");
         card.setColor(CardColor.RED);
         return card;
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     @Test

@@ -31,7 +31,7 @@ class RaziaBorosArchangelTest extends BaseCardTest {
         Permanent destination = addReadyStats(player2, 5, 5);
         Permanent pyromancer = addCreatureReady(player1, new ProdigalPyromancer());
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(player1, razia), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(player1, razia), 0,
                 List.of(protectedCreature.getId(), destination.getId()));
         harness.passBothPriorities();
 
@@ -42,7 +42,7 @@ class RaziaBorosArchangelTest extends BaseCardTest {
         assertThat(protectedCreature.getMarkedDamage()).isZero();
         assertThat(destination.getMarkedDamage()).isEqualTo(3);
 
-        harness.activateAbility(player1, indexOf(player1, pyromancer), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, pyromancer), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(protectedCreature.getMarkedDamage()).isEqualTo(1);
@@ -56,7 +56,7 @@ class RaziaBorosArchangelTest extends BaseCardTest {
         Permanent protectedCreature = addReadyStats(player1, 4, 4);
         Permanent destination = addReadyStats(player2, 5, 5);
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(player1, razia), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(player1, razia), 0,
                 List.of(protectedCreature.getId(), destination.getId()));
 
         Permanent aura = harness.addToBattlefieldAndReturn(player2, new ImprisonedInTheMoon());
@@ -80,7 +80,7 @@ class RaziaBorosArchangelTest extends BaseCardTest {
         Permanent creature = addReadyStats(player1, 4, 4);
 
         assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(
-                player1, indexOf(player1, razia), 0, List.of(creature.getId(), creature.getId())))
+                player1, battlefieldIndex(player1, razia), 0, List.of(creature.getId(), creature.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -94,13 +94,13 @@ class RaziaBorosArchangelTest extends BaseCardTest {
         Permanent third = addCreatureReady(player1, new SiegeWurm());
         Permanent fangtail = addCreatureReady(player1, new ViashinoFangtail());
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(player1, firstRazia), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(player1, firstRazia), 0,
                 List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
-        harness.activateAbilityWithMultiTargets(player2, indexOf(player2, secondRazia), 0,
+        harness.activateAbilityWithMultiTargets(player2, battlefieldIndex(player2, secondRazia), 0,
                 List.of(second.getId(), third.getId()));
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, fangtail), null, first.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, fangtail), null, first.getId());
         harness.passBothPriorities();
 
         assertThat(first.getMarkedDamage()).isZero();
@@ -116,7 +116,7 @@ class RaziaBorosArchangelTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player2, new SiegeWurm());
         Permanent fangtail = addCreatureReady(player1, new ViashinoFangtail());
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(player1, razia), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(player1, razia), 0,
                 List.of(protectedCreature.getId(), destination.getId()));
         harness.passBothPriorities();
         harness.setHand(player2, List.of(new ImprisonedInTheMoon()));
@@ -124,7 +124,7 @@ class RaziaBorosArchangelTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.castEnchantment(player2, 0, destination.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, fangtail), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, fangtail), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(protectedCreature.getMarkedDamage()).isEqualTo(1);
@@ -143,11 +143,11 @@ class RaziaBorosArchangelTest extends BaseCardTest {
                 addCreatureReady(player1, new ViashinoFangtail()),
                 addCreatureReady(player1, new ViashinoFangtail()));
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(player1, razia), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(player1, razia), 0,
                 List.of(protectedCreature.getId(), destination.getId()));
         harness.passBothPriorities();
         for (int i = 0; i < fangtails.size(); i++) {
-            harness.activateAbility(player1, indexOf(player1, fangtails.get(i)), null,
+            harness.activateAbility(player1, battlefieldIndex(player1, fangtails.get(i)), null,
                     protectedCreature.getId());
             harness.passBothPriorities();
             assertThat(destination.getMarkedDamage()).isEqualTo(Math.min(i + 1, 3));
@@ -161,7 +161,7 @@ class RaziaBorosArchangelTest extends BaseCardTest {
         Permanent razia = addCreatureReady(player1, new RaziaBorosArchangel());
         Permanent opponentCreature = addCreatureReady(player2, new SiegeWurm());
         assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(
-                player1, indexOf(player1, razia), 0,
+                player1, battlefieldIndex(player1, razia), 0,
                 List.of(opponentCreature.getId(), razia.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -171,9 +171,5 @@ class RaziaBorosArchangelTest extends BaseCardTest {
         card.setPower(power);
         card.setToughness(toughness);
         return addCreatureReady(player, card);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

@@ -198,8 +198,6 @@ class VisceraSeerTest extends BaseCardTest {
     }
 
     private Permanent addReadySeer(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new VisceraSeer());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new VisceraSeer());
     }
 }

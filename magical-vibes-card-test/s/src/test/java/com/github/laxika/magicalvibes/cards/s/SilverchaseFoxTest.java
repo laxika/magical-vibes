@@ -174,9 +174,7 @@ class SilverchaseFoxTest extends BaseCardTest {
     }
 
     private Permanent addEnchantment(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new IntangibleVirtue());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new IntangibleVirtue());
     }
 
     private Permanent addCreature(Player player) {

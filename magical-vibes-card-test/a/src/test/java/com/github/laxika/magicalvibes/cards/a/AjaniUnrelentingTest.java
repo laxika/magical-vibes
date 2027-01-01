@@ -29,7 +29,7 @@ class AjaniUnrelentingTest extends BaseCardTest {
         Permanent opposingBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent ajani = addReadyPlaneswalker(player1, new AjaniUnrelenting(), 5);
 
-        harness.activateAbility(player1, indexOf(player1, ajani), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ajani), 0, null, null);
         resolveAllTriggers();
 
         assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(6);
@@ -51,7 +51,7 @@ class AjaniUnrelentingTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shock(), new Shock(), new Shock()));
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
 
-        harness.activateAbility(player1, indexOf(player1, ajani), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ajani), 1, null, null);
         resolveAllTriggers();
 
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -68,7 +68,7 @@ class AjaniUnrelentingTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         Permanent ajani = addReadyPlaneswalker(player1, new AjaniUnrelenting(), 5);
 
-        harness.activateAbility(player1, indexOf(player1, ajani), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ajani), 2, null, null);
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -84,7 +84,7 @@ class AjaniUnrelentingTest extends BaseCardTest {
         addReadyPlaneswalker(player1, new AjaniUnrelenting(), 5);
         Permanent chandra = addReadyPlaneswalker(player1, new ChandraNalaar(), 4);
 
-        harness.activateAbility(player1, indexOf(player1, chandra), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, chandra), null, player2.getId());
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Cadet")).hasSize(1);
@@ -96,7 +96,7 @@ class AjaniUnrelentingTest extends BaseCardTest {
         addReadyPlaneswalker(player1, new AjaniUnrelenting(), 5);
         Permanent chandra = addReadyPlaneswalker(player2, new ChandraNalaar(), 4);
 
-        harness.activateAbility(player2, indexOf(player2, chandra), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, chandra), null, player1.getId());
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Cadet")).isEmpty();
@@ -108,7 +108,7 @@ class AjaniUnrelentingTest extends BaseCardTest {
     void cadetEntersBeforeLoyaltyAbilityResolves() {
         Permanent ajani = addReadyPlaneswalker(player1, new AjaniUnrelenting(), 5);
 
-        harness.activateAbility(player1, indexOf(player1, ajani), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ajani), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.stack).hasSize(1);
@@ -125,7 +125,7 @@ class AjaniUnrelentingTest extends BaseCardTest {
     @DisplayName("+1 doesn't affect a creature that comes under your control after it resolves")
     void plusOneDoesNotAffectLaterCreatures() {
         Permanent ajani = addReadyPlaneswalker(player1, new AjaniUnrelenting(), 5);
-        harness.activateAbility(player1, indexOf(player1, ajani), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ajani), 0, null, null);
         resolveAllTriggers();
 
         Permanent lateBears = harness.enterBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -142,7 +142,7 @@ class AjaniUnrelentingTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Shock(), new Shock(), new Shock()));
 
-        harness.activateAbility(player1, indexOf(player1, ajani), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ajani), 1, null, null);
         resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -153,12 +153,12 @@ class AjaniUnrelentingTest extends BaseCardTest {
     @DisplayName("−3 deals damage to tokens an opponent controls")
     void minusThreeDamagesOpposingTokens() {
         Permanent opposingAjani = addReadyPlaneswalker(player2, new AjaniUnrelenting(), 5);
-        harness.activateAbility(player2, indexOf(player2, opposingAjani), 0, null, null);
+        harness.activateAbility(player2, battlefieldIndex(player2, opposingAjani), 0, null, null);
         resolveAllTriggers();
         assertThat(findPermanents(player2, "Cadet")).hasSize(1);
         Permanent ajani = addReadyPlaneswalker(player1, new AjaniUnrelenting(), 5);
 
-        harness.activateAbility(player1, indexOf(player1, ajani), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ajani), 2, null, null);
         resolveAllTriggers();
 
         assertThat(findPermanents(player2, "Cadet")).isEmpty();
@@ -173,17 +173,13 @@ class AjaniUnrelentingTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         Permanent ajani = addReadyPlaneswalker(player1, new AjaniUnrelenting(), 3);
 
-        harness.activateAbility(player1, indexOf(player1, ajani), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, ajani), 2, null, null);
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Ajani Unrelenting");
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         assertThat(findPermanent(player1, "Cadet").getMarkedDamage()).isZero();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     private Permanent addReadyPlaneswalker(Player player, Card card, int loyalty) {

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -22,16 +21,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({UnconventionalTactics.class, RhonassStalwart.class, KhenraEternal.class, MercilessEternal.class})
 class UnconventionalTacticsTest extends BaseCardTest {
 
-    private void prepareMain(Player active) {
-        harness.forceActivePlayer(active);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Resolving gives target creature +3/+3 and flying until end of turn")
     void boostsAndGrantsFlying() {
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.addToBattlefield(player1, new RhonassStalwart());
         harness.setHand(player1, List.of(new UnconventionalTactics()));
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -49,7 +42,7 @@ class UnconventionalTacticsTest extends BaseCardTest {
     @Test
     @DisplayName("Boost and flying wear off at end of turn")
     void effectsWearOffAtEndOfTurn() {
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.addToBattlefield(player1, new RhonassStalwart());
         harness.setHand(player1, List.of(new UnconventionalTactics()));
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -73,7 +66,7 @@ class UnconventionalTacticsTest extends BaseCardTest {
     void zombieEntersPayReturnsToHand() {
         UnconventionalTactics tactics = new UnconventionalTactics();
         harness.setGraveyard(player1, List.of(tactics));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.setHand(player1, List.of(new KhenraEternal()));
         harness.addMana(player1, ManaColor.BLACK, 2); // cast the Zombie
@@ -96,7 +89,7 @@ class UnconventionalTacticsTest extends BaseCardTest {
     void declineKeepsInGraveyard() {
         UnconventionalTactics tactics = new UnconventionalTactics();
         harness.setGraveyard(player1, List.of(tactics));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.setHand(player1, List.of(new KhenraEternal()));
         harness.addMana(player1, ManaColor.BLACK, 2);
@@ -114,7 +107,7 @@ class UnconventionalTacticsTest extends BaseCardTest {
     void cannotReturnWithoutMana() {
         UnconventionalTactics tactics = new UnconventionalTactics();
         harness.setGraveyard(player1, List.of(tactics));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.setHand(player1, List.of(new KhenraEternal()));
         harness.addMana(player1, ManaColor.BLACK, 2);
@@ -133,7 +126,7 @@ class UnconventionalTacticsTest extends BaseCardTest {
     @DisplayName("A non-Zombie creature entering does not trigger")
     void nonZombieDoesNotTrigger() {
         harness.setGraveyard(player1, List.of(new UnconventionalTactics()));
-        prepareMain(player1);
+        prepareMainPhase(player1);
 
         harness.setHand(player1, List.of(new RhonassStalwart()));
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -148,7 +141,7 @@ class UnconventionalTacticsTest extends BaseCardTest {
     @DisplayName("A Zombie an opponent controls entering does not trigger")
     void opponentZombieDoesNotTrigger() {
         harness.setGraveyard(player1, List.of(new UnconventionalTactics()));
-        prepareMain(player2);
+        prepareMainPhase(player2);
 
         harness.setHand(player2, List.of(new KhenraEternal()));
         harness.addMana(player2, ManaColor.BLACK, 2);
@@ -161,7 +154,7 @@ class UnconventionalTacticsTest extends BaseCardTest {
 
     @Test
     void canTargetOpponentsCreature() {
-        prepareMain(player1);
+        prepareMainPhase(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new RhonassStalwart());
         harness.setHand(player1, List.of(new UnconventionalTactics()));
         harness.addMana(player1, ManaColor.WHITE, 3);
@@ -175,7 +168,7 @@ class UnconventionalTacticsTest extends BaseCardTest {
 
     @Test
     void returningOneCopyDoesNotReturnAnotherCopy() {
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of());
         UnconventionalTactics first = new UnconventionalTactics();
         UnconventionalTactics second = new UnconventionalTactics();
@@ -197,7 +190,7 @@ class UnconventionalTacticsTest extends BaseCardTest {
 
     @Test
     void zombieEnteringDoesNotTriggerTacticsInHand() {
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new UnconventionalTactics()));
 
         harness.enterBattlefieldAndReturn(player1, new KhenraEternal());
@@ -208,7 +201,7 @@ class UnconventionalTacticsTest extends BaseCardTest {
 
     @Test
     void oldTriggerCannotReturnCardDiscardedAfterItWasReturnedToHand() {
-        prepareMain(player1);
+        prepareMainPhase(player1);
         UnconventionalTactics tactics = new UnconventionalTactics();
         harness.setHand(player1, List.of());
         harness.setGraveyard(player1, List.of(tactics));

@@ -156,9 +156,7 @@ class SwarmbornGiantTest extends BaseCardTest {
     }
 
     private Permanent addReadyGiant(Player player) {
-        Permanent giant = harness.addToBattlefieldAndReturn(player, new SwarmbornGiant());
-        giant.setSummoningSick(false);
-        return giant;
+        return addCreatureReady(player, new SwarmbornGiant());
     }
 
     private void addMonstrosityMana(Player player) {

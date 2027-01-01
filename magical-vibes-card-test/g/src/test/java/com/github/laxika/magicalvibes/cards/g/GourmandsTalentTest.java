@@ -71,7 +71,7 @@ class GourmandsTalentTest extends BaseCardTest {
     }
 
     private void levelUpToTwo(Permanent talent) {
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, battlefieldIndex(talent), 0, null, null);
@@ -79,21 +79,11 @@ class GourmandsTalentTest extends BaseCardTest {
     }
 
     private void levelUpToThree(Permanent talent) {
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.activateAbility(player1, battlefieldIndex(talent), 1, null, null);
         resolveAllTriggers();
-    }
-
-    private void prepareForSorcery() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 
     private void gainLife(int amount) {

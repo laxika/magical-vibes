@@ -153,8 +153,6 @@ class SeasideHavenTest extends BaseCardTest {
     }
 
     private Permanent addReadyHaven(Player player) {
-        Permanent haven = harness.addToBattlefieldAndReturn(player, new SeasideHaven());
-        haven.setSummoningSick(false);
-        return haven;
+        return addCreatureReady(player, new SeasideHaven());
     }
 }

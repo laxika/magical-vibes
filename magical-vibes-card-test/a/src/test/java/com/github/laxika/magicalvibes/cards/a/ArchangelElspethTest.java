@@ -38,7 +38,7 @@ class ArchangelElspethTest extends BaseCardTest {
     void plusOneCreatesLifelinkingSoldier() {
         Permanent elspeth = addReadyElspeth(4);
 
-        harness.activateAbility(player1, indexOf(elspeth), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(elspeth), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(elspeth.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
@@ -57,7 +57,7 @@ class ArchangelElspethTest extends BaseCardTest {
         Permanent elspeth = addReadyElspeth(4);
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
-        harness.activateAbility(player1, indexOf(elspeth), 1, null, bears.getId());
+        harness.activateAbility(player1, battlefieldIndex(elspeth), 1, null, bears.getId());
         harness.passBothPriorities();
 
         assertThat(elspeth.getCounterCount(CounterType.LOYALTY)).isEqualTo(2);
@@ -79,7 +79,7 @@ class ArchangelElspethTest extends BaseCardTest {
         Permanent elspeth = addReadyElspeth(4);
         Permanent plains = harness.addToBattlefieldAndReturn(player1, new Plains());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(elspeth), 1, null, plains.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(elspeth), 1, null, plains.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -93,7 +93,7 @@ class ArchangelElspethTest extends BaseCardTest {
         Card shock = new Shock();
         harness.setGraveyard(player1, List.of(bears, giant, plains, shock));
 
-        harness.activateAbility(player1, indexOf(elspeth), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(elspeth), 2, null, null);
         harness.passBothPriorities();
 
         assertThat(elspeth.getCounterCount(CounterType.LOYALTY)).isZero();
@@ -109,7 +109,7 @@ class ArchangelElspethTest extends BaseCardTest {
         Permanent elspeth = addReadyElspeth(4);
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new OmenHawker());
 
-        harness.activateAbility(player1, indexOf(elspeth), 1, null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(elspeth), 1, null, creature.getId());
         harness.passBothPriorities();
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -124,7 +124,7 @@ class ArchangelElspethTest extends BaseCardTest {
         Permanent elspeth = addReadyElspeth(2);
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new OmenHawker());
 
-        harness.activateAbility(player1, indexOf(elspeth), 1, null, creature.getId());
+        harness.activateAbility(player1, battlefieldIndex(elspeth), 1, null, creature.getId());
         harness.assertNotOnBattlefield(player1, "Archangel Elspeth");
         harness.passBothPriorities();
 
@@ -142,7 +142,7 @@ class ArchangelElspethTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.setGraveyard(player1, List.of(creature, warden));
 
-        harness.activateAbility(player1, indexOf(elspeth), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(elspeth), 2, null, null);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -160,7 +160,7 @@ class ArchangelElspethTest extends BaseCardTest {
         Card aura = new RealmbreakersGrasp();
         harness.setGraveyard(player1, List.of(aura));
 
-        harness.activateAbility(player1, indexOf(elspeth), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(elspeth), 2, null, null);
         harness.passBothPriorities();
 
         PendingInteraction.PermanentChoice choice =
@@ -183,7 +183,7 @@ class ArchangelElspethTest extends BaseCardTest {
         Card aura = new RealmbreakersGrasp();
         harness.setGraveyard(player1, List.of(aura));
 
-        harness.activateAbility(player1, indexOf(elspeth), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(elspeth), 2, null, null);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Realmbreaker's Grasp");
@@ -199,7 +199,7 @@ class ArchangelElspethTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(own));
         harness.setGraveyard(player2, List.of(opposing));
 
-        harness.activateAbility(player1, indexOf(elspeth), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(elspeth), 2, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -229,7 +229,7 @@ class ArchangelElspethTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        harness.activateAbility(player1, indexOf(racer), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(racer), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, racer)).isTrue();
@@ -243,7 +243,7 @@ class ArchangelElspethTest extends BaseCardTest {
         Permanent elspeth = addReadyElspeth(6);
         harness.setGraveyard(player1, List.of(new AstralCornucopia()));
 
-        harness.activateAbility(player1, indexOf(elspeth), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(elspeth), 2, null, null);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Astral Cornucopia");
@@ -257,7 +257,7 @@ class ArchangelElspethTest extends BaseCardTest {
         Card battle = new InvasionOfBelenon();
         harness.setGraveyard(player1, List.of(battle));
 
-        harness.activateAbility(player1, indexOf(elspeth), 2, null, null);
+        harness.activateAbility(player1, battlefieldIndex(elspeth), 2, null, null);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -274,9 +274,9 @@ class ArchangelElspethTest extends BaseCardTest {
         Permanent elspeth = addReadyElspeth(4);
         Permanent racer = addCreatureReady(player1, new FlywheelRacer());
         addCreatureReady(player1, new EtchedFamiliar());
-        harness.activateAbility(player1, indexOf(racer), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(racer), 1, null, null);
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(elspeth), 1, null, racer.getId());
+        harness.activateAbility(player1, battlefieldIndex(elspeth), 1, null, racer.getId());
         harness.passBothPriorities();
         assertThat(gqs.effectiveCreatureSubtypes(gd, racer)).contains(CardSubtype.ANGEL);
 
@@ -293,9 +293,5 @@ class ArchangelElspethTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return elspeth;
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

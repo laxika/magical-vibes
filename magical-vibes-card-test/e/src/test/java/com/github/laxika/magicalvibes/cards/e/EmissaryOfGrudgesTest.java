@@ -110,8 +110,4 @@ class EmissaryOfGrudgesTest extends BaseCardTest {
         harness.passPriority(player2);
         return shock;
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

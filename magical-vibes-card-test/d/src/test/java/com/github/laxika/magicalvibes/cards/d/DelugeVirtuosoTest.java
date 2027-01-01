@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -23,14 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DelugeVirtuosoTest extends BaseCardTest {
 
     private Permanent addReadyVirtuoso(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new DelugeVirtuoso());
-        perm.setSummoningSick(false);
-        return perm;
-    }
-
-    private void setUpMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        return addCreatureReady(player, new DelugeVirtuoso());
     }
 
     @Test
@@ -54,7 +46,7 @@ class DelugeVirtuosoTest extends BaseCardTest {
     @DisplayName("Casting a one-mana instant gives +1/+1")
     void cheapSpellGivesPlusOne() {
         Permanent virtuoso = addReadyVirtuoso(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
@@ -69,7 +61,7 @@ class DelugeVirtuosoTest extends BaseCardTest {
     @DisplayName("Casting a four-mana spell gives +1/+1 (below threshold)")
     void fourManaSpellGivesPlusOne() {
         Permanent virtuoso = addReadyVirtuoso(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -84,7 +76,7 @@ class DelugeVirtuosoTest extends BaseCardTest {
     @DisplayName("Casting a five-mana spell gives +2/+2 instead")
     void fiveManaSpellGivesPlusTwo() {
         Permanent virtuoso = addReadyVirtuoso(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -99,7 +91,7 @@ class DelugeVirtuosoTest extends BaseCardTest {
     @DisplayName("Casting a creature spell does not trigger the Opus boost")
     void creatureSpellDoesNotTrigger() {
         Permanent virtuoso = addReadyVirtuoso(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.setHand(player1, List.of(new GrizzlyBears()));
@@ -139,7 +131,7 @@ class DelugeVirtuosoTest extends BaseCardTest {
     @DisplayName("An opponent casting an instant does not trigger Opus")
     void opponentSpellDoesNotTrigger() {
         Permanent virtuoso = addReadyVirtuoso(player1);
-        setUpMainPhase(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 

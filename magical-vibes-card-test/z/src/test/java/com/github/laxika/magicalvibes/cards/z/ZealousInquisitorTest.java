@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.s.SparkSpray;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -30,9 +29,9 @@ class ZealousInquisitorTest extends BaseCardTest {
         Permanent secondDestination = addCreatureReady(player2, new AvenLiberator());
 
         harness.addMana(player1, ManaColor.WHITE, 4);
-        harness.activateAbility(player1, indexOf(player1, inquisitor), null, firstDestination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, inquisitor), null, firstDestination.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, inquisitor), null, secondDestination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, inquisitor), null, secondDestination.getId());
         harness.passBothPriorities();
 
         harness.setHand(player2, List.of(new SparkSpray(), new SparkSpray()));
@@ -54,7 +53,7 @@ class ZealousInquisitorTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player2, new AvenLiberator());
 
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(player1, inquisitor), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, inquisitor), null, destination.getId());
         harness.passBothPriorities();
 
         harness.setHand(player2, List.of(new SparkSpray()));
@@ -71,7 +70,7 @@ class ZealousInquisitorTest extends BaseCardTest {
         Permanent inquisitor = addCreatureReady(player1, new ZealousInquisitor());
 
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(player1, inquisitor), null, inquisitor.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, inquisitor), null, inquisitor.getId());
         harness.passBothPriorities();
 
         harness.setHand(player2, List.of(new SparkSpray()));
@@ -89,12 +88,12 @@ class ZealousInquisitorTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new RiptideSurvivor());
 
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(player1, inquisitor), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, inquisitor), null, destination.getId());
         harness.passBothPriorities();
 
-        declareAttackersAndPrepareBlockers(player2, List.of(indexOf(player2, attacker)));
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, attacker)));
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, inquisitor), indexOf(player2, attacker))));
+                battlefieldIndex(player1, inquisitor), battlefieldIndex(player2, attacker))));
         resolveCombat(player2);
 
         // 1 of the 2 combat damage is redirected to the destination; 1 remains on the Inquisitor
@@ -109,7 +108,7 @@ class ZealousInquisitorTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player2, new AvenLiberator());
 
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(player1, inquisitor), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, inquisitor), null, destination.getId());
         harness.passBothPriorities();
 
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
@@ -129,7 +128,7 @@ class ZealousInquisitorTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player2, new AvenLiberator());
 
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(player1, inquisitor), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, inquisitor), null, destination.getId());
 
         gd.playerBattlefields.get(player1.getId()).remove(inquisitor);
         Permanent replacement = addCreatureReady(player1, new ZealousInquisitor());
@@ -159,7 +158,7 @@ class ZealousInquisitorTest extends BaseCardTest {
                 .orElseThrow();
         harness.addMana(player2, ManaColor.COLORLESS, 3);
         harness.addMana(player2, ManaColor.WHITE, 1);
-        harness.turnFaceUp(player2, indexOf(player2, faceDownLiberator));
+        harness.turnFaceUp(player2, battlefieldIndex(player2, faceDownLiberator));
         harness.handlePermanentChosen(player2, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player2, "WHITE");
@@ -171,7 +170,7 @@ class ZealousInquisitorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, indexOf(player1, inquisitor), null, protectedCreature.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, inquisitor), null, protectedCreature.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -183,7 +182,7 @@ class ZealousInquisitorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, indexOf(player1, inquisitor), null, player2.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, inquisitor), null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -194,7 +193,7 @@ class ZealousInquisitorTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player2, new AvenLiberator());
 
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(player1, inquisitor), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, inquisitor), null, destination.getId());
 
         gd.playerBattlefields.get(player2.getId()).remove(destination);
         harness.passBothPriorities();
@@ -213,7 +212,7 @@ class ZealousInquisitorTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player2, new AvenLiberator());
 
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(player1, inquisitor), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, inquisitor), null, destination.getId());
         harness.passBothPriorities();
 
         harness.setHand(player2, List.of(new SparkSpray(), new SparkSpray()));
@@ -232,7 +231,7 @@ class ZealousInquisitorTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player2, new AvenLiberator());
 
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(player1, inquisitor), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, inquisitor), null, destination.getId());
         harness.passBothPriorities();
         gd.playerBattlefields.get(player2.getId()).remove(destination);
 
@@ -252,14 +251,14 @@ class ZealousInquisitorTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new RiptideSurvivor());
 
         harness.addMana(player1, ManaColor.WHITE, 4);
-        harness.activateAbility(player1, indexOf(player1, secondInquisitor), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, secondInquisitor), null, destination.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, firstInquisitor), null, secondInquisitor.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, firstInquisitor), null, secondInquisitor.getId());
         harness.passBothPriorities();
 
-        declareAttackersAndPrepareBlockers(player2, List.of(indexOf(player2, attacker)));
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, attacker)));
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, firstInquisitor), indexOf(player2, attacker))));
+                battlefieldIndex(player1, firstInquisitor), battlefieldIndex(player2, attacker))));
         resolveCombat(player2);
 
         assertThat(firstInquisitor.getMarkedDamage()).isEqualTo(1);
@@ -282,12 +281,12 @@ class ZealousInquisitorTest extends BaseCardTest {
                 .filter(Permanent::isFaceDown).findFirst().orElseThrow();
 
         harness.addMana(player1, ManaColor.WHITE, 2);
-        harness.activateAbility(player1, indexOf(player1, inquisitor), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, inquisitor), null, destination.getId());
         harness.passBothPriorities();
 
         harness.addMana(player2, ManaColor.COLORLESS, 3);
         harness.addMana(player2, ManaColor.WHITE, 1);
-        harness.turnFaceUp(player2, indexOf(player2, faceDownLiberator));
+        harness.turnFaceUp(player2, battlefieldIndex(player2, faceDownLiberator));
         harness.handlePermanentChosen(player2, destination.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player2, "RED");
@@ -309,9 +308,9 @@ class ZealousInquisitorTest extends BaseCardTest {
         Permanent secondDestination = addCreatureReady(player2, new AvenLiberator());
 
         harness.addMana(player1, ManaColor.WHITE, 4);
-        harness.activateAbility(player1, indexOf(player1, inquisitor), null, firstDestination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, inquisitor), null, firstDestination.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, inquisitor), null, secondDestination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, inquisitor), null, secondDestination.getId());
         harness.passBothPriorities();
 
         harness.setHand(player2, List.of(new SparkSpray()));
@@ -322,9 +321,5 @@ class ZealousInquisitorTest extends BaseCardTest {
         assertThat(inquisitor.getMarkedDamage()).isZero();
         assertThat(firstDestination.getMarkedDamage()).isZero();
         assertThat(secondDestination.getMarkedDamage()).isZero();
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

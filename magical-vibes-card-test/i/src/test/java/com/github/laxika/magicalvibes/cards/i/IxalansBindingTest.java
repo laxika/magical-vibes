@@ -31,12 +31,6 @@ class IxalansBindingTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve ETB -> exile
     }
 
-    private void resetForFollowUpSpell() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
 
     @Test
     @DisplayName("ETB exiles target nonland permanent an opponent controls until source leaves")
@@ -68,7 +62,7 @@ class IxalansBindingTest extends BaseCardTest {
         UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
         castAndResolveIxalansBinding(bearsId);
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Destroy Ixalan's Binding
         harness.setHand(player2, List.of(new Naturalize()));
@@ -92,7 +86,7 @@ class IxalansBindingTest extends BaseCardTest {
 
         assertThat(gd.exileReturnOnPermanentLeave).isNotEmpty();
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Destroy Ixalan's Binding
         harness.setHand(player2, List.of(new Naturalize()));
@@ -130,7 +124,7 @@ class IxalansBindingTest extends BaseCardTest {
         UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
         castAndResolveIxalansBinding(bearsId);
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
@@ -167,7 +161,7 @@ class IxalansBindingTest extends BaseCardTest {
         UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
         castAndResolveIxalansBinding(bearsId);
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Destroy Ixalan's Binding
         harness.setHand(player2, List.of(new Naturalize()));
@@ -236,7 +230,7 @@ class IxalansBindingTest extends BaseCardTest {
         harness.addToBattlefield(player2, bears);
         castAndResolveIxalansBinding(harness.getPermanentId(player2, "Grizzly Bears"));
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
         harness.setHand(player1, List.of(new PullFromEternity()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.castAndResolveInstant(player1, 0, bears.getId());

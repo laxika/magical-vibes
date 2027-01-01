@@ -86,9 +86,7 @@ class ShiftingCeratopsTest extends BaseCardTest {
     }
 
     private Permanent addCeratops(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new ShiftingCeratops());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new ShiftingCeratops());
     }
 
     @Test

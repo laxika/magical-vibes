@@ -29,7 +29,7 @@ class FlamescrollCelebrantTest extends BaseCardTest {
         addCreatureReady(player1, new FlamescrollCelebrant());
         addCreatureReady(player2, new ProdigalPyromancer());
         harness.setLife(player2, 20);
-        forceMainPhase(player2);
+        prepareMainPhase(player2);
 
         harness.activateAbility(player2, 0, null, player1.getId());
         harness.passBothPriorities();
@@ -41,7 +41,7 @@ class FlamescrollCelebrantTest extends BaseCardTest {
     void activatedAbilityBoostsPowerUntilEndOfTurn() {
         Permanent celebrant = addCreatureReady(player1, new FlamescrollCelebrant());
         int powerBefore = gqs.getEffectivePower(gd, celebrant);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -71,7 +71,7 @@ class FlamescrollCelebrantTest extends BaseCardTest {
                 .extracting(Card::getName)
                 .contains("Flamescroll Celebrant");
 
-        forceMainPhase(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 2);
         assertThatThrownBy(() -> harness.castCreature(player2, 0))
@@ -89,7 +89,7 @@ class FlamescrollCelebrantTest extends BaseCardTest {
         harness.setHand(player2, List.of(new DrannithHealer()));
         harness.setLibrary(player2, List.of(new FlamescrollCelebrant()));
         harness.setLife(player2, 20);
-        forceMainPhase(player2);
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
 
         harness.activateHandAbility(player2, 0, null);
@@ -104,7 +104,7 @@ class FlamescrollCelebrantTest extends BaseCardTest {
         addCreatureReady(player1, new FlamescrollCelebrant());
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.RED, 2);
 
         harness.activateAbility(player1, 0, null, null);
@@ -119,7 +119,7 @@ class FlamescrollCelebrantTest extends BaseCardTest {
         Permanent celebrant = addCreatureReady(player1, new FlamescrollCelebrant());
         int powerBefore = gqs.getEffectivePower(gd, celebrant);
         int toughnessBefore = gqs.getEffectiveToughness(gd, celebrant);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.RED, 4);
 
         harness.activateAbility(player1, 0, null, null);
@@ -138,7 +138,7 @@ class FlamescrollCelebrantTest extends BaseCardTest {
 
     @Test
     void frontFaceCanBeCastAsCreature() {
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new FlamescrollCelebrant()));
         harness.addMana(player1, ManaColor.RED, 2);
 
@@ -154,7 +154,7 @@ class FlamescrollCelebrantTest extends BaseCardTest {
     void revelDoesNotCounterExistingAbilitiesAndExpiresNextTurn() {
         addCreatureReady(player2, new ProdigalPyromancer());
         harness.setLife(player1, 20);
-        forceMainPhase(player2);
+        prepareMainPhase(player2);
         harness.activateAbility(player2, 0, null, player1.getId());
         harness.setHand(player1, List.of(new FlamescrollCelebrant()));
         harness.addMana(player1, ManaColor.WHITE, 2);
@@ -165,7 +165,7 @@ class FlamescrollCelebrantTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
         harness.passUntil(player1, TurnStep.UPKEEP);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.setHand(player2, List.of(new FlamescrollCelebrant()));
         harness.addMana(player2, ManaColor.WHITE, 2);
         harness.castModalInstant(player2, 0, 1, List.of());
@@ -179,7 +179,7 @@ class FlamescrollCelebrantTest extends BaseCardTest {
         addCreatureReady(player1, new FlamescrollCelebrant());
         addCreatureReady(player2, new GrinningIgnus());
         harness.setLife(player2, 20);
-        forceMainPhase(player2);
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.RED, 1);
 
         harness.activateAbility(player2, 0, null, null);
@@ -187,11 +187,5 @@ class FlamescrollCelebrantTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertLife(player2, 20);
         harness.assertInHand(player2, "Grinning Ignus");
-    }
-
-    private void forceMainPhase(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

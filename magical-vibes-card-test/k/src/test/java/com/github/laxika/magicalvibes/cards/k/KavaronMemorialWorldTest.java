@@ -236,8 +236,4 @@ class KavaronMemorialWorldTest extends BaseCardTest {
 
         assertThat(world.getCounterCount(CounterType.CHARGE)).isZero();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

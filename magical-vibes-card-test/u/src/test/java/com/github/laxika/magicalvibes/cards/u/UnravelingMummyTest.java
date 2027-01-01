@@ -19,9 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class UnravelingMummyTest extends BaseCardTest {
 
     private Permanent addMummy() {
-        Permanent mummy = harness.addToBattlefieldAndReturn(player1, new UnravelingMummy());
-        mummy.setSummoningSick(false);
-        return mummy;
+        return addCreatureReady(player1, new UnravelingMummy());
     }
 
     private void addWhiteMana() {

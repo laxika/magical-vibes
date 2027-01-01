@@ -214,8 +214,4 @@ class AKillerAmongUsTest extends BaseCardTest {
         resolveAllTriggers();
         return findPermanent(player1, "A Killer Among Us");
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

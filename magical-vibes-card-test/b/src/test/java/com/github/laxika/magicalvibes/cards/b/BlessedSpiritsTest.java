@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.i.IntangibleVirtue;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -20,16 +19,11 @@ class BlessedSpiritsTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player, new BlessedSpirits());
     }
 
-    private void setUpMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-    }
-
     @Test
     @DisplayName("Casting an enchantment puts a +1/+1 counter on Blessed Spirits")
     void enchantmentCastAddsCounter() {
         Permanent spirits = addSpirits(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.castFromHand(player1, new IntangibleVirtue(), "{1}{W}");
         harness.passBothPriorities();
@@ -41,13 +35,13 @@ class BlessedSpiritsTest extends BaseCardTest {
     @DisplayName("Counters accumulate across multiple enchantment casts")
     void multipleEnchantmentCastsStackCounters() {
         Permanent spirits = addSpirits(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.castFromHand(player1, new IntangibleVirtue(), "{1}{W}");
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.castFromHand(player1, new IntangibleVirtue(), "{1}{W}");
         harness.passBothPriorities();
 
@@ -58,7 +52,7 @@ class BlessedSpiritsTest extends BaseCardTest {
     @DisplayName("Casting a non-enchantment spell adds no counter")
     void creatureCastAddsNoCounter() {
         Permanent spirits = addSpirits(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
         harness.passBothPriorities();
@@ -70,7 +64,7 @@ class BlessedSpiritsTest extends BaseCardTest {
     @DisplayName("An opponent's enchantment cast does not trigger the ability")
     void opponentEnchantmentCastAddsNoCounter() {
         Permanent spirits = addSpirits(player1);
-        setUpMainPhase(player2);
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new IntangibleVirtue(), "{1}{W}");
         harness.passBothPriorities();
@@ -82,7 +76,7 @@ class BlessedSpiritsTest extends BaseCardTest {
     @DisplayName("The counter trigger resolves before the enchantment spell")
     void counterIsAddedBeforeEnchantmentResolves() {
         Permanent spirits = addSpirits(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.castFromHand(player1, new IntangibleVirtue(), "{1}{W}");
 
@@ -106,7 +100,7 @@ class BlessedSpiritsTest extends BaseCardTest {
     void multipleSpiritsTriggerIndependently() {
         Permanent first = addSpirits(player1);
         Permanent second = addSpirits(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.castFromHand(player1, new IntangibleVirtue(), "{1}{W}");
         harness.passBothPriorities();
@@ -121,7 +115,7 @@ class BlessedSpiritsTest extends BaseCardTest {
     @DisplayName("An enchantment entering without being cast does not add a counter")
     void enchantmentEnteringWithoutCastDoesNotTrigger() {
         Permanent spirits = addSpirits(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.enterBattlefieldAndReturn(player1, new IntangibleVirtue());
 
@@ -133,7 +127,7 @@ class BlessedSpiritsTest extends BaseCardTest {
     @DisplayName("A pending trigger does not put a counter on a new Blessed Spirits")
     void departedSourceDoesNotPutCounterOnReplacement() {
         Permanent spirits = addSpirits(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
         harness.castFromHand(player1, new IntangibleVirtue(), "{1}{W}");
 
         gd.playerBattlefields.get(player1.getId()).remove(spirits);

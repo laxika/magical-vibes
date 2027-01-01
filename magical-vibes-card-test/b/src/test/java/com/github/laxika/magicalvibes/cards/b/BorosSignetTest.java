@@ -51,9 +51,7 @@ class BorosSignetTest extends BaseCardTest {
     }
 
     private Permanent addReadySignet() {
-        Permanent signet = harness.addToBattlefieldAndReturn(player1, new BorosSignet());
-        signet.setSummoningSick(false);
-        return signet;
+        return addCreatureReady(player1, new BorosSignet());
     }
 
     @Test

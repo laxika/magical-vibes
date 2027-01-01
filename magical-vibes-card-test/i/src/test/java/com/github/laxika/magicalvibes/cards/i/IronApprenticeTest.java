@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -34,7 +33,7 @@ class IronApprenticeTest extends BaseCardTest {
         Permanent apprentice = castIronApprentice();
         Permanent bears = addCreatureReady(player1, new JukaiTrainee());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new KamisFlare()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -54,7 +53,7 @@ class IronApprenticeTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new JukaiTrainee());
         Permanent opponentBears = addCreatureReady(player2, new JukaiTrainee());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new KamisFlare()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -76,7 +75,7 @@ class IronApprenticeTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new JukaiTrainee());
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new KamisFlare()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -113,7 +112,7 @@ class IronApprenticeTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new JukaiTrainee());
         Permanent otherCreature = addCreatureReady(player1, new JukaiTrainee());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new KamisFlare(), new KamisFlare()));
         harness.addMana(player2, ManaColor.RED, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
@@ -127,12 +126,6 @@ class IronApprenticeTest extends BaseCardTest {
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(otherCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private Permanent castIronApprentice() {

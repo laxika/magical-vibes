@@ -27,7 +27,7 @@ class PriestOfTheHauntedEdgeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Swamp());
         harness.addToBattlefield(player2, new SnowCoveredSwamp());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
@@ -44,7 +44,7 @@ class PriestOfTheHauntedEdgeTest extends BaseCardTest {
     void noSnowLandsGiveNoDebuff() {
         addReadyPriest(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
@@ -61,7 +61,7 @@ class PriestOfTheHauntedEdgeTest extends BaseCardTest {
         addReadyPriest(player1);
         harness.addToBattlefield(player1, new SnowCoveredSwamp());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
@@ -93,7 +93,7 @@ class PriestOfTheHauntedEdgeTest extends BaseCardTest {
     void cannotTargetNonCreature() {
         addReadyPriest(player1);
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Swamp());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, land.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -105,7 +105,7 @@ class PriestOfTheHauntedEdgeTest extends BaseCardTest {
         addReadyPriest(player1);
         Permanent land = harness.addToBattlefieldAndReturn(player1, new SnowCoveredSwamp());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new PriestOfTheHauntedEdge());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.assertNotOnBattlefield(player1, "Priest of the Haunted Edge");
@@ -124,7 +124,7 @@ class PriestOfTheHauntedEdgeTest extends BaseCardTest {
         addReadyPriest(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new PriestOfTheHauntedEdge());
         harness.addToBattlefield(player1, new SnowCoveredSwamp());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
@@ -140,7 +140,7 @@ class PriestOfTheHauntedEdgeTest extends BaseCardTest {
             harness.addToBattlefield(player1, new SnowCoveredSwamp());
         }
         Permanent target = harness.addToBattlefieldAndReturn(player2, new PriestOfTheHauntedEdge());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
@@ -153,7 +153,7 @@ class PriestOfTheHauntedEdgeTest extends BaseCardTest {
     void summoningSicknessPreventsActivationWithoutSacrificingPriest() {
         harness.addToBattlefield(player1, new PriestOfTheHauntedEdge());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new PriestOfTheHauntedEdge());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -167,7 +167,7 @@ class PriestOfTheHauntedEdgeTest extends BaseCardTest {
         Permanent priest = addReadyPriest(player1);
         priest.tap();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new PriestOfTheHauntedEdge());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -180,7 +180,7 @@ class PriestOfTheHauntedEdgeTest extends BaseCardTest {
     void cannotActivateDuringOpponentsMainPhase() {
         addReadyPriest(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new PriestOfTheHauntedEdge());
-        forceMainPhase(player2);
+        prepareMainPhase(player2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -193,7 +193,7 @@ class PriestOfTheHauntedEdgeTest extends BaseCardTest {
         addReadyPriest(player1);
         addReadyPriest(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new PriestOfTheHauntedEdge());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.activateAbility(player1, 0, null, target.getId());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
@@ -209,7 +209,7 @@ class PriestOfTheHauntedEdgeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SnowCoveredSwamp());
         PriestOfTheHauntedEdge targetCard = new PriestOfTheHauntedEdge();
         Permanent target = harness.addToBattlefieldAndReturn(player2, targetCard);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.activateAbility(player1, 0, null, target.getId());
         gd.playerBattlefields.get(player2.getId()).remove(target);
         Permanent returned = harness.addToBattlefieldAndReturn(player2, targetCard);
@@ -223,14 +223,6 @@ class PriestOfTheHauntedEdgeTest extends BaseCardTest {
     }
 
     private Permanent addReadyPriest(Player player) {
-        Permanent priest = harness.addToBattlefieldAndReturn(player, new PriestOfTheHauntedEdge());
-        priest.setSummoningSick(false);
-        return priest;
-    }
-
-    private void forceMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
+        return addCreatureReady(player, new PriestOfTheHauntedEdge());
     }
 }

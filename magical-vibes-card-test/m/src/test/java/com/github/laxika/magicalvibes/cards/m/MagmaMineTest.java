@@ -187,8 +187,6 @@ class MagmaMineTest extends BaseCardTest {
     }
 
     private Permanent addReadyMine(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new MagmaMine());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new MagmaMine());
     }
 }

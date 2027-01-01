@@ -20,7 +20,7 @@ class KavaronTurbodroneTest extends BaseCardTest {
     void boostsAndGrantsHaste() {
         Permanent turbodrone = addCreatureReady(player1, new KavaronTurbodrone());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        prepareForActivation();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 0, null, bears.getId());
         harness.passBothPriorities();
@@ -36,7 +36,7 @@ class KavaronTurbodroneTest extends BaseCardTest {
     void effectExpiresAtEndOfTurn() {
         addCreatureReady(player1, new KavaronTurbodrone());
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        prepareForActivation();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 0, null, bears.getId());
         harness.passBothPriorities();
@@ -53,7 +53,7 @@ class KavaronTurbodroneTest extends BaseCardTest {
     void targetMustBeOwnCreature() {
         addCreatureReady(player1, new KavaronTurbodrone());
         Permanent opponentBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        prepareForActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, opponentBears.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -75,7 +75,7 @@ class KavaronTurbodroneTest extends BaseCardTest {
     @DisplayName("Kavaron Turbodrone can target itself")
     void canTargetItself() {
         Permanent turbodrone = addCreatureReady(player1, new KavaronTurbodrone());
-        prepareForActivation();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 0, null, turbodrone.getId());
         harness.passBothPriorities();
@@ -90,7 +90,7 @@ class KavaronTurbodroneTest extends BaseCardTest {
     @DisplayName("A summoning-sick Turbodrone cannot activate to give itself haste")
     void cannotBypassSummoningSickness() {
         Permanent turbodrone = harness.addToBattlefieldAndReturn(player1, new KavaronTurbodrone());
-        prepareForActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, turbodrone.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -102,7 +102,7 @@ class KavaronTurbodroneTest extends BaseCardTest {
     @DisplayName("Kavaron Turbodrone cannot activate during its controller's combat")
     void cannotActivateDuringCombat() {
         Permanent turbodrone = addCreatureReady(player1, new KavaronTurbodrone());
-        prepareForActivation();
+        prepareMainPhase();
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, turbodrone.getId()))
@@ -115,7 +115,7 @@ class KavaronTurbodroneTest extends BaseCardTest {
     void cannotActivateWithNonemptyStack() {
         Permanent first = addCreatureReady(player1, new KavaronTurbodrone());
         Permanent second = addCreatureReady(player1, new KavaronTurbodrone());
-        prepareForActivation();
+        prepareMainPhase();
         harness.activateAbility(player1, 0, 0, null, first.getId());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 0, null, second.getId()))
@@ -132,7 +132,7 @@ class KavaronTurbodroneTest extends BaseCardTest {
     void resolvesWithoutSource() {
         Permanent source = addCreatureReady(player1, new KavaronTurbodrone());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new KavaronTurbodrone());
-        prepareForActivation();
+        prepareMainPhase();
         harness.activateAbility(player1, 0, 0, null, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(source);
 
@@ -148,7 +148,7 @@ class KavaronTurbodroneTest extends BaseCardTest {
     void changedControllerMakesTargetIllegal() {
         addCreatureReady(player1, new KavaronTurbodrone());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new KavaronTurbodrone());
-        prepareForActivation();
+        prepareMainPhase();
         harness.activateAbility(player1, 0, 0, null, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(target);
         gd.playerBattlefields.get(player2.getId()).add(target);
@@ -158,11 +158,5 @@ class KavaronTurbodroneTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, target)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, target, Keyword.HASTE)).isFalse();
-    }
-
-    private void prepareForActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

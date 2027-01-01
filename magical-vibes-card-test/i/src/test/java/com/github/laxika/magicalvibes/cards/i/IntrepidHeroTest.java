@@ -20,17 +20,13 @@ class IntrepidHeroTest extends BaseCardTest {
         return addCreatureReady(player1, new IntrepidHero());
     }
 
-    private int idxOf(Permanent p) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(p);
-    }
-
     @Test
     @DisplayName("Destroys a creature with power 4 or greater")
     void destroysHighPowerCreature() {
         Permanent hero = setup();
         Permanent elemental = harness.addToBattlefieldAndReturn(player2, new AirElemental());
 
-        harness.activateAbility(player1, idxOf(hero), 0, null, elemental.getId());
+        harness.activateAbility(player1, battlefieldIndex(hero), 0, null, elemental.getId());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Air Elemental");
@@ -43,7 +39,7 @@ class IntrepidHeroTest extends BaseCardTest {
         Permanent hero = setup();
         Permanent elemental = addCreatureReady(player1, new AirElemental());
 
-        harness.activateAbility(player1, idxOf(hero), 0, null, elemental.getId());
+        harness.activateAbility(player1, battlefieldIndex(hero), 0, null, elemental.getId());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Air Elemental");
@@ -56,7 +52,7 @@ class IntrepidHeroTest extends BaseCardTest {
         Permanent hero = setup();
         Permanent hillGiant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(hero), 0, null, hillGiant.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(hero), 0, null, hillGiant.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(hero.isTapped()).isFalse();
@@ -68,7 +64,7 @@ class IntrepidHeroTest extends BaseCardTest {
         Permanent hero = setup();
         Permanent mine = harness.addToBattlefieldAndReturn(player2, new HowlingMine());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(hero), 0, null, mine.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(hero), 0, null, mine.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -77,7 +73,7 @@ class IntrepidHeroTest extends BaseCardTest {
     void cannotTargetPlayer() {
         Permanent hero = setup();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(hero), 0, null, player2.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(hero), 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -87,7 +83,7 @@ class IntrepidHeroTest extends BaseCardTest {
         Permanent hero = setup();
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(hero), 0, null, forest.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(hero), 0, null, forest.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -97,7 +93,7 @@ class IntrepidHeroTest extends BaseCardTest {
         Permanent hero = setup();
         Permanent elemental = harness.addToBattlefieldAndReturn(player2, new AirElemental());
 
-        harness.activateAbility(player1, idxOf(hero), 0, null, elemental.getId());
+        harness.activateAbility(player1, battlefieldIndex(hero), 0, null, elemental.getId());
 
         assertThat(hero.isTapped()).isTrue();
 
@@ -111,7 +107,7 @@ class IntrepidHeroTest extends BaseCardTest {
         Permanent hero = setup();
         Permanent elemental = harness.addToBattlefieldAndReturn(player2, new AirElemental());
 
-        harness.activateAbility(player1, idxOf(hero), 0, null, elemental.getId());
+        harness.activateAbility(player1, battlefieldIndex(hero), 0, null, elemental.getId());
         elemental.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 1);
         harness.passBothPriorities();
 
@@ -126,7 +122,7 @@ class IntrepidHeroTest extends BaseCardTest {
         hero.setSummoningSick(true);
         Permanent elemental = harness.addToBattlefieldAndReturn(player2, new AirElemental());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(hero), 0, null, elemental.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(hero), 0, null, elemental.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("summoning sickness");
 
@@ -141,7 +137,7 @@ class IntrepidHeroTest extends BaseCardTest {
         hero.tap();
         Permanent elemental = harness.addToBattlefieldAndReturn(player2, new AirElemental());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(hero), 0, null, elemental.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(hero), 0, null, elemental.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("already tapped");
 
@@ -156,7 +152,7 @@ class IntrepidHeroTest extends BaseCardTest {
         Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         giant.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
 
-        harness.activateAbility(player1, idxOf(hero), 0, null, giant.getId());
+        harness.activateAbility(player1, battlefieldIndex(hero), 0, null, giant.getId());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Hill Giant");
@@ -169,7 +165,7 @@ class IntrepidHeroTest extends BaseCardTest {
         Permanent hero = setup();
         hero.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
 
-        harness.activateAbility(player1, idxOf(hero), 0, null, hero.getId());
+        harness.activateAbility(player1, battlefieldIndex(hero), 0, null, hero.getId());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Intrepid Hero");

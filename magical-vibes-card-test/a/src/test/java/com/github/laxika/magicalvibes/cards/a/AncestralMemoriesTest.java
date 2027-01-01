@@ -22,7 +22,7 @@ class AncestralMemoriesTest extends BaseCardTest {
     @Test
     @DisplayName("Resolving enters library reveal choice state")
     void resolvingEntersRevealChoiceState() {
-        setupTopCards(sevenCards());
+        harness.setLibrary(player1, sevenCards());
 
         harness.castFromHand(player1, new AncestralMemories(), "{2}{U}{U}{U}");
         harness.passBothPriorities();
@@ -35,7 +35,7 @@ class AncestralMemoriesTest extends BaseCardTest {
     @DisplayName("Choosing two cards puts them into hand and the other five into the graveyard")
     void choosingTwoPutsTwoInHandFiveInGraveyard() {
         List<Card> cards = sevenCards();
-        setupTopCards(cards);
+        harness.setLibrary(player1, cards);
 
         harness.castFromHand(player1, new AncestralMemories(), "{2}{U}{U}{U}");
         harness.passBothPriorities();
@@ -62,7 +62,7 @@ class AncestralMemoriesTest extends BaseCardTest {
     @DisplayName("Requires choosing two cards when at least two cards are available")
     void requiresChoosingTwoCardsWhenAvailable() {
         List<Card> cards = sevenCards();
-        setupTopCards(cards);
+        harness.setLibrary(player1, cards);
 
         harness.castFromHand(player1, new AncestralMemories(), "{2}{U}{U}{U}");
         harness.passBothPriorities();
@@ -77,7 +77,7 @@ class AncestralMemoriesTest extends BaseCardTest {
     @DisplayName("Choosing clears the awaiting state and empties the revealed cards from the library")
     void choosingClearsStateAndLibrary() {
         List<Card> cards = sevenCards();
-        setupTopCards(cards);
+        harness.setLibrary(player1, cards);
 
         harness.castFromHand(player1, new AncestralMemories(), "{2}{U}{U}{U}");
         harness.passBothPriorities();
@@ -95,7 +95,7 @@ class AncestralMemoriesTest extends BaseCardTest {
         List<Card> cards = sevenCards();
         Card cardBelowTopSeven = new Island();
         cards.add(cardBelowTopSeven);
-        setupTopCards(cards);
+        harness.setLibrary(player1, cards);
 
         AncestralMemories spell = new AncestralMemories();
         harness.castFromHand(player1, spell, "{2}{U}{U}{U}");
@@ -218,7 +218,7 @@ class AncestralMemoriesTest extends BaseCardTest {
     void puttingCardsIntoHandIsNotDrawing() {
         harness.addToBattlefield(player2, new UnderworldDreams());
         List<Card> cards = sevenCards();
-        setupTopCards(cards);
+        harness.setLibrary(player1, cards);
 
         harness.castFromHand(player1, new AncestralMemories(), "{2}{U}{U}{U}");
         harness.passBothPriorities();
@@ -235,9 +235,5 @@ class AncestralMemoriesTest extends BaseCardTest {
             cards.add(new Island());
         }
         return cards;
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 }

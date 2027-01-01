@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.w.WhiteKnight;
 import com.github.laxika.magicalvibes.cards.w.WhiteWard;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -30,7 +29,7 @@ class ShamanEnKorTest extends BaseCardTest {
         Permanent shaman = addCreatureReady(player1, new ShamanEnKor());
         Permanent destination = addCreatureReady(player1, new ShamanEnKor());
 
-        harness.activateAbility(player1, indexOf(player1, shaman), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shaman), null, destination.getId());
         harness.passBothPriorities();
 
         harness.setHand(player2, List.of(new Shock()));
@@ -48,7 +47,7 @@ class ShamanEnKorTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new HonorGuard());
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, indexOf(player1, shaman), null, opponentCreature.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, shaman), null, opponentCreature.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -58,13 +57,13 @@ class ShamanEnKorTest extends BaseCardTest {
         Permanent shaman = addCreatureReady(player1, new ShamanEnKor());
         Permanent attacker = addCreatureReady(player2, new HonorGuard());
 
-        harness.activateAbility(player1, indexOf(player1, shaman), null, shaman.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shaman), null, shaman.getId());
         harness.passBothPriorities();
 
         attacker.setAttacking(true);
         prepareDeclareBlockers(player2);
         gs.declareBlockers(gd, player1,
-                List.of(new BlockerAssignment(indexOf(player1, shaman), indexOf(player2, attacker))));
+                List.of(new BlockerAssignment(battlefieldIndex(player1, shaman), battlefieldIndex(player2, attacker))));
         harness.passBothPriorities();
 
         assertThat(shaman.getMarkedDamage()).isEqualTo(1);
@@ -79,12 +78,12 @@ class ShamanEnKorTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, shaman), 1, null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shaman), 1, null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, bullwhip.getId());
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, bullwhip), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, bullwhip), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(shaman.getMarkedDamage()).isEqualTo(1);
@@ -101,14 +100,14 @@ class ShamanEnKorTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, shaman), 1, null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shaman), 1, null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, firstBullwhip.getId());
 
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        harness.activateAbility(player1, indexOf(player1, firstBullwhip), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, firstBullwhip), null, protectedCreature.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, secondBullwhip), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, secondBullwhip), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(shaman.getMarkedDamage()).isEqualTo(1);
@@ -124,14 +123,14 @@ class ShamanEnKorTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, shaman), 1, null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shaman), 1, null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, attacker.getId());
 
         attacker.setAttacking(true);
         prepareDeclareBlockers(player2);
         gs.declareBlockers(gd, player1,
-                List.of(new BlockerAssignment(indexOf(player1, protectedCreature), indexOf(player2, attacker))));
+                List.of(new BlockerAssignment(battlefieldIndex(player1, protectedCreature), battlefieldIndex(player2, attacker))));
         harness.passBothPriorities();
 
         assertThat(shaman.getMarkedDamage()).isEqualTo(1);
@@ -151,7 +150,7 @@ class ShamanEnKorTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, shaman), 1, null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shaman), 1, null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, shock.getId());
         harness.passBothPriorities();
@@ -167,7 +166,7 @@ class ShamanEnKorTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player1, new HonorGuard());
 
         for (int i = 0; i < 2; i++) {
-            harness.activateAbility(player1, indexOf(player1, shaman), null, destination.getId());
+            harness.activateAbility(player1, battlefieldIndex(player1, shaman), null, destination.getId());
             harness.passBothPriorities();
         }
 
@@ -188,16 +187,16 @@ class ShamanEnKorTest extends BaseCardTest {
         Permanent protectedCreature = addCreatureReady(player2, new ShamanEnKor());
         Permanent bullwhip = harness.addToBattlefieldAndReturn(player1, new Bullwhip());
 
-        harness.activateAbility(player1, indexOf(player1, shaman), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shaman), null, destination.getId());
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, shaman), 1, null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shaman), 1, null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, bullwhip.getId());
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, bullwhip), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, bullwhip), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(protectedCreature.getMarkedDamage()).isZero();
@@ -213,18 +212,18 @@ class ShamanEnKorTest extends BaseCardTest {
         Permanent protectedCreature = addCreatureReady(player1, new HonorGuard());
         Permanent attacker = addCreatureReady(player2, new HonorGuard());
 
-        harness.activateAbility(player1, indexOf(player1, shaman), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shaman), null, destination.getId());
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, shaman), 1, null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shaman), 1, null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, attacker.getId());
 
         attacker.setAttacking(true);
         prepareDeclareBlockers(player2);
         gs.declareBlockers(gd, player1,
-                List.of(new BlockerAssignment(indexOf(player1, protectedCreature), indexOf(player2, attacker))));
+                List.of(new BlockerAssignment(battlefieldIndex(player1, protectedCreature), battlefieldIndex(player2, attacker))));
         harness.passBothPriorities();
 
         assertThat(protectedCreature.getMarkedDamage()).isZero();
@@ -242,17 +241,17 @@ class ShamanEnKorTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, shaman), 1, null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shaman), 1, null, protectedCreature.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, chosenBullwhip.getId());
 
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        harness.activateAbility(player1, indexOf(player1, otherBullwhip), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, otherBullwhip), null, protectedCreature.getId());
         harness.passBothPriorities();
         assertThat(shaman.getMarkedDamage()).isZero();
         assertThat(protectedCreature.getMarkedDamage()).isEqualTo(1);
 
-        harness.activateAbility(player1, indexOf(player1, chosenBullwhip), null, protectedCreature.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, chosenBullwhip), null, protectedCreature.getId());
         harness.passBothPriorities();
         assertThat(shaman.getMarkedDamage()).isEqualTo(1);
         assertThat(protectedCreature.getMarkedDamage()).isEqualTo(1);
@@ -264,10 +263,10 @@ class ShamanEnKorTest extends BaseCardTest {
         Permanent shaman = addCreatureReady(player1, new ShamanEnKor());
         Permanent destination = addCreatureReady(player1, new HonorGuard());
 
-        harness.activateAbility(player1, indexOf(player1, shaman), null, shaman.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shaman), null, shaman.getId());
         harness.passBothPriorities();
         for (int i = 0; i < 2; i++) {
-            harness.activateAbility(player1, indexOf(player1, shaman), null, destination.getId());
+            harness.activateAbility(player1, battlefieldIndex(player1, shaman), null, destination.getId());
             harness.passBothPriorities();
         }
 
@@ -290,12 +289,12 @@ class ShamanEnKorTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, shaman), 1, null, tracker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shaman), 1, null, tracker.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, knight.getId());
 
         harness.addMana(player1, ManaColor.GREEN, 2);
-        harness.activateAbility(player1, indexOf(player1, tracker), null, knight.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, tracker), null, knight.getId());
         harness.passBothPriorities();
 
         assertThat(tracker.getMarkedDamage()).isZero();
@@ -313,20 +312,16 @@ class ShamanEnKorTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, shaman), 1, null, tracker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, shaman), 1, null, tracker.getId());
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, knight.getId());
 
         harness.addMana(player1, ManaColor.GREEN, 2);
-        harness.activateAbility(player1, indexOf(player1, tracker), null, knight.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, tracker), null, knight.getId());
         harness.passBothPriorities();
 
         assertThat(tracker.getMarkedDamage()).isZero();
         assertThat(shaman.getMarkedDamage()).isZero();
         harness.assertOnBattlefield(player1, "Shaman en-Kor");
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

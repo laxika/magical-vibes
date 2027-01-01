@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.g.GallantCitizen;
 import com.github.laxika.magicalvibes.cards.m.MerrowCommerce;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -78,7 +77,7 @@ class DaughterOfTheDeepTest extends BaseCardTest {
     @DisplayName("Cannot target a non-Merfolk creature")
     void cannotTargetNonMerfolk() {
         addReadyDaughter(player1);
-        Permanent citizen = addReadyCreature(player2, new GallantCitizen());
+        Permanent citizen = addCreatureReady(player2, new GallantCitizen());
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, citizen.getId()))
@@ -184,21 +183,11 @@ class DaughterOfTheDeepTest extends BaseCardTest {
     }
 
     private Permanent addReadyDaughter(Player player) {
-        return addReadyCreature(player, new DaughterOfTheDeep());
-    }
-
-    private Permanent addReadyCreature(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new DaughterOfTheDeep());
     }
 
     private void setDeck(Player player, int count) {
         harness.setLibrary(player, java.util.stream.IntStream.range(0, count)
                 .mapToObj(i -> new GallantCitizen()).toList());
-    }
-
-    private void drawCard(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

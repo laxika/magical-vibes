@@ -29,7 +29,7 @@ class BarkOfDoranTest extends BaseCardTest {
     @DisplayName("Equip pays one mana and attaches only when it resolves")
     void equipPaysOneManaAndResolves() {
         Permanent bark = addBarkReady(player1);
-        Permanent creature = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, creature.getId());
@@ -45,7 +45,7 @@ class BarkOfDoranTest extends BaseCardTest {
     @DisplayName("Equip can't be activated without mana to pay for it")
     void equipRequiresMana() {
         Permanent bark = addBarkReady(player1);
-        Permanent creature = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, creature.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -57,7 +57,7 @@ class BarkOfDoranTest extends BaseCardTest {
     @DisplayName("Equip can't target an opponent's creature")
     void cannotEquipOpponentsCreature() {
         Permanent bark = addBarkReady(player1);
-        Permanent creature = addReadyCreature(player2, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, creature.getId()))
@@ -70,7 +70,7 @@ class BarkOfDoranTest extends BaseCardTest {
     @DisplayName("Equip can't be activated during combat")
     void cannotEquipDuringCombat() {
         Permanent bark = addBarkReady(player1);
-        Permanent creature = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
 
@@ -83,7 +83,7 @@ class BarkOfDoranTest extends BaseCardTest {
     @Test
     @DisplayName("Two Barks add their toughness boosts and damage equals the final toughness once")
     void multipleEquipmentUseFinalToughnessWithoutMultiplyingDamage() {
-        Permanent creature = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         addBarkReady(player1).setAttachedTo(creature.getId());
         addBarkReady(player1).setAttachedTo(creature.getId());
         creature.setAttacking(true);
@@ -110,7 +110,7 @@ class BarkOfDoranTest extends BaseCardTest {
     @Test
     @DisplayName("Equipped creature gets +0/+1")
     void equippedCreatureGetsToughnessBoost() {
-        Permanent creature = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         Permanent bark = addBarkReady(player1);
         bark.setAttachedTo(creature.getId());
 
@@ -122,7 +122,7 @@ class BarkOfDoranTest extends BaseCardTest {
     @Test
     @DisplayName("Equipped creature loses boost when Bark of Doran is removed")
     void creatureLosesBoostWhenEquipmentRemoved() {
-        Permanent creature = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         Permanent bark = addBarkReady(player1);
         bark.setAttachedTo(creature.getId());
 
@@ -137,8 +137,8 @@ class BarkOfDoranTest extends BaseCardTest {
     @Test
     @DisplayName("Bark of Doran does not affect unequipped creatures")
     void doesNotAffectOtherCreatures() {
-        Permanent creature = addReadyCreature(player1, new GrizzlyBears());
-        Permanent otherCreature = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        Permanent otherCreature = addCreatureReady(player1, new GrizzlyBears());
         Permanent bark = addBarkReady(player1);
         bark.setAttachedTo(creature.getId());
 
@@ -153,7 +153,7 @@ class BarkOfDoranTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         // GrizzlyBears 2/2 + Bark = 2/3, toughness > power → deals 3
-        Permanent creature = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         Permanent bark = addBarkReady(player1);
         bark.setAttachedTo(creature.getId());
         creature.setAttacking(true);
@@ -166,7 +166,7 @@ class BarkOfDoranTest extends BaseCardTest {
     @Test
     @DisplayName("getEffectiveCombatDamage returns toughness when toughness > power")
     void effectiveCombatDamageReturnsToughness() {
-        Permanent creature = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         Permanent bark = addBarkReady(player1);
         bark.setAttachedTo(creature.getId());
 
@@ -181,12 +181,12 @@ class BarkOfDoranTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         // GrizzlyBears 2/2 + Bark = 2/3 attacks, blocked by GrizzlyBears 2/2
-        Permanent attacker = addReadyCreature(player1, new GrizzlyBears());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         Permanent bark = addBarkReady(player1);
         bark.setAttachedTo(attacker.getId());
         attacker.setAttacking(true);
 
-        Permanent blocker = addReadyCreature(player2, new GrizzlyBears());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         blocker.setBlocking(true);
         blockAttackerAt(blocker, 0);
 
@@ -206,11 +206,11 @@ class BarkOfDoranTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         // Player1 attacks with HillGiant (3/3)
-        Permanent attacker = addReadyCreature(player1, new HillGiant());
+        Permanent attacker = addCreatureReady(player1, new HillGiant());
         attacker.setAttacking(true);
 
         // Player2 blocks with GrizzlyBears 2/2 + Bark = 2/3, deals 3 toughness-based damage
-        Permanent blocker = addReadyCreature(player2, new GrizzlyBears());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         Permanent bark = addBarkReady(player2);
         bark.setAttachedTo(blocker.getId());
         blocker.setBlocking(true);
@@ -230,7 +230,7 @@ class BarkOfDoranTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         // GoblinPiker 2/1 + Bark = 2/2, toughness equals power → uses power (2)
-        Permanent creature = addReadyCreature(player1, new GoblinPiker());
+        Permanent creature = addCreatureReady(player1, new GoblinPiker());
         Permanent bark = addBarkReady(player1);
         bark.setAttachedTo(creature.getId());
         creature.setAttacking(true);
@@ -249,10 +249,10 @@ class BarkOfDoranTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         // GrizzlyBears 2/2 + Bark (+0/+1) + Warhammer (+3/+0) = 5/3, power > toughness
-        Permanent creature = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         Permanent bark = addBarkReady(player1);
         bark.setAttachedTo(creature.getId());
-        Permanent warhammer = addEquipmentReady(player1, new LoxodonWarhammer());
+        Permanent warhammer = addCreatureReady(player1, new LoxodonWarhammer());
         warhammer.setAttachedTo(creature.getId());
         creature.setAttacking(true);
 
@@ -272,11 +272,11 @@ class BarkOfDoranTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         // Bark equipped on creature1, creature2 is unequipped
-        Permanent creature1 = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature1 = addCreatureReady(player1, new GrizzlyBears());
         Permanent bark = addBarkReady(player1);
         bark.setAttachedTo(creature1.getId());
 
-        Permanent creature2 = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature2 = addCreatureReady(player1, new GrizzlyBears());
         creature2.setAttacking(true);
         // creature1 does NOT attack — only creature2 attacks unblocked
 
@@ -291,8 +291,8 @@ class BarkOfDoranTest extends BaseCardTest {
     @DisplayName("Bark of Doran can be moved to another creature")
     void canReEquipToAnotherCreature() {
         Permanent bark = addBarkReady(player1);
-        Permanent creature1 = addReadyCreature(player1, new GrizzlyBears());
-        Permanent creature2 = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature1 = addCreatureReady(player1, new GrizzlyBears());
+        Permanent creature2 = addCreatureReady(player1, new GrizzlyBears());
 
         bark.setAttachedTo(creature1.getId());
         assertThat(gqs.getEffectiveToughness(gd, creature1)).isEqualTo(3);
@@ -315,9 +315,9 @@ class BarkOfDoranTest extends BaseCardTest {
     @CardUsed({BarkOfDoran.class, GrizzlyBears.class, HillGiant.class, RabidBite.class})
     @DisplayName("Noncombat damage equal to the equipped creature's power uses its real power")
     void noncombatPowerDamageUsesPower() {
-        Permanent creature = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         addBarkReady(player1).setAttachedTo(creature.getId());
-        Permanent target = addReadyCreature(player2, new HillGiant());
+        Permanent target = addCreatureReady(player2, new HillGiant());
         harness.setHand(player1, List.of(new RabidBite()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
@@ -334,7 +334,7 @@ class BarkOfDoranTest extends BaseCardTest {
     void controllerChoosesBetweenToughnessAndManaValue() {
         harness.setLife(player2, 20);
         // Grizzly Bears has mana value 2 and, with Bark, toughness 3
-        Permanent creature = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         addBarkReady(player1).setAttachedTo(creature.getId());
         harness.addToBattlefield(player1, new NarodTheBeigeFlower());
         creature.setAttacking(true);
@@ -348,21 +348,7 @@ class BarkOfDoranTest extends BaseCardTest {
     }
 
     private Permanent addBarkReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new BarkOfDoran());
-        perm.setSummoningSick(false);
-        return perm;
-    }
-
-    private Permanent addEquipmentReady(Player player, com.github.laxika.magicalvibes.model.Card equipment) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, equipment);
-        perm.setSummoningSick(false);
-        return perm;
-    }
-
-    private Permanent addReadyCreature(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new BarkOfDoran());
     }
 }
 

@@ -23,12 +23,6 @@ class OpalArchangelTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player1, new OpalArchangel());
     }
 
-    private void prepareOpponentCast() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void castOpponentCreature() {
         harness.castFromHand(player2, new Cathodion(), "{3}");
     }
@@ -41,7 +35,7 @@ class OpalArchangelTest extends BaseCardTest {
     @DisplayName("An opponent's creature spell makes Opal Archangel a 5/5 Angel creature with flying and vigilance")
     void becomesAngelCreatureWhenOpponentCastsCreature() {
         Permanent opal = addOpalArchangel();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentCreature();
         harness.passBothPriorities();
@@ -59,7 +53,7 @@ class OpalArchangelTest extends BaseCardTest {
     @DisplayName("The trigger does not fire after Opal Archangel has become a creature")
     void doesNotTriggerWhenAlreadyCreature() {
         Permanent opal = addOpalArchangel();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentCreature();
         resolveAllTriggers();
@@ -74,7 +68,7 @@ class OpalArchangelTest extends BaseCardTest {
     @DisplayName("A noncreature spell does not trigger Opal Archangel")
     void doesNotTriggerForNoncreatureSpell() {
         Permanent opal = addOpalArchangel();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         harness.setHand(player2, List.of(new ClawsOfGix()));
         harness.castArtifact(player2, 0);
@@ -100,7 +94,7 @@ class OpalArchangelTest extends BaseCardTest {
     @DisplayName("A queued trigger does nothing if Opal Archangel is no longer an enchantment when it resolves")
     void queuedTriggerChecksEnchantmentAgainAtResolution() {
         Permanent opal = addOpalArchangel();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentCreature();
         castOpponentFlashCreature();
@@ -118,7 +112,7 @@ class OpalArchangelTest extends BaseCardTest {
     @DisplayName("Opal Archangel remains an Angel with flying and vigilance on the next turn")
     void transformationPersistsAcrossTurns() {
         Permanent opal = addOpalArchangel();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         castOpponentCreature();
         resolveAllTriggers();
 

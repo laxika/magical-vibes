@@ -241,10 +241,4 @@ class DovinHandOfControlTest extends BaseCardTest {
         prepareMainPhase(player);
         return dovin;
     }
-
-    private void prepareMainPhase(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

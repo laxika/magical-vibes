@@ -179,8 +179,6 @@ class OdiousTrowTest extends BaseCardTest {
     }
 
     private Permanent addOdiousTrowReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new OdiousTrow());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new OdiousTrow());
     }
 }

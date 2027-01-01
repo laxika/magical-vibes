@@ -70,9 +70,7 @@ class OrzhovGuildgateTest extends BaseCardTest {
     }
 
     private Permanent addGuildgateReady(Player player) {
-        Permanent guildgate = harness.addToBattlefieldAndReturn(player, new OrzhovGuildgate());
-        guildgate.setSummoningSick(false);
-        return guildgate;
+        return addCreatureReady(player, new OrzhovGuildgate());
     }
 
     @Test

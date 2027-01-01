@@ -171,8 +171,6 @@ class SeekerOfInsightTest extends BaseCardTest {
     }
 
     private Permanent addReadySeeker(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SeekerOfInsight());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SeekerOfInsight());
     }
 }

@@ -46,7 +46,7 @@ class NestingGroundsTest extends BaseCardTest {
         Permanent source = addCreatureReady(player2, new GrizzlyBears());
         Permanent destination = addCreatureReady(player1, new Forest());
         source.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        prepareActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(
@@ -133,7 +133,7 @@ class NestingGroundsTest extends BaseCardTest {
     void rejectsSamePermanentForBothTargets() {
         Permanent source = addReadyGrounds(player1);
         source.setCounterCount(CounterType.CHARGE, 1);
-        prepareActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(
@@ -149,7 +149,7 @@ class NestingGroundsTest extends BaseCardTest {
         Permanent source = addReadyGrounds(player1);
         Permanent destination = addReadyGrounds(player2);
         source.setCounterCount(CounterType.CHARGE, 1);
-        prepareActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbilityWithMultiTargets(player1, 0, 1, List.of(source.getId(), destination.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(source);
@@ -166,7 +166,7 @@ class NestingGroundsTest extends BaseCardTest {
         Permanent source = addReadyGrounds(player1);
         Permanent destination = addReadyGrounds(player2);
         source.setCounterCount(CounterType.CHARGE, 1);
-        prepareActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbilityWithMultiTargets(player1, 0, 1, List.of(source.getId(), destination.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(destination);
@@ -226,15 +226,9 @@ class NestingGroundsTest extends BaseCardTest {
     }
 
     private void activateMoveAbility(Permanent source, Permanent destination) {
-        prepareActivation(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbilityWithMultiTargets(player1, 0, 1, List.of(source.getId(), destination.getId()));
         harness.passBothPriorities();
-    }
-
-    private void prepareActivation(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

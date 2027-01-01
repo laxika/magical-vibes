@@ -140,8 +140,6 @@ class OrzhovCluestoneTest extends BaseCardTest {
     }
 
     private Permanent addReadyCluestone() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new OrzhovCluestone());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new OrzhovCluestone());
     }
 }

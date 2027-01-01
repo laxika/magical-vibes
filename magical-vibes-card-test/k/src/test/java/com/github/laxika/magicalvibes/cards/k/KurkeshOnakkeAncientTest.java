@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.r.RodOfRuin;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +26,7 @@ class KurkeshOnakkeAncientTest extends BaseCardTest {
     void payingCopiesArtifactAbility() {
         harness.setLife(player2, 20);
         harness.addToBattlefield(player1, new KurkeshOnakkeAncient());
-        Permanent rod = addReadyPermanent(player1, new RodOfRuin());
+        Permanent rod = addCreatureReady(player1, new RodOfRuin());
         harness.addMana(player1, ManaColor.RED, 4);
 
         int rodIndex = harness.getGameData().playerBattlefields.get(player1.getId()).indexOf(rod);
@@ -50,7 +49,7 @@ class KurkeshOnakkeAncientTest extends BaseCardTest {
     void decliningDoesNotCopy() {
         harness.setLife(player2, 20);
         harness.addToBattlefield(player1, new KurkeshOnakkeAncient());
-        Permanent rod = addReadyPermanent(player1, new RodOfRuin());
+        Permanent rod = addCreatureReady(player1, new RodOfRuin());
         harness.addMana(player1, ManaColor.RED, 4);
 
         int rodIndex = harness.getGameData().playerBattlefields.get(player1.getId()).indexOf(rod);
@@ -71,7 +70,7 @@ class KurkeshOnakkeAncientTest extends BaseCardTest {
     void copyMayChooseNewTarget() {
         harness.setLife(player2, 20);
         harness.addToBattlefield(player1, new KurkeshOnakkeAncient());
-        Permanent rod = addReadyPermanent(player1, new RodOfRuin());
+        Permanent rod = addCreatureReady(player1, new RodOfRuin());
         harness.addMana(player1, ManaColor.RED, 4);
         harness.addToBattlefield(player2, new LlanowarElves());
 
@@ -99,7 +98,7 @@ class KurkeshOnakkeAncientTest extends BaseCardTest {
     void nonArtifactAbilityDoesNotTrigger() {
         harness.setLife(player2, 20);
         harness.addToBattlefield(player1, new KurkeshOnakkeAncient());
-        Permanent pyro = addReadyPermanent(player1, new ProdigalPyromancer());
+        Permanent pyro = addCreatureReady(player1, new ProdigalPyromancer());
         harness.addMana(player1, ManaColor.RED, 4);
 
         int pyroIndex = harness.getGameData().playerBattlefields.get(player1.getId()).indexOf(pyro);
@@ -118,7 +117,7 @@ class KurkeshOnakkeAncientTest extends BaseCardTest {
     @DisplayName("A mana ability does not trigger Kurkesh")
     void manaAbilityDoesNotTrigger() {
         harness.addToBattlefield(player1, new KurkeshOnakkeAncient());
-        Permanent elves = addReadyPermanent(player1, new LlanowarElves());
+        Permanent elves = addCreatureReady(player1, new LlanowarElves());
 
         int elvesIndex = harness.getGameData().playerBattlefields.get(player1.getId()).indexOf(elves);
         harness.tapPermanent(player1, elvesIndex);
@@ -134,7 +133,7 @@ class KurkeshOnakkeAncientTest extends BaseCardTest {
     void opponentArtifactAbilityDoesNotTrigger() {
         harness.setLife(player1, 20);
         harness.addToBattlefield(player1, new KurkeshOnakkeAncient());
-        addReadyPermanent(player2, new RodOfRuin());
+        addCreatureReady(player2, new RodOfRuin());
         harness.addMana(player2, ManaColor.RED, 4);
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -153,7 +152,7 @@ class KurkeshOnakkeAncientTest extends BaseCardTest {
     @DisplayName("An artifact's mana ability does not trigger Kurkesh")
     void artifactManaAbilityDoesNotTrigger() {
         harness.addToBattlefield(player1, new KurkeshOnakkeAncient());
-        addReadyPermanent(player1, new Meteorite());
+        addCreatureReady(player1, new Meteorite());
 
         harness.activateAbility(player1, 1, null, null);
         harness.handleListChoice(player1, "RED");
@@ -161,12 +160,6 @@ class KurkeshOnakkeAncientTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.pendingMayAbilities).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
-    }
-
-    private Permanent addReadyPermanent(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
-        return perm;
     }
 
     @Test

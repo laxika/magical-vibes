@@ -362,10 +362,4 @@ class RonaHeraldOfInvasionTest extends BaseCardTest {
         assertThat(rona.isTransformed()).isTrue();
         return rona;
     }
-
-    private void prepareMainPhase(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

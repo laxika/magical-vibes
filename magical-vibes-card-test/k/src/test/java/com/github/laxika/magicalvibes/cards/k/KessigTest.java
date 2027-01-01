@@ -136,8 +136,7 @@ class KessigTest extends BaseCardTest {
     }
 
     private Permanent addAttacker(Player owner) {
-        Permanent attacker = harness.addToBattlefieldAndReturn(owner, new GrizzlyBears());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(owner, new GrizzlyBears());
         attacker.setAttacking(true);
         attacker.setAttackTarget(owner.getId().equals(player1.getId()) ? player2.getId() : player1.getId());
         return attacker;

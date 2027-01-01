@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.j.JaceWielderOfMysteries;
 import com.github.laxika.magicalvibes.cards.m.ManaGeode;
 import com.github.laxika.magicalvibes.cards.n.NewHorizons;
 import com.github.laxika.magicalvibes.cards.s.SamutsSprint;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -29,7 +28,7 @@ class BondOfFlourishingTest extends BaseCardTest {
         GoblinAssailant creature = new GoblinAssailant();
         SamutsSprint instant = new SamutsSprint();
         Forest forest = new Forest();
-        setupTopCards(creature, instant, forest);
+        harness.setLibrary(player1, creature, instant, forest);
         cast();
 
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
@@ -43,7 +42,7 @@ class BondOfFlourishingTest extends BaseCardTest {
         GoblinAssailant creature = new GoblinAssailant();
         SamutsSprint instant = new SamutsSprint();
         Forest forest = new Forest();
-        setupTopCards(creature, instant, forest);
+        harness.setLibrary(player1, creature, instant, forest);
         int lifeBefore = gd.getLife(player1.getId());
         cast();
 
@@ -64,7 +63,7 @@ class BondOfFlourishingTest extends BaseCardTest {
         GoblinAssailant creature = new GoblinAssailant();
         SamutsSprint instant = new SamutsSprint();
         Forest forest = new Forest();
-        setupTopCards(creature, instant, forest);
+        harness.setLibrary(player1, creature, instant, forest);
         int lifeBefore = gd.getLife(player1.getId());
         cast();
 
@@ -84,7 +83,7 @@ class BondOfFlourishingTest extends BaseCardTest {
         SamutsSprint instant1 = new SamutsSprint();
         SamutsSprint instant2 = new SamutsSprint();
         SamutsSprint instant3 = new SamutsSprint();
-        setupTopCards(instant1, instant2, instant3);
+        harness.setLibrary(player1, instant1, instant2, instant3);
         int lifeBefore = gd.getLife(player1.getId());
         cast();
 
@@ -102,7 +101,7 @@ class BondOfFlourishingTest extends BaseCardTest {
         ManaGeode artifact = new ManaGeode();
         NewHorizons enchantment = new NewHorizons();
         JaceWielderOfMysteries planeswalker = new JaceWielderOfMysteries();
-        setupTopCards(artifact, enchantment, planeswalker);
+        harness.setLibrary(player1, artifact, enchantment, planeswalker);
         cast();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
@@ -122,7 +121,7 @@ class BondOfFlourishingTest extends BaseCardTest {
         Forest land = new Forest();
         Forest fourth = new Forest();
         GoblinAssailant fifth = new GoblinAssailant();
-        setupTopCards(creature, instant, land, fourth, fifth);
+        harness.setLibrary(player1, creature, instant, land, fourth, fifth);
         int lifeBefore = gd.getLife(player1.getId());
         cast();
 
@@ -139,7 +138,7 @@ class BondOfFlourishingTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library still allows the life gain")
     void emptyLibraryStillGainsLife() {
-        setupTopCards();
+        harness.setLibrary(player1, List.of());
         int lifeBefore = gd.getLife(player1.getId());
         cast();
 
@@ -153,7 +152,7 @@ class BondOfFlourishingTest extends BaseCardTest {
     @DisplayName("May take the sole permanent without a reorder prompt")
     void choosesOnlyCard() {
         Forest land = new Forest();
-        setupTopCards(land);
+        harness.setLibrary(player1, land);
         int lifeBefore = gd.getLife(player1.getId());
         cast();
 
@@ -169,7 +168,7 @@ class BondOfFlourishingTest extends BaseCardTest {
     @DisplayName("May decline even when the library contains only one permanent")
     void declinesOnlyCard() {
         Forest land = new Forest();
-        setupTopCards(land);
+        harness.setLibrary(player1, land);
         int lifeBefore = gd.getLife(player1.getId());
         cast();
 
@@ -186,7 +185,7 @@ class BondOfFlourishingTest extends BaseCardTest {
     void twoCardLibrary() {
         SamutsSprint instant = new SamutsSprint();
         Forest land = new Forest();
-        setupTopCards(instant, land);
+        harness.setLibrary(player1, instant, land);
         int lifeBefore = gd.getLife(player1.getId());
         cast();
 
@@ -202,9 +201,5 @@ class BondOfFlourishingTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BondOfFlourishing()));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castAndResolveSorcery(player1, 0, 0);
-    }
-
-    private void setupTopCards(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

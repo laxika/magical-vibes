@@ -153,12 +153,10 @@ class ScuttlingDoomEngineTest extends BaseCardTest {
 
     /** Attacks with the Doom Engine and puts the given creature on player2's side as a potential blocker. */
     private Permanent setUpCombat(com.github.laxika.magicalvibes.model.Card blocker) {
-        Permanent atkPerm = harness.addToBattlefieldAndReturn(player1, new ScuttlingDoomEngine());
-        atkPerm.setSummoningSick(false);
+        Permanent atkPerm = addCreatureReady(player1, new ScuttlingDoomEngine());
         atkPerm.setAttacking(true);
 
-        Permanent blockerPerm = harness.addToBattlefieldAndReturn(player2, blocker);
-        blockerPerm.setSummoningSick(false);
+        Permanent blockerPerm = addCreatureReady(player2, blocker);
 
         prepareDeclareBlockers(player1);
 

@@ -106,9 +106,7 @@ class BullseyeDeathDealerTest extends BaseCardTest {
     }
 
     private Permanent addReadyBullseye() {
-        Permanent bullseye = harness.addToBattlefieldAndReturn(player1, new BullseyeDeathDealer());
-        bullseye.setSummoningSick(false);
-        return bullseye;
+        return addCreatureReady(player1, new BullseyeDeathDealer());
     }
 
     @Test

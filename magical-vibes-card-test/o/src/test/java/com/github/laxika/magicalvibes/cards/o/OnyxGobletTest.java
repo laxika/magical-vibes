@@ -111,8 +111,6 @@ class OnyxGobletTest extends BaseCardTest {
     }
 
     private Permanent addReadyGoblet(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new OnyxGoblet());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new OnyxGoblet());
     }
 }

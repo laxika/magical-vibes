@@ -44,7 +44,7 @@ class WaterTribeRallierTest extends BaseCardTest {
         Card powerThreeCreature = new HillGiant();
         Card highPowerCreature = new CrawWurm();
         Card noncreature = new Shock();
-        setLibrary(lowPowerCreature, powerThreeCreature, highPowerCreature, noncreature);
+        harness.setLibrary(player1, lowPowerCreature, powerThreeCreature, highPowerCreature, noncreature);
         activateWithCreatures();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -61,7 +61,7 @@ class WaterTribeRallierTest extends BaseCardTest {
         Card otherEligible = new HillGiant();
         Card highPowerCreature = new CrawWurm();
         Card noncreature = new Shock();
-        setLibrary(chosen, otherEligible, highPowerCreature, noncreature);
+        harness.setLibrary(player1, chosen, otherEligible, highPowerCreature, noncreature);
         activateWithCreatures();
 
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
@@ -79,7 +79,7 @@ class WaterTribeRallierTest extends BaseCardTest {
         Card firstNoncreature = new Shock();
         Card secondNoncreature = new Shock();
         Card thirdNoncreature = new Shock();
-        setLibrary(highPowerCreature, firstNoncreature, secondNoncreature, thirdNoncreature);
+        harness.setLibrary(player1, highPowerCreature, firstNoncreature, secondNoncreature, thirdNoncreature);
         activateWithCreatures();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -97,10 +97,6 @@ class WaterTribeRallierTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
-    }
-
     @Test
     @DisplayName("May decline an eligible creature and bottom all four cards below the untouched library")
     void mayDeclineEligibleCreature() {
@@ -109,7 +105,7 @@ class WaterTribeRallierTest extends BaseCardTest {
         Card third = new CrawWurm();
         Card fourth = new Plains();
         Card untouched = new HillGiant();
-        setLibrary(eligible, second, third, fourth, untouched);
+        harness.setLibrary(player1, eligible, second, third, fourth, untouched);
         int handSize = gd.playerHands.get(player1.getId()).size();
         activateWithCreatures();
 
@@ -127,7 +123,7 @@ class WaterTribeRallierTest extends BaseCardTest {
     void shortLibrary() {
         Card eligible = new HillGiant();
         Card other = new Shock();
-        setLibrary(eligible, other);
+        harness.setLibrary(player1, eligible, other);
         activateWithCreatures();
 
         harness.handleMultipleCardsChosen(player1, List.of(eligible.getId()));
@@ -140,7 +136,7 @@ class WaterTribeRallierTest extends BaseCardTest {
     @Test
     @DisplayName("Resolves without a choice when the library is empty")
     void emptyLibrary() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         activateWithCreatures();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -154,7 +150,7 @@ class WaterTribeRallierTest extends BaseCardTest {
         Permanent rallier = harness.addToBattlefieldAndReturn(player1, new WaterTribeRallier());
         rallier.tap();
         Card eligible = new GrizzlyBears();
-        setLibrary(eligible);
+        harness.setLibrary(player1, eligible);
         harness.addMana(player1, ManaColor.WHITE, 5);
 
         harness.activateAbility(player1, 0, null, null);

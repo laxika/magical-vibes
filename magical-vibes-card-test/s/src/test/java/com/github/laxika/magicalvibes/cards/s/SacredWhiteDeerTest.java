@@ -63,8 +63,7 @@ class SacredWhiteDeerTest extends BaseCardTest {
     }
 
     private Permanent addReadyDeer(Player player) {
-        Permanent deer = harness.addToBattlefieldAndReturn(player, new SacredWhiteDeer());
-        deer.setSummoningSick(false);
+        Permanent deer = addCreatureReady(player, new SacredWhiteDeer());
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return deer;

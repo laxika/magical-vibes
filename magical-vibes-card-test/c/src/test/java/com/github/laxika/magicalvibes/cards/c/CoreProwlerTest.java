@@ -71,8 +71,7 @@ class CoreProwlerTest extends BaseCardTest {
         GrizzlyBears bigBear = new GrizzlyBears();
         bigBear.setPower(3);
         bigBear.setToughness(3);
-        Permanent blockerPerm = harness.addToBattlefieldAndReturn(player2, bigBear);
-        blockerPerm.setSummoningSick(false);
+        Permanent blockerPerm = addCreatureReady(player2, bigBear);
         blockerPerm.setBlocking(true);
         blockAttackerAt(blockerPerm, 0);
 

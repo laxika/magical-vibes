@@ -97,7 +97,6 @@ class ProphetOfDistortionTest extends BaseCardTest {
     }
 
     private void addReadyProphet() {
-        Permanent prophet = harness.addToBattlefieldAndReturn(player1, new ProphetOfDistortion());
-        prophet.setSummoningSick(false);
+        addCreatureReady(player1, new ProphetOfDistortion());
     }
 }

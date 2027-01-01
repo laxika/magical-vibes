@@ -207,8 +207,6 @@ class HiddenVolcanoTest extends BaseCardTest {
     }
 
     private Permanent addReadyVolcano() {
-        Permanent volcano = harness.addToBattlefieldAndReturn(player1, new HiddenVolcano());
-        volcano.setSummoningSick(false);
-        return volcano;
+        return addCreatureReady(player1, new HiddenVolcano());
     }
 }

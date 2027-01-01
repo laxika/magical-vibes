@@ -26,7 +26,7 @@ class PilferingImpTest extends BaseCardTest {
     @DisplayName("Activating sacrifices Pilfering Imp and targets an opponent")
     void activatingSacrificesSelfAndTargetsOpponent() {
         addReadyPilferingImp(player1);
-        readyForSorcerySpeed();
+        prepareMainPhase();
         addMana();
 
         harness.activateAbility(player1, 0, null, player2.getId());
@@ -45,7 +45,7 @@ class PilferingImpTest extends BaseCardTest {
     void choosesNonlandCardToDiscard() {
         addReadyPilferingImp(player1);
         harness.setHand(player2, new ArrayList<>(List.of(new BartizanBats(), new GolgariGuildgate())));
-        readyForSorcerySpeed();
+        prepareMainPhase();
         addMana();
 
         harness.activateAbility(player1, 0, null, player2.getId());
@@ -82,7 +82,7 @@ class PilferingImpTest extends BaseCardTest {
     @DisplayName("Cannot target yourself")
     void cannotTargetSelf() {
         addReadyPilferingImp(player1);
-        readyForSorcerySpeed();
+        prepareMainPhase();
         addMana();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player1.getId()))
@@ -94,7 +94,7 @@ class PilferingImpTest extends BaseCardTest {
     void emptyHandDoesNotRequireChoice() {
         addReadyPilferingImp(player1);
         harness.setHand(player2, List.of());
-        readyForSorcerySpeed();
+        prepareMainPhase();
         addMana();
 
         harness.activateAbility(player1, 0, null, player2.getId());
@@ -112,7 +112,7 @@ class PilferingImpTest extends BaseCardTest {
         addReadyPilferingImp(player1);
         GolgariGuildgate land = new GolgariGuildgate();
         harness.setHand(player2, List.of(land));
-        readyForSorcerySpeed();
+        prepareMainPhase();
         addMana();
 
         harness.activateAbility(player1, 0, null, player2.getId());
@@ -129,7 +129,7 @@ class PilferingImpTest extends BaseCardTest {
     void cannotActivateWithSummoningSickness() {
         Permanent imp = addReadyPilferingImp(player1);
         imp.setSummoningSick(true);
-        readyForSorcerySpeed();
+        prepareMainPhase();
         addMana();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
@@ -142,7 +142,7 @@ class PilferingImpTest extends BaseCardTest {
     @DisplayName("A tapped Imp cannot activate its ability")
     void cannotActivateWhileTapped() {
         addReadyPilferingImp(player1).tap();
-        readyForSorcerySpeed();
+        prepareMainPhase();
         addMana();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
@@ -155,7 +155,7 @@ class PilferingImpTest extends BaseCardTest {
     @DisplayName("Activation requires both the generic and black mana")
     void cannotActivateWithoutEnoughMana() {
         addReadyPilferingImp(player1);
-        readyForSorcerySpeed();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
@@ -168,7 +168,7 @@ class PilferingImpTest extends BaseCardTest {
     @DisplayName("Activation is forbidden outside a main phase")
     void cannotActivateDuringCombat() {
         addReadyPilferingImp(player1);
-        readyForSorcerySpeed();
+        prepareMainPhase();
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         addMana();
 
@@ -179,15 +179,7 @@ class PilferingImpTest extends BaseCardTest {
     }
 
     private Permanent addReadyPilferingImp(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new PilferingImp());
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
-    private void readyForSorcerySpeed() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
+        return addCreatureReady(player, new PilferingImp());
     }
 
     private void addMana() {

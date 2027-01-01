@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.s;
 
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.cards.k.KavuTitan;
 import com.github.laxika.magicalvibes.cards.m.MetathranZombie;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -100,7 +99,7 @@ class ScorchingLavaTest extends BaseCardTest {
     void unkickedDamageAllowsRegeneration() {
         Permanent zombie = harness.addToBattlefieldAndReturn(player2, new MetathranZombie());
         harness.addMana(player2, ManaColor.BLACK, 1);
-        harness.activateAbility(player2, indexOf(player2, zombie), null, null);
+        harness.activateAbility(player2, battlefieldIndex(player2, zombie), null, null);
         harness.passBothPriorities();
 
         castOnPermanent(false, zombie);
@@ -116,7 +115,7 @@ class ScorchingLavaTest extends BaseCardTest {
         Permanent shaman = harness.addToBattlefieldAndReturn(player2, new ShamanEnKor());
         Permanent titan = harness.addToBattlefieldAndReturn(player2, new KavuTitan());
         for (int i = 0; i < 2; i++) {
-            harness.activateAbility(player2, indexOf(player2, shaman), null, titan.getId());
+            harness.activateAbility(player2, battlefieldIndex(player2, shaman), null, titan.getId());
             harness.passBothPriorities();
         }
 
@@ -134,9 +133,9 @@ class ScorchingLavaTest extends BaseCardTest {
         Permanent shaman = harness.addToBattlefieldAndReturn(player2, new ShamanEnKor());
         Permanent zombie = harness.addToBattlefieldAndReturn(player2, new MetathranZombie());
         harness.addMana(player2, ManaColor.BLACK, 1);
-        harness.activateAbility(player2, indexOf(player2, zombie), null, null);
+        harness.activateAbility(player2, battlefieldIndex(player2, zombie), null, null);
         harness.passBothPriorities();
-        harness.activateAbility(player2, indexOf(player2, shaman), null, zombie.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, shaman), null, zombie.getId());
         harness.passBothPriorities();
 
         castOnPermanent(true, shaman);
@@ -165,9 +164,5 @@ class ScorchingLavaTest extends BaseCardTest {
         } else {
             harness.castAndResolveInstant(player1, 0, target.getId());
         }
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

@@ -86,9 +86,7 @@ class LazavTheMultifariousTest extends BaseCardTest {
     }
 
     private Permanent addReadyLazav() {
-        Permanent lazav = harness.addToBattlefieldAndReturn(player1, new LazavTheMultifarious());
-        lazav.setSummoningSick(false);
-        return lazav;
+        return addCreatureReady(player1, new LazavTheMultifarious());
     }
 
     @Test

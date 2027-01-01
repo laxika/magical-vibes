@@ -105,8 +105,6 @@ class UnburiedEarthcarverTest extends BaseCardTest {
     }
 
     private Permanent addUnburiedEarthcarverReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new UnburiedEarthcarver());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new UnburiedEarthcarver());
     }
 }

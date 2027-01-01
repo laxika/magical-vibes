@@ -131,8 +131,7 @@ class SoulcageFiendTest extends BaseCardTest {
         fiendPerm.setSummoningSick(false);
         fiendPerm.setAttacking(true);
 
-        Permanent blockerPerm = harness.addToBattlefieldAndReturn(player2, new Vorstclaw());
-        blockerPerm.setSummoningSick(false);
+        Permanent blockerPerm = addCreatureReady(player2, new Vorstclaw());
         blockerPerm.setBlocking(true);
         blockAttackerAt(blockerPerm, 0);
 

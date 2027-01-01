@@ -21,8 +21,8 @@ class HuatliTheSunsHeartTest extends BaseCardTest {
     @DisplayName("Your creatures assign combat damage using toughness")
     void ownCreaturesUseToughnessForCombatDamage() {
         addReadyHuatli(player1, 3);
-        Permanent ownPiker = addReadyCreature(player1, new GoblinPiker());
-        Permanent opponentPiker = addReadyCreature(player2, new GoblinPiker());
+        Permanent ownPiker = addCreatureReady(player1, new GoblinPiker());
+        Permanent opponentPiker = addCreatureReady(player2, new GoblinPiker());
 
         assertThat(gqs.getEffectiveCombatDamage(gd, ownPiker)).isEqualTo(1);
         assertThat(gqs.getEffectiveCombatDamage(gd, opponentPiker)).isEqualTo(2);
@@ -32,9 +32,9 @@ class HuatliTheSunsHeartTest extends BaseCardTest {
     @DisplayName("-3 gains life equal to the greatest toughness among your creatures")
     void minusThreeGainsGreatestControlledToughness() {
         Permanent huatli = addReadyHuatli(player1, 3);
-        addReadyCreature(player1, new GoblinPiker());
-        addReadyCreature(player1, new GiantSpider());
-        addReadyCreature(player2, new BelligerentBrontodon());
+        addCreatureReady(player1, new GoblinPiker());
+        addCreatureReady(player1, new GiantSpider());
+        addCreatureReady(player2, new BelligerentBrontodon());
         int lifeBefore = gd.getLife(player1.getId());
 
         harness.activateAbility(player1, 0, 0, null, null);
@@ -47,7 +47,7 @@ class HuatliTheSunsHeartTest extends BaseCardTest {
     @Test
     void combatUsesModifiedToughnessWithoutSubtractingMarkedDamage() {
         addReadyHuatli(player1, 7);
-        Permanent spider = addReadyCreature(player1, new GiantSpider());
+        Permanent spider = addCreatureReady(player1, new GiantSpider());
         spider.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         spider.setMarkedDamage(3);
         spider.setAttacking(true);
@@ -62,7 +62,7 @@ class HuatliTheSunsHeartTest extends BaseCardTest {
     @Test
     void spendingLastLoyaltyStopsStaticEffectButLifeAbilityStillResolves() {
         addReadyHuatli(player1, 3);
-        Permanent piker = addReadyCreature(player1, new GoblinPiker());
+        Permanent piker = addCreatureReady(player1, new GoblinPiker());
         harness.setLife(player1, 20);
 
         harness.activateAbility(player1, 0, 0, null, null);
@@ -78,7 +78,7 @@ class HuatliTheSunsHeartTest extends BaseCardTest {
     @Test
     void minusThreeGainsNoLifeWithoutControlledCreatures() {
         addReadyHuatli(player1, 7);
-        addReadyCreature(player2, new GiantSpider());
+        addCreatureReady(player2, new GiantSpider());
         harness.setLife(player1, 20);
 
         harness.activateAbility(player1, 0, 0, null, null);
@@ -90,7 +90,7 @@ class HuatliTheSunsHeartTest extends BaseCardTest {
     @Test
     void minusThreeUsesCurrentToughnessAtResolution() {
         addReadyHuatli(player1, 7);
-        Permanent spider = addReadyCreature(player1, new GiantSpider());
+        Permanent spider = addCreatureReady(player1, new GiantSpider());
         spider.setMarkedDamage(2);
         harness.setLife(player1, 20);
 
@@ -107,12 +107,6 @@ class HuatliTheSunsHeartTest extends BaseCardTest {
         perm.setSummoningSick(false);
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        return perm;
-    }
-
-    private Permanent addReadyCreature(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
         return perm;
     }
 }

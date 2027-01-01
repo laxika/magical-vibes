@@ -3,10 +3,8 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -24,7 +22,7 @@ class SavorTest extends BaseCardTest {
     @Test
     @DisplayName("Gives target creature -2/-2 until end of turn and creates a Food token")
     void weakensCreatureAndCreatesFood() {
-        Permanent target = addCreature(player2, new HillGiant());
+        Permanent target = addCreatureReady(player2, new HillGiant());
         castSavor(target);
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(1);
@@ -35,7 +33,7 @@ class SavorTest extends BaseCardTest {
     @Test
     @DisplayName("The Food token created by Savor can be sacrificed for 3 life")
     void createdFoodCanBeSacrificedForLife() {
-        Permanent target = addCreature(player2, new HillGiant());
+        Permanent target = addCreatureReady(player2, new HillGiant());
         castSavor(target);
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -49,7 +47,7 @@ class SavorTest extends BaseCardTest {
     @Test
     @DisplayName("The -2/-2 effect wears off at end of turn")
     void weakensUntilEndOfTurn() {
-        Permanent target = addCreature(player2, new HillGiant());
+        Permanent target = addCreatureReady(player2, new HillGiant());
         castSavor(target);
 
         harness.forceStep(TurnStep.END_STEP);
@@ -105,7 +103,7 @@ class SavorTest extends BaseCardTest {
     @Test
     @DisplayName("Food is sacrificed on activation and life is gained only on resolution")
     void foodSacrificeIsPaidBeforeLifeGain() {
-        Permanent target = addCreature(player2, new HillGiant());
+        Permanent target = addCreatureReady(player2, new HillGiant());
         castSavor(target);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -139,11 +137,5 @@ class SavorTest extends BaseCardTest {
     private void addSavorMana() {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-    }
-
-    private Permanent addCreature(Player player, Card creature) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, creature);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

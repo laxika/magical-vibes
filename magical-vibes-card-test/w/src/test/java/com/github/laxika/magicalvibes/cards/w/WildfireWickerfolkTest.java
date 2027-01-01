@@ -25,7 +25,7 @@ class WildfireWickerfolkTest extends BaseCardTest {
     void noDelirium() {
         Permanent wickerfolk = addWickerfolk();
 
-        assertStats(wickerfolk, 3, 2);
+        assertPowerToughness(wickerfolk, 3, 2);
         assertThat(gqs.hasKeyword(gd, wickerfolk, Keyword.TRAMPLE)).isFalse();
     }
 
@@ -35,7 +35,7 @@ class WildfireWickerfolkTest extends BaseCardTest {
         Permanent wickerfolk = addWickerfolk();
         harness.setGraveyard(player1, fourCardTypes());
 
-        assertStats(wickerfolk, 4, 3);
+        assertPowerToughness(wickerfolk, 4, 3);
         assertThat(gqs.hasKeyword(gd, wickerfolk, Keyword.TRAMPLE)).isTrue();
     }
 
@@ -46,7 +46,7 @@ class WildfireWickerfolkTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(
                 new GrizzlyBears(), new GrizzlyBears(), new Forest(), new Shock()));
 
-        assertStats(wickerfolk, 3, 2);
+        assertPowerToughness(wickerfolk, 3, 2);
         assertThat(gqs.hasKeyword(gd, wickerfolk, Keyword.TRAMPLE)).isFalse();
     }
 
@@ -55,12 +55,12 @@ class WildfireWickerfolkTest extends BaseCardTest {
     void losesDelirium() {
         Permanent wickerfolk = addWickerfolk();
         harness.setGraveyard(player1, fourCardTypes());
-        assertStats(wickerfolk, 4, 3);
+        assertPowerToughness(wickerfolk, 4, 3);
         assertThat(gqs.hasKeyword(gd, wickerfolk, Keyword.TRAMPLE)).isTrue();
 
         harness.setGraveyard(player1, List.of(new GrizzlyBears(), new Forest(), new Shock()));
 
-        assertStats(wickerfolk, 3, 2);
+        assertPowerToughness(wickerfolk, 3, 2);
         assertThat(gqs.hasKeyword(gd, wickerfolk, Keyword.TRAMPLE)).isFalse();
     }
 
@@ -70,7 +70,7 @@ class WildfireWickerfolkTest extends BaseCardTest {
         Permanent wickerfolk = addWickerfolk();
         harness.setGraveyard(player1, List.of(new WildfireWickerfolk(), new Forest(), new Shock()));
 
-        assertStats(wickerfolk, 4, 3);
+        assertPowerToughness(wickerfolk, 4, 3);
         assertThat(gqs.hasKeyword(gd, wickerfolk, Keyword.TRAMPLE)).isTrue();
     }
 
@@ -81,7 +81,7 @@ class WildfireWickerfolkTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new Forest(), new Shock()));
         harness.setGraveyard(player2, fourCardTypes());
 
-        assertStats(wickerfolk, 3, 2);
+        assertPowerToughness(wickerfolk, 3, 2);
         assertThat(gqs.hasKeyword(gd, wickerfolk, Keyword.TRAMPLE)).isFalse();
     }
 
@@ -92,8 +92,8 @@ class WildfireWickerfolkTest extends BaseCardTest {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setGraveyard(player1, fourCardTypes());
 
-        assertStats(wickerfolk, 4, 3);
-        assertStats(bears, 2, 2);
+        assertPowerToughness(wickerfolk, 4, 3);
+        assertPowerToughness(bears, 2, 2);
         assertThat(gqs.hasKeyword(gd, bears, Keyword.TRAMPLE)).isFalse();
     }
 
@@ -133,10 +133,5 @@ class WildfireWickerfolkTest extends BaseCardTest {
 
     private List<com.github.laxika.magicalvibes.model.Card> fourCardTypes() {
         return List.of(new GrizzlyBears(), new Forest(), new Shock(), new Pacifism());
-    }
-
-    private void assertStats(Permanent wickerfolk, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, wickerfolk)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, wickerfolk)).isEqualTo(toughness);
     }
 }

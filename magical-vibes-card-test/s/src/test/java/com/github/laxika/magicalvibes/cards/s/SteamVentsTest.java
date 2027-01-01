@@ -125,9 +125,7 @@ class SteamVentsTest extends BaseCardTest {
     }
 
     private Permanent addSteamVentsReady(Player player) {
-        Permanent steamVents = harness.addToBattlefieldAndReturn(player, new SteamVents());
-        steamVents.setSummoningSick(false);
-        return steamVents;
+        return addCreatureReady(player, new SteamVents());
     }
 
     private Permanent findSteamVents(Player player) {

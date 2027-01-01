@@ -108,8 +108,6 @@ class OracleOfNectarsTest extends BaseCardTest {
     }
 
     private Permanent addReadyOracle(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new OracleOfNectars());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new OracleOfNectars());
     }
 }

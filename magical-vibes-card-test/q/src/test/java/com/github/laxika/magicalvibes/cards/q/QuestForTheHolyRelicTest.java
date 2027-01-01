@@ -183,10 +183,4 @@ class QuestForTheHolyRelicTest extends BaseCardTest {
     private Permanent addQuest() {
         return harness.addToBattlefieldAndReturn(player1, new QuestForTheHolyRelic());
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

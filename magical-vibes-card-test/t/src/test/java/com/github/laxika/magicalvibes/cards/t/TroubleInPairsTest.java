@@ -102,8 +102,8 @@ class TroubleInPairsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
 
-        draw(player2.getId());
-        draw(player2.getId());
+        drawCard(player2);
+        drawCard(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -199,11 +199,11 @@ class TroubleInPairsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest()));
 
-        draw(player2.getId());
+        drawCard(player2);
         assertThat(gd.stack).isEmpty();
-        draw(player2.getId());
+        drawCard(player2);
         assertThat(gd.stack).hasSize(1);
-        draw(player2.getId());
+        drawCard(player2);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
@@ -216,8 +216,8 @@ class TroubleInPairsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new TroubleInPairs());
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
 
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
     }
@@ -228,10 +228,10 @@ class TroubleInPairsTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setLibrary(player2, List.of(new Forest(), new Forest()));
-        draw(player2.getId());
+        drawCard(player2);
         harness.addToBattlefield(player1, new TroubleInPairs());
 
-        draw(player2.getId());
+        drawCard(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -312,8 +312,8 @@ class TroubleInPairsTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        draw(player2.getId());
-        draw(player2.getId());
+        drawCard(player2);
+        drawCard(player2);
         harness.passBothPriorities();
         harness.castInstant(player2, 0, player1.getId());
         harness.passBothPriorities();
@@ -363,17 +363,17 @@ class TroubleInPairsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
         harness.setLibrary(player2, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
         harness.forceActivePlayer(player1);
-        draw(player2.getId());
-        draw(player2.getId());
+        drawCard(player2);
+        drawCard(player2);
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
 
         harness.forceStep(TurnStep.CLEANUP);
         harness.clearPriorityPassed();
         harness.passUntil(player2, TurnStep.UPKEEP);
-        draw(player2.getId());
+        drawCard(player2);
         assertThat(gd.stack).isEmpty();
-        draw(player2.getId());
+        drawCard(player2);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
@@ -386,26 +386,13 @@ class TroubleInPairsTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setLibrary(player2, List.of(new Forest(), new Forest()));
-        draw(player2.getId());
-        draw(player2.getId());
+        drawCard(player2);
+        drawCard(player2);
         gd.playerBattlefields.get(player1.getId()).remove(trouble);
         gd.playerGraveyards.get(player1.getId()).add(trouble.getCard());
 
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
-    }
-
-    private void draw(java.util.UUID playerId) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, playerId));
-    }
-
-    private void declareAttackers(com.github.laxika.magicalvibes.model.Player player,
-                                  List<Integer> attackerIndices, Map<Integer, java.util.UUID> attackTargets) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player, attackerIndices, attackTargets);
     }
 }

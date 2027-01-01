@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -18,7 +16,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -82,7 +79,7 @@ class CollectiveRestraintTest extends BaseCardTest {
         planeswalker.setCounterCount(CounterType.LOYALTY, 6);
         addCreatureReady(player2, new RazorfootGriffin());
 
-        declareAttackersAtTargets(player2, List.of(0), Map.of(0, planeswalker.getId()));
+        declareAttackers(player2, List.of(0), Map.of(0, planeswalker.getId()));
         resolveCombat(player2);
 
         assertThat(planeswalker.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
@@ -135,7 +132,7 @@ class CollectiveRestraintTest extends BaseCardTest {
         addCreatureReady(player2, new RazorfootGriffin());
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
-        declareAttackersAtTargets(player2, List.of(0, 1), Map.of(1, planeswalker.getId()));
+        declareAttackers(player2, List.of(0, 1), Map.of(1, planeswalker.getId()));
         resolveCombat(player2);
 
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
@@ -154,15 +151,6 @@ class CollectiveRestraintTest extends BaseCardTest {
         resolveCombat(player1);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
-    }
-
-    private void declareAttackersAtTargets(Player player, List<Integer> attackerIndices,
-                                           Map<Integer, UUID> attackTargets) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player, attackerIndices, attackTargets);
     }
 
 }

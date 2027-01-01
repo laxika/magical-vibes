@@ -187,9 +187,7 @@ class SerrasHymnTest extends BaseCardTest {
     }
 
     private Permanent addReadyHymn(Player owner) {
-        Permanent hymn = harness.addToBattlefieldAndReturn(owner, new SerrasHymn());
-        hymn.setSummoningSick(false);
-        return hymn;
+        return addCreatureReady(owner, new SerrasHymn());
     }
 
     @Test

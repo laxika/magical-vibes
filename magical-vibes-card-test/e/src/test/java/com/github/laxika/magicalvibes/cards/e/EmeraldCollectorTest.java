@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -39,16 +38,16 @@ class EmeraldCollectorTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(
                 new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
 
-        draw(player1);
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         resolveTopOfStack();
 
         harness.assertInHand(player1, "Mox Emerald");
         int handSizeAfterThirdDraw = gd.playerHands.get(player1.getId()).size();
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeAfterThirdDraw + 1);
     }
@@ -72,10 +71,6 @@ class EmeraldCollectorTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, collector)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, collector)).isEqualTo(2);
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 
     private void resolveTopOfStack() {

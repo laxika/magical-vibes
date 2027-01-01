@@ -25,7 +25,7 @@ class VeteranIceClimberTest extends BaseCardTest {
         veteran.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         harness.setLibrary(player2, libraryWithFiveCards());
 
-        declareAttackers(List.of(indexOf(player1, veteran)));
+        declareAttackers(List.of(battlefieldIndex(player1, veteran)));
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
         harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId()));
@@ -41,7 +41,7 @@ class VeteranIceClimberTest extends BaseCardTest {
         Permanent veteran = addReadyVeteran();
         harness.setLibrary(player2, libraryWithFiveCards());
 
-        declareAttackers(List.of(indexOf(player1, veteran)));
+        declareAttackers(List.of(battlefieldIndex(player1, veteran)));
 
         harness.handleMultiplePermanentsChosen(player1, List.of());
         harness.passBothPriorities();
@@ -72,7 +72,7 @@ class VeteranIceClimberTest extends BaseCardTest {
         harness.setLibrary(player1, libraryWithFiveCards());
         harness.setLibrary(player2, libraryWithFiveCards());
 
-        declareAttackers(List.of(indexOf(player1, veteran)));
+        declareAttackers(List.of(battlefieldIndex(player1, veteran)));
         harness.handleMultiplePermanentsChosen(player1, List.of(player1.getId()));
         harness.passBothPriorities();
 
@@ -88,7 +88,7 @@ class VeteranIceClimberTest extends BaseCardTest {
         Permanent veteran = addReadyVeteran();
         harness.setLibrary(player2, libraryWithFiveCards());
 
-        declareAttackers(List.of(indexOf(player1, veteran)));
+        declareAttackers(List.of(battlefieldIndex(player1, veteran)));
         harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId()));
         veteran.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         harness.passBothPriorities();
@@ -104,7 +104,7 @@ class VeteranIceClimberTest extends BaseCardTest {
         veteran.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 1);
         harness.setLibrary(player2, libraryWithFiveCards());
 
-        declareAttackers(List.of(indexOf(player1, veteran)));
+        declareAttackers(List.of(battlefieldIndex(player1, veteran)));
         harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId()));
         harness.passBothPriorities();
 
@@ -119,7 +119,7 @@ class VeteranIceClimberTest extends BaseCardTest {
         veteran.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         harness.setLibrary(player2, List.of(new VeteranIceClimber()));
 
-        declareAttackers(List.of(indexOf(player1, veteran)));
+        declareAttackers(List.of(battlefieldIndex(player1, veteran)));
         harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId()));
         harness.passBothPriorities();
 
@@ -132,7 +132,7 @@ class VeteranIceClimberTest extends BaseCardTest {
     void attackingDoesNotTapVeteran() {
         Permanent veteran = addReadyVeteran();
 
-        declareAttackers(List.of(indexOf(player1, veteran)));
+        declareAttackers(List.of(battlefieldIndex(player1, veteran)));
 
         assertThat(veteran.isTapped()).isFalse();
         harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId()));
@@ -141,10 +141,6 @@ class VeteranIceClimberTest extends BaseCardTest {
 
     private Permanent addReadyVeteran() {
         return addCreatureReady(player1, new VeteranIceClimber());
-    }
-
-    private int indexOf(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     private List<Card> libraryWithFiveCards() {

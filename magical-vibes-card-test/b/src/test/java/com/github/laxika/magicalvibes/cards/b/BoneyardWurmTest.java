@@ -185,9 +185,7 @@ class BoneyardWurmTest extends BaseCardTest {
     }
 
     private Permanent addBoneyardWurmReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new BoneyardWurm());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new BoneyardWurm());
     }
 
     private List<Card> createCreatureCards(int count) {

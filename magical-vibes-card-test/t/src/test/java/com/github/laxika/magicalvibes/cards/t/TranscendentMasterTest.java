@@ -25,7 +25,7 @@ class TranscendentMasterTest extends BaseCardTest {
     void levelsUpAtThresholds() {
         Permanent master = addCreatureReady(player1, new TranscendentMaster());
 
-        assertStats(master, 3, 3);
+        assertPowerToughness(master, 3, 3);
         assertThat(gqs.hasKeyword(gd, master, Keyword.INDESTRUCTIBLE)).isFalse();
 
         prepareForLeveling(player1);
@@ -34,7 +34,7 @@ class TranscendentMasterTest extends BaseCardTest {
         }
 
         assertThat(master.getCounterCount(CounterType.LEVEL)).isEqualTo(6);
-        assertStats(master, 6, 6);
+        assertPowerToughness(master, 6, 6);
         assertThat(gqs.hasKeyword(gd, master, Keyword.INDESTRUCTIBLE)).isFalse();
 
         for (int i = 0; i < 6; i++) {
@@ -42,7 +42,7 @@ class TranscendentMasterTest extends BaseCardTest {
         }
 
         assertThat(master.getCounterCount(CounterType.LEVEL)).isEqualTo(12);
-        assertStats(master, 9, 9);
+        assertPowerToughness(master, 9, 9);
         assertThat(gqs.hasKeyword(gd, master, Keyword.INDESTRUCTIBLE)).isTrue();
     }
 
@@ -52,7 +52,7 @@ class TranscendentMasterTest extends BaseCardTest {
         Permanent master = addCreatureReady(player1, new TranscendentMaster());
         for (int level : new int[]{0, 5, 6, 11, 12, 13, 11, 5, 0}) {
             master.setCounterCount(CounterType.LEVEL, level);
-            assertStats(master, level >= 12 ? 9 : level >= 6 ? 6 : 3,
+            assertPowerToughness(master, level >= 12 ? 9 : level >= 6 ? 6 : 3,
                     level >= 12 ? 9 : level >= 6 ? 6 : 3);
             assertThat(gqs.hasKeyword(gd, master, Keyword.LIFELINK)).isEqualTo(level >= 6);
             assertThat(gqs.hasKeyword(gd, master, Keyword.INDESTRUCTIBLE)).isEqualTo(level >= 12);
@@ -118,7 +118,7 @@ class TranscendentMasterTest extends BaseCardTest {
         prepareForLeveling(player1);
         levelUp(player1);
         assertThat(master.getCounterCount(CounterType.LEVEL)).isEqualTo(13);
-        assertStats(master, 9, 9);
+        assertPowerToughness(master, 9, 9);
         assertThat(gqs.hasKeyword(gd, master, Keyword.LIFELINK)).isTrue();
         assertThat(gqs.hasKeyword(gd, master, Keyword.INDESTRUCTIBLE)).isTrue();
     }
@@ -176,10 +176,5 @@ class TranscendentMasterTest extends BaseCardTest {
     private void levelUp(Player player) {
         harness.activateAbility(player, 0, 0, null, null);
         harness.passBothPriorities();
-    }
-
-    private void assertStats(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
     }
 }

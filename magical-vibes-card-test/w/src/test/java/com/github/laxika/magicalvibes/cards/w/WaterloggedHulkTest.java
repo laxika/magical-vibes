@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -83,7 +82,10 @@ class WaterloggedHulkTest extends BaseCardTest {
         gondola.setAttacking(true);
 
         assertThat(gqs.isCreature(gd, gondola)).isTrue();
-        assertThatThrownBy(() -> declareBlock(blocker, gondola))
+        assertThatThrownBy(() -> {
+            prepareDeclareBlockers();
+            declareBlock(blocker, gondola);
+        })
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be blocked");
     }
@@ -188,6 +190,7 @@ class WaterloggedHulkTest extends BaseCardTest {
         harness.passBothPriorities();
         gondola.setAttacking(true);
 
+        prepareDeclareBlockers();
         declareBlock(blocker, gondola);
 
         assertThat(blocker.isBlocking()).isTrue();
@@ -204,6 +207,7 @@ class WaterloggedHulkTest extends BaseCardTest {
         harness.passBothPriorities();
         gondola.setAttacking(true);
 
+        prepareDeclareBlockers();
         declareBlock(blocker, gondola);
 
         assertThat(blocker.isBlocking()).isTrue();
@@ -234,11 +238,15 @@ class WaterloggedHulkTest extends BaseCardTest {
         harness.passBothPriorities();
         gondola.setAttacking(true);
 
-        assertThatThrownBy(() -> declareBlock(blocker, gondola))
+        assertThatThrownBy(() -> {
+            prepareDeclareBlockers();
+            declareBlock(blocker, gondola);
+        })
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be blocked");
 
         gd.playerGraveyards.get(player1.getId()).remove(removed);
+        prepareDeclareBlockers();
         declareBlock(blocker, gondola);
 
         assertThat(blocker.isBlocking()).isTrue();
@@ -277,15 +285,5 @@ class WaterloggedHulkTest extends BaseCardTest {
     private void addCraftMana() {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.BLUE, 1);
-    }
-
-    private void declareBlock(Permanent blocker, Permanent attacker) {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
-        int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
-        int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIndex, attackerIndex)));
     }
 }

@@ -161,8 +161,7 @@ class SirenOfTheSilentSongTest extends BaseCardTest {
     }
 
     private Permanent addTappedSiren() {
-        Permanent siren = harness.addToBattlefieldAndReturn(player1, new SirenOfTheSilentSong());
-        siren.setSummoningSick(false);
+        Permanent siren = addCreatureReady(player1, new SirenOfTheSilentSong());
         siren.tap();
         return siren;
     }

@@ -283,8 +283,6 @@ class UmezawasJitteTest extends BaseCardTest {
     }
 
     private Permanent addJitteReady(Player player) {
-        Permanent jitte = harness.addToBattlefieldAndReturn(player, new UmezawasJitte());
-        jitte.setSummoningSick(false);
-        return jitte;
+        return addCreatureReady(player, new UmezawasJitte());
     }
 }

@@ -185,8 +185,7 @@ class BuryInBooksTest extends BaseCardTest {
     private Permanent addAttacker(com.github.laxika.magicalvibes.model.Player controller,
                                   com.github.laxika.magicalvibes.model.Player defender,
                                   Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(controller, card);
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(controller, card);
         permanent.setAttacking(true);
         permanent.setAttackTarget(defender.getId());
         return permanent;

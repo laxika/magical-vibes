@@ -205,10 +205,6 @@ class BloodFountainTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
     }
 
-    private int battlefieldIndex(Permanent fountain) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(fountain);
-    }
-
     private List<java.util.UUID> handIds(Player player) {
         return gd.playerHands.get(player.getId()).stream().map(Card::getId).toList();
     }

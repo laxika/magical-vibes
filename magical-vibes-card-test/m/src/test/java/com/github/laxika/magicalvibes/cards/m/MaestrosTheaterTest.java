@@ -49,7 +49,7 @@ class MaestrosTheaterTest extends BaseCardTest {
         Card island = new Island();
         Card swamp = new Swamp();
         Card mountain = new Mountain();
-        setLibrary(island, swamp, mountain, new RaffinesInformant(), new Plains(), new XandersLounge());
+        harness.setLibrary(player1, island, swamp, mountain, new RaffinesInformant(), new Plains(), new XandersLounge());
 
         resolveToSearchPrompt();
 
@@ -68,7 +68,7 @@ class MaestrosTheaterTest extends BaseCardTest {
         harness.setLife(player1, 20);
         playTheater();
         Card island = new Island();
-        setLibrary(island, new Swamp(), new Mountain());
+        harness.setLibrary(player1, island, new Swamp(), new Mountain());
 
         resolveToSearchPrompt();
         harness.assertLife(player1, 20);
@@ -87,7 +87,7 @@ class MaestrosTheaterTest extends BaseCardTest {
     void noMatchingLandDoesNotPrompt() {
         harness.setLife(player1, 20);
         playTheater();
-        setLibrary(new RaffinesInformant(), new Plains());
+        harness.setLibrary(player1, new RaffinesInformant(), new Plains());
 
         resolveToSearchPrompt();
 
@@ -100,7 +100,7 @@ class MaestrosTheaterTest extends BaseCardTest {
     void mayFailToFind() {
         playTheater();
         Card island = new Island();
-        setLibrary(island);
+        harness.setLibrary(player1, island);
 
         resolveToSearchPrompt();
         harness.handleCardChosen(player1, -1);
@@ -118,7 +118,7 @@ class MaestrosTheaterTest extends BaseCardTest {
     void sourceGoneBeforeSacrifice() {
         playTheater();
         Card island = new Island();
-        setLibrary(island);
+        harness.setLibrary(player1, island);
         Permanent theater = findPermanent(player1, "Maestros Theater");
         harness.getPermanentRemovalService().removePermanentToHand(gd, theater);
 
@@ -135,7 +135,7 @@ class MaestrosTheaterTest extends BaseCardTest {
     @DisplayName("Empty library still allows the reflexive trigger to gain life")
     void emptyLibraryStillGainsLife() {
         playTheater();
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         resolveToSearchPrompt();
 
@@ -153,9 +153,5 @@ class MaestrosTheaterTest extends BaseCardTest {
     private void resolveToSearchPrompt() {
         harness.passBothPriorities();
         harness.passBothPriorities();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

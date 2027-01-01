@@ -152,9 +152,7 @@ class DragonsoulKnightTest extends BaseCardTest {
     }
 
     private Permanent addKnight(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new DragonsoulKnight());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new DragonsoulKnight());
     }
 
     private void addWubrg(Player player) {

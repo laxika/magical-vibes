@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.d.DaughterOfAutumn;
 import com.github.laxika.magicalvibes.cards.g.GreaterWerewolf;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -29,10 +28,6 @@ class HazduhrTheAbbotTest extends BaseCardTest {
 
     private Permanent addShamanReady() {
         return addCreatureReady(player1, new AnabaShaman());
-    }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     private void activateHazduhr(Permanent hazduhr, int xValue, Permanent target) {

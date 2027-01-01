@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.o.OgreErrant;
 import com.github.laxika.magicalvibes.cards.r.RovingKeep;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +25,7 @@ class BelovedPrincessTest extends BaseCardTest {
         princess.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new OgreErrant());
 
-        beginDeclareBlockers();
+        prepareDeclareBlockers();
 
         assertThatThrownBy(() -> declareBlock(blocker, princess))
                 .isInstanceOf(IllegalStateException.class);
@@ -39,7 +38,7 @@ class BelovedPrincessTest extends BaseCardTest {
         princess.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GarenbrigSquire());
 
-        beginDeclareBlockers();
+        prepareDeclareBlockers();
         declareBlock(blocker, princess);
 
         assertThat(blocker.isBlocking()).isTrue();
@@ -68,7 +67,7 @@ class BelovedPrincessTest extends BaseCardTest {
         Permanent princess = addPrincess();
         princess.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new RovingKeep());
-        beginDeclareBlockers();
+        prepareDeclareBlockers();
 
         assertThatThrownBy(() -> declareBlock(blocker, princess))
                 .isInstanceOf(IllegalStateException.class);
@@ -80,7 +79,7 @@ class BelovedPrincessTest extends BaseCardTest {
         princess.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GarenbrigSquire());
         blocker.setPersistentPowerModifier(1);
-        beginDeclareBlockers();
+        prepareDeclareBlockers();
 
         assertThatThrownBy(() -> declareBlock(blocker, princess))
                 .isInstanceOf(IllegalStateException.class);
@@ -92,7 +91,7 @@ class BelovedPrincessTest extends BaseCardTest {
         princess.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new OgreErrant());
         blocker.setPersistentPowerModifier(-1);
-        beginDeclareBlockers();
+        prepareDeclareBlockers();
         declareBlock(blocker, princess);
 
         assertThat(blocker.isBlocking()).isTrue();
@@ -105,7 +104,7 @@ class BelovedPrincessTest extends BaseCardTest {
         Permanent princess = addPrincess();
         princess.setAttacking(true);
         Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GarenbrigSquire());
-        beginDeclareBlockers();
+        prepareDeclareBlockers();
         harness.withAutoStop(TurnStep.COMBAT_DAMAGE, () -> declareBlock(blocker, princess));
         resolveCombat();
 
@@ -116,21 +115,6 @@ class BelovedPrincessTest extends BaseCardTest {
     }
 
     private Permanent addPrincess() {
-        Permanent princess = harness.addToBattlefieldAndReturn(player1, new BelovedPrincess());
-        princess.setSummoningSick(false);
-        return princess;
-    }
-
-    private void declareBlock(Permanent blocker, Permanent attacker) {
-        int blockerIdx = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
-        int attackerIdx = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(blockerIdx, attackerIdx)));
-    }
-
-    private void beginDeclareBlockers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
+        return addCreatureReady(player1, new BelovedPrincess());
     }
 }

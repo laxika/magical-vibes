@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -101,7 +100,7 @@ class OrganGrinderTest extends BaseCardTest {
     @DisplayName("Cannot activate while the creature has summoning sickness")
     void cannotActivateWithSummoningSickness() {
         harness.addToBattlefield(player1, new OrganGrinder());
-        prepareForAbilityActivation(player1);
+        prepareMainPhase(player1);
         harness.setGraveyard(player1, List.of(new OrganGrinder(), new OrganGrinder(), new OrganGrinder()));
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player2.getId()))
@@ -167,13 +166,7 @@ class OrganGrinderTest extends BaseCardTest {
 
     private Permanent addReadyOrganGrinder(Player player) {
         Permanent permanent = addCreatureReady(player, new OrganGrinder());
-        prepareForAbilityActivation(player);
+        prepareMainPhase(player);
         return permanent;
-    }
-
-    private void prepareForAbilityActivation(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

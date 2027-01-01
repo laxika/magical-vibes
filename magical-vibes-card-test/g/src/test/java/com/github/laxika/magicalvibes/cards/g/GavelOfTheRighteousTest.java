@@ -180,9 +180,7 @@ class GavelOfTheRighteousTest extends BaseCardTest {
     }
 
     private Permanent addGavelReady() {
-        Permanent gavel = harness.addToBattlefieldAndReturn(player1, new GavelOfTheRighteous());
-        gavel.setSummoningSick(false);
-        return gavel;
+        return addCreatureReady(player1, new GavelOfTheRighteous());
     }
 
     private void advanceToBeginningOfCombat(Player activePlayer) {

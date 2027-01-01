@@ -104,8 +104,7 @@ class RoyalTalonFighterJetTest extends BaseCardTest {
         assertThat(findPermanents(player2, "Soldier")).isEmpty();
     }
     private Permanent addReadyJet(Player player, int counters) {
-        Permanent jet = harness.addToBattlefieldAndReturn(player, new RoyalTalonFighterJet());
-        jet.setSummoningSick(false);
+        Permanent jet = addCreatureReady(player, new RoyalTalonFighterJet());
         jet.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, counters);
         return jet;
     }

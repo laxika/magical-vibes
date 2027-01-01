@@ -22,7 +22,7 @@ class ThreeDreamsTest extends BaseCardTest {
     @Test
     @DisplayName("Offers up to three Aura cards with different names and reveals them")
     void offersDifferentNamedAuras() {
-        setupLibrary(new DreamLeash(), new DreamLeash(), new FlightOfFancy(), new FistsOfIronwood(), new BorosRecruit());
+        harness.setLibrary(player1, new DreamLeash(), new DreamLeash(), new FlightOfFancy(), new FistsOfIronwood(), new BorosRecruit());
         cast();
 
         harness.passBothPriorities();
@@ -39,7 +39,7 @@ class ThreeDreamsTest extends BaseCardTest {
     @Test
     @DisplayName("Puts three differently named Auras into hand")
     void choosesThreeDifferentAuras() {
-        setupLibrary(new DreamLeash(), new DreamLeash(), new FlightOfFancy(), new FistsOfIronwood());
+        harness.setLibrary(player1, new DreamLeash(), new DreamLeash(), new FlightOfFancy(), new FistsOfIronwood());
         cast();
 
         harness.passBothPriorities();
@@ -63,7 +63,7 @@ class ThreeDreamsTest extends BaseCardTest {
         DreamLeash dreamLeash = new DreamLeash();
         FlightOfFancy flightOfFancy = new FlightOfFancy();
         BorosRecruit borosRecruit = new BorosRecruit();
-        setupLibrary(dreamLeash, flightOfFancy, borosRecruit);
+        harness.setLibrary(player1, dreamLeash, flightOfFancy, borosRecruit);
         cast();
 
         harness.passBothPriorities();
@@ -79,7 +79,7 @@ class ThreeDreamsTest extends BaseCardTest {
     @Test
     @DisplayName("Does not create an interaction when the library has no Aura")
     void noAuraNoInteraction() {
-        setupLibrary(new BorosRecruit());
+        harness.setLibrary(player1, new BorosRecruit());
         cast();
 
         harness.passBothPriorities();
@@ -92,7 +92,7 @@ class ThreeDreamsTest extends BaseCardTest {
     void choosesZeroAuras() {
         DreamLeash dreamLeash = new DreamLeash();
         FlightOfFancy flightOfFancy = new FlightOfFancy();
-        setupLibrary(dreamLeash, flightOfFancy);
+        harness.setLibrary(player1, dreamLeash, flightOfFancy);
         cast();
         harness.passBothPriorities();
 
@@ -110,7 +110,7 @@ class ThreeDreamsTest extends BaseCardTest {
         DreamLeash chosen = new DreamLeash();
         DreamLeash duplicate = new DreamLeash();
         BorosRecruit nonAura = new BorosRecruit();
-        setupLibrary(chosen, duplicate, nonAura);
+        harness.setLibrary(player1, chosen, duplicate, nonAura);
         cast();
         harness.passBothPriorities();
 
@@ -126,7 +126,7 @@ class ThreeDreamsTest extends BaseCardTest {
     @Test
     @DisplayName("Resolves and shuffles an empty library without offering a choice")
     void emptyLibrary() {
-        setupLibrary();
+        harness.setLibrary(player1, List.of());
         cast();
         harness.passBothPriorities();
 
@@ -138,10 +138,6 @@ class ThreeDreamsTest extends BaseCardTest {
 
     private void cast() {
         harness.castFromHand(player1, new ThreeDreams(), "{4}{W}");
-    }
-
-    private void setupLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     private void chooseCard(String name) {

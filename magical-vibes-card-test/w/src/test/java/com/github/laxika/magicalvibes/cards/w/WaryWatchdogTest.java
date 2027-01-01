@@ -145,9 +145,7 @@ class WaryWatchdogTest extends BaseCardTest {
     }
 
     private Permanent addReadyWatchdog(Player player) {
-        Permanent watchdog = harness.addToBattlefieldAndReturn(player, new WaryWatchdog());
-        watchdog.setSummoningSick(false);
-        return watchdog;
+        return addCreatureReady(player, new WaryWatchdog());
     }
 
     private void killWithShock(Player caster, UUID targetId) {

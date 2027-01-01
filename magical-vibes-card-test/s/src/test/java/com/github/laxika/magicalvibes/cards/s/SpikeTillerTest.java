@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.a.AshcoatBear;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -36,7 +35,7 @@ class SpikeTillerTest extends BaseCardTest {
     @DisplayName("First ability removes a counter from Spike Tiller and adds one to target creature")
     void addsCounterToTargetCreature() {
         Permanent tiller = addReadyTiller(player1);
-        Permanent bears = addReadyCreature(player1, new AshcoatBear());
+        Permanent bears = addCreatureReady(player1, new AshcoatBear());
         tiller.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -70,7 +69,7 @@ class SpikeTillerTest extends BaseCardTest {
     @DisplayName("Abilities cannot be activated without a +1/+1 counter")
     void cannotActivateWithoutCounter() {
         addReadyTiller(player1);
-        Permanent bears = addReadyCreature(player1, new AshcoatBear());
+        Permanent bears = addCreatureReady(player1, new AshcoatBear());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, bears.getId()))
@@ -82,7 +81,7 @@ class SpikeTillerTest extends BaseCardTest {
     @DisplayName("Land ability rejects a nonland creature target")
     void landAbilityRequiresLandTarget() {
         Permanent tiller = addReadyTiller(player1);
-        Permanent bears = addReadyCreature(player1, new AshcoatBear());
+        Permanent bears = addCreatureReady(player1, new AshcoatBear());
         tiller.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -94,7 +93,7 @@ class SpikeTillerTest extends BaseCardTest {
     @DisplayName("Counter transfer resolves even when paying the last counter kills Spike Tiller")
     void transfersLastCounterToOpponentsCreature() {
         Permanent tiller = castTiller();
-        Permanent bear = addReadyCreature(player2, new AshcoatBear());
+        Permanent bear = addCreatureReady(player2, new AshcoatBear());
         tiller.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -154,16 +153,10 @@ class SpikeTillerTest extends BaseCardTest {
     }
 
     private Permanent addReadyTiller(Player player) {
-        return addReadyCreature(player, new SpikeTiller());
+        return addCreatureReady(player, new SpikeTiller());
     }
 
     private Permanent addReadyLand(Player player) {
-        return addReadyCreature(player, new Forest());
-    }
-
-    private Permanent addReadyCreature(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new Forest());
     }
 }

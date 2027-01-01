@@ -118,8 +118,6 @@ class EscapedExperimentTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(2);
     }
     private Permanent addReadyExperiment(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent experiment = harness.addToBattlefieldAndReturn(player, new EscapedExperiment());
-        experiment.setSummoningSick(false);
-        return experiment;
+        return addCreatureReady(player, new EscapedExperiment());
     }
 }

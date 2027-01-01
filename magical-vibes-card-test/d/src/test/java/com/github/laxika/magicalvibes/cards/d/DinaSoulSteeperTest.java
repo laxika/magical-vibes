@@ -148,8 +148,6 @@ class DinaSoulSteeperTest extends BaseCardTest {
     }
 
     private Permanent addDinaReady(Player player) {
-        Permanent dina = harness.addToBattlefieldAndReturn(player, new DinaSoulSteeper());
-        dina.setSummoningSick(false);
-        return dina;
+        return addCreatureReady(player, new DinaSoulSteeper());
     }
 }

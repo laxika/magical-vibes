@@ -22,7 +22,7 @@ class KolaghanWarmongerTest extends BaseCardTest {
     @DisplayName("Attack trigger offers only Dragon cards among the top six")
     void attackTriggerOffersDragons() {
         Card dragon = new ShivanDragon();
-        setupTopCards(List.of(dragon, new GrizzlyBears(), new Island(), new Shock(),
+        harness.setLibrary(player1, List.of(dragon, new GrizzlyBears(), new Island(), new Shock(),
                 new GrizzlyBears(), new Island()));
         declareAttack();
         harness.passBothPriorities();
@@ -38,7 +38,7 @@ class KolaghanWarmongerTest extends BaseCardTest {
     @DisplayName("Chosen Dragon goes to hand and the rest go to the library bottom")
     void chosenDragonGoesToHand() {
         Card dragon = new ShivanDragon();
-        setupTopCards(List.of(dragon, new GrizzlyBears(), new Island(), new Shock(),
+        harness.setLibrary(player1, List.of(dragon, new GrizzlyBears(), new Island(), new Shock(),
                 new GrizzlyBears(), new Island()));
         declareAttack();
         harness.passBothPriorities();
@@ -52,7 +52,7 @@ class KolaghanWarmongerTest extends BaseCardTest {
     @Test
     @DisplayName("No Dragon among the top six creates no choice")
     void noDragonNeedsNoChoice() {
-        setupTopCards(List.of(new GrizzlyBears(), new Island(), new Shock(),
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new Island(), new Shock(),
                 new GrizzlyBears(), new Island(), new Shock()));
         declareAttack();
         harness.passBothPriorities();
@@ -134,7 +134,7 @@ class KolaghanWarmongerTest extends BaseCardTest {
     void shortLibrary() {
         Card dragon = new ShivanDragon();
         Card island = new Island();
-        setupTopCards(List.of(dragon, island));
+        harness.setLibrary(player1, List.of(dragon, island));
         declareAttack();
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(dragon.getId()));
@@ -147,7 +147,7 @@ class KolaghanWarmongerTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library resolves the attack trigger without a choice")
     void emptyLibrary() {
-        setupTopCards(List.of());
+        harness.setLibrary(player1, List.of());
         List<Card> originalHand = List.copyOf(gd.playerHands.get(player1.getId()));
         declareAttack();
         harness.passBothPriorities();
@@ -161,7 +161,7 @@ class KolaghanWarmongerTest extends BaseCardTest {
     @DisplayName("Haste allows attacking immediately and triggers the Dragon choice")
     void attacksWhileSummoningSick() {
         Card dragon = new ShivanDragon();
-        setupTopCards(List.of(dragon));
+        harness.setLibrary(player1, List.of(dragon));
         var warmonger = harness.addToBattlefieldAndReturn(player1, new KolaghanWarmonger());
         warmonger.setSummoningSick(true);
         declareAttackers(player1, List.of(0));
@@ -171,10 +171,6 @@ class KolaghanWarmongerTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).contains(dragon);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private void declareAttack() {

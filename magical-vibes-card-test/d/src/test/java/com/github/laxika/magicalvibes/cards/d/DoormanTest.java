@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.w.WallOfKelp;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -91,7 +90,7 @@ class DoormanTest extends BaseCardTest {
         Permanent doorman = addCreatureReady(player1, new Doorman());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
-        harness.activateAbility(player1, indexOf(player1, doorman), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, doorman), null, target.getId());
 
         assertThat(doorman.isTapped()).isTrue();
     }
@@ -156,21 +155,12 @@ class DoormanTest extends BaseCardTest {
         prepareDeclareBlockers(player2);
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, blocker), indexOf(player2, target)))))
+                battlefieldIndex(player1, blocker), battlefieldIndex(player2, target)))))
                 .isInstanceOf(IllegalStateException.class);
     }
 
     private void activate(Permanent doorman, Permanent target) {
-        harness.activateAbility(player1, indexOf(player1, doorman), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, doorman), null, target.getId());
         harness.passBothPriorities();
-    }
-
-    private void declareBlock(Permanent blocker, Permanent attacker) {
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, attacker))));
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

@@ -48,7 +48,7 @@ class OliviaOpulentOutlawTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(olivia), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(olivia), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Treasure")).isZero();
@@ -65,7 +65,7 @@ class OliviaOpulentOutlawTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(olivia), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(olivia), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough permanents to sacrifice");
     }
@@ -127,7 +127,7 @@ class OliviaOpulentOutlawTest extends BaseCardTest {
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(olivia), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(olivia), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("sorcery speed");
 
@@ -145,7 +145,7 @@ class OliviaOpulentOutlawTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.activateAbility(player1, indexOf(olivia), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(olivia), 0, null, null);
 
         assertThat(countPermanents(player1, "Treasure")).isZero();
         assertThat(olivia.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -164,9 +164,5 @@ class OliviaOpulentOutlawTest extends BaseCardTest {
 
     private void addTreasure(Player player) {
         harness.addToBattlefield(player, new Treasure());
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

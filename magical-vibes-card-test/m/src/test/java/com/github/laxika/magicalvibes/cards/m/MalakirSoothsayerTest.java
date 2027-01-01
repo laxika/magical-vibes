@@ -133,8 +133,4 @@ class MalakirSoothsayerTest extends BaseCardTest {
         assertThat(soothsayer.isTapped()).isFalse();
         assertThat(nonAlly.isTapped()).isFalse();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

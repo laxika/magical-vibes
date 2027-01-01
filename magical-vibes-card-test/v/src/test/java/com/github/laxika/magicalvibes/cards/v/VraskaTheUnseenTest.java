@@ -85,14 +85,6 @@ class VraskaTheUnseenTest extends BaseCardTest {
         return perm;
     }
 
-    private void declareAttackers(Player player, List<Integer> indices, Map<Integer, java.util.UUID> targets) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player, indices, targets);
-    }
-
     private void resolveCombatAndTriggers(Player activePlayer) {
         resolveCombat(activePlayer);
         resolveAllTriggers();

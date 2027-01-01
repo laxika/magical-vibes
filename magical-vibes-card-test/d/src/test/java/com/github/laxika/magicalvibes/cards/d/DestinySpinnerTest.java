@@ -223,20 +223,14 @@ class DestinySpinnerTest extends BaseCardTest {
     }
 
     private Permanent addSpinner(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent spinner = harness.addToBattlefieldAndReturn(player, new DestinySpinner());
-        spinner.setSummoningSick(false);
-        return spinner;
+        return addCreatureReady(player, new DestinySpinner());
     }
 
     private Permanent addCreature(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        creature.setSummoningSick(false);
-        return creature;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 
     private Permanent addLand(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent land = harness.addToBattlefieldAndReturn(player, new Forest());
-        land.setSummoningSick(false);
-        return land;
+        return addCreatureReady(player, new Forest());
     }
 }

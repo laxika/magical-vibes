@@ -155,9 +155,7 @@ class CatharCommandoTest extends BaseCardTest {
     }
 
     private Permanent addReadyArtifact(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new LeoninScimitar());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new LeoninScimitar());
     }
 
     private Permanent addReadyEnchantment(Player player) {

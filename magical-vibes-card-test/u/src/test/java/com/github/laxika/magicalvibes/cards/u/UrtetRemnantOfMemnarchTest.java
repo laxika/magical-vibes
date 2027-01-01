@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.u;
 import com.github.laxika.magicalvibes.cards.c.CopperMyr;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MyrSire;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -57,10 +56,10 @@ class UrtetRemnantOfMemnarchTest extends BaseCardTest {
     @Test
     @DisplayName("Beginning of combat untaps each Myr you control")
     void beginningOfCombatUntapsOwnMyr() {
-        Permanent urtet = addReady(player1, new UrtetRemnantOfMemnarch());
-        Permanent ownMyr = addReady(player1, new CopperMyr());
-        Permanent ownNonMyr = addReady(player1, new GrizzlyBears());
-        Permanent opponentMyr = addReady(player2, new CopperMyr());
+        Permanent urtet = addCreatureReady(player1, new UrtetRemnantOfMemnarch());
+        Permanent ownMyr = addCreatureReady(player1, new CopperMyr());
+        Permanent ownNonMyr = addCreatureReady(player1, new GrizzlyBears());
+        Permanent opponentMyr = addCreatureReady(player2, new CopperMyr());
 
         urtet.tap();
         ownMyr.tap();
@@ -79,10 +78,10 @@ class UrtetRemnantOfMemnarchTest extends BaseCardTest {
     @Test
     @DisplayName("Activated ability puts three counters on each own Myr")
     void activatedAbilityPutsCountersOnOwnMyr() {
-        Permanent urtet = addReady(player1, new UrtetRemnantOfMemnarch());
-        Permanent ownMyr = addReady(player1, new CopperMyr());
-        Permanent ownNonMyr = addReady(player1, new GrizzlyBears());
-        Permanent opponentMyr = addReady(player2, new CopperMyr());
+        Permanent urtet = addCreatureReady(player1, new UrtetRemnantOfMemnarch());
+        Permanent ownMyr = addCreatureReady(player1, new CopperMyr());
+        Permanent ownNonMyr = addCreatureReady(player1, new GrizzlyBears());
+        Permanent opponentMyr = addCreatureReady(player2, new CopperMyr());
 
         addFiveColorMana(player1);
         int urtetIndex = gd.playerBattlefields.get(player1.getId()).indexOf(urtet);
@@ -103,7 +102,7 @@ class UrtetRemnantOfMemnarchTest extends BaseCardTest {
     @Test
     @DisplayName("Activated ability can be used only during your turn")
     void activatedAbilityRequiresYourTurn() {
-        addReady(player1, new UrtetRemnantOfMemnarch());
+        addCreatureReady(player1, new UrtetRemnantOfMemnarch());
         addFiveColorMana(player1);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -111,12 +110,6 @@ class UrtetRemnantOfMemnarchTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("during your turn");
-    }
-
-    private Permanent addReady(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 
     private void addFiveColorMana(Player player) {

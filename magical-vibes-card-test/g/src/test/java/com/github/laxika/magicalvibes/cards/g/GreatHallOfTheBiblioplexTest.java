@@ -236,8 +236,6 @@ class GreatHallOfTheBiblioplexTest extends BaseCardTest {
     }
 
     private Permanent addHallReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new GreatHallOfTheBiblioplex());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new GreatHallOfTheBiblioplex());
     }
 }

@@ -180,8 +180,7 @@ class ChoraleOfTheVoidTest extends BaseCardTest {
     }
 
     private Permanent addAttachedChorale() {
-        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        creature.setSummoningSick(false);
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
 
         Permanent chorale = harness.addToBattlefieldAndReturn(player1, new ChoraleOfTheVoid());
         chorale.setAttachedTo(creature.getId());

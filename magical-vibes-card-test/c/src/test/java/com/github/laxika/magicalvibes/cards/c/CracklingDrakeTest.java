@@ -65,9 +65,7 @@ class CracklingDrakeTest extends BaseCardTest {
     }
 
     private Permanent addDrakeReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new CracklingDrake());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new CracklingDrake());
     }
 
     @Test

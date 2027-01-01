@@ -27,7 +27,7 @@ class SandstalkerMolochTest extends BaseCardTest {
         Forest forest = new Forest();
         Shock shock = new Shock();
         Shock secondShock = new Shock();
-        setLibrary(List.of(bears, shock, forest, secondShock));
+        harness.setLibrary(player1, List.of(bears, shock, forest, secondShock));
         castOpponentSpell(new CloudkinSeer(), "{2}{U}");
 
         castMoloch();
@@ -46,7 +46,7 @@ class SandstalkerMolochTest extends BaseCardTest {
     @DisplayName("ETB offers a permanent after an opponent casts a black spell")
     void offersPermanentAfterBlackSpell() {
         GrizzlyBears bears = new GrizzlyBears();
-        setLibrary(List.of(new Shock(), bears, new Shock(), new Forest()));
+        harness.setLibrary(player1, List.of(new Shock(), bears, new Shock(), new Forest()));
         castOpponentSpell(new ChildOfNight(), "{1}{B}");
 
         castMoloch();
@@ -58,7 +58,7 @@ class SandstalkerMolochTest extends BaseCardTest {
     @DisplayName("ETB does not trigger after an opponent casts only a red spell")
     void doesNotTriggerAfterRedSpell() {
         List<Card> topCards = List.of(new Forest(), new Shock(), new GrizzlyBears(), new Shock());
-        setLibrary(topCards);
+        harness.setLibrary(player1, topCards);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.forceActivePlayer(player2);
@@ -81,7 +81,7 @@ class SandstalkerMolochTest extends BaseCardTest {
         Shock secondShock = new Shock();
         Forest fifth = new Forest();
         Forest sixth = new Forest();
-        setLibrary(List.of(forest, creature, firstShock, secondShock, fifth, sixth));
+        harness.setLibrary(player1, List.of(forest, creature, firstShock, secondShock, fifth, sixth));
         castOpponentSpell(new ChildOfNight(), "{1}{B}");
 
         castMoloch();
@@ -117,7 +117,7 @@ class SandstalkerMolochTest extends BaseCardTest {
     void shortLibrary() {
         SandstalkerMoloch creature = new SandstalkerMoloch();
         Shock shock = new Shock();
-        setLibrary(List.of(shock, creature));
+        harness.setLibrary(player1, List.of(shock, creature));
         castOpponentSpell(new ChildOfNight(), "{1}{B}");
 
         castMoloch();
@@ -131,7 +131,7 @@ class SandstalkerMolochTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library does not require a choice")
     void emptyLibrary() {
-        setLibrary(List.of());
+        harness.setLibrary(player1, List.of());
         castOpponentSpell(new ChildOfNight(), "{1}{B}");
 
         castMoloch();
@@ -145,7 +145,7 @@ class SandstalkerMolochTest extends BaseCardTest {
     @DisplayName("No ability triggers when no opponent has cast a spell")
     void noOpponentSpell() {
         List<Card> cards = List.of(new Forest(), new SandstalkerMoloch());
-        setLibrary(cards);
+        harness.setLibrary(player1, cards);
 
         harness.castFromHand(player1, new SandstalkerMoloch(), "{1}{G}{G}");
         harness.passBothPriorities();
@@ -162,7 +162,7 @@ class SandstalkerMolochTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         List<Card> cards = List.of(new Forest(), new SandstalkerMoloch());
-        setLibrary(cards);
+        harness.setLibrary(player1, cards);
 
         castMoloch();
 
@@ -174,7 +174,7 @@ class SandstalkerMolochTest extends BaseCardTest {
     @DisplayName("Flash permits responding to an opponent's blue spell before it resolves")
     void blueSpellNeedNotResolve() {
         Forest forest = new Forest();
-        setLibrary(List.of(forest));
+        harness.setLibrary(player1, List.of(forest));
         harness.forceActivePlayer(player2);
         CloudkinSeer blueSpell = new CloudkinSeer();
         harness.castFromHand(player2, blueSpell, "{2}{U}");
@@ -190,10 +190,6 @@ class SandstalkerMolochTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isSameAs(blueSpell);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest);
-    }
-
-    private void setLibrary(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private void castOpponentSpell(Card spell, String manaCost) {

@@ -219,14 +219,10 @@ class KulrathKnightTest extends BaseCardTest {
     }
 
     private Permanent addReadyKulrath(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new KulrathKnight());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new KulrathKnight());
     }
 
     private Permanent addCreature(Player controller) {
-        Permanent perm = harness.addToBattlefieldAndReturn(controller, new SafeholdElite());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(controller, new SafeholdElite());
     }
 }

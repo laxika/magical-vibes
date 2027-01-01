@@ -26,7 +26,7 @@ class ChandraFireOfKaladeshTest extends BaseCardTest {
         Permanent chandra = addReadyChandra(player1);
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
-        harness.activateAbility(player1, indexOf(player1, chandra), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, chandra), null, player2.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 1);
@@ -41,7 +41,7 @@ class ChandraFireOfKaladeshTest extends BaseCardTest {
 
         for (int i = 0; i < 3; i++) {
             chandra.untap();
-            harness.activateAbility(player1, indexOf(player1, chandra), null, player2.getId());
+            harness.activateAbility(player1, battlefieldIndex(player1, chandra), null, player2.getId());
             harness.passBothPriorities();
         }
 
@@ -60,7 +60,7 @@ class ChandraFireOfKaladeshTest extends BaseCardTest {
 
         for (int i = 0; i < 2; i++) {
             chandra.untap();
-            harness.activateAbility(player1, indexOf(player1, chandra), null, player2.getId());
+            harness.activateAbility(player1, battlefieldIndex(player1, chandra), null, player2.getId());
             harness.passBothPriorities();
         }
 
@@ -78,7 +78,7 @@ class ChandraFireOfKaladeshTest extends BaseCardTest {
 
         for (int i = 0; i < 3; i++) {
             chandra.untap();
-            harness.activateAbility(player1, indexOf(player1, chandra), null, nalaar.getId());
+            harness.activateAbility(player1, battlefieldIndex(player1, chandra), null, nalaar.getId());
             harness.passBothPriorities();
         }
 
@@ -91,7 +91,7 @@ class ChandraFireOfKaladeshTest extends BaseCardTest {
     void redSpellUntapsChandra() {
         Permanent chandra = addReadyChandra(player1);
 
-        harness.activateAbility(player1, indexOf(player1, chandra), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, chandra), null, player2.getId());
         harness.passBothPriorities();
         assertThat(chandra.isTapped()).isTrue();
 
@@ -107,7 +107,7 @@ class ChandraFireOfKaladeshTest extends BaseCardTest {
     void nonRedSpellDoesNotUntapChandra() {
         Permanent chandra = addReadyChandra(player1);
 
-        harness.activateAbility(player1, indexOf(player1, chandra), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, chandra), null, player2.getId());
         harness.passBothPriorities();
 
         harness.setHand(player1, List.of(new GrizzlyBears()));
@@ -130,7 +130,7 @@ class ChandraFireOfKaladeshTest extends BaseCardTest {
 
         for (int i = 0; i < 3; i++) {
             chandra.untap();
-            harness.activateAbility(player1, indexOf(player1, chandra), null, player2.getId());
+            harness.activateAbility(player1, battlefieldIndex(player1, chandra), null, player2.getId());
             harness.passBothPriorities();
         }
 
@@ -159,13 +159,13 @@ class ChandraFireOfKaladeshTest extends BaseCardTest {
 
         for (int i = 0; i < 2; i++) {
             chandra.untap();
-            harness.activateAbility(player1, indexOf(player1, chandra), null, player2.getId());
+            harness.activateAbility(player1, battlefieldIndex(player1, chandra), null, player2.getId());
             harness.passBothPriorities();
         }
         chandra.untap();
-        harness.activateAbility(player1, indexOf(player1, chandra), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, chandra), null, player2.getId());
         chandra.untap();
-        harness.activateAbility(player1, indexOf(player1, chandra), null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, chandra), null, player2.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 4);
@@ -174,14 +174,9 @@ class ChandraFireOfKaladeshTest extends BaseCardTest {
     }
 
     private Permanent addReadyChandra(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ChandraFireOfKaladesh());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new ChandraFireOfKaladesh());
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return perm;
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

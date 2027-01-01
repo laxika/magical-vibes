@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.l.LootThePathfinder;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -21,8 +20,8 @@ class PitAutomatonTest extends BaseCardTest {
 
     @Test
     void manaResolvesImmediatelyAndPaysForAnActivatedAbility() {
-        Permanent source = addReady(new PitAutomaton());
-        Permanent recipient = addReady(new PitAutomaton());
+        Permanent source = addCreatureReady(player1, new PitAutomaton());
+        Permanent recipient = addCreatureReady(player1, new PitAutomaton());
 
         harness.activateAbility(player1, 0, 0, null, null);
 
@@ -39,7 +38,7 @@ class PitAutomatonTest extends BaseCardTest {
 
     @Test
     void restrictedManaCannotCastASpell() {
-        addReady(new PitAutomaton());
+        addCreatureReady(player1, new PitAutomaton());
         harness.setHand(player1, List.of(new PitAutomaton()));
         harness.activateAbility(player1, 0, 0, null, null);
 
@@ -50,8 +49,8 @@ class PitAutomatonTest extends BaseCardTest {
 
     @Test
     void copyMayChooseANewTargetWithoutChangingTheOriginal() {
-        addReady(new PitAutomaton());
-        addReady(new LootThePathfinder());
+        addCreatureReady(player1, new PitAutomaton());
+        addCreatureReady(player1, new LootThePathfinder());
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -73,9 +72,9 @@ class PitAutomatonTest extends BaseCardTest {
 
     @Test
     void eachResolvedAutomatonAbilityCreatesASeparateCopyTrigger() {
-        addReady(new PitAutomaton());
-        addReady(new PitAutomaton());
-        addReady(new LootThePathfinder());
+        addCreatureReady(player1, new PitAutomaton());
+        addCreatureReady(player1, new PitAutomaton());
+        addCreatureReady(player1, new LootThePathfinder());
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
@@ -91,8 +90,8 @@ class PitAutomatonTest extends BaseCardTest {
     @Test
     void delayedCopyTriggerHasTheAutomatonAsItsSource() {
         PitAutomaton automaton = new PitAutomaton();
-        addReady(automaton);
-        addReady(new LootThePathfinder());
+        addCreatureReady(player1, automaton);
+        addCreatureReady(player1, new LootThePathfinder());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLUE, 1);
 
@@ -106,8 +105,8 @@ class PitAutomatonTest extends BaseCardTest {
 
     @Test
     void unusedCopyEffectExpiresAtEndOfTurn() {
-        addReady(new PitAutomaton());
-        addReady(new LootThePathfinder());
+        addCreatureReady(player1, new PitAutomaton());
+        addCreatureReady(player1, new LootThePathfinder());
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, 1, null, null);
@@ -125,8 +124,8 @@ class PitAutomatonTest extends BaseCardTest {
 
     @Test
     void copiesOnlyTheNextQualifyingAbility() {
-        addReady(new PitAutomaton());
-        Permanent loot = addReady(new LootThePathfinder());
+        addCreatureReady(player1, new PitAutomaton());
+        Permanent loot = addCreatureReady(player1, new LootThePathfinder());
         harness.setLibrary(player1, List.of(
                 new Forest(), new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
         harness.setLife(player2, 20);
@@ -151,8 +150,8 @@ class PitAutomatonTest extends BaseCardTest {
 
     @Test
     void copiesTheNextNonManaExhaustAbility() {
-        addReady(new PitAutomaton());
-        addReady(new LootThePathfinder());
+        addCreatureReady(player1, new PitAutomaton());
+        addCreatureReady(player1, new LootThePathfinder());
         harness.setLibrary(player1, List.of(
                 new Forest(), new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -172,8 +171,8 @@ class PitAutomatonTest extends BaseCardTest {
 
     @Test
     void doesNotCopyAManaExhaustAbility() {
-        addReady(new PitAutomaton());
-        Permanent loot = addReady(new LootThePathfinder());
+        addCreatureReady(player1, new PitAutomaton());
+        Permanent loot = addCreatureReady(player1, new LootThePathfinder());
         harness.setLibrary(player1, List.of(
                 new Forest(), new Forest(), new Forest(), new Forest(), new Forest(), new Forest()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -194,11 +193,5 @@ class PitAutomatonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 6);
-    }
-
-    private Permanent addReady(Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

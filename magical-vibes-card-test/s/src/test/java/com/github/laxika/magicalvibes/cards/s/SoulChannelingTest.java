@@ -24,7 +24,7 @@ class SoulChannelingTest extends BaseCardTest {
         Permanent aura = enchantCreature();
         Permanent creature = enchantedCreature(aura);
 
-        harness.activateAbility(player1, indexOf(aura), null, null);
+        harness.activateAbility(player1, battlefieldIndex(aura), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(18);
@@ -42,7 +42,7 @@ class SoulChannelingTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent aura = findPermanent(player1, "Soul Channeling");
-        harness.activateAbility(player1, indexOf(aura), null, null);
+        harness.activateAbility(player1, battlefieldIndex(aura), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(18);
@@ -55,7 +55,7 @@ class SoulChannelingTest extends BaseCardTest {
         Permanent aura = enchantCreature();
         harness.setLife(player1, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(aura), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(aura), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -85,7 +85,7 @@ class SoulChannelingTest extends BaseCardTest {
         Permanent aura = enchantCreature();
         Permanent creature = enchantedCreature(aura);
 
-        harness.activateAbility(player1, indexOf(aura), null, null);
+        harness.activateAbility(player1, battlefieldIndex(aura), null, null);
 
         harness.assertLife(player1, 18);
         assertThat(gd.regenerationShieldCount(creature.getId())).isZero();
@@ -101,9 +101,9 @@ class SoulChannelingTest extends BaseCardTest {
         Permanent aura = enchantCreature();
         Permanent creature = enchantedCreature(aura);
 
-        harness.activateAbility(player1, indexOf(aura), null, null);
+        harness.activateAbility(player1, battlefieldIndex(aura), null, null);
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(aura), null, null);
+        harness.activateAbility(player1, battlefieldIndex(aura), null, null);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 16);
@@ -120,7 +120,7 @@ class SoulChannelingTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Disenchant()));
         harness.addMana(player2, ManaColor.WHITE, 2);
 
-        harness.activateAbility(player1, indexOf(aura), null, null);
+        harness.activateAbility(player1, battlefieldIndex(aura), null, null);
         harness.castInstant(player2, 0, aura.getId());
         harness.passBothPriorities();
         harness.assertInGraveyard(player1, "Soul Channeling");
@@ -135,7 +135,7 @@ class SoulChannelingTest extends BaseCardTest {
     void regenerationSavesCreatureFromLethalCombatDamage() {
         Permanent aura = enchantCreature();
         Permanent creature = enchantedCreature(aura);
-        harness.activateAbility(player1, indexOf(aura), null, null);
+        harness.activateAbility(player1, battlefieldIndex(aura), null, null);
         harness.passBothPriorities();
 
         creature.setBlocking(true);
@@ -158,9 +158,5 @@ class SoulChannelingTest extends BaseCardTest {
                 .filter(permanent -> permanent.getId().equals(aura.getAttachedTo()))
                 .findFirst()
                 .orElseThrow();
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

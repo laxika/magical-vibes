@@ -150,8 +150,6 @@ class BespokeBTest extends BaseCardTest {
     }
 
     private Permanent addBespokeBReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new BespokeB());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new BespokeB());
     }
 }

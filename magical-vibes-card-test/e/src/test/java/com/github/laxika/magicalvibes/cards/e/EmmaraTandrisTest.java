@@ -23,10 +23,8 @@ class EmmaraTandrisTest extends BaseCardTest {
     private Permanent addTokenCreature(UUID controllerId) {
         GrizzlyBears card = new GrizzlyBears();
         card.setToken(true);
-        Permanent token = harness.addToBattlefieldAndReturn(
+        return addCreatureReady(
                 controllerId.equals(player1.getId()) ? player1 : player2, card);
-        token.setSummoningSick(false);
-        return token;
     }
 
     @Test

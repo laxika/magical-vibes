@@ -191,8 +191,7 @@ class ShefetDunesTest extends BaseCardTest {
     }
 
     private Permanent addReadyDunes(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ShefetDunes());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new ShefetDunes());
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

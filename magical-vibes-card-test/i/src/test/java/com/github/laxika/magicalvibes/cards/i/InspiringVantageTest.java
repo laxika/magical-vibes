@@ -131,9 +131,7 @@ class InspiringVantageTest extends BaseCardTest {
     }
 
     private Permanent addReadyVantage(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new InspiringVantage());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new InspiringVantage());
     }
 
     private void addMountain(Player player) {

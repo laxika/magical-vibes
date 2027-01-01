@@ -26,8 +26,8 @@ class GrimReapersScytheTest extends BaseCardTest {
     @DisplayName("Returns a target creature with a finality counter and creates a Zombie")
     void returnsCreatureWithFinalityCounterAndCreatesZombie() {
         Permanent scythe = harness.addToBattlefieldAndReturn(player1, new GrimReapersScythe());
-        addCreatureReady(new GrizzlyBears());
-        addCreatureReady(new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
         prepareMainPhase();
@@ -49,8 +49,8 @@ class GrimReapersScytheTest extends BaseCardTest {
     @DisplayName("A returned creature with a finality counter is exiled instead of dying")
     void finalityExilesReturnedCreatureWhenItDies() {
         Permanent scythe = harness.addToBattlefieldAndReturn(player1, new GrimReapersScythe());
-        addCreatureReady(new GrizzlyBears());
-        addCreatureReady(new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
         prepareMainPhase();
@@ -74,8 +74,8 @@ class GrimReapersScytheTest extends BaseCardTest {
     @DisplayName("Cannot activate outside sorcery timing")
     void cannotActivateOutsideSorceryTiming() {
         Permanent scythe = harness.addToBattlefieldAndReturn(player1, new GrimReapersScythe());
-        Permanent firstCost = addCreatureReady(new GrizzlyBears());
-        Permanent secondCost = addCreatureReady(new GrizzlyBears());
+        Permanent firstCost = addCreatureReady(player1, new GrizzlyBears());
+        Permanent secondCost = addCreatureReady(player1, new GrizzlyBears());
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
         harness.forceActivePlayer(player1);
@@ -94,8 +94,8 @@ class GrimReapersScytheTest extends BaseCardTest {
     @DisplayName("Cannot target a noncreature card in the graveyard")
     void cannotTargetNoncreatureCard() {
         Permanent scythe = harness.addToBattlefieldAndReturn(player1, new GrimReapersScythe());
-        addCreatureReady(new GrizzlyBears());
-        addCreatureReady(new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
         Card target = new HolyDay();
         harness.setGraveyard(player1, List.of(target));
         prepareMainPhase();
@@ -155,8 +155,8 @@ class GrimReapersScytheTest extends BaseCardTest {
     @Test
     void reanimatedCreatureRetainsFinalityAfterAsEntersChoice() {
         Permanent scythe = harness.addToBattlefieldAndReturn(player1, new GrimReapersScythe());
-        addCreatureReady(new GrizzlyBears());
-        addCreatureReady(new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
         Card target = new PhyrexianRevoker();
         harness.setGraveyard(player1, List.of(target));
         prepareMainPhase();
@@ -175,8 +175,8 @@ class GrimReapersScytheTest extends BaseCardTest {
     @Test
     void sacrificesRemainPaidWhenTargetLeavesBeforeResolution() {
         Permanent scythe = harness.addToBattlefieldAndReturn(player1, new GrimReapersScythe());
-        Permanent firstCost = addCreatureReady(new GrizzlyBears());
-        Permanent secondCost = addCreatureReady(new GrizzlyBears());
+        Permanent firstCost = addCreatureReady(player1, new GrizzlyBears());
+        Permanent secondCost = addCreatureReady(player1, new GrizzlyBears());
         Permanent crypt = harness.addToBattlefieldAndReturn(player2, new TormodsCrypt());
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
@@ -203,7 +203,7 @@ class GrimReapersScytheTest extends BaseCardTest {
     @Test
     void cannotActivateWithOnlyOneCreatureToSacrifice() {
         Permanent scythe = harness.addToBattlefieldAndReturn(player1, new GrimReapersScythe());
-        Permanent creature = addCreatureReady(new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         Card target = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(target));
         prepareMainPhase();
@@ -218,19 +218,9 @@ class GrimReapersScytheTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(target);
     }
 
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void addActivationMana() {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-    }
-
-    private Permanent addCreatureReady(Card card) {
-        return addCreatureReady(player1, card);
     }
 
     private Permanent findPermanentByCardId(Card card) {

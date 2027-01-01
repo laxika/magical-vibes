@@ -168,8 +168,6 @@ class MatcaRiotersTest extends BaseCardTest {
 
     private Permanent addRiotersReady(Player player) {
         MatcaRioters card = new MatcaRioters();
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, card);
     }
 }

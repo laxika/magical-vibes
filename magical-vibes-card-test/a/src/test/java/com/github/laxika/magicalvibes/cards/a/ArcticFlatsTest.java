@@ -119,8 +119,6 @@ class ArcticFlatsTest extends BaseCardTest {
     }
 
     private Permanent addReadyFlats(Player player) {
-        Permanent flats = harness.addToBattlefieldAndReturn(player, new ArcticFlats());
-        flats.setSummoningSick(false);
-        return flats;
+        return addCreatureReady(player, new ArcticFlats());
     }
 }

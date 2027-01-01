@@ -153,9 +153,7 @@ class ThievesToolsTest extends BaseCardTest {
     }
 
     private Permanent addToolsReady(Player player) {
-        Permanent tools = harness.addToBattlefieldAndReturn(player, new ThievesTools());
-        tools.setSummoningSick(false);
-        return tools;
+        return addCreatureReady(player, new ThievesTools());
     }
 
     @Test

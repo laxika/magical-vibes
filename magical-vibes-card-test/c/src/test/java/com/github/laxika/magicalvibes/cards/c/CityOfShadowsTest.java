@@ -137,8 +137,6 @@ class CityOfShadowsTest extends BaseCardTest {
     }
 
     private Permanent addReadyCity() {
-        Permanent city = harness.addToBattlefieldAndReturn(player1, new CityOfShadows());
-        city.setSummoningSick(false);
-        return city;
+        return addCreatureReady(player1, new CityOfShadows());
     }
 }

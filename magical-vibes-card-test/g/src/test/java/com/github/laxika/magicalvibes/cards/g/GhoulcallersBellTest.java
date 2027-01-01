@@ -191,8 +191,6 @@ class GhoulcallersBellTest extends BaseCardTest {
     }
 
     private Permanent addReadyBell(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new GhoulcallersBell());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new GhoulcallersBell());
     }
 }

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -33,7 +32,7 @@ class BretagardStrongholdTest extends BaseCardTest {
     @Test
     @DisplayName("Tap ability adds one green mana")
     void tapAddsGreenMana() {
-        Permanent stronghold = addReady(player1, new BretagardStronghold());
+        Permanent stronghold = addCreatureReady(player1, new BretagardStronghold());
 
         harness.activateAbility(player1, 0, 0, null, null);
 
@@ -45,9 +44,9 @@ class BretagardStrongholdTest extends BaseCardTest {
     @Test
     @DisplayName("Puts counters on and grants vigilance and lifelink to two creatures")
     void boostsTwoCreatures() {
-        Permanent stronghold = addReady(player1, new BretagardStronghold());
-        Permanent first = addReady(player1, new GrizzledOutrider());
-        Permanent second = addReady(player1, new GrizzledOutrider());
+        Permanent stronghold = addCreatureReady(player1, new BretagardStronghold());
+        Permanent first = addCreatureReady(player1, new GrizzledOutrider());
+        Permanent second = addCreatureReady(player1, new GrizzledOutrider());
         addManaForAbility();
 
         harness.activateAbilityWithMultiTargets(player1, 0, 1,
@@ -67,8 +66,8 @@ class BretagardStrongholdTest extends BaseCardTest {
     @Test
     @DisplayName("May target only one creature")
     void singleTargetAllowed() {
-        addReady(player1, new BretagardStronghold());
-        Permanent bear = addReady(player1, new GrizzledOutrider());
+        addCreatureReady(player1, new BretagardStronghold());
+        Permanent bear = addCreatureReady(player1, new GrizzledOutrider());
         addManaForAbility();
 
         harness.activateAbilityWithMultiTargets(player1, 0, 1, List.of(bear.getId()));
@@ -82,8 +81,8 @@ class BretagardStrongholdTest extends BaseCardTest {
     @Test
     @DisplayName("Ability can target only creatures you control")
     void cannotTargetOpponentCreature() {
-        addReady(player1, new BretagardStronghold());
-        Permanent opponentCreature = addReady(player2, new GrizzledOutrider());
+        addCreatureReady(player1, new BretagardStronghold());
+        Permanent opponentCreature = addCreatureReady(player2, new GrizzledOutrider());
         addManaForAbility();
 
         assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(
@@ -94,8 +93,8 @@ class BretagardStrongholdTest extends BaseCardTest {
     @Test
     @DisplayName("Activation is sorcery speed only")
     void sorcerySpeedOnly() {
-        addReady(player1, new BretagardStronghold());
-        Permanent bear = addReady(player1, new GrizzledOutrider());
+        addCreatureReady(player1, new BretagardStronghold());
+        Permanent bear = addCreatureReady(player1, new GrizzledOutrider());
         addManaForAbility();
         harness.forceActivePlayer(player2);
 
@@ -107,8 +106,8 @@ class BretagardStrongholdTest extends BaseCardTest {
     @Test
     @DisplayName("Granted keywords wear off at end of turn")
     void keywordsWearOffAtEndOfTurn() {
-        addReady(player1, new BretagardStronghold());
-        Permanent bear = addReady(player1, new GrizzledOutrider());
+        addCreatureReady(player1, new BretagardStronghold());
+        Permanent bear = addCreatureReady(player1, new GrizzledOutrider());
         addManaForAbility();
 
         harness.activateAbilityWithMultiTargets(player1, 0, 1, List.of(bear.getId()));
@@ -128,7 +127,7 @@ class BretagardStrongholdTest extends BaseCardTest {
     @Test
     @DisplayName("Zero targets are allowed and costs are paid before resolution")
     void zeroTargetsAllowed() {
-        Permanent stronghold = addReady(player1, new BretagardStronghold());
+        Permanent stronghold = addCreatureReady(player1, new BretagardStronghold());
         addManaForAbility();
 
         harness.activateAbilityWithMultiTargets(player1, 0, 1, List.of());
@@ -148,8 +147,8 @@ class BretagardStrongholdTest extends BaseCardTest {
     @Test
     @DisplayName("The same creature cannot be targeted twice")
     void duplicateTargetRejected() {
-        Permanent stronghold = addReady(player1, new BretagardStronghold());
-        Permanent creature = addReady(player1, new GrizzledOutrider());
+        Permanent stronghold = addCreatureReady(player1, new BretagardStronghold());
+        Permanent creature = addCreatureReady(player1, new GrizzledOutrider());
         addManaForAbility();
 
         assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(
@@ -162,10 +161,10 @@ class BretagardStrongholdTest extends BaseCardTest {
     @Test
     @DisplayName("More than two targets are rejected")
     void threeTargetsRejected() {
-        addReady(player1, new BretagardStronghold());
-        Permanent first = addReady(player1, new GrizzledOutrider());
-        Permanent second = addReady(player1, new GrizzledOutrider());
-        Permanent third = addReady(player1, new GrizzledOutrider());
+        addCreatureReady(player1, new BretagardStronghold());
+        Permanent first = addCreatureReady(player1, new GrizzledOutrider());
+        Permanent second = addCreatureReady(player1, new GrizzledOutrider());
+        Permanent third = addCreatureReady(player1, new GrizzledOutrider());
         addManaForAbility();
 
         assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(
@@ -176,8 +175,8 @@ class BretagardStrongholdTest extends BaseCardTest {
     @Test
     @DisplayName("A land you control is not a legal target")
     void noncreatureTargetRejected() {
-        addReady(player1, new BretagardStronghold());
-        Permanent land = addReady(player1, new BretagardStronghold());
+        addCreatureReady(player1, new BretagardStronghold());
+        Permanent land = addCreatureReady(player1, new BretagardStronghold());
         addManaForAbility();
 
         assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(
@@ -188,9 +187,9 @@ class BretagardStrongholdTest extends BaseCardTest {
     @Test
     @DisplayName("A tapped Stronghold cannot activate its sacrifice ability")
     void tappedSourceCannotActivate() {
-        Permanent stronghold = addReady(player1, new BretagardStronghold());
+        Permanent stronghold = addCreatureReady(player1, new BretagardStronghold());
         stronghold.tap();
-        Permanent creature = addReady(player1, new GrizzledOutrider());
+        Permanent creature = addCreatureReady(player1, new GrizzledOutrider());
         addManaForAbility();
 
         assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(
@@ -202,8 +201,8 @@ class BretagardStrongholdTest extends BaseCardTest {
     @Test
     @DisplayName("Activation is forbidden during combat on your own turn")
     void cannotActivateOutsideMainPhase() {
-        addReady(player1, new BretagardStronghold());
-        Permanent creature = addReady(player1, new GrizzledOutrider());
+        addCreatureReady(player1, new BretagardStronghold());
+        Permanent creature = addCreatureReady(player1, new GrizzledOutrider());
         addManaForAbility();
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
 
@@ -215,9 +214,9 @@ class BretagardStrongholdTest extends BaseCardTest {
     @Test
     @DisplayName("A target that changes controller is skipped while the remaining target is boosted")
     void resolvesOnlyForStillControlledTarget() {
-        addReady(player1, new BretagardStronghold());
-        Permanent first = addReady(player1, new GrizzledOutrider());
-        Permanent second = addReady(player1, new GrizzledOutrider());
+        addCreatureReady(player1, new BretagardStronghold());
+        Permanent first = addCreatureReady(player1, new GrizzledOutrider());
+        Permanent second = addCreatureReady(player1, new GrizzledOutrider());
         addManaForAbility();
         harness.activateAbilityWithMultiTargets(player1, 0, 1,
                 List.of(first.getId(), second.getId()));
@@ -237,8 +236,8 @@ class BretagardStrongholdTest extends BaseCardTest {
     @Test
     @DisplayName("No effects apply when the only target changes controller")
     void allTargetsIllegal() {
-        addReady(player1, new BretagardStronghold());
-        Permanent creature = addReady(player1, new GrizzledOutrider());
+        addCreatureReady(player1, new BretagardStronghold());
+        Permanent creature = addCreatureReady(player1, new GrizzledOutrider());
         addManaForAbility();
         harness.activateAbilityWithMultiTargets(player1, 0, 1, List.of(creature.getId()));
 
@@ -256,8 +255,8 @@ class BretagardStrongholdTest extends BaseCardTest {
     @Test
     @DisplayName("Activation requires an empty stack even during your main phase")
     void cannotActivateWithAbilityOnStack() {
-        addReady(player1, new BretagardStronghold());
-        Permanent second = addReady(player1, new BretagardStronghold());
+        addCreatureReady(player1, new BretagardStronghold());
+        Permanent second = addCreatureReady(player1, new BretagardStronghold());
         addManaForAbility();
         addManaForAbility();
         harness.activateAbilityWithMultiTargets(player1, 0, 1, List.of());
@@ -268,12 +267,6 @@ class BretagardStrongholdTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(second);
         assertThat(second.isTapped()).isFalse();
         assertThat(gd.stack).hasSize(1);
-    }
-
-    private Permanent addReady(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 
     private void addManaForAbility() {

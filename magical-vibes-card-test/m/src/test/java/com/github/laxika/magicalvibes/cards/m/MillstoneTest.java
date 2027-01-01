@@ -265,8 +265,6 @@ class MillstoneTest extends BaseCardTest {
         assertThat(gd.status).isNotEqualTo(com.github.laxika.magicalvibes.model.GameStatus.FINISHED);
     }
     private Permanent addReadyMillstone(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new Millstone());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new Millstone());
     }
 }

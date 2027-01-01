@@ -146,14 +146,11 @@ class GlassCastHeartTest extends BaseCardTest {
     }
 
     private Permanent addHeart() {
-        Permanent heart = harness.addToBattlefieldAndReturn(player1, new GlassCastHeart());
-        heart.setSummoningSick(false);
-        return heart;
+        return addCreatureReady(player1, new GlassCastHeart());
     }
 
     private void addVampire(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new VisceraSeer());
-        permanent.setSummoningSick(false);
+        addCreatureReady(player, new VisceraSeer());
     }
 
     private void addBloodToken(Player player) {

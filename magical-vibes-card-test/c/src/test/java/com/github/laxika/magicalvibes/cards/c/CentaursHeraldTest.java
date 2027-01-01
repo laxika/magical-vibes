@@ -62,9 +62,7 @@ class CentaursHeraldTest extends BaseCardTest {
     }
 
     private Permanent addReadyHerald(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CentaursHerald());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new CentaursHerald());
     }
 
     @Test

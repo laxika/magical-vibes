@@ -71,7 +71,7 @@ class NightmareVoidTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(nightmareVoid));
         harness.setLibrary(player1, milled);
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
         harness.handleGraveyardCardChosen(player1, 0);
@@ -90,7 +90,7 @@ class NightmareVoidTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(nightmareVoid));
         harness.setLibrary(player1, List.of(topCard, new Forest()));
 
-        resolveDraw();
+        drawCard(player1);
         harness.handleGraveyardCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
@@ -106,7 +106,7 @@ class NightmareVoidTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(nightmareVoid));
         harness.setLibrary(player1, List.of(topCard));
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
@@ -136,7 +136,7 @@ class NightmareVoidTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(unchosen, chosen));
         harness.setLibrary(player1, List.of(first, second, remaining));
 
-        resolveDraw();
+        drawCard(player1);
         harness.handleGraveyardCardChosen(player1, 1);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(chosen);
@@ -156,7 +156,7 @@ class NightmareVoidTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(nightmareVoid));
         harness.setLibrary(player1, List.of(top, remaining));
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(top);
@@ -169,9 +169,5 @@ class NightmareVoidTest extends BaseCardTest {
         harness.setHand(player1, List.of(new NightmareVoid()));
         harness.addMana(player1, ManaColor.BLACK, 4);
         harness.castAndResolveSorcery(player1, 0, targetId);
-    }
-
-    private void resolveDraw() {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
     }
 }

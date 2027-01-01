@@ -143,8 +143,6 @@ class MimicTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(mimic.getCard());
     }
     private Permanent addMimicReady() {
-        Permanent mimic = harness.addToBattlefieldAndReturn(player1, new Mimic());
-        mimic.setSummoningSick(false);
-        return mimic;
+        return addCreatureReady(player1, new Mimic());
     }
 }

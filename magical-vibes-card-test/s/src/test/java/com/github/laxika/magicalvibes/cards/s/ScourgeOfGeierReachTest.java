@@ -99,13 +99,10 @@ class ScourgeOfGeierReachTest extends BaseCardTest {
     }
 
     private Permanent addScourge(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ScourgeOfGeierReach());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ScourgeOfGeierReach());
     }
 
     private void addCreature(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new WalkingCorpse());
-        perm.setSummoningSick(false);
+        addCreatureReady(player, new WalkingCorpse());
     }
 }

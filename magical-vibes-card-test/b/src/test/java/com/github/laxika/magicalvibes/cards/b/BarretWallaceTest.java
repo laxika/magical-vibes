@@ -154,8 +154,7 @@ class BarretWallaceTest extends BaseCardTest {
     }
 
     private void attachEquipment(Player player, Permanent creature) {
-        Permanent equipment = harness.addToBattlefieldAndReturn(player, new SwiftfootBoots());
-        equipment.setSummoningSick(false);
+        Permanent equipment = addCreatureReady(player, new SwiftfootBoots());
         equipment.setAttachedTo(creature.getId());
     }
 

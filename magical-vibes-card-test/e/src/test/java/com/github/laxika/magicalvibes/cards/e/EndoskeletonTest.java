@@ -247,15 +247,11 @@ class EndoskeletonTest extends BaseCardTest {
     }
 
     private Permanent addReadyEndoskeleton(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new Endoskeleton());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new Endoskeleton());
     }
 
     private Permanent addReadyGuma(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new Guma());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new Guma());
     }
 
     private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {

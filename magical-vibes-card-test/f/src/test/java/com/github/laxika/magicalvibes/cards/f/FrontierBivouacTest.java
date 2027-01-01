@@ -63,9 +63,7 @@ class FrontierBivouacTest extends BaseCardTest {
     }
 
     private Permanent addBivouacReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new FrontierBivouac());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new FrontierBivouac());
     }
 
     @ParameterizedTest

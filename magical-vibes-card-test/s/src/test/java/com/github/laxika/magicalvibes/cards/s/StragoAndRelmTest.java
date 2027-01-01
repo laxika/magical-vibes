@@ -217,8 +217,7 @@ class StragoAndRelmTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.forceActivePlayer(player1);
         harness.setLibrary(player2, library);
-        Permanent source = harness.addToBattlefieldAndReturn(player1, new StragoAndRelm());
-        source.setSummoningSick(false);
+        addCreatureReady(player1, new StragoAndRelm());
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 

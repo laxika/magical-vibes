@@ -22,7 +22,7 @@ class LlanowarDruidTest extends BaseCardTest {
         Permanent myNonForestLand = addTapped(player1, new WindingCanyons());
         Permanent theirForest = addTapped(player2, new Forest());
 
-        harness.activateAbility(player1, indexOf(player1, druid), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, druid), null, null);
         harness.passBothPriorities();
 
         assertThat(myForest.isTapped()).isFalse();
@@ -34,7 +34,7 @@ class LlanowarDruidTest extends BaseCardTest {
     void sacrificesItselfAsCost() {
         Permanent druid = addDruid(player1);
 
-        harness.activateAbility(player1, indexOf(player1, druid), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, druid), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(druid);
@@ -46,7 +46,7 @@ class LlanowarDruidTest extends BaseCardTest {
         Permanent druid = addDruid(player1);
         druid.tap();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, druid), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, druid), null, null))
                 .hasMessageContaining("already tapped");
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(druid);
     }
@@ -56,7 +56,7 @@ class LlanowarDruidTest extends BaseCardTest {
         Permanent druid = addDruid(player1);
         Permanent forest = addTapped(player1, new Forest());
 
-        harness.activateAbility(player1, indexOf(player1, druid), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, druid), null, null);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(druid);
         harness.assertInGraveyard(player1, "Llanowar Druid");
@@ -75,7 +75,7 @@ class LlanowarDruidTest extends BaseCardTest {
         druid.setSummoningSick(true);
         Permanent forest = addTapped(player1, new Forest());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, druid), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, druid), null, null))
                 .hasMessageContaining("summoning sickness");
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(druid);
@@ -89,13 +89,8 @@ class LlanowarDruidTest extends BaseCardTest {
     }
 
     private Permanent addTapped(Player player, Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, card);
         perm.tap();
         return perm;
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

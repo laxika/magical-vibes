@@ -22,7 +22,7 @@ class MysteriousTomeTest extends BaseCardTest {
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(player1, tome), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, tome), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 1);
@@ -35,7 +35,7 @@ class MysteriousTomeTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, tome), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, tome), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
@@ -48,7 +48,7 @@ class MysteriousTomeTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Island());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, tome), null, land.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, tome), null, land.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -57,7 +57,7 @@ class MysteriousTomeTest extends BaseCardTest {
         Permanent tome = addTransformedTome(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, tome), null, tome.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, tome), null, tome.getId());
         harness.passBothPriorities();
 
         assertThat(tome.isTapped()).isTrue();
@@ -71,7 +71,7 @@ class MysteriousTomeTest extends BaseCardTest {
         target.tap();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, tome), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, tome), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(target.isTapped()).isTrue();
@@ -84,7 +84,7 @@ class MysteriousTomeTest extends BaseCardTest {
         Permanent target = addTomeReady(player2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, tome), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, tome), null, target.getId());
         gd.playerBattlefields.get(player2.getId()).remove(target);
         harness.passBothPriorities();
 
@@ -99,7 +99,7 @@ class MysteriousTomeTest extends BaseCardTest {
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(player1, tome), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, tome), null, null);
         gd.playerBattlefields.get(player1.getId()).remove(tome);
         harness.passBothPriorities();
 
@@ -115,20 +115,20 @@ class MysteriousTomeTest extends BaseCardTest {
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        harness.activateAbility(player1, indexOf(player1, tome), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, tome), null, null);
         harness.passBothPriorities();
         assertThat(tome.isTransformed()).isTrue();
         assertThat(tome.isTapped()).isTrue();
 
         tome.untap();
-        harness.activateAbility(player1, indexOf(player1, tome), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, tome), null, target.getId());
         harness.passBothPriorities();
         assertThat(tome.isTransformed()).isFalse();
         assertThat(tome.isTapped()).isTrue();
         assertThat(target.isTapped()).isTrue();
 
         tome.untap();
-        harness.activateAbility(player1, indexOf(player1, tome), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, tome), null, null);
         harness.passBothPriorities();
 
         assertThat(tome.isTransformed()).isTrue();
@@ -145,9 +145,5 @@ class MysteriousTomeTest extends BaseCardTest {
         tome.setCard(tome.getOriginalCard().getBackFaceCard());
         tome.setTransformed(true);
         return tome;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

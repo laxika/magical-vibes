@@ -33,7 +33,7 @@ class CloneShellTest extends BaseCardTest {
     @Test
     @DisplayName("ETB presents top 4 cards for imprint choice")
     void etbPresentsTopFourCards() {
-        setupTopCards(List.of(new GrizzlyBears(), new Shock(), new Plains(), new LlanowarElves()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new Shock(), new Plains(), new LlanowarElves()));
         harness.setHand(player1, List.of(new CloneShell()));
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.forceActivePlayer(player1);
@@ -55,7 +55,7 @@ class CloneShellTest extends BaseCardTest {
         Shock shock = new Shock();
         Plains plains = new Plains();
         LlanowarElves elves = new LlanowarElves();
-        setupTopCards(List.of(bears, shock, plains, elves));
+        harness.setLibrary(player1, List.of(bears, shock, plains, elves));
         harness.setHand(player1, List.of(new CloneShell()));
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.forceActivePlayer(player1);
@@ -89,7 +89,7 @@ class CloneShellTest extends BaseCardTest {
         Shock shock = new Shock();
         Plains plains = new Plains();
         LlanowarElves elves = new LlanowarElves();
-        setupTopCards(List.of(bears, shock, plains, elves));
+        harness.setLibrary(player1, List.of(bears, shock, plains, elves));
         harness.setHand(player1, List.of(new CloneShell()));
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.forceActivePlayer(player1);
@@ -352,10 +352,6 @@ class CloneShellTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.castAndResolveInstant(player2, 0, shellId);
         harness.passBothPriorities();
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private int indexOf(List<Card> cards, String name) {

@@ -187,14 +187,10 @@ class TrainingDroneTest extends BaseCardTest {
     }
 
     private Permanent addDroneReady(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new TrainingDrone());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new TrainingDrone());
     }
 
     private Permanent addScimitarReady(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new LeoninScimitar());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new LeoninScimitar());
     }
 }

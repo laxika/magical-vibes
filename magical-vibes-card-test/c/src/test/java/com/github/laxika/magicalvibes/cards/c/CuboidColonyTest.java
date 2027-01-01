@@ -27,14 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class CuboidColonyTest extends BaseCardTest {
 
     private Permanent addColony(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CuboidColony());
-        perm.setSummoningSick(false);
-        return perm;
-    }
-
-    private void setUpMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        return addCreatureReady(player, new CuboidColony());
     }
 
     @Nested
@@ -88,7 +81,7 @@ class CuboidColonyTest extends BaseCardTest {
         @DisplayName("Casting a two-mana spell puts a +1/+1 counter on the 1/1 (2 > 1)")
         void twoManaSpellAddsCounter() {
             Permanent colony = addColony(player1);
-            setUpMainPhase(player1);
+            prepareMainPhase(player1);
 
             harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
             harness.passBothPriorities();
@@ -100,7 +93,7 @@ class CuboidColonyTest extends BaseCardTest {
         @DisplayName("Casting a one-mana spell adds no counter (1 is not greater than power or toughness)")
         void oneManaSpellAddsNoCounter() {
             Permanent colony = addColony(player1);
-            setUpMainPhase(player1);
+            prepareMainPhase(player1);
 
             harness.addMana(player1, ManaColor.RED, 1);
             harness.setHand(player1, List.of(new Shock()));
@@ -112,7 +105,7 @@ class CuboidColonyTest extends BaseCardTest {
         @Test
         void opponentsSpellDoesNotIncrement() {
             Permanent colony = addColony(player1);
-            setUpMainPhase(player2);
+            prepareMainPhase(player2);
 
             harness.castFromHand(player2, new CuboidColony(), "{G}{U}");
             resolveAllTriggers();
@@ -123,7 +116,7 @@ class CuboidColonyTest extends BaseCardTest {
 
         @Test
         void colonyDoesNotIncrementFromItsOwnCast() {
-            setUpMainPhase(player1);
+            prepareMainPhase(player1);
 
             harness.castFromHand(player1, new CuboidColony(), "{G}{U}");
             resolveAllTriggers();
@@ -135,7 +128,7 @@ class CuboidColonyTest extends BaseCardTest {
         void equalManaSpentDoesNotIncrementAnAlreadyGrownColony() {
             Permanent colony = addColony(player1);
             colony.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-            setUpMainPhase(player1);
+            prepareMainPhase(player1);
 
             harness.castFromHand(player1, new CuboidColony(), "{G}{U}");
             resolveAllTriggers();
@@ -146,7 +139,7 @@ class CuboidColonyTest extends BaseCardTest {
         @Test
         void overlappingTriggersRecheckSizeAtResolution() {
             Permanent colony = addColony(player1);
-            setUpMainPhase(player1);
+            prepareMainPhase(player1);
 
             harness.castFromHand(player1, new CuboidColony(), "{G}{U}");
             harness.castFromHand(player1, new CuboidColony(), "{G}{U}");
@@ -160,7 +153,7 @@ class CuboidColonyTest extends BaseCardTest {
         void manaGreaterThanOnlyToughnessStillIncrements() {
             Permanent colony = addColony(player1);
             PermanentGrants.setPowerBoost(gd, colony, 2);
-            setUpMainPhase(player1);
+            prepareMainPhase(player1);
 
             harness.castFromHand(player1, new CuboidColony(), "{G}{U}");
             resolveAllTriggers();
@@ -172,7 +165,7 @@ class CuboidColonyTest extends BaseCardTest {
         void manaGreaterThanOnlyPowerStillIncrements() {
             Permanent colony = addColony(player1);
             PermanentGrants.setToughnessBoost(gd, colony, 2);
-            setUpMainPhase(player1);
+            prepareMainPhase(player1);
 
             harness.castFromHand(player1, new CuboidColony(), "{G}{U}");
             resolveAllTriggers();

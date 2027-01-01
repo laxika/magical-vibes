@@ -69,7 +69,7 @@ class SorcererClassTest extends BaseCardTest {
         harness.activateAbility(player1, battlefieldIndex(creature), 0, null, null);
         harness.handleListChoice(player1, "BLUE");
 
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.activateAbility(player1, battlefieldIndex(sorcererClass), 1, null, null);
@@ -150,7 +150,7 @@ class SorcererClassTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.assertLife(player2, 18);
 
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -172,7 +172,7 @@ class SorcererClassTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLUE");
         harness.setHand(player1, List.of(new SorcererClass()));
         harness.addMana(player1, ManaColor.RED, 1);
-        prepareForSorcery();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.castEnchantment(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
@@ -198,7 +198,7 @@ class SorcererClassTest extends BaseCardTest {
         levelUpToThree(sorcererClass);
         harness.activateAbility(player1, battlefieldIndex(creature), 0, null, null);
         harness.handleListChoice(player1, "RED");
-        prepareForSorcery();
+        prepareMainPhase();
         harness.setHand(player1, List.of(new PriceOfLoyalty()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.setLife(player2, 20);
@@ -214,7 +214,7 @@ class SorcererClassTest extends BaseCardTest {
     @Test
     void cannotSkipLevelTwoOrGainLevelsAtInstantSpeed() {
         Permanent sorcererClass = harness.addToBattlefieldAndReturn(player1, new SorcererClass());
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -263,7 +263,7 @@ class SorcererClassTest extends BaseCardTest {
     }
 
     private void levelUpToTwo(Permanent sorcererClass) {
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.activateAbility(player1, battlefieldIndex(sorcererClass), 0, null, null);
@@ -272,21 +272,11 @@ class SorcererClassTest extends BaseCardTest {
 
     private void levelUpToThree(Permanent sorcererClass) {
         levelUpToTwo(sorcererClass);
-        prepareForSorcery();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.activateAbility(player1, battlefieldIndex(sorcererClass), 1, null, null);
         harness.passBothPriorities();
-    }
-
-    private void prepareForSorcery() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

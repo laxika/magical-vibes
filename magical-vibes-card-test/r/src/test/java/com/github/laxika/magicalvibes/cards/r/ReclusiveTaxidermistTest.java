@@ -137,9 +137,7 @@ class ReclusiveTaxidermistTest extends BaseCardTest {
     }
 
     private Permanent addReadyTaxidermist() {
-        Permanent taxidermist = harness.addToBattlefieldAndReturn(player1, new ReclusiveTaxidermist());
-        taxidermist.setSummoningSick(false);
-        return taxidermist;
+        return addCreatureReady(player1, new ReclusiveTaxidermist());
     }
 
     private List<Card> graveyardWithCreatureCards(int count) {

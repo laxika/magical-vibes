@@ -205,8 +205,6 @@ class TrespassingSouleaterTest extends BaseCardTest {
 
 
     private Permanent addSouleaterReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new TrespassingSouleater());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new TrespassingSouleater());
     }
 }

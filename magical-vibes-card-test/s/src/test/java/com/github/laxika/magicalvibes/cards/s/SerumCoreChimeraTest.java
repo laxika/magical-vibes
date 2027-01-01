@@ -234,8 +234,7 @@ class SerumCoreChimeraTest extends BaseCardTest {
     }
 
     private Permanent addReadyChimera(int oilCounters) {
-        Permanent chimera = harness.addToBattlefieldAndReturn(player1, new SerumCoreChimera());
-        chimera.setSummoningSick(false);
+        Permanent chimera = addCreatureReady(player1, new SerumCoreChimera());
         chimera.setCounterCount(CounterType.OIL, oilCounters);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

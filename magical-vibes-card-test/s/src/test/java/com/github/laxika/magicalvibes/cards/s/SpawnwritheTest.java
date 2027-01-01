@@ -17,9 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SpawnwritheTest extends BaseCardTest {
 
     private Permanent addReadySpawnwrithe() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new Spawnwrithe());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player1, new Spawnwrithe());
     }
 
     @Test

@@ -248,9 +248,7 @@ class GeneralsKabutoTest extends BaseCardTest {
     }
 
     private Permanent addKabutoReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new GeneralsKabuto());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new GeneralsKabuto());
     }
 
     private Permanent addKabutoAttached(Player player, Permanent creature) {

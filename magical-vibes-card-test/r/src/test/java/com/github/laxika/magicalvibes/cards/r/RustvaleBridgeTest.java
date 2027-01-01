@@ -92,8 +92,6 @@ class RustvaleBridgeTest extends BaseCardTest {
     }
 
     private Permanent addReadyBridge() {
-        Permanent bridge = harness.addToBattlefieldAndReturn(player1, new RustvaleBridge());
-        bridge.setSummoningSick(false);
-        return bridge;
+        return addCreatureReady(player1, new RustvaleBridge());
     }
 }

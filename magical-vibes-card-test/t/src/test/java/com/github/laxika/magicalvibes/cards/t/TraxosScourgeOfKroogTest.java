@@ -195,9 +195,7 @@ class TraxosScourgeOfKroogTest extends BaseCardTest {
     }
 
     private Permanent addTraxosReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new TraxosScourgeOfKroog());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new TraxosScourgeOfKroog());
     }
 
 }

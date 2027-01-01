@@ -198,8 +198,6 @@ class BargainingTableTest extends BaseCardTest {
     }
 
     private Permanent addTable() {
-        Permanent table = harness.addToBattlefieldAndReturn(player1, new BargainingTable());
-        table.setSummoningSick(false);
-        return table;
+        return addCreatureReady(player1, new BargainingTable());
     }
 }

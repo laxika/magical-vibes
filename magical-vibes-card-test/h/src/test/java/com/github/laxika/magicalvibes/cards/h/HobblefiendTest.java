@@ -43,9 +43,7 @@ class HobblefiendTest extends BaseCardTest {
     }
 
     private Permanent addHobblefiendReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new Hobblefiend());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new Hobblefiend());
     }
 
     @Test

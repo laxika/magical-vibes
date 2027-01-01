@@ -214,8 +214,4 @@ class AladdinTest extends BaseCardTest {
     private Permanent addArtifact(Player player) {
         return harness.addToBattlefieldAndReturn(player, new LeoninScimitar());
     }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
 }

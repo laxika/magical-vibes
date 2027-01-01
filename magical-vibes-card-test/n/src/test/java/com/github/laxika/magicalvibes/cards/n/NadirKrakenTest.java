@@ -26,7 +26,7 @@ class NadirKrakenTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new NyxbornColossus()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        draw();
+        drawCard(player1);
         resolveTopOfStack();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -51,7 +51,7 @@ class NadirKrakenTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new NyxbornColossus()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        draw();
+        drawCard(player1);
         resolveTopOfStack();
         harness.handleMayAbilityChosen(player1, false);
 
@@ -67,7 +67,7 @@ class NadirKrakenTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new NyxbornColossus()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        draw();
+        drawCard(player1);
         resolveTopOfStack();
         harness.handleMayAbilityChosen(player1, true);
 
@@ -84,7 +84,7 @@ class NadirKrakenTest extends BaseCardTest {
         Permanent kraken = harness.addToBattlefieldAndReturn(player1, new NadirKraken());
         harness.setLibrary(player1, List.of(new NyxbornColossus()));
 
-        draw();
+        drawCard(player1);
         resolveTopOfStack();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
 
@@ -149,7 +149,7 @@ class NadirKrakenTest extends BaseCardTest {
         harness.setHand(player2, List.of(new FinalDeath()));
         harness.addMana(player2, ManaColor.BLACK, 5);
 
-        draw();
+        drawCard(player1);
         harness.castAndResolveInstant(player2, 0, kraken.getId());
         harness.assertNotOnBattlefield(player1, "Nadir Kraken");
         resolveAllTriggers();
@@ -159,10 +159,6 @@ class NadirKrakenTest extends BaseCardTest {
         assertThat(findPermanents(player2, "Tentacle")).isEmpty();
         assertThat(kraken.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
-    }
-
-    private void draw() {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
     }
 
     private void resolveTopOfStack() {

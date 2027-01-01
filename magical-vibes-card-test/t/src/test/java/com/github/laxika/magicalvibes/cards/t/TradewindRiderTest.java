@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HornedTurtle;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +27,7 @@ class TradewindRiderTest extends BaseCardTest {
 
         Permanent victim = harness.addToBattlefieldAndReturn(player2, new HornedTurtle());
 
-        harness.activateAbility(player1, indexOf(player1, rider), BOUNCE_ABILITY, null, victim.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, rider), BOUNCE_ABILITY, null, victim.getId());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Horned Turtle");
@@ -48,7 +47,7 @@ class TradewindRiderTest extends BaseCardTest {
 
         Permanent victim = harness.addToBattlefieldAndReturn(player2, new Forest());
 
-        harness.activateAbility(player1, indexOf(player1, rider), BOUNCE_ABILITY, null, victim.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, rider), BOUNCE_ABILITY, null, victim.getId());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Forest");
@@ -63,7 +62,7 @@ class TradewindRiderTest extends BaseCardTest {
         addReadyCreature(player1);
         prepareMainPhase();
 
-        harness.activateAbility(player1, indexOf(player1, rider), BOUNCE_ABILITY, null, rider.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, rider), BOUNCE_ABILITY, null, rider.getId());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Tradewind Rider");
@@ -80,7 +79,7 @@ class TradewindRiderTest extends BaseCardTest {
         Permanent victim = harness.addToBattlefieldAndReturn(player2, new HornedTurtle());
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, indexOf(player1, rider), BOUNCE_ABILITY, null, victim.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, rider), BOUNCE_ABILITY, null, victim.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -97,7 +96,7 @@ class TradewindRiderTest extends BaseCardTest {
         Permanent victim = harness.addToBattlefieldAndReturn(player2, new Forest());
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, indexOf(player1, rider), BOUNCE_ABILITY, null, victim.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, rider), BOUNCE_ABILITY, null, victim.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(rider.isTapped()).isFalse();
         assertThat(readyHelper.isTapped()).isFalse();
@@ -114,7 +113,7 @@ class TradewindRiderTest extends BaseCardTest {
         Permanent victim = harness.addToBattlefieldAndReturn(player2, new Forest());
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, indexOf(player1, rider), BOUNCE_ABILITY, null, victim.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, rider), BOUNCE_ABILITY, null, victim.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -127,7 +126,7 @@ class TradewindRiderTest extends BaseCardTest {
         Permanent victim = harness.addToBattlefieldAndReturn(player2, new Forest());
         prepareMainPhase();
 
-        harness.activateAbility(player1, indexOf(player1, rider), BOUNCE_ABILITY, null, victim.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, rider), BOUNCE_ABILITY, null, victim.getId());
         assertThat(rider.isTapped()).isTrue();
         assertThat(helper1.isTapped()).isTrue();
         assertThat(helper2.isTapped()).isTrue();
@@ -147,7 +146,7 @@ class TradewindRiderTest extends BaseCardTest {
         Permanent victim = harness.addToBattlefieldAndReturn(player2, new Forest());
         prepareMainPhase();
 
-        harness.activateAbility(player1, indexOf(player1, rider), BOUNCE_ABILITY, null, victim.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, rider), BOUNCE_ABILITY, null, victim.getId());
         harness.handlePermanentChosen(player1, helper2.getId());
         harness.handlePermanentChosen(player1, helper1.getId());
         assertThat(rider.isTapped()).isTrue();
@@ -168,7 +167,7 @@ class TradewindRiderTest extends BaseCardTest {
         addReadyCreature(player1);
         prepareMainPhase();
 
-        harness.activateAbility(player1, indexOf(player1, rider), BOUNCE_ABILITY, null, helper.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, rider), BOUNCE_ABILITY, null, helper.getId());
         assertThat(helper.isTapped()).isTrue();
         harness.passBothPriorities();
 
@@ -188,16 +187,10 @@ class TradewindRiderTest extends BaseCardTest {
         prepareMainPhase();
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, indexOf(player1, rider), BOUNCE_ABILITY, null, victim.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, rider), BOUNCE_ABILITY, null, victim.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(helper1.isTapped()).isFalse();
         assertThat(helper2.isTapped()).isFalse();
-    }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private Permanent addReadyRider(Player player) {
@@ -206,9 +199,5 @@ class TradewindRiderTest extends BaseCardTest {
 
     private Permanent addReadyCreature(Player player) {
         return addCreatureReady(player, new HornedTurtle());
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

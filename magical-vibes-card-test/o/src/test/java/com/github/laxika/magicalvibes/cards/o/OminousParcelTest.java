@@ -12,8 +12,8 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
 import java.util.List;
+
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -27,7 +27,7 @@ class OminousParcelTest extends BaseCardTest {
         addParcelAndMana(2);
         Card forest = new Forest();
         Card island = new Island();
-        setLibrary(forest, island, new GrizzlyBears());
+        harness.setLibrary(player1, forest, island, new GrizzlyBears());
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -72,7 +72,7 @@ class OminousParcelTest extends BaseCardTest {
     void canFailToFindEvenWithBasicLandAvailable() {
         addParcelAndMana(2);
         Card forest = new Forest();
-        setLibrary(forest);
+        harness.setLibrary(player1, forest);
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.assertNotOnBattlefield(player1, "Ominous Parcel");
@@ -89,7 +89,7 @@ class OminousParcelTest extends BaseCardTest {
     void searchWithNoBasicLandStillResolves() {
         addParcelAndMana(2);
         Card creature = new GrizzlyBears();
-        setLibrary(creature);
+        harness.setLibrary(player1, creature);
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -143,7 +143,7 @@ class OminousParcelTest extends BaseCardTest {
     void revealsTheLandPutIntoHand() {
         addParcelAndMana(2);
         Card forest = new Forest();
-        setLibrary(forest);
+        harness.setLibrary(player1, forest);
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -158,7 +158,7 @@ class OminousParcelTest extends BaseCardTest {
     @Test
     void searchWithEmptyLibraryStillResolves() {
         addParcelAndMana(2);
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -171,9 +171,5 @@ class OminousParcelTest extends BaseCardTest {
     private void addParcelAndMana(int mana) {
         harness.addToBattlefield(player1, new OminousParcel());
         harness.addMana(player1, ManaColor.COLORLESS, mana);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

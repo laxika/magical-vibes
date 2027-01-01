@@ -141,15 +141,11 @@ class PhyrexianGremlinsTest extends BaseCardTest {
     }
 
     private Permanent addReadyGremlins(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new PhyrexianGremlins());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new PhyrexianGremlins());
     }
 
     private Permanent addReadyArtifact(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new Ornithopter());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new Ornithopter());
     }
 
     private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {

@@ -310,9 +310,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
     }
 
     private Permanent addReadyTerra() {
-        Permanent terra = harness.addToBattlefieldAndReturn(player1, new TerraMagicalAdept());
-        terra.setSummoningSick(false);
-        return terra;
+        return addCreatureReady(player1, new TerraMagicalAdept());
     }
 
     private Permanent addEsperTerraWithLore(int loreCounters) {

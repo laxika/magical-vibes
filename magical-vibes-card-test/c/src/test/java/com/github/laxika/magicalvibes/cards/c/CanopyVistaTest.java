@@ -138,9 +138,7 @@ class CanopyVistaTest extends BaseCardTest {
     }
 
     private Permanent addReadyCanopyVista(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new CanopyVista());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new CanopyVista());
     }
 
     private Permanent findCanopyVista(Player player) {

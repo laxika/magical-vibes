@@ -174,9 +174,7 @@ class ThranWeaponryTest extends BaseCardTest {
     }
 
     private Permanent addReadyWeaponry() {
-        Permanent weaponry = harness.addToBattlefieldAndReturn(player1, new ThranWeaponry());
-        weaponry.setSummoningSick(false);
-        return weaponry;
+        return addCreatureReady(player1, new ThranWeaponry());
     }
 
     private Permanent addReadyCreature(Player player) {

@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -29,7 +28,7 @@ class SomethingWorthSavingTest extends BaseCardTest {
     @DisplayName("Mills four, puts a chosen permanent card into hand, and gains 1 life")
     void millsReturnsPermanentAndGainsLife() {
         GrizzlyBears bears = new GrizzlyBears();
-        setTopCards(bears, new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, bears, new Shock(), new Shock(), new Shock());
         int life = gd.getLife(player1.getId());
 
         cast();
@@ -47,7 +46,7 @@ class SomethingWorthSavingTest extends BaseCardTest {
     @DisplayName("A land is a permanent card and can be put into hand")
     void returnsLand() {
         Forest forest = new Forest();
-        setTopCards(forest, new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, forest, new Shock(), new Shock(), new Shock());
 
         cast();
         chooseOfferedCards(player1, 0);
@@ -58,7 +57,7 @@ class SomethingWorthSavingTest extends BaseCardTest {
     @Test
     @DisplayName("Offers no choice when no permanent card is milled, still gains 1 life")
     void noPermanentMilled() {
-        setTopCards(new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, new Shock(), new Shock(), new Shock(), new Shock());
         int life = gd.getLife(player1.getId());
 
         cast();
@@ -72,7 +71,7 @@ class SomethingWorthSavingTest extends BaseCardTest {
     @DisplayName("May decline to put a card into hand and still gains 1 life")
     void mayDecline() {
         GrizzlyBears bears = new GrizzlyBears();
-        setTopCards(bears, new Forest(), new Shock(), new Shock());
+        harness.setLibrary(player1, bears, new Forest(), new Shock(), new Shock());
         int life = gd.getLife(player1.getId());
 
         cast();
@@ -88,9 +87,5 @@ class SomethingWorthSavingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castInstant(player1, 0);
         harness.passBothPriorities();
-    }
-
-    private void setTopCards(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

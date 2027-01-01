@@ -21,9 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AirNomadStudentTest extends BaseCardTest {
 
     private Permanent addStudent() {
-        Permanent student = harness.addToBattlefieldAndReturn(player1, new AirNomadStudent());
-        student.setSummoningSick(false);
-        return student;
+        return addCreatureReady(player1, new AirNomadStudent());
     }
 
     private void advanceToEndStep(Player activePlayer) {

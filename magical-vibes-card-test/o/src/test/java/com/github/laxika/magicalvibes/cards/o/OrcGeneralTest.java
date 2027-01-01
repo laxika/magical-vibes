@@ -133,9 +133,5 @@ class OrcGeneralTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(general), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }
 

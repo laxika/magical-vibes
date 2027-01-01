@@ -5,8 +5,6 @@ import com.github.laxika.magicalvibes.cards.e.EvolvingWilds;
 import com.github.laxika.magicalvibes.cards.s.Stonefury;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -35,7 +33,7 @@ class AkoumFirebirdTest extends BaseCardTest {
     void payingManaReturnsFirebird() {
         AkoumFirebird firebird = new AkoumFirebird();
         harness.setGraveyard(player1, List.of(firebird));
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Mountain()));
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
@@ -55,7 +53,7 @@ class AkoumFirebirdTest extends BaseCardTest {
     void decliningPaymentKeepsFirebirdInGraveyard() {
         AkoumFirebird firebird = new AkoumFirebird();
         harness.setGraveyard(player1, List.of(firebird));
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Mountain()));
 
         harness.castCreature(player1, 0);
@@ -71,7 +69,7 @@ class AkoumFirebirdTest extends BaseCardTest {
     void insufficientManaKeepsFirebirdInGraveyard() {
         AkoumFirebird firebird = new AkoumFirebird();
         harness.setGraveyard(player1, List.of(firebird));
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Mountain()));
 
         harness.castCreature(player1, 0);
@@ -86,7 +84,7 @@ class AkoumFirebirdTest extends BaseCardTest {
     @DisplayName("An opponent's land does not trigger Akoum Firebird's graveyard ability")
     void opponentLandDoesNotTrigger() {
         harness.setGraveyard(player1, List.of(new AkoumFirebird()));
-        prepareMain(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Mountain()));
 
         harness.castCreature(player2, 0);
@@ -98,7 +96,7 @@ class AkoumFirebirdTest extends BaseCardTest {
     @DisplayName("A land entering while Akoum Firebird is on the battlefield does not trigger its landfall ability")
     void landDoesNotTriggerFirebirdOnBattlefield() {
         addCreatureReady(player1, new AkoumFirebird());
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Mountain()));
 
         harness.playLand(player1, 0);
@@ -120,7 +118,7 @@ class AkoumFirebirdTest extends BaseCardTest {
     @DisplayName("Akoum Firebird returned this turn has haste and must attack")
     void newlyReturnedFirebirdMustAttackImmediately() {
         harness.setGraveyard(player1, List.of(new AkoumFirebird()));
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Mountain()));
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
@@ -138,7 +136,7 @@ class AkoumFirebirdTest extends BaseCardTest {
     @DisplayName("Six mana with only one red cannot pay {4}{R}{R}")
     void paymentRequiresTwoRedMana() {
         harness.setGraveyard(player1, List.of(new AkoumFirebird()));
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Mountain()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
@@ -157,7 +155,7 @@ class AkoumFirebirdTest extends BaseCardTest {
         AkoumFirebird first = new AkoumFirebird();
         AkoumFirebird second = new AkoumFirebird();
         harness.setGraveyard(player1, List.of(first, second));
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Mountain()));
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
@@ -178,7 +176,7 @@ class AkoumFirebirdTest extends BaseCardTest {
     void olderLandfallTriggerCannotReturnFirebirdAfterItDiesAgain() {
         AkoumFirebird firebird = new AkoumFirebird();
         harness.setGraveyard(player1, List.of(firebird));
-        prepareMain(player1);
+        prepareMainPhase(player1);
         harness.addToBattlefield(player1, new Mountain());
         harness.addToBattlefield(player1, new Mountain());
         harness.setHand(player1, List.of(new EvolvingWilds(), new Stonefury()));
@@ -202,11 +200,5 @@ class AkoumFirebirdTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Akoum Firebird");
         harness.assertNotOnBattlefield(player1, "Akoum Firebird");
-    }
-
-    private void prepareMain(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

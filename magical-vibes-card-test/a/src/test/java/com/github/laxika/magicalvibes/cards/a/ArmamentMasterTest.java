@@ -201,20 +201,14 @@ class ArmamentMasterTest extends BaseCardTest {
     }
 
     private Permanent addMasterReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ArmamentMaster());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ArmamentMaster());
     }
 
     private Permanent addBearsReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 
     private Permanent addScimitarReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new LeoninScimitar());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new LeoninScimitar());
     }
 }

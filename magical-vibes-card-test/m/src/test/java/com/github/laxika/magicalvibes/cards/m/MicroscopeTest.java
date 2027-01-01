@@ -134,8 +134,6 @@ class MicroscopeTest extends BaseCardTest {
     }
 
     private Permanent addReadyMicroscope() {
-        Permanent microscope = harness.addToBattlefieldAndReturn(player1, new Microscope());
-        microscope.setSummoningSick(false);
-        return microscope;
+        return addCreatureReady(player1, new Microscope());
     }
 }

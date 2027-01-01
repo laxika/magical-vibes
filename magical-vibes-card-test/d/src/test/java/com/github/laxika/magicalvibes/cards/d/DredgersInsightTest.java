@@ -28,7 +28,7 @@ class DredgersInsightTest extends BaseCardTest {
     @DisplayName("Mills four cards and offers an eligible milled card")
     void millsAndOffersEligibleCard() {
         Card forest = new Forest();
-        setDeck(forest, new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, forest, new Shock(), new Shock(), new Shock());
 
         castInsight();
 
@@ -42,7 +42,7 @@ class DredgersInsightTest extends BaseCardTest {
     @Test
     @DisplayName("Does not offer an enchantment milled by its enters ability")
     void doesNotOfferEnchantment() {
-        setDeck(new AlpineMoon(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, new AlpineMoon(), new Shock(), new Shock(), new Shock());
 
         castInsight();
 
@@ -85,7 +85,7 @@ class DredgersInsightTest extends BaseCardTest {
 
     @Test
     void mayDeclineToReturnEligibleCard() {
-        setDeck(new GrizzlyBears(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, new GrizzlyBears(), new Shock(), new Shock(), new Shock());
         harness.setLife(player1, 20);
 
         castInsight();
@@ -99,7 +99,7 @@ class DredgersInsightTest extends BaseCardTest {
 
     @Test
     void returnsCreatureAndTriggersLifeGain() {
-        setDeck(new GrizzlyBears(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, new GrizzlyBears(), new Shock(), new Shock(), new Shock());
         harness.setLife(player1, 20);
 
         castInsight();
@@ -115,7 +115,7 @@ class DredgersInsightTest extends BaseCardTest {
 
     @Test
     void returnsOnlyOneOfMultipleEligibleCards() {
-        setDeck(new Spellbook(), new GrizzlyBears(), new Forest(), new Shock(), new Shock());
+        harness.setLibrary(player1, new Spellbook(), new GrizzlyBears(), new Forest(), new Shock(), new Shock());
         harness.setLife(player1, 20);
 
         castInsight();
@@ -134,7 +134,7 @@ class DredgersInsightTest extends BaseCardTest {
     @Test
     void doesNotOfferCardsAlreadyInGraveyard() {
         harness.setGraveyard(player1, List.of(new GrizzlyBears(), new Spellbook()));
-        setDeck(new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, new Shock(), new Shock(), new Shock(), new Shock());
 
         castInsight();
 
@@ -146,7 +146,7 @@ class DredgersInsightTest extends BaseCardTest {
 
     @Test
     void millsRemainingCardsWhenLibraryHasFewerThanFour() {
-        setDeck(new Forest(), new Shock());
+        harness.setLibrary(player1, new Forest(), new Shock());
 
         castInsight();
         chooseOfferedCards(player1, 0);
@@ -176,7 +176,7 @@ class DredgersInsightTest extends BaseCardTest {
         harness.addToBattlefield(player2, new RestInPeace());
         harness.setLife(player1, 20);
         Card creature = new GrizzlyBears();
-        setDeck(creature, new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, creature, new Shock(), new Shock(), new Shock());
 
         castInsight();
 
@@ -200,9 +200,5 @@ class DredgersInsightTest extends BaseCardTest {
         harness.castEnchantment(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-    }
-
-    private void setDeck(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

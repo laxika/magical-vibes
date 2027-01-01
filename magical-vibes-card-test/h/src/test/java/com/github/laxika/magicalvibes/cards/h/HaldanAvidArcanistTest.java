@@ -162,11 +162,6 @@ class HaldanAvidArcanistTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertLife(player2, 18);
     }
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 
     @Test
     @DisplayName("The target player may decline the partner search")

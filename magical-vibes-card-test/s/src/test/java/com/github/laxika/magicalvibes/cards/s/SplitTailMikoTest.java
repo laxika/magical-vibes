@@ -31,10 +31,10 @@ class SplitTailMikoTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player2, new GnarledMass());
         activateMiko(miko, target.getId());
 
-        int attackerIndex = indexOf(player2, attacker);
+        int attackerIndex = battlefieldIndex(player2, attacker);
         declareAttackersAndPrepareBlockers(player2, List.of(attackerIndex));
         gs.declareBlockers(gd, player1,
-                List.of(new BlockerAssignment(indexOf(player1, target), attackerIndex)));
+                List.of(new BlockerAssignment(battlefieldIndex(player1, target), attackerIndex)));
         resolveCombat(player2);
 
         assertThat(target.getMarkedDamage()).isEqualTo(1);
@@ -51,7 +51,7 @@ class SplitTailMikoTest extends BaseCardTest {
         harness.setLife(player2, 20);
         activateMiko(miko, player2.getId());
 
-        declareAttackers(List.of(indexOf(player1, attacker)));
+        declareAttackers(List.of(battlefieldIndex(player1, attacker)));
         resolveCombat();
 
         harness.assertLife(player2, 19);
@@ -131,7 +131,7 @@ class SplitTailMikoTest extends BaseCardTest {
         Permanent miko = addCreatureReady(player1, new SplitTailMiko());
         harness.addMana(player1, ManaColor.RED, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, miko), null, player1.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, miko), null, player1.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(miko.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -144,7 +144,7 @@ class SplitTailMikoTest extends BaseCardTest {
         miko.tap();
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, miko), null, player1.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, miko), null, player1.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
     }
@@ -156,7 +156,7 @@ class SplitTailMikoTest extends BaseCardTest {
         miko.setSummoningSick(true);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, miko), null, player1.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, miko), null, player1.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(miko.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -224,7 +224,7 @@ class SplitTailMikoTest extends BaseCardTest {
         Permanent miko = addCreatureReady(player1, new SplitTailMiko());
         Permanent target = addCreatureReady(player2, new GnarledMass());
         harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.activateAbility(player1, indexOf(player1, miko), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, miko), null, target.getId());
         harness.setHand(player1, List.of(new FirstVolley(), new FirstVolley()));
         harness.addMana(player1, ManaColor.RED, 4);
 
@@ -259,13 +259,9 @@ class SplitTailMikoTest extends BaseCardTest {
 
     private void activateMiko(Permanent miko, UUID targetId) {
         harness.addMana(player1, ManaColor.WHITE, 1);
-        harness.activateAbility(player1, indexOf(player1, miko), null, targetId);
+        harness.activateAbility(player1, battlefieldIndex(player1, miko), null, targetId);
         harness.passBothPriorities();
 
         assertThat(miko.isTapped()).isTrue();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

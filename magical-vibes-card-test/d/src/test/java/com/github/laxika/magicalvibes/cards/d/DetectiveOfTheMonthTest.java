@@ -29,10 +29,10 @@ class DetectiveOfTheMonthTest extends BaseCardTest {
         addCreatureReady(player1, new DetectiveOfTheMonth());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
 
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         resolveAllTriggers();
-        draw(player1.getId());
+        drawCard(player1);
 
         assertThat(findPermanents(player1, "Detective")).hasSize(1);
         assertThat(findPermanents(player1, "Detective").getFirst().getCard().getSubtypes())
@@ -80,9 +80,9 @@ class DetectiveOfTheMonthTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setLibrary(player2, List.of(new Forest(), new Forest()));
 
-        draw(player1.getId());
-        draw(player2.getId());
-        draw(player2.getId());
+        drawCard(player1);
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Detective")).isEmpty();
@@ -95,8 +95,8 @@ class DetectiveOfTheMonthTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
 
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         resolveAllTriggers();
 
         Permanent token = findPermanent(player1, "Detective");
@@ -114,8 +114,8 @@ class DetectiveOfTheMonthTest extends BaseCardTest {
         addCreatureReady(player1, new DetectiveOfTheMonth());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
 
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Detective")).hasSize(2);
@@ -124,11 +124,11 @@ class DetectiveOfTheMonthTest extends BaseCardTest {
     @Test
     void enteringAfterSecondDrawDoesNotTriggerOnThirdDraw() {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         harness.enterBattlefieldAndReturn(player1, new DetectiveOfTheMonth());
 
-        draw(player1.getId());
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Detective")).isEmpty();
@@ -141,8 +141,8 @@ class DetectiveOfTheMonthTest extends BaseCardTest {
             harness.addToBattlefield(player1, new Forest());
         }
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         assertThat(gd.playersWithCityBlessing).doesNotContain(player1.getId());
         resolveAllTriggers();
 
@@ -189,8 +189,8 @@ class DetectiveOfTheMonthTest extends BaseCardTest {
         Permanent detective = addCreatureReady(player1, new DetectiveOfTheMonth());
         gd.playersWithCityBlessing.add(player1.getId());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         gd.playerBattlefields.get(player1.getId()).remove(detective);
         resolveAllTriggers();
 
@@ -228,8 +228,8 @@ class DetectiveOfTheMonthTest extends BaseCardTest {
         assertThat(gqs.hasLostAllAbilities(gd, detective)).isTrue();
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
 
-        draw(player1.getId());
-        draw(player1.getId());
+        drawCard(player1);
+        drawCard(player1);
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Detective")).isEmpty();
@@ -250,16 +250,6 @@ class DetectiveOfTheMonthTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(10);
         assertThat(gd.playersWithCityBlessing).doesNotContain(player1.getId());
-    }
-
-    private void draw(java.util.UUID playerId) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, playerId));
-    }
-
-    private void declareBlock(Permanent blocker, Permanent attacker) {
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
-                gd.playerBattlefields.get(player1.getId()).indexOf(attacker))));
     }
 
     @Test

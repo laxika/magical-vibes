@@ -143,8 +143,6 @@ class SummoningMateriaTest extends BaseCardTest {
     }
 
     private Permanent addReadyMateria(Player player) {
-        Permanent materia = harness.addToBattlefieldAndReturn(player, new SummoningMateria());
-        materia.setSummoningSick(false);
-        return materia;
+        return addCreatureReady(player, new SummoningMateria());
     }
 }

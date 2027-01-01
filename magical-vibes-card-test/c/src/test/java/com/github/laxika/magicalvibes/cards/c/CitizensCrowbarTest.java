@@ -155,9 +155,7 @@ class CitizensCrowbarTest extends BaseCardTest {
     }
 
     private Permanent addReadyCrowbar(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new CitizensCrowbar());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new CitizensCrowbar());
     }
 
     private Permanent addReadyArtifact(Player player) {

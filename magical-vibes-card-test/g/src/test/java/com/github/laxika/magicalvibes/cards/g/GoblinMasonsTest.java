@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.h.HulkingOgre;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +25,7 @@ class GoblinMasonsTest extends BaseCardTest {
         Permanent wall = addCreatureReady(player2, new WallOfGlare());
         Permanent sacrifice = addCreatureReady(player2, new HulkingOgre());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new RecklessAbandon()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -50,7 +49,7 @@ class GoblinMasonsTest extends BaseCardTest {
         Permanent nonWall = addCreatureReady(player2, new HulkingOgre());
         Permanent sacrifice = addCreatureReady(player2, new WallOfGlare());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new RecklessAbandon()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -70,7 +69,7 @@ class GoblinMasonsTest extends BaseCardTest {
         Permanent masons = addCreatureReady(player1, new GoblinMasons());
         Permanent sacrifice = addCreatureReady(player2, new HulkingOgre());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new RecklessAbandon()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -88,7 +87,7 @@ class GoblinMasonsTest extends BaseCardTest {
         Permanent masons = addCreatureReady(player2, new GoblinMasons());
         Permanent wall = addCreatureReady(player2, new WallOfGlare());
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new RecklessAbandon()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -109,11 +108,5 @@ class GoblinMasonsTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player1, 16);
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

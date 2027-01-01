@@ -194,8 +194,7 @@ class ScionOfTheUrDragonTest extends BaseCardTest {
     }
 
     private Permanent setUpScion() {
-        Permanent scion = harness.addToBattlefieldAndReturn(player1, new ScionOfTheUrDragon());
-        scion.setSummoningSick(false);
+        Permanent scion = addCreatureReady(player1, new ScionOfTheUrDragon());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         return scion;
     }

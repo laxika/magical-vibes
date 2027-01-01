@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -37,7 +36,7 @@ class GrafdiggersCageTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         assertThatThrownBy(() -> harness.castFlashback(player2, 0))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -50,7 +49,7 @@ class GrafdiggersCageTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         List<Integer> playable = harness.getGameActionAvailabilityService()
                 .getPlayableFlashbackIndices(gd, player2.getId());
         assertThat(playable).isEmpty();
@@ -212,11 +211,5 @@ class GrafdiggersCageTest extends BaseCardTest {
 
     private Card testCreature() {
         return new com.github.laxika.magicalvibes.cards.g.GrizzlyBears();
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

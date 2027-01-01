@@ -258,8 +258,4 @@ class JunkJetTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, original)).isEqualTo(2);
         assertThat(gqs.getEffectivePower(gd, current)).isEqualTo(4);
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

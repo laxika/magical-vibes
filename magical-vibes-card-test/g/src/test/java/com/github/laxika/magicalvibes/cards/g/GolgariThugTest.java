@@ -97,7 +97,7 @@ class GolgariThugTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(thug));
         harness.setLibrary(player1, milled);
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
         harness.handleGraveyardCardChosen(player1, 0);
@@ -116,7 +116,7 @@ class GolgariThugTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(thug));
         harness.setLibrary(player1, List.of(topCard, new GolgariBrownscale(), new Forest(), new Forest()));
 
-        resolveDraw();
+        drawCard(player1);
         harness.handleGraveyardCardChosen(player1, -1);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
@@ -132,7 +132,7 @@ class GolgariThugTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(thug));
         harness.setLibrary(player1, List.of(topCard, new GolgariBrownscale(), new Forest()));
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
@@ -173,7 +173,7 @@ class GolgariThugTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(milled.get(0), milled.get(1), milled.get(2), milled.get(3),
                 firstRemaining, lastRemaining));
 
-        resolveDraw();
+        drawCard(player1);
         harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).contains(thug).doesNotContain(firstRemaining);
@@ -190,7 +190,7 @@ class GolgariThugTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of());
         harness.setLibrary(player1, List.of(topCard, new Forest(), new Forest(), new Forest()));
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard);
@@ -208,7 +208,7 @@ class GolgariThugTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(thug));
         harness.setLibrary(player1, List.of(topCard, new Forest(), new Forest(), new Forest()));
 
-        resolveDraw();
+        drawCard(player1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player1.getId())).contains(topCard).doesNotContain(thug);
@@ -235,7 +235,7 @@ class GolgariThugTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(thug));
         harness.setLibrary(player1, milled);
 
-        resolveDraw();
+        drawCard(player1);
 
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice.playerId()).isEqualTo(player1.getId());
@@ -258,7 +258,7 @@ class GolgariThugTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(thug));
         harness.setLibrary(player1, List.of(new Forest(), creature, new Forest(), new Forest()));
 
-        resolveDraw();
+        drawCard(player1);
         harness.handleListChoice(player1, "Sages of the Anima");
 
         assertThat(gd.playerHands.get(player1.getId())).contains(creature).doesNotContain(thug);
@@ -275,7 +275,7 @@ class GolgariThugTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(thug));
         harness.setLibrary(player1, milled);
 
-        resolveDraw();
+        drawCard(player1);
 
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice.options()).containsExactlyInAnyOrder("Possessed Portal", "Dredge 4 \u2014 Golgari Thug");
@@ -284,9 +284,5 @@ class GolgariThugTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(thug);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(milled);
-    }
-
-    private void resolveDraw() {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
     }
 }

@@ -128,9 +128,7 @@ class JaggedScarArchersTest extends BaseCardTest {
     // ===== Helpers =====
 
     private Permanent addArchersReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new JaggedScarArchers());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new JaggedScarArchers());
     }
 
     @Test

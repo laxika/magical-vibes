@@ -18,10 +18,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({MemoryDeluge.class, GrizzlyBears.class, Shock.class})
 class MemoryDelugeTest extends BaseCardTest {
 
-    private void setupTopCards(Card... top) {
-        harness.setLibrary(player1, List.of(top));
-    }
-
     @Test
     @DisplayName("Looks at mana spent (4), keeps two, rest on bottom randomly (no reorder)")
     void normalCastLooksAtFourKeepsTwo() {
@@ -30,7 +26,7 @@ class MemoryDelugeTest extends BaseCardTest {
         Card c2 = new GrizzlyBears();
         Card c3 = new Shock();
         Card untouched = new GrizzlyBears();
-        setupTopCards(c0, c1, c2, c3, untouched);
+        harness.setLibrary(player1, c0, c1, c2, c3, untouched);
 
         harness.castFromHand(player1, new MemoryDeluge(), "{2}{U}{U}");
         harness.passBothPriorities();
@@ -56,7 +52,7 @@ class MemoryDelugeTest extends BaseCardTest {
     @DisplayName("Fewer than two looked-at cards: all go to hand")
     void fewerThanTwoGoToHand() {
         Card only = new GrizzlyBears();
-        setupTopCards(only);
+        harness.setLibrary(player1, only);
 
         harness.castFromHand(player1, new MemoryDeluge(), "{2}{U}{U}");
         harness.passBothPriorities();
@@ -73,7 +69,7 @@ class MemoryDelugeTest extends BaseCardTest {
         for (int i = 0; i < 8; i++) {
             top[i] = new GrizzlyBears();
         }
-        setupTopCards(top);
+        harness.setLibrary(player1, top);
 
         harness.setGraveyard(player1, List.of(new MemoryDeluge()));
         harness.addMana(player1, ManaColor.BLUE, 2);
@@ -115,7 +111,7 @@ class MemoryDelugeTest extends BaseCardTest {
     void exactlyTwoCardsGoToHandWithoutChoice() {
         Card first = new GrizzlyBears();
         Card second = new Shock();
-        setupTopCards(first, second);
+        harness.setLibrary(player1, first, second);
         harness.castFromHand(player1, new MemoryDeluge(), "{2}{U}{U}");
         harness.passBothPriorities();
 
@@ -130,7 +126,7 @@ class MemoryDelugeTest extends BaseCardTest {
         Card first = new GrizzlyBears();
         Card second = new Shock();
         Card third = new GrizzlyBears();
-        setupTopCards(first, second, third);
+        harness.setLibrary(player1, first, second, third);
         harness.castFromHand(player1, new MemoryDeluge(), "{2}{U}{U}");
         harness.passBothPriorities();
 

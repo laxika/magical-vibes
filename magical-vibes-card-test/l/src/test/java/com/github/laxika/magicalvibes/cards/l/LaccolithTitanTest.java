@@ -30,10 +30,6 @@ class LaccolithTitanTest extends BaseCardTest {
         return addCreatureReady(player2, new SkyshroudBehemoth());
     }
 
-    private void declareBlock(Permanent attacker, Permanent blocker) {
-        declareBlocks(attacker, List.of(blocker));
-    }
-
     private void declareBlocks(Permanent attacker, List<Permanent> blockers) {
         prepareDeclareBlockers();
         int attackerIdx = gd.playerBattlefields.get(player1.getId()).indexOf(attacker);
@@ -50,7 +46,7 @@ class LaccolithTitanTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         Permanent blocker = addBlocker();
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, blocker.getId());
 
         harness.passBothPriorities();
@@ -71,7 +67,7 @@ class LaccolithTitanTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         Permanent blocker = addBlocker();
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, blocker.getId());
 
         harness.passBothPriorities();
@@ -87,7 +83,7 @@ class LaccolithTitanTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         Permanent blocker = addBlocker();
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, blocker.getId());
         PermanentGrants.setPowerBoost(gd, attacker, -1);
 
@@ -135,7 +131,7 @@ class LaccolithTitanTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         Permanent blocker = addBlocker();
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, blocker.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -156,7 +152,7 @@ class LaccolithTitanTest extends BaseCardTest {
         Permanent blocker = addBlocker();
         Permanent target = addCreatureReady(player1, new SkyshroudBehemoth());
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -174,7 +170,7 @@ class LaccolithTitanTest extends BaseCardTest {
         Permanent blocker = addBlocker();
         PermanentGrants.setPowerBoost(gd, attacker, -6);
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, blocker.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -193,7 +189,7 @@ class LaccolithTitanTest extends BaseCardTest {
         Permanent attacker = addAttacker();
         Permanent blocker = addBlocker();
 
-        declareBlock(attacker, blocker);
+        declareBlocks(attacker, List.of(blocker));
         harness.handlePermanentChosen(player1, blocker.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

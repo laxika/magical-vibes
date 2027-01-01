@@ -236,9 +236,7 @@ class WestWindAvatarTest extends BaseCardTest {
     }
 
     private Permanent addReadyAvatar() {
-        Permanent avatar = harness.addToBattlefieldAndReturn(player1, new WestWindAvatar());
-        avatar.setSummoningSick(false);
-        return avatar;
+        return addCreatureReady(player1, new WestWindAvatar());
     }
 
     private void resolveEndStepTrigger() {

@@ -233,9 +233,7 @@ class ZameckGuildmageTest extends BaseCardTest {
     }
 
     private Permanent addReadyGuildmage(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ZameckGuildmage());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ZameckGuildmage());
     }
 
     private void activateCounterAbility() {

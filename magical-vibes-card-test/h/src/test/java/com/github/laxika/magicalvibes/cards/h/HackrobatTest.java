@@ -148,8 +148,6 @@ class HackrobatTest extends BaseCardTest {
     }
 
     private Permanent addHackrobat(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new Hackrobat());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new Hackrobat());
     }
 }

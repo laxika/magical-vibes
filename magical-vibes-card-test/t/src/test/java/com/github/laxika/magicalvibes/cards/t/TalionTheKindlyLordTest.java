@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -31,12 +30,6 @@ class TalionTheKindlyLordTest extends BaseCardTest {
         harness.castFromHand(player1, new TalionTheKindlyLord(), "{2}{U}{B}");
         harness.passBothPriorities();
         harness.handleListChoice(player1, Integer.toString(chosenNumber));
-    }
-
-    private void prepareOpponentMainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     @Test
@@ -65,7 +58,7 @@ class TalionTheKindlyLordTest extends BaseCardTest {
         Card drawCard = new SuntailHawk();
         harness.setLibrary(player1, List.of(drawCard));
         castTalion(2);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 2);
 
@@ -85,7 +78,7 @@ class TalionTheKindlyLordTest extends BaseCardTest {
     @DisplayName("A spell's toughness can match Talion's chosen number")
     void toughnessMatchTriggersTalion() {
         castTalion(4);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new WallOfBlossoms()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -103,7 +96,7 @@ class TalionTheKindlyLordTest extends BaseCardTest {
         Card drawCard = new SuntailHawk();
         harness.setLibrary(player1, List.of(drawCard));
         castTalion(4);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Fireball()));
         harness.addMana(player2, ManaColor.RED, 4);
 
@@ -118,7 +111,7 @@ class TalionTheKindlyLordTest extends BaseCardTest {
     @DisplayName("Nonmatching spells do not trigger Talion")
     void nonmatchingSpellDoesNotTriggerTalion() {
         castTalion(2);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new SuntailHawk()));
         harness.addMana(player2, ManaColor.WHITE, 1);
 
@@ -137,7 +130,7 @@ class TalionTheKindlyLordTest extends BaseCardTest {
         Card drawCard = new Gingerbrute();
         harness.setLibrary(player1, List.of(drawCard));
         castTalion(3);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new RedtoothVanguard()));
         harness.addMana(player2, ManaColor.GREEN, 2);
 
@@ -174,7 +167,7 @@ class TalionTheKindlyLordTest extends BaseCardTest {
         Card drawCard = new Gingerbrute();
         harness.setLibrary(player1, List.of(drawCard));
         castTalion(5);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Recall()));
         harness.addMana(player2, ManaColor.BLUE, 5);
 
@@ -192,7 +185,7 @@ class TalionTheKindlyLordTest extends BaseCardTest {
     @DisplayName("A double-X spell does not match a mana value counting only one X")
     void doubleXSpellDoesNotMatchSingleXSubtotal() {
         castTalion(3);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Recall()));
         harness.addMana(player2, ManaColor.BLUE, 5);
 
@@ -208,7 +201,7 @@ class TalionTheKindlyLordTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawCard));
         harness.setGraveyard(player1, List.of(new Fireball(), new SuntailHawk()));
         castTalion(3);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Tarmogoyf()));
         harness.addMana(player2, ManaColor.GREEN, 2);
 
@@ -243,7 +236,7 @@ class TalionTheKindlyLordTest extends BaseCardTest {
         for (int i = 0; i < 3; i++) {
             harness.addToBattlefield(player2, new Swamp());
         }
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         Card nightmare = new Nightmare();
         harness.setHand(player2, List.of(nightmare));
         nightmare.setOwnerId(player1.getId());

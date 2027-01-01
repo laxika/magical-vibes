@@ -176,8 +176,7 @@ class TransmogrifyingWandTest extends BaseCardTest {
                 .hasMessageContaining("sorcery speed");
     }
     private Permanent addReadyWand(Player player) {
-        Permanent wand = harness.addToBattlefieldAndReturn(player, new TransmogrifyingWand());
-        wand.setSummoningSick(false);
+        Permanent wand = addCreatureReady(player, new TransmogrifyingWand());
         wand.setCounterCount(CounterType.CHARGE, 3);
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

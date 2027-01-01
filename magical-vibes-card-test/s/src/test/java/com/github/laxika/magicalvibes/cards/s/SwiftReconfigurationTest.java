@@ -130,8 +130,6 @@ class SwiftReconfigurationTest extends BaseCardTest {
     }
 
     private Permanent addReadyBears() {
-        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        bears.setSummoningSick(false);
-        return bears;
+        return addCreatureReady(player1, new GrizzlyBears());
     }
 }

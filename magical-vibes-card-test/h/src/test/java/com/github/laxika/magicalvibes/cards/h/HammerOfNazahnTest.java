@@ -2,11 +2,9 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
@@ -38,8 +36,8 @@ class HammerOfNazahnTest extends BaseCardTest {
     @Test
     @DisplayName("Hammer of Nazahn may attach another entering Equipment")
     void attachesAnotherEnteringEquipment() {
-        Permanent hammer = addReady(player1, new HammerOfNazahn());
-        Permanent creature = addReady(player1, new GrizzlyBears());
+        Permanent hammer = addCreatureReady(player1, new HammerOfNazahn());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new LeoninScimitar()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -73,8 +71,8 @@ class HammerOfNazahnTest extends BaseCardTest {
     @Test
     @DisplayName("Equipped creature gets +2/+0 and indestructible")
     void equippedCreatureGetsBonus() {
-        Permanent creature = addReady(player1, new GrizzlyBears());
-        Permanent hammer = addReady(player1, new HammerOfNazahn());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        Permanent hammer = addCreatureReady(player1, new HammerOfNazahn());
         hammer.setAttachedTo(creature.getId());
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
@@ -85,8 +83,8 @@ class HammerOfNazahnTest extends BaseCardTest {
     @Test
     @DisplayName("Equip {4} attaches Hammer of Nazahn to a creature you control")
     void equipAttachesHammer() {
-        Permanent hammer = addReady(player1, new HammerOfNazahn());
-        Permanent creature = addReady(player1, new GrizzlyBears());
+        Permanent hammer = addCreatureReady(player1, new HammerOfNazahn());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.activateAbility(player1, 0, null, creature.getId());
@@ -98,8 +96,8 @@ class HammerOfNazahnTest extends BaseCardTest {
     @Test
     @DisplayName("Declining attachment of another Equipment leaves it unattached")
     void mayDeclineOtherEquipmentAttachment() {
-        addReady(player1, new HammerOfNazahn());
-        Permanent creature = addReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new HammerOfNazahn());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new LeoninScimitar()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -116,9 +114,9 @@ class HammerOfNazahnTest extends BaseCardTest {
     @Test
     @DisplayName("An opponent's entering Equipment does not trigger Hammer")
     void opponentEquipmentDoesNotTrigger() {
-        addReady(player1, new HammerOfNazahn());
-        addReady(player1, new GrizzlyBears());
-        addReady(player2, new GrizzlyBears());
+        addCreatureReady(player1, new HammerOfNazahn());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
         harness.forceActivePlayer(player2);
         harness.setHand(player2, List.of(new LeoninScimitar()));
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -135,7 +133,7 @@ class HammerOfNazahnTest extends BaseCardTest {
     @Test
     @DisplayName("Hammer enters unattached when there is no legal creature target")
     void entersWithoutLegalTarget() {
-        addReady(player2, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new HammerOfNazahn()));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
@@ -151,9 +149,9 @@ class HammerOfNazahnTest extends BaseCardTest {
     @Test
     @DisplayName("Reequipping moves both the power bonus and indestructible")
     void reequippingMovesBonuses() {
-        Permanent hammer = addReady(player1, new HammerOfNazahn());
-        Permanent first = addReady(player1, new GrizzlyBears());
-        Permanent second = addReady(player1, new GrizzlyBears());
+        Permanent hammer = addCreatureReady(player1, new HammerOfNazahn());
+        Permanent first = addCreatureReady(player1, new GrizzlyBears());
+        Permanent second = addCreatureReady(player1, new GrizzlyBears());
         hammer.setAttachedTo(first.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
@@ -166,11 +164,5 @@ class HammerOfNazahnTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, second)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, second)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, second, Keyword.INDESTRUCTIBLE)).isTrue();
-    }
-
-    private Permanent addReady(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

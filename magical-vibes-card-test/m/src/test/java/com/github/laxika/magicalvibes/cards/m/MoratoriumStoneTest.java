@@ -4,9 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.FathomSeer;
 import com.github.laxika.magicalvibes.cards.g.Gristleback;
 import com.github.laxika.magicalvibes.cards.g.GodlessShrine;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -26,7 +24,7 @@ class MoratoriumStoneTest extends BaseCardTest {
         GodlessShrine target = new GodlessShrine();
         harness.setGraveyard(player2, List.of(target));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        prepareActivation(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, target.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
@@ -42,7 +40,7 @@ class MoratoriumStoneTest extends BaseCardTest {
         Gristleback target = new Gristleback();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        prepareActivation(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, target.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
@@ -67,7 +65,7 @@ class MoratoriumStoneTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
-        prepareActivation(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 1, null, player2Target.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
@@ -91,7 +89,7 @@ class MoratoriumStoneTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
-        prepareActivation(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() ->
                 harness.activateAbility(player1, 0, 1, null, target.getId(), Zone.GRAVEYARD))
@@ -109,7 +107,7 @@ class MoratoriumStoneTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
-        prepareActivation(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 1, null, target.getId(), Zone.GRAVEYARD);
 
@@ -136,7 +134,7 @@ class MoratoriumStoneTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
-        prepareActivation(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 1, null, target.getId(), Zone.GRAVEYARD);
         harness.activateAbility(player1, 0, null, target.getId(), Zone.GRAVEYARD);
@@ -156,7 +154,7 @@ class MoratoriumStoneTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MoratoriumStone());
         harness.setHand(player2, List.of(new FathomSeer()));
         harness.addMana(player2, ManaColor.COLORLESS, 3);
-        prepareActivation(player2);
+        prepareMainPhase(player2);
         harness.castCreatureWithMorph(player2, 0);
         harness.passBothPriorities();
         harness.clearPriorityPassed();
@@ -170,7 +168,7 @@ class MoratoriumStoneTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);
-        prepareActivation(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 1, null, target.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
@@ -180,11 +178,5 @@ class MoratoriumStoneTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .containsExactlyInAnyOrder(target, faceUp.getCard());
         harness.assertInGraveyard(player1, "Moratorium Stone");
-    }
-
-    private void prepareActivation(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

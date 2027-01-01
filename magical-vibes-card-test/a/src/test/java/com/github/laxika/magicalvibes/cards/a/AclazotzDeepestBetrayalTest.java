@@ -34,7 +34,7 @@ class AclazotzDeepestBetrayalTest extends BaseCardTest {
         harness.setHand(player2, List.of(discarded));
         Permanent aclazotz = addAclazotzReady(player1);
 
-        declareAttackers(List.of(indexOf(player1, aclazotz)));
+        declareAttackers(List.of(battlefieldIndex(player1, aclazotz)));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
@@ -57,7 +57,7 @@ class AclazotzDeepestBetrayalTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(drawn));
         Permanent aclazotz = addAclazotzReady(player1);
 
-        declareAttackers(List.of(indexOf(player1, aclazotz)));
+        declareAttackers(List.of(battlefieldIndex(player1, aclazotz)));
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -69,7 +69,7 @@ class AclazotzDeepestBetrayalTest extends BaseCardTest {
     void backFaceTapsForBlackMana() {
         Permanent temple = addTempleReady(player1);
 
-        harness.activateAbility(player1, indexOf(player1, temple), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, temple), 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
         assertThat(temple.isTapped()).isTrue();
@@ -85,7 +85,7 @@ class AclazotzDeepestBetrayalTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(player1, temple), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, temple), 1, null, null);
         harness.setHand(player2, List.of(new PrimordialGnawer(), new PrimordialGnawer()));
         harness.passBothPriorities();
 
@@ -102,7 +102,7 @@ class AclazotzDeepestBetrayalTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, temple), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, temple), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -133,7 +133,7 @@ class AclazotzDeepestBetrayalTest extends BaseCardTest {
         harness.setHand(player2, List.of());
         harness.setLibrary(player1, List.of(drawn));
         Permanent aclazotz = addAclazotzReady(player1);
-        declareAttackers(List.of(indexOf(player1, aclazotz)));
+        declareAttackers(List.of(battlefieldIndex(player1, aclazotz)));
 
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
 
@@ -153,7 +153,7 @@ class AclazotzDeepestBetrayalTest extends BaseCardTest {
         Permanent tamiyo = gd.playerBattlefields.get(player2.getId()).getLast();
         tamiyo.setCounterCount(com.github.laxika.magicalvibes.model.CounterType.LOYALTY, 5);
         Permanent aclazotz = addAclazotzReady(player1);
-        declareAttackers(List.of(indexOf(player1, aclazotz)));
+        declareAttackers(List.of(battlefieldIndex(player1, aclazotz)));
         harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(protectedCard);
@@ -169,7 +169,7 @@ class AclazotzDeepestBetrayalTest extends BaseCardTest {
         harness.setHand(player2, List.of(discarded));
         harness.setLibrary(player1, List.of(new Forest()));
         Permanent aclazotz = addAclazotzReady(player1);
-        declareAttackers(List.of(indexOf(player1, aclazotz)));
+        declareAttackers(List.of(battlefieldIndex(player1, aclazotz)));
         harness.passBothPriorities();
         harness.handleCardChosen(player2, 0);
 
@@ -187,7 +187,7 @@ class AclazotzDeepestBetrayalTest extends BaseCardTest {
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.addMana(player1, ManaColor.BLACK, 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, temple), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, temple), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(temple.isTransformed()).isTrue();
         assertThat(temple.isTapped()).isFalse();
@@ -299,15 +299,5 @@ class AclazotzDeepestBetrayalTest extends BaseCardTest {
         permanent.setTransformed(true);
         permanent.setSummoningSick(false);
         return permanent;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

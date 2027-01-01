@@ -42,7 +42,7 @@ class GarrukRelentlessTest extends BaseCardTest {
         void dealsDamageAndReceivesPowerBack() {
             Permanent garruk = addFrontFace(player1, 3);
             // Add a 2/2 creature
-            Permanent target = addCreature(player2, new DarkthicketWolf());
+            Permanent target = addCreatureReady(player2, new DarkthicketWolf());
 
             int garrukIdx = gd.playerBattlefields.get(player1.getId()).indexOf(garruk);
             harness.activateAbility(player1, garrukIdx, 0, target.getId(), null);
@@ -59,7 +59,7 @@ class GarrukRelentlessTest extends BaseCardTest {
         void transformsAfterFightDroppingLoyaltyToTwo() {
             Permanent garruk = addFrontFace(player1, 3);
             // A creature with 2 power — Garruk goes to 3-2=1 loyalty, triggering transform
-            Permanent target = addCreature(player2, new WalkingCorpse());
+            Permanent target = addCreatureReady(player2, new WalkingCorpse());
 
             int garrukIdx = gd.playerBattlefields.get(player1.getId()).indexOf(garruk);
             harness.activateAbility(player1, garrukIdx, 0, target.getId(), null);
@@ -78,7 +78,7 @@ class GarrukRelentlessTest extends BaseCardTest {
         void creatureDamageToGarrukIsDoubledByFurnaceOfRath() {
             harness.addToBattlefield(player1, new FurnaceOfRath());
             Permanent garruk = addFrontFace(player1, 5);
-            Permanent target = addCreature(player2, new GrizzlyBears());
+            Permanent target = addCreatureReady(player2, new GrizzlyBears());
 
             int garrukIdx = gd.playerBattlefields.get(player1.getId()).indexOf(garruk);
             harness.activateAbility(player1, garrukIdx, 0, target.getId(), null);
@@ -93,7 +93,7 @@ class GarrukRelentlessTest extends BaseCardTest {
         void garrukDiesIfFightBringsLoyaltyToZero() {
             Permanent garruk = addFrontFace(player1, 3);
             // A creature with 3 power — Garruk goes to 3-3=0
-            Permanent target = addCreature(player2, new KessigCagebreakers());
+            Permanent target = addCreatureReady(player2, new KessigCagebreakers());
 
             int garrukIdx = gd.playerBattlefields.get(player1.getId()).indexOf(garruk);
             harness.activateAbility(player1, garrukIdx, 0, target.getId(), null);
@@ -195,7 +195,7 @@ class GarrukRelentlessTest extends BaseCardTest {
         @DisplayName("With one creature, auto-sacrifices and searches library")
         void autoSacrificesOnlyCreatureAndSearches() {
             Permanent garruk = addTransformedBackFace(player1, 3);
-            addCreature(player1, new DarkthicketWolf());
+            addCreatureReady(player1, new DarkthicketWolf());
 
             // Put a creature card in the library for the search
             Card libraryCreature = new WalkingCorpse();
@@ -224,8 +224,8 @@ class GarrukRelentlessTest extends BaseCardTest {
         @DisplayName("With multiple creatures, prompts player to choose sacrifice target")
         void promptsForSacrificeWithMultipleCreatures() {
             Permanent garruk = addTransformedBackFace(player1, 3);
-            Permanent creature1 = addCreature(player1, new DarkthicketWolf());
-            addCreature(player1, new WalkingCorpse());
+            Permanent creature1 = addCreatureReady(player1, new DarkthicketWolf());
+            addCreatureReady(player1, new WalkingCorpse());
 
             Card libraryCreature = new WalkingCorpse();
             harness.setLibrary(player1, List.of(libraryCreature));
@@ -279,7 +279,7 @@ class GarrukRelentlessTest extends BaseCardTest {
         @DisplayName("Grants trample and +X/+X where X = creature cards in graveyard")
         void grantsBoostBasedOnGraveyardCreatures() {
             Permanent garruk = addTransformedBackFace(player1, 5);
-            Permanent creature = addCreature(player1, new DarkthicketWolf());
+            Permanent creature = addCreatureReady(player1, new DarkthicketWolf());
 
             // Put 3 creature cards in graveyard
             harness.setGraveyard(player1, List.of(
@@ -304,7 +304,7 @@ class GarrukRelentlessTest extends BaseCardTest {
         @DisplayName("With no creature cards in graveyard, only grants trample (X=0)")
         void zeroCreaturesInGraveyardOnlyGrantsTrample() {
             Permanent garruk = addTransformedBackFace(player1, 5);
-            Permanent creature = addCreature(player1, new DarkthicketWolf());
+            Permanent creature = addCreatureReady(player1, new DarkthicketWolf());
 
             int garrukIdx = gd.playerBattlefields.get(player1.getId()).indexOf(garruk);
             harness.activateAbility(player1, garrukIdx, 2, null, null);
@@ -320,7 +320,7 @@ class GarrukRelentlessTest extends BaseCardTest {
         @DisplayName("Does not boost opponent's creatures")
         void doesNotBoostOpponentCreatures() {
             Permanent garruk = addTransformedBackFace(player1, 5);
-            Permanent oppCreature = addCreature(player2, new DarkthicketWolf());
+            Permanent oppCreature = addCreatureReady(player2, new DarkthicketWolf());
 
             harness.setGraveyard(player1, List.of(
                     new WalkingCorpse()
@@ -370,16 +370,10 @@ class GarrukRelentlessTest extends BaseCardTest {
         return perm;
     }
 
-    private Permanent addCreature(Player player, Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
-        return perm;
-    }
-
     @Test
     void returnDamageFromLifelinkCreatureGainsLife() {
         Permanent garruk = addFrontFace(player1, 5);
-        Permanent target = addCreature(player2, new MarkovPatrician());
+        Permanent target = addCreatureReady(player2, new MarkovPatrician());
         harness.setLife(player2, 20);
         harness.activateAbility(player1, 0, 0, target.getId(), null);
         harness.passBothPriorities();
@@ -391,7 +385,7 @@ class GarrukRelentlessTest extends BaseCardTest {
     @Test
     void transformationDoesNotAllowAnotherLoyaltyAbilityThisTurn() {
         Permanent garruk = addFrontFace(player1, 3);
-        Permanent target = addCreature(player2, new WalkingCorpse());
+        Permanent target = addCreatureReady(player2, new WalkingCorpse());
         harness.activateAbility(player1, 0, 0, target.getId(), null);
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -432,7 +426,7 @@ class GarrukRelentlessTest extends BaseCardTest {
     @Test
     void ultimateLocksAmountAndAffectedCreaturesAtResolution() {
         addTransformedBackFace(player1, 5);
-        Permanent creature = addCreature(player1, new DarkthicketWolf());
+        Permanent creature = addCreatureReady(player1, new DarkthicketWolf());
         harness.setGraveyard(player1, List.of(new WalkingCorpse(), new UnburialRites()));
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
@@ -440,7 +434,7 @@ class GarrukRelentlessTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, creature, Keyword.TRAMPLE)).isTrue();
         harness.setGraveyard(player1, List.of());
-        Permanent lateCreature = addCreature(player1, new WalkingCorpse());
+        Permanent lateCreature = addCreatureReady(player1, new WalkingCorpse());
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(3);
         assertThat(gqs.getEffectivePower(gd, lateCreature)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, lateCreature, Keyword.TRAMPLE)).isFalse();

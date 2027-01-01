@@ -61,12 +61,6 @@ class WondrousCrucibleTest extends BaseCardTest {
                 .anyMatch(card -> "Grizzly Bears".equals(card.getName()))).isTrue();
     }
 
-    private void prepareMainPhase(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void advanceToEndStep(Player player) {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);

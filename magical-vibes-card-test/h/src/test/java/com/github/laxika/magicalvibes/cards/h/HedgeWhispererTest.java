@@ -172,15 +172,11 @@ class HedgeWhispererTest extends BaseCardTest {
     }
 
     private Permanent addReadyHedgeWhisperer() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new HedgeWhisperer());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new HedgeWhisperer());
     }
 
     private Permanent addReadyForest() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new Forest());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new Forest());
     }
 
     private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {

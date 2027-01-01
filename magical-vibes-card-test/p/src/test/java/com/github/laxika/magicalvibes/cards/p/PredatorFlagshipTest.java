@@ -190,8 +190,6 @@ class PredatorFlagshipTest extends BaseCardTest {
     }
 
     private Permanent addFlagship() {
-        Permanent flagship = harness.addToBattlefieldAndReturn(player1, new PredatorFlagship());
-        flagship.setSummoningSick(false);
-        return flagship;
+        return addCreatureReady(player1, new PredatorFlagship());
     }
 }

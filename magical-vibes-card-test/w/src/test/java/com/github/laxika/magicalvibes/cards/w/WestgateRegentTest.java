@@ -26,7 +26,7 @@ class WestgateRegentTest extends BaseCardTest {
     void wardCountersOpponentSpellWhenHandIsEmpty() {
         Permanent regent = addReadyWestgateRegent();
 
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new PowerWordKill()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castInstant(player2, 0, regent.getId());
@@ -72,7 +72,7 @@ class WestgateRegentTest extends BaseCardTest {
     @Test
     void discardingPaysWardAndAllowsSpellToResolve() {
         Permanent regent = addReadyWestgateRegent();
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new PowerWordKill(), new AirCultElemental()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castInstant(player2, 0, regent.getId());
@@ -92,7 +92,7 @@ class WestgateRegentTest extends BaseCardTest {
     @DisplayName("Ward counters the spell of a player whom opponents' abilities can't cause to discard, without offering the discard")
     void wardCantBePaidUnderAnOpponentDiscardLock() {
         Permanent regent = addReadyWestgateRegent();
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.addToBattlefieldAndReturn(player2, new TamiyoCollectorOfTales())
                 .setCounterCount(CounterType.LOYALTY, 4);
         harness.setHand(player2, List.of(new PowerWordKill(), new AirCultElemental()));
@@ -109,7 +109,7 @@ class WestgateRegentTest extends BaseCardTest {
     @Test
     void decliningDiscardCountersSpellAndKeepsCardInHand() {
         Permanent regent = addReadyWestgateRegent();
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new PowerWordKill(), new AirCultElemental()));
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castInstant(player2, 0, regent.getId());
@@ -143,7 +143,7 @@ class WestgateRegentTest extends BaseCardTest {
     void wardCountersOpponentActivatedAbilityWithoutDiscard() {
         Permanent regent = addReadyWestgateRegent();
         harness.addToBattlefield(player2, new SpikedPitTrap());
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of());
         harness.addMana(player2, ManaColor.COLORLESS, 5);
         harness.activateAbility(player2, 0, null, regent.getId());
@@ -166,12 +166,6 @@ class WestgateRegentTest extends BaseCardTest {
 
         harness.assertLife(player2, 13);
         assertThat(regent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(10);
-    }
-
-    private void prepareOpponentMainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private Permanent addReadyWestgateRegent() {

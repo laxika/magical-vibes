@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -58,9 +57,9 @@ class AstorBearerOfBladesTest extends BaseCardTest {
     @Test
     @DisplayName("Equipment you control gains an equip {1} ability")
     void equipmentGainsEquipOneAbility() {
-        addReady(player1, new AstorBearerOfBlades());
-        Permanent equipment = addReady(player1, new WarlordsAxe());
-        Permanent creature = addReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new AstorBearerOfBlades());
+        Permanent equipment = addCreatureReady(player1, new WarlordsAxe());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 1, 1, null, creature.getId());
@@ -73,9 +72,9 @@ class AstorBearerOfBladesTest extends BaseCardTest {
     @Test
     @DisplayName("Vehicles you control gain a crew 1 ability")
     void vehicleGainsCrewOneAbility() {
-        addReady(player1, new AstorBearerOfBlades());
-        Permanent vehicle = addReady(player1, new StrixhavenSkycoach());
-        Permanent creature = addReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new AstorBearerOfBlades());
+        Permanent vehicle = addCreatureReady(player1, new StrixhavenSkycoach());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
 
         harness.withAutoStop(gd.currentStep, () -> {
             harness.activateAbility(player1, 1, 1, null, null);
@@ -165,9 +164,9 @@ class AstorBearerOfBladesTest extends BaseCardTest {
     @Test
     @DisplayName("An Equipment's own equip ability can still be activated after Astor leaves")
     void originalEquipAbilityRemainsAvailableAfterAstorLeaves() {
-        Permanent astor = addReady(player1, new AstorBearerOfBlades());
-        Permanent equipment = addReady(player1, new HerosHeirloom());
-        Permanent target = addReady(player1, new YavimayaIconoclast());
+        Permanent astor = addCreatureReady(player1, new AstorBearerOfBlades());
+        Permanent equipment = addCreatureReady(player1, new HerosHeirloom());
+        Permanent target = addCreatureReady(player1, new YavimayaIconoclast());
         gd.playerBattlefields.get(player1.getId()).remove(astor);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -181,9 +180,9 @@ class AstorBearerOfBladesTest extends BaseCardTest {
     @Test
     @DisplayName("Equipment controlled by an opponent of Astor's controller doesn't gain equip {1}")
     void opponentEquipmentDoesNotGainEquipOne() {
-        addReady(player2, new AstorBearerOfBlades());
-        Permanent equipment = addReady(player1, new HerosHeirloom());
-        Permanent creature = addReady(player1, new YavimayaIconoclast());
+        addCreatureReady(player2, new AstorBearerOfBlades());
+        Permanent equipment = addCreatureReady(player1, new HerosHeirloom());
+        Permanent creature = addCreatureReady(player1, new YavimayaIconoclast());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, creature.getId()))
@@ -195,7 +194,7 @@ class AstorBearerOfBladesTest extends BaseCardTest {
     @Test
     @DisplayName("A summoning-sick creature with power 1 can pay for the granted crew 1")
     void grantedCrewAbilityAcceptsOnePowerAndSummoningSickCreatures() {
-        addReady(player1, new AstorBearerOfBlades());
+        addCreatureReady(player1, new AstorBearerOfBlades());
         Permanent vehicle = harness.addToBattlefieldAndReturn(player1, new GoldenArgosy());
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new SalvagedManaworker());
         creature.setSummoningSick(true);
@@ -215,9 +214,9 @@ class AstorBearerOfBladesTest extends BaseCardTest {
     @Test
     @DisplayName("The granted equip {1} can be activated only at sorcery speed")
     void grantedEquipIsSorcerySpeed() {
-        addReady(player1, new AstorBearerOfBlades());
-        Permanent equipment = addReady(player1, new HerosHeirloom());
-        Permanent creature = addReady(player1, new YavimayaIconoclast());
+        addCreatureReady(player1, new AstorBearerOfBlades());
+        Permanent equipment = addCreatureReady(player1, new HerosHeirloom());
+        Permanent creature = addCreatureReady(player1, new YavimayaIconoclast());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.forceActivePlayer(player2);
 
@@ -231,9 +230,9 @@ class AstorBearerOfBladesTest extends BaseCardTest {
     @Test
     @DisplayName("An activated equip {1} still resolves after Astor leaves the battlefield")
     void grantedEquipResolvesAfterAstorLeaves() {
-        Permanent astor = addReady(player1, new AstorBearerOfBlades());
-        Permanent equipment = addReady(player1, new HerosHeirloom());
-        Permanent creature = addReady(player1, new YavimayaIconoclast());
+        Permanent astor = addCreatureReady(player1, new AstorBearerOfBlades());
+        Permanent equipment = addCreatureReady(player1, new HerosHeirloom());
+        Permanent creature = addCreatureReady(player1, new YavimayaIconoclast());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 1, 1, null, creature.getId());
@@ -246,9 +245,9 @@ class AstorBearerOfBladesTest extends BaseCardTest {
     @Test
     @DisplayName("An activated crew 1 still resolves after Astor leaves the battlefield")
     void grantedCrewResolvesAfterAstorLeaves() {
-        Permanent astor = addReady(player1, new AstorBearerOfBlades());
-        Permanent vehicle = addReady(player1, new StrixhavenSkycoach());
-        Permanent creature = addReady(player1, new SalvagedManaworker());
+        Permanent astor = addCreatureReady(player1, new AstorBearerOfBlades());
+        Permanent vehicle = addCreatureReady(player1, new StrixhavenSkycoach());
+        Permanent creature = addCreatureReady(player1, new SalvagedManaworker());
 
         harness.withAutoStop(gd.currentStep, () -> {
             harness.activateAbility(player1, 1, 1, null, null);
@@ -265,9 +264,9 @@ class AstorBearerOfBladesTest extends BaseCardTest {
     @Test
     @DisplayName("An Equipment has only its own, more expensive equip ability after Astor leaves")
     void equipmentLosesTheCheaperEquipCostWhenAstorLeaves() {
-        Permanent astor = addReady(player1, new AstorBearerOfBlades());
-        Permanent equipment = addReady(player1, new HerosHeirloom());
-        Permanent creature = addReady(player1, new YavimayaIconoclast());
+        Permanent astor = addCreatureReady(player1, new AstorBearerOfBlades());
+        Permanent equipment = addCreatureReady(player1, new HerosHeirloom());
+        Permanent creature = addCreatureReady(player1, new YavimayaIconoclast());
         gd.playerBattlefields.get(player1.getId()).remove(astor);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -285,11 +284,5 @@ class AstorBearerOfBladesTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-    }
-
-    private Permanent addReady(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

@@ -225,10 +225,4 @@ class WillScionOfPeaceTest extends BaseCardTest {
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(22);
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

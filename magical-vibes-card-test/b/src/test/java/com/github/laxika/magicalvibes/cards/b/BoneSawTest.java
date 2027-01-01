@@ -178,8 +178,6 @@ class BoneSawTest extends BaseCardTest {
     }
 
     private Permanent addBoneSawReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new BoneSaw());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new BoneSaw());
     }
 }

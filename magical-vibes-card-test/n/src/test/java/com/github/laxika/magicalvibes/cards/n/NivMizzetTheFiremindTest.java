@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.n;
 
 import com.github.laxika.magicalvibes.cards.g.GhostWarden;
 import com.github.laxika.magicalvibes.cards.g.Gristleback;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.BeforeEach;
@@ -76,7 +75,7 @@ class NivMizzetTheFiremindTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new GhostWarden()));
         harness.setLife(player2, 20);
 
-        draw(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         harness.assertInHand(player1, "Ghost Warden");
 
@@ -93,7 +92,7 @@ class NivMizzetTheFiremindTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new GhostWarden()));
         harness.setLife(player2, 20);
 
-        draw(player2);
+        drawCard(player2);
 
         harness.assertInHand(player2, "Ghost Warden");
         assertThat(gd.stack).isEmpty();
@@ -110,7 +109,7 @@ class NivMizzetTheFiremindTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         for (int i = 0; i < 2; i++) {
-            draw(player1);
+            drawCard(player1);
             harness.passBothPriorities();
             harness.handlePermanentChosen(player1, player2.getId());
             harness.passBothPriorities();
@@ -164,9 +163,5 @@ class NivMizzetTheFiremindTest extends BaseCardTest {
 
         harness.assertNotInHand(player1, "Ghost Warden");
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

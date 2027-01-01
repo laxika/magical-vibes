@@ -60,8 +60,6 @@ class TwoHeadedCerberusTest extends BaseCardTest {
     }
 
     private Permanent addReadyCerberus(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new TwoHeadedCerberus());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new TwoHeadedCerberus());
     }
 }

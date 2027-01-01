@@ -173,8 +173,6 @@ class AtzocanSeerTest extends BaseCardTest {
     }
 
     private Permanent addReadySeer() {
-        Permanent seer = harness.addToBattlefieldAndReturn(player1, new AtzocanSeer());
-        seer.setSummoningSick(false);
-        return seer;
+        return addCreatureReady(player1, new AtzocanSeer());
     }
 }

@@ -222,10 +222,6 @@ class SlaughterPriestOfMogisTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, priest, Keyword.FIRST_STRIKE)).isFalse();
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     private void castEdictAt(Player target) {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

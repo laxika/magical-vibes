@@ -112,8 +112,6 @@ class TresserhornSinksTest extends BaseCardTest {
     }
 
     private Permanent addSinksReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new TresserhornSinks());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new TresserhornSinks());
     }
 }

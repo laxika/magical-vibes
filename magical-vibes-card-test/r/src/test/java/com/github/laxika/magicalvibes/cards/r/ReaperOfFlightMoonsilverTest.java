@@ -25,7 +25,7 @@ class ReaperOfFlightMoonsilverTest extends BaseCardTest {
         setDelirium();
         Permanent reaper = addCreatureReady(player1, new ReaperOfFlightMoonsilver());
         addCreatureReady(player1, new ThrabenInspector());
-        prepareActivation();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -41,7 +41,7 @@ class ReaperOfFlightMoonsilverTest extends BaseCardTest {
         setDelirium();
         Permanent reaper = addCreatureReady(player1, new ReaperOfFlightMoonsilver());
         addCreatureReady(player1, new ThrabenInspector());
-        prepareActivation();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -59,7 +59,7 @@ class ReaperOfFlightMoonsilverTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new ThrabenInspector(), new Forest(), new MagmaticChasm()));
         addCreatureReady(player1, new ReaperOfFlightMoonsilver());
         Permanent inspector = addCreatureReady(player1, new ThrabenInspector());
-        prepareActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -72,7 +72,7 @@ class ReaperOfFlightMoonsilverTest extends BaseCardTest {
     void cannotSacrificeItself() {
         setDelirium();
         addCreatureReady(player1, new ReaperOfFlightMoonsilver());
-        prepareActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -84,7 +84,7 @@ class ReaperOfFlightMoonsilverTest extends BaseCardTest {
         setDelirium();
         Permanent reaper = addCreatureReady(player1, new ReaperOfFlightMoonsilver());
         Permanent fodder = addCreatureReady(player1, new ThrabenInspector());
-        prepareActivation();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, null);
 
@@ -107,7 +107,7 @@ class ReaperOfFlightMoonsilverTest extends BaseCardTest {
         Permanent otherReaper = addCreatureReady(player1, new ReaperOfFlightMoonsilver());
         Permanent firstFodder = addCreatureReady(player1, new ThrabenInspector());
         Permanent secondFodder = addCreatureReady(player1, new ThrabenInspector());
-        prepareActivation();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, null, null);
         harness.handlePermanentChosen(player1, firstFodder.getId());
@@ -128,7 +128,7 @@ class ReaperOfFlightMoonsilverTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new Forest(), new MagmaticChasm(), new ExplosiveApparatus()));
         addCreatureReady(player1, new ReaperOfFlightMoonsilver());
         Permanent fodder = addCreatureReady(player1, new ThrabenInspector());
-        prepareActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -144,7 +144,7 @@ class ReaperOfFlightMoonsilverTest extends BaseCardTest {
                 new ThrabenInspector(), new Forest(), new MagmaticChasm(), new ExplosiveApparatus()));
         addCreatureReady(player1, new ReaperOfFlightMoonsilver());
         Permanent fodder = addCreatureReady(player1, new ThrabenInspector());
-        prepareActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -158,7 +158,7 @@ class ReaperOfFlightMoonsilverTest extends BaseCardTest {
         setDelirium();
         addCreatureReady(player1, new ReaperOfFlightMoonsilver());
         Permanent opponentsCreature = addCreatureReady(player2, new ThrabenInspector());
-        prepareActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -172,7 +172,7 @@ class ReaperOfFlightMoonsilverTest extends BaseCardTest {
                 new ThrabenInspector(), new ReaperOfFlightMoonsilver(), new Forest(), new MagmaticChasm()));
         addCreatureReady(player1, new ReaperOfFlightMoonsilver());
         Permanent fodder = addCreatureReady(player1, new ThrabenInspector());
-        prepareActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -204,11 +204,5 @@ class ReaperOfFlightMoonsilverTest extends BaseCardTest {
     private void setDelirium() {
         harness.setGraveyard(player1, List.of(
                 new ThrabenInspector(), new Forest(), new MagmaticChasm(), new ExplosiveApparatus()));
-    }
-
-    private void prepareActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

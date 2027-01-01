@@ -171,8 +171,4 @@ class SpikeRogueTest extends BaseCardTest {
         spikeRogue.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, counters);
         return spikeRogue;
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

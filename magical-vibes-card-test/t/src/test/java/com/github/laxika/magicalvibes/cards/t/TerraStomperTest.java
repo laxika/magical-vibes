@@ -114,8 +114,6 @@ class TerraStomperTest extends BaseCardTest {
     }
 
     private Permanent addStomperReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new TerraStomper());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new TerraStomper());
     }
 }

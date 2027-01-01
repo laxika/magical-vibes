@@ -73,9 +73,7 @@ class PhantomTrainTest extends BaseCardTest {
     }
 
     private Permanent addReadyTrain() {
-        Permanent train = harness.addToBattlefieldAndReturn(player1, new PhantomTrain());
-        train.setSummoningSick(false);
-        return train;
+        return addCreatureReady(player1, new PhantomTrain());
     }
 
     @Test

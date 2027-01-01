@@ -96,9 +96,7 @@ class MagusOfTheMirrorTest extends BaseCardTest {
     }
 
     private Permanent addReadyMagus() {
-        Permanent magus = harness.addToBattlefieldAndReturn(player1, new MagusOfTheMirror());
-        magus.setSummoningSick(false);
-        return magus;
+        return addCreatureReady(player1, new MagusOfTheMirror());
     }
 
     @Test

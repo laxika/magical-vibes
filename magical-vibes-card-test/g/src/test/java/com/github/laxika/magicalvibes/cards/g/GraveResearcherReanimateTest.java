@@ -212,8 +212,6 @@ class GraveResearcherReanimateTest extends BaseCardTest {
     }
 
     private Permanent addResearcher() {
-        Permanent researcher = harness.addToBattlefieldAndReturn(player1, new GraveResearcherReanimate());
-        researcher.setSummoningSick(false);
-        return researcher;
+        return addCreatureReady(player1, new GraveResearcherReanimate());
     }
 }

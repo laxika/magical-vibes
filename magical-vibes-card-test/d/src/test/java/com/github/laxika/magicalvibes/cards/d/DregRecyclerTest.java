@@ -112,8 +112,6 @@ class DregRecyclerTest extends BaseCardTest {
     }
 
     private Permanent addReadyRecycler(Player player) {
-        Permanent recycler = harness.addToBattlefieldAndReturn(player, new DregRecycler());
-        recycler.setSummoningSick(false);
-        return recycler;
+        return addCreatureReady(player, new DregRecycler());
     }
 }

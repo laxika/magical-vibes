@@ -375,9 +375,7 @@ class LeoninScimitarTest extends BaseCardTest {
     }
 
     private Permanent addScimitarReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new LeoninScimitar());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new LeoninScimitar());
     }
 }
 

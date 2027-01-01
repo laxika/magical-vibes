@@ -181,8 +181,6 @@ class TolarianTerrorTest extends BaseCardTest {
     }
 
     private Permanent addReadyTerror(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new TolarianTerror());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new TolarianTerror());
     }
 }

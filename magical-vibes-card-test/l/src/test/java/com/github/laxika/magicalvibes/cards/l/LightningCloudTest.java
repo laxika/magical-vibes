@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.w.Warthog;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -21,17 +20,11 @@ import static org.assertj.core.api.Assertions.assertThat;
         FirestormHellkite.class})
 class LightningCloudTest extends BaseCardTest {
 
-    private void setUpOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Opponent's red spell: paying {R} deals 1 damage to the chosen player")
     void payDealsDamageToPlayer() {
         harness.addToBattlefield(player1, new LightningCloud());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setLife(player2, 20);
 
@@ -54,7 +47,7 @@ class LightningCloudTest extends BaseCardTest {
     void payDealsDamageToCreature() {
         harness.addToBattlefield(player1, new LightningCloud());
         UUID veteranId = harness.addToBattlefieldAndReturn(player2, new InfantryVeteran()).getId();
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player1, ManaColor.RED, 1);
 
         harness.castFromHand(player2, new SpittingDrake(), "{3}{R}");
@@ -70,7 +63,7 @@ class LightningCloudTest extends BaseCardTest {
     @DisplayName("Declining to pay {R} deals no damage")
     void declineDealsNoDamage() {
         harness.addToBattlefield(player1, new LightningCloud());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setLife(player2, 20);
 
@@ -96,7 +89,7 @@ class LightningCloudTest extends BaseCardTest {
     @DisplayName("A multicolored red spell triggers too")
     void multicoloredRedSpellTriggers() {
         harness.addToBattlefield(player1, new LightningCloud());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setLife(player2, 20);
 
@@ -114,7 +107,7 @@ class LightningCloudTest extends BaseCardTest {
     @DisplayName("Without any way to pay, nothing is asked and it deals no damage")
     void cannotPayNoMana() {
         harness.addToBattlefield(player1, new LightningCloud());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.setLife(player2, 20);
 
         harness.castFromHand(player2, new SpittingDrake(), "{3}{R}");
@@ -130,7 +123,7 @@ class LightningCloudTest extends BaseCardTest {
     @DisplayName("A nonred spell does not trigger")
     void nonRedDoesNotTrigger() {
         harness.addToBattlefield(player1, new LightningCloud());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new Warthog(), "{1}{G}{G}");
 
@@ -142,7 +135,7 @@ class LightningCloudTest extends BaseCardTest {
     @DisplayName("Lightning Cloud can damage its controller")
     void canTargetController() {
         harness.addToBattlefield(player1, new LightningCloud());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setLife(player1, 20);
 
@@ -159,7 +152,7 @@ class LightningCloudTest extends BaseCardTest {
     void onePaymentCannotPayForTwoClouds() {
         harness.addToBattlefield(player1, new LightningCloud());
         harness.addToBattlefield(player1, new LightningCloud());
-        setUpOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setLife(player2, 20);
 

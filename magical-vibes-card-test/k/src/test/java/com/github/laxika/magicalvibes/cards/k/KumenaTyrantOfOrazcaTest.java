@@ -180,8 +180,4 @@ class KumenaTyrantOfOrazcaTest extends BaseCardTest {
 
         assertThat(gqs.hasCantBeBlocked(gd, kumena)).isFalse();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

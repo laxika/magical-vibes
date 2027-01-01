@@ -192,8 +192,7 @@ class AerieWorshippersTest extends BaseCardTest {
     }
 
     private Permanent addTappedWorshippers() {
-        Permanent worshippers = harness.addToBattlefieldAndReturn(player1, new AerieWorshippers());
-        worshippers.setSummoningSick(false);
+        Permanent worshippers = addCreatureReady(player1, new AerieWorshippers());
         worshippers.tap();
         return worshippers;
     }

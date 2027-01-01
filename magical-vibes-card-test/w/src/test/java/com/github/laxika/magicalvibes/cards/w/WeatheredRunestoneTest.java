@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -41,7 +40,7 @@ class WeatheredRunestoneTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         assertThatThrownBy(() -> harness.castFlashback(player2, 0))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -225,11 +224,5 @@ class WeatheredRunestoneTest extends BaseCardTest {
 
         harness.assertLife(player2, 18);
         harness.assertInGraveyard(player1, "Shock");
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

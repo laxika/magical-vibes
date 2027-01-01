@@ -198,8 +198,4 @@ class BenBenAkkiHermitTest extends BaseCardTest {
         attacker.setAttacking(true);
         return attacker;
     }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
 }

@@ -122,8 +122,6 @@ class HorrorOfTheDimTest extends BaseCardTest {
     }
 
     private Permanent addHorrorReady(Player player) {
-        Permanent horror = harness.addToBattlefieldAndReturn(player, new HorrorOfTheDim());
-        horror.setSummoningSick(false);
-        return horror;
+        return addCreatureReady(player, new HorrorOfTheDim());
     }
 }

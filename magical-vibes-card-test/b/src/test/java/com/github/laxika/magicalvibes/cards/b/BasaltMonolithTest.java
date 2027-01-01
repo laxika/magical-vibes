@@ -181,8 +181,7 @@ class BasaltMonolithTest extends BaseCardTest {
     }
 
     private Permanent addReadyMonolith(Player player, boolean tapped) {
-        Permanent monolith = harness.addToBattlefieldAndReturn(player, new BasaltMonolith());
-        monolith.setSummoningSick(false);
+        Permanent monolith = addCreatureReady(player, new BasaltMonolith());
         if (tapped) {
             monolith.tap();
         }

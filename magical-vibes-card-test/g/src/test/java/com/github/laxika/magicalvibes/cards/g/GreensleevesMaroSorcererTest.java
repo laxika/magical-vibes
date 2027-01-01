@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.p.PatronWizard;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -75,7 +74,7 @@ class GreensleevesMaroSorcererTest extends BaseCardTest {
         prepareDeclareBlockers(player1);
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, wizard), indexOf(player1, greensleeves)))))
+                battlefieldIndex(player2, wizard), battlefieldIndex(player1, greensleeves)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
     }
@@ -92,7 +91,7 @@ class GreensleevesMaroSorcererTest extends BaseCardTest {
         harness.clearPriorityPassed();
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player2, indexOf(player2, chandra), 1, 2, greensleeves.getId()))
+                player2, battlefieldIndex(player2, chandra), 1, 2, greensleeves.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
     }
@@ -149,15 +148,11 @@ class GreensleevesMaroSorcererTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        harness.activateAbility(player2, indexOf(player2, chandra), 2, null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, chandra), 2, null, player1.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 10);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(greensleeves);
         assertThat(greensleeves.getMarkedDamage()).isZero();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

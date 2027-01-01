@@ -118,14 +118,10 @@ class GildedPinionsTest extends BaseCardTest {
     }
 
     private Permanent addPinionsReady(Player player) {
-        Permanent pinions = harness.addToBattlefieldAndReturn(player, new GildedPinions());
-        pinions.setSummoningSick(false);
-        return pinions;
+        return addCreatureReady(player, new GildedPinions());
     }
 
     private Permanent addCreatureReady(Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new CivicGardener());
-        creature.setSummoningSick(false);
-        return creature;
+        return addCreatureReady(player, new CivicGardener());
     }
 }

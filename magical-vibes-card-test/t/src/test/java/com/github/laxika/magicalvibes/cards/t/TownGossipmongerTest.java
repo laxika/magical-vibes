@@ -22,7 +22,7 @@ class TownGossipmongerTest extends BaseCardTest {
         Permanent gossipmonger = addCreatureReady(player1, new TownGossipmonger());
         Permanent helper = addCreatureReady(player1, new TownGossipmonger());
 
-        harness.activateAbility(player1, indexOf(gossipmonger), null, null);
+        harness.activateAbility(player1, battlefieldIndex(gossipmonger), null, null);
         harness.passBothPriorities();
 
         assertThat(gossipmonger.isTapped()).isTrue();
@@ -36,7 +36,7 @@ class TownGossipmongerTest extends BaseCardTest {
     void cannotTransformAlone() {
         Permanent gossipmonger = addCreatureReady(player1, new TownGossipmonger());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(gossipmonger), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(gossipmonger), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough untapped permanents");
     }
@@ -58,7 +58,7 @@ class TownGossipmongerTest extends BaseCardTest {
         Permanent rabble = addTransformedRabble();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(rabble), null, null);
+        harness.activateAbility(player1, battlefieldIndex(rabble), null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, rabble)).isEqualTo(3);
@@ -79,7 +79,7 @@ class TownGossipmongerTest extends BaseCardTest {
         Permanent helper = harness.addToBattlefieldAndReturn(player1, new TownGossipmonger());
         helper.setSummoningSick(true);
 
-        harness.activateAbility(player1, indexOf(gossipmonger), null, null);
+        harness.activateAbility(player1, battlefieldIndex(gossipmonger), null, null);
 
         assertThat(gossipmonger.isTapped()).isTrue();
         assertThat(helper.isTapped()).isTrue();
@@ -99,7 +99,7 @@ class TownGossipmongerTest extends BaseCardTest {
         gossipmonger.setSummoningSick(true);
         Permanent helper = addCreatureReady(player1, new TownGossipmonger());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(gossipmonger), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(gossipmonger), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("summoning sickness");
 
@@ -115,7 +115,7 @@ class TownGossipmongerTest extends BaseCardTest {
         helper.tap();
         Permanent opponent = addCreatureReady(player2, new TownGossipmonger());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(gossipmonger), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(gossipmonger), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough untapped permanents");
 
@@ -131,7 +131,7 @@ class TownGossipmongerTest extends BaseCardTest {
         Permanent first = addCreatureReady(player1, new TownGossipmonger());
         Permanent chosen = addCreatureReady(player1, new TownGossipmonger());
 
-        harness.activateAbility(player1, indexOf(gossipmonger), null, null);
+        harness.activateAbility(player1, battlefieldIndex(gossipmonger), null, null);
         harness.handlePermanentChosen(player1, chosen.getId());
 
         assertThat(gossipmonger.isTapped()).isTrue();
@@ -173,9 +173,9 @@ class TownGossipmongerTest extends BaseCardTest {
         rabble.setSummoningSick(true);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.activateAbility(player1, indexOf(rabble), null, null);
+        harness.activateAbility(player1, battlefieldIndex(rabble), null, null);
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(rabble), null, null);
+        harness.activateAbility(player1, battlefieldIndex(rabble), null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, rabble)).isEqualTo(4);
@@ -196,7 +196,7 @@ class TownGossipmongerTest extends BaseCardTest {
         Permanent rabble = addTransformedRabble();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(rabble), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(rabble), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gqs.getEffectivePower(gd, rabble)).isEqualTo(2);
@@ -209,9 +209,5 @@ class TownGossipmongerTest extends BaseCardTest {
         perm.setCard(card.getBackFaceCard());
         perm.setTransformed(true);
         return perm;
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

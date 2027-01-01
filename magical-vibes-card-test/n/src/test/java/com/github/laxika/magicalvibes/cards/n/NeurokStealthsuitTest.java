@@ -171,8 +171,6 @@ class NeurokStealthsuitTest extends BaseCardTest {
     }
 
     private Permanent addSuitReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new NeurokStealthsuit());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new NeurokStealthsuit());
     }
 }

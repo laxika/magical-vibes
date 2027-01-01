@@ -36,7 +36,7 @@ class ArchonOfTheTriumvirateTest extends BaseCardTest {
         assertThatThrownBy(() -> declareAttack(bear))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
-        assertThatThrownBy(() -> harness.tapPermanent(player2, indexOf(player2, elves)))
+        assertThatThrownBy(() -> harness.tapPermanent(player2, battlefieldIndex(player2, elves)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be activated");
     }
@@ -50,7 +50,7 @@ class ArchonOfTheTriumvirateTest extends BaseCardTest {
         attackAndDetain(List.of(fountain.getId()), archon);
 
         harness.addMana(player2, com.github.laxika.magicalvibes.model.ManaColor.COLORLESS, 2);
-        assertThatThrownBy(() -> harness.activateAbility(player2, indexOf(player2, fountain), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player2, battlefieldIndex(player2, fountain), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be activated");
     }
@@ -61,7 +61,7 @@ class ArchonOfTheTriumvirateTest extends BaseCardTest {
         Permanent archon = addReadyArchon();
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        declareAttackers(List.of(indexOf(player1, archon)));
+        declareAttackers(List.of(battlefieldIndex(player1, archon)));
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
 
@@ -91,7 +91,7 @@ class ArchonOfTheTriumvirateTest extends BaseCardTest {
         Permanent ownBear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        declareAttackers(List.of(indexOf(player1, archon)));
+        declareAttackers(List.of(battlefieldIndex(player1, archon)));
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(ownBear.getId())))
@@ -111,7 +111,7 @@ class ArchonOfTheTriumvirateTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, bear), indexOf(player1, attacker)))))
+                List.of(new BlockerAssignment(battlefieldIndex(player2, bear), battlefieldIndex(player1, attacker)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't block");
     }
@@ -125,7 +125,7 @@ class ArchonOfTheTriumvirateTest extends BaseCardTest {
 
         harness.performUntapStep(player2);
 
-        assertThatThrownBy(() -> harness.tapPermanent(player2, indexOf(player2, elves)))
+        assertThatThrownBy(() -> harness.tapPermanent(player2, battlefieldIndex(player2, elves)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be activated");
     }
@@ -137,7 +137,7 @@ class ArchonOfTheTriumvirateTest extends BaseCardTest {
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        declareAttackers(List.of(indexOf(player1, archon)));
+        declareAttackers(List.of(battlefieldIndex(player1, archon)));
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(forest.getId())))
                 .isInstanceOf(IllegalStateException.class);
@@ -151,7 +151,7 @@ class ArchonOfTheTriumvirateTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent third = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        declareAttackers(List.of(indexOf(player1, archon)));
+        declareAttackers(List.of(battlefieldIndex(player1, archon)));
 
         assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1,
                 List.of(first.getId(), second.getId(), third.getId())))
@@ -165,7 +165,7 @@ class ArchonOfTheTriumvirateTest extends BaseCardTest {
         Permanent leaving = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent staying = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        declareAttackers(List.of(indexOf(player1, archon)));
+        declareAttackers(List.of(battlefieldIndex(player1, archon)));
         harness.handleMultiplePermanentsChosen(player1, List.of(leaving.getId(), staying.getId()));
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, leaving));
         harness.passBothPriorities();
@@ -212,7 +212,7 @@ class ArchonOfTheTriumvirateTest extends BaseCardTest {
     }
 
     private void attackAndDetain(List<java.util.UUID> targetIds, Permanent archon) {
-        declareAttackers(List.of(indexOf(player1, archon)));
+        declareAttackers(List.of(battlefieldIndex(player1, archon)));
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
 
@@ -222,10 +222,6 @@ class ArchonOfTheTriumvirateTest extends BaseCardTest {
 
     private void declareAttack(Permanent creature) {
         creature.setSummoningSick(false);
-        declareAttackers(player2, List.of(indexOf(player2, creature)));
-    }
-
-    private int indexOf(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
+        declareAttackers(player2, List.of(battlefieldIndex(player2, creature)));
     }
 }

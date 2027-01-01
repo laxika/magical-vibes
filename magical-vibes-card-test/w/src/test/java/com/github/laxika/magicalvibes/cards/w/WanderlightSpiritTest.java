@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -26,7 +25,7 @@ class WanderlightSpiritTest extends BaseCardTest {
         Permanent spirit = addReadyBlocker();
         addAttackingCreature(new AirElemental());
 
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
@@ -39,7 +38,7 @@ class WanderlightSpiritTest extends BaseCardTest {
         addReadyBlocker();
         addAttackingCreature(new GrizzlyBears());
 
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
                 .isInstanceOf(IllegalStateException.class)
@@ -53,7 +52,7 @@ class WanderlightSpiritTest extends BaseCardTest {
         Permanent attacker = addAttackingCreature(new GrizzlyBears());
         PermanentGrants.keywordUntilEndOfTurn(gd, attacker, Keyword.FLYING);
 
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
 
@@ -67,7 +66,7 @@ class WanderlightSpiritTest extends BaseCardTest {
         Permanent attacker = addAttackingCreature(new AirElemental());
         PermanentGrants.removeKeywordUntilEndOfTurn(gd, attacker, Keyword.FLYING);
 
-        beginBlockerDeclaration();
+        prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
                 .isInstanceOf(IllegalStateException.class)
@@ -75,22 +74,12 @@ class WanderlightSpiritTest extends BaseCardTest {
     }
 
     private Permanent addReadyBlocker() {
-        Permanent blocker = harness.addToBattlefieldAndReturn(player2, new WanderlightSpirit());
-        blocker.setSummoningSick(false);
-        return blocker;
+        return addCreatureReady(player2, new WanderlightSpirit());
     }
 
     private Permanent addAttackingCreature(com.github.laxika.magicalvibes.model.Card card) {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player1, card);
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player1, card);
         attacker.setAttacking(true);
         return attacker;
-    }
-
-    private void beginBlockerDeclaration() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
     }
 }

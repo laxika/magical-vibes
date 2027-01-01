@@ -100,8 +100,7 @@ class HighlandWealdTest extends BaseCardTest {
     }
 
     private void addsChosenMana(ManaColor chosenColor, ManaColor otherColor) {
-        Permanent weald = harness.addToBattlefieldAndReturn(player1, new HighlandWeald());
-        weald.setSummoningSick(false);
+        Permanent weald = addCreatureReady(player1, new HighlandWeald());
 
         harness.activateAbility(player1, 0, 0, null, null);
 

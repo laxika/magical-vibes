@@ -211,8 +211,6 @@ class VulshokGauntletsTest extends BaseCardTest {
     }
 
     private Permanent addGauntletsReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new VulshokGauntlets());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new VulshokGauntlets());
     }
 }

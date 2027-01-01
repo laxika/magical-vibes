@@ -141,9 +141,7 @@ class IcebindPillarTest extends BaseCardTest {
     }
 
     private Permanent addReadyPillar(Player player) {
-        Permanent pillar = harness.addToBattlefieldAndReturn(player, new IcebindPillar());
-        pillar.setSummoningSick(false);
-        return pillar;
+        return addCreatureReady(player, new IcebindPillar());
     }
 
     private void addSnowMana() {

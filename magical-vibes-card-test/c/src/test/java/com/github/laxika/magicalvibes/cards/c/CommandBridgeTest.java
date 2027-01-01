@@ -174,9 +174,7 @@ class CommandBridgeTest extends BaseCardTest {
     }
 
     private Permanent addCommandBridgeReady(Player player) {
-        Permanent bridge = harness.addToBattlefieldAndReturn(player, new CommandBridge());
-        bridge.setSummoningSick(false);
-        return bridge;
+        return addCreatureReady(player, new CommandBridge());
     }
 
     private Permanent findCommandBridge(Player player) {

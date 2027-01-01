@@ -127,10 +127,4 @@ class NullSummonerTest extends BaseCardTest {
         }
         harness.setGraveyard(player1, cards);
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

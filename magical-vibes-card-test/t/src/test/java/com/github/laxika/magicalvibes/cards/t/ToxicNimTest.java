@@ -223,8 +223,6 @@ class ToxicNimTest extends BaseCardTest {
     }
 
     private Permanent addToxicNimReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ToxicNim());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ToxicNim());
     }
 }

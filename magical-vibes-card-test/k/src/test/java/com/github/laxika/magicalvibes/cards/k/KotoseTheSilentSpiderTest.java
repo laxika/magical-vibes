@@ -220,10 +220,4 @@ class KotoseTheSilentSpiderTest extends BaseCardTest {
         }
         return findPermanent(player1, "Kotose, the Silent Spider");
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

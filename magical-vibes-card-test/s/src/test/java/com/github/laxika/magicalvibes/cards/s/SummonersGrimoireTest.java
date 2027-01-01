@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.a.AshiokNightmareWeaver;
 import com.github.laxika.magicalvibes.cards.b.BalefulEidolon;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -155,17 +154,11 @@ class SummonersGrimoireTest extends BaseCardTest {
     }
 
     private Permanent addGrimoireReady(Player player) {
-        return addReadyPermanent(player, new SummonersGrimoire());
+        return addCreatureReady(player, new SummonersGrimoire());
     }
 
     private Permanent addCreatureReady(Player player) {
-        return addReadyPermanent(player, new GrizzlyBears());
-    }
-
-    private Permanent addReadyPermanent(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 
     private void attackWith(Permanent attacker) {

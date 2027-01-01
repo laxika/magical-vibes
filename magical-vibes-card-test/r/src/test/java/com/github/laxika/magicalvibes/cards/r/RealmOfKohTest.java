@@ -149,9 +149,7 @@ class RealmOfKohTest extends BaseCardTest {
     }
 
     private Permanent addReadyRealm(Player player) {
-        Permanent realm = harness.addToBattlefieldAndReturn(player, new RealmOfKoh());
-        realm.setSummoningSick(false);
-        return realm;
+        return addCreatureReady(player, new RealmOfKoh());
     }
 
     private Permanent findRealm(Player player) {

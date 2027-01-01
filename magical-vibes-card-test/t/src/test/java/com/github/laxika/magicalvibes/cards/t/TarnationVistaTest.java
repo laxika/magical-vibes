@@ -133,8 +133,6 @@ class TarnationVistaTest extends BaseCardTest {
     }
 
     private Permanent addReadyVista() {
-        Permanent vista = harness.addToBattlefieldAndReturn(player1, new TarnationVista());
-        vista.setSummoningSick(false);
-        return vista;
+        return addCreatureReady(player1, new TarnationVista());
     }
 }

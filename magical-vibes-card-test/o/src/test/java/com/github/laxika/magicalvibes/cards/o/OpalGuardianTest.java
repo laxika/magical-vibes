@@ -25,12 +25,6 @@ class OpalGuardianTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player1, new OpalGuardian());
     }
 
-    private void prepareOpponentCast() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void castOpponentCreature() {
         harness.castFromHand(player2, new AshcoatBear(), "{1}{G}");
     }
@@ -40,7 +34,7 @@ class OpalGuardianTest extends BaseCardTest {
     void becomesGargoyleWithFlyingAndProtectionFromRed() {
         Permanent opal = addOpalGuardian();
         assertThat(gqs.protectionRules().hasProtectionFrom(gd, opal, CardColor.RED)).isFalse();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentCreature();
         harness.passBothPriorities();
@@ -59,7 +53,7 @@ class OpalGuardianTest extends BaseCardTest {
     @DisplayName("The trigger does not fire after Opal Guardian has become a creature")
     void doesNotTriggerWhenAlreadyCreature() {
         Permanent opal = addOpalGuardian();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentCreature();
         resolveAllTriggers();
@@ -74,7 +68,7 @@ class OpalGuardianTest extends BaseCardTest {
     @DisplayName("A noncreature spell does not trigger Opal Guardian")
     void doesNotTriggerForNoncreatureSpell() {
         Permanent opal = addOpalGuardian();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new ChromaticStar(), "{1}");
 
@@ -102,7 +96,7 @@ class OpalGuardianTest extends BaseCardTest {
     @DisplayName("The trigger still resolves if the opponent's creature spell is countered")
     void triggersWhenOpponentCreatureSpellIsCountered() {
         Permanent opal = addOpalGuardian();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentCreature();
         harness.setHand(player1, List.of(new Cancel()));
@@ -120,7 +114,7 @@ class OpalGuardianTest extends BaseCardTest {
     @DisplayName("Pending triggers recheck whether Opal Guardian is still an enchantment")
     void pendingTriggersDoNotTransformItAgain() {
         Permanent opal = addOpalGuardian();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentCreature();
         castOpponentCreature();
@@ -141,7 +135,7 @@ class OpalGuardianTest extends BaseCardTest {
     void transformsEachGuardianIndependently() {
         Permanent first = addOpalGuardian();
         Permanent second = addOpalGuardian();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentCreature();
         assertThat(gd.stack).hasSize(3);
@@ -161,7 +155,7 @@ class OpalGuardianTest extends BaseCardTest {
     @DisplayName("The transformation and granted abilities persist into the next turn")
     void transformationHasNoEndOfTurnDuration() {
         Permanent opal = addOpalGuardian();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         castOpponentCreature();
         resolveAllTriggers();
 

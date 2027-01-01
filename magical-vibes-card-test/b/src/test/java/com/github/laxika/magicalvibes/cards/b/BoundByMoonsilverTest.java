@@ -75,7 +75,7 @@ class BoundByMoonsilverTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        int auraIndex = indexOf(player1, aura);
+        int auraIndex = battlefieldIndex(player1, aura);
         harness.activateAbility(player1, auraIndex, null, second.getId());
         harness.passBothPriorities();
 
@@ -96,7 +96,7 @@ class BoundByMoonsilverTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        int auraIndex = indexOf(player1, aura);
+        int auraIndex = battlefieldIndex(player1, aura);
         harness.activateAbility(player1, auraIndex, null, second.getId());
         // Two forests → choose one to sacrifice
         Permanent forest = findPermanent(player1, "Forest");
@@ -106,7 +106,7 @@ class BoundByMoonsilverTest extends BaseCardTest {
         harness.passBothPriorities();
 
         Permanent third = harness.addToBattlefieldAndReturn(player2, new DawntreaderElk());
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, aura), null, third.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, aura), null, third.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -122,7 +122,7 @@ class BoundByMoonsilverTest extends BaseCardTest {
         harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
         harness.clearPriorityPassed();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, aura), null, second.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, aura), null, second.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -150,7 +150,7 @@ class BoundByMoonsilverTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, aura), null, second.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, aura), null, second.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(aura.getAttachedTo()).isEqualTo(first.getId());
         harness.assertOnBattlefield(player1, "Bound by Moonsilver");
@@ -167,7 +167,7 @@ class BoundByMoonsilverTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        harness.activateAbility(player1, indexOf(player1, aura), null, second.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, aura), null, second.getId());
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> declareAttackers(player2, List.of(1)))
@@ -190,7 +190,7 @@ class BoundByMoonsilverTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, aura), null, second.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, aura), null, second.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("sorcery speed");
         harness.assertOnBattlefield(player1, "Forest");
@@ -211,7 +211,7 @@ class BoundByMoonsilverTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 3);
         gs.playCard(gd, player1, CastRequest.forCard(0).xValue(0).targetId(second.getId()).build());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, aura), null, second.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, aura), null, second.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("stack is empty");
         harness.assertOnBattlefield(player1, "Forest");
@@ -223,10 +223,6 @@ class BoundByMoonsilverTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(controller, new BoundByMoonsilver());
         aura.setAttachedTo(host.getId());
         return aura;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
 }

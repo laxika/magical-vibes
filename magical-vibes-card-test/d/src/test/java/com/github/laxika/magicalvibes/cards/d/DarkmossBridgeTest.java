@@ -63,9 +63,7 @@ class DarkmossBridgeTest extends BaseCardTest {
     }
 
     private Permanent addReadyBridge() {
-        Permanent bridge = harness.addToBattlefieldAndReturn(player1, new DarkmossBridge());
-        bridge.setSummoningSick(false);
-        return bridge;
+        return addCreatureReady(player1, new DarkmossBridge());
     }
 
     @Test

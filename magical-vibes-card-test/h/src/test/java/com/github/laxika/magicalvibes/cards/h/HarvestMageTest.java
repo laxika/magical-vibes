@@ -29,7 +29,7 @@ class HarvestMageTest extends BaseCardTest {
     @Test
     @DisplayName("Activating Harvest Mage replaces a land's mana with one chosen color")
     void replacesLandManaWithChosenColor() {
-        setupMainPhase();
+        prepareMainPhase();
         addReadyHarvestMage();
         harness.addToBattlefield(player1, new Forest());
         harness.setHand(player1, List.of(new Mossdog()));
@@ -52,7 +52,7 @@ class HarvestMageTest extends BaseCardTest {
     @Test
     @DisplayName("Harvest Mage's replacement ends at the end of the turn")
     void replacementEndsAtEndOfTurn() {
-        setupMainPhase();
+        prepareMainPhase();
         addReadyHarvestMage();
         harness.addToBattlefield(player1, new Forest());
         harness.setHand(player1, List.of(new Mossdog()));
@@ -72,7 +72,7 @@ class HarvestMageTest extends BaseCardTest {
     @Test
     @DisplayName("Harvest Mage lets you choose a different color for each land tap")
     void choosesColorSeparatelyForEachLandTap() {
-        setupMainPhase();
+        prepareMainPhase();
         addReadyHarvestMage();
         harness.addToBattlefield(player1, new Forest());
         harness.addToBattlefield(player1, new Forest());
@@ -96,7 +96,7 @@ class HarvestMageTest extends BaseCardTest {
     @Test
     @DisplayName("Harvest Mage replaces an activated land mana ability")
     void replacesActivatedLandManaAbility() {
-        setupMainPhase();
+        prepareMainPhase();
         addReadyHarvestMage();
         Permanent land = harness.addToBattlefieldAndReturn(player1, new TerrainGenerator());
         land.untap();
@@ -118,7 +118,7 @@ class HarvestMageTest extends BaseCardTest {
     @Test
     @DisplayName("Harvest Mage does not change an opponent's land mana")
     void doesNotReplaceOpponentsMana() {
-        setupMainPhase();
+        prepareMainPhase();
         addReadyHarvestMage();
         harness.addToBattlefield(player2, new Forest());
         harness.setHand(player1, List.of(new Mossdog()));
@@ -137,7 +137,7 @@ class HarvestMageTest extends BaseCardTest {
     @CardUsed(Piracy.class)
     @DisplayName("Harvest Mage replaces the mana of an opponent's land you tap (\"if you tap a land for mana\")")
     void replacesManaOfAnOpponentsLandYouTap() {
-        setupMainPhase();
+        prepareMainPhase();
         addReadyHarvestMage();
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
         harness.setHand(player1, List.of(new Mossdog()));
@@ -161,7 +161,7 @@ class HarvestMageTest extends BaseCardTest {
     @Test
     @DisplayName("Harvest Mage replaces multiple mana with one while preserving costs and sacrifice")
     void replacesAmountAndPreservesOtherEffects() {
-        setupMainPhase();
+        prepareMainPhase();
         addReadyHarvestMage();
         Permanent farm = harness.addToBattlefieldAndReturn(player1, new RemoteFarm());
         farm.setCounterCount(CounterType.DEPLETION, 1);
@@ -184,7 +184,7 @@ class HarvestMageTest extends BaseCardTest {
     @Test
     @DisplayName("Harvest Mage does not waive a storage land's counter removal cost")
     void stillRemovesStorageCounters() {
-        setupMainPhase();
+        prepareMainPhase();
         addReadyHarvestMage();
         Permanent hangar = harness.addToBattlefieldAndReturn(player1, new SubterraneanHangar());
         hangar.setCounterCount(CounterType.STORAGE, 3);
@@ -207,7 +207,7 @@ class HarvestMageTest extends BaseCardTest {
     @Test
     @DisplayName("Harvest Mage cannot replace a mana production event that produces no mana")
     void emptyStorageLandProducesNoMana() {
-        setupMainPhase();
+        prepareMainPhase();
         addReadyHarvestMage();
         Permanent hangar = harness.addToBattlefieldAndReturn(player1, new SubterraneanHangar());
         hangar.untap();
@@ -227,7 +227,7 @@ class HarvestMageTest extends BaseCardTest {
     @Test
     @DisplayName("Harvest Mage leaves mana abilities without a tap cost unchanged")
     void doesNotReplaceManaFromAbilityWithoutTapCost() {
-        setupMainPhase();
+        prepareMainPhase();
         addReadyHarvestMage();
         Permanent reef = harness.addToBattlefieldAndReturn(player1, new DreadshipReef());
         reef.setCounterCount(CounterType.STORAGE, 3);
@@ -248,14 +248,7 @@ class HarvestMageTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
     }
 
-    private void setupMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void addReadyHarvestMage() {
-        Permanent mage = harness.addToBattlefieldAndReturn(player1, new HarvestMage());
-        mage.setSummoningSick(false);
+        addCreatureReady(player1, new HarvestMage());
     }
 }

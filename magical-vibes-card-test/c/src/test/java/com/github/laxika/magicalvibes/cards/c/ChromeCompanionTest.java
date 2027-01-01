@@ -164,9 +164,7 @@ class ChromeCompanionTest extends BaseCardTest {
     }
 
     private Permanent addReadyCompanion() {
-        Permanent companion = harness.addToBattlefieldAndReturn(player1, new ChromeCompanion());
-        companion.setSummoningSick(false);
-        return companion;
+        return addCreatureReady(player1, new ChromeCompanion());
     }
 
     private void tap(Permanent permanent) {

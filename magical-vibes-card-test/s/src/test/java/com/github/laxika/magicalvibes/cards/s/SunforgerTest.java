@@ -330,9 +330,7 @@ class SunforgerTest extends BaseCardTest {
     }
 
     private Permanent addSunforgerReady(Player player) {
-        Permanent sunforger = harness.addToBattlefieldAndReturn(player, new Sunforger());
-        sunforger.setSummoningSick(false);
-        return sunforger;
+        return addCreatureReady(player, new Sunforger());
     }
 
     @Test

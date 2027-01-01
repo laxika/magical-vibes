@@ -204,9 +204,7 @@ class ZelyonSwordTest extends BaseCardTest {
     }
 
     private Permanent addReadySword(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new ZelyonSword());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new ZelyonSword());
     }
 
     private Permanent addReadyBear(Player player) {

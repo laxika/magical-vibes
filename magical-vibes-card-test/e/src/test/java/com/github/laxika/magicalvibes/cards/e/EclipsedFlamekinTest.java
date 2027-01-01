@@ -27,7 +27,7 @@ class EclipsedFlamekinTest extends BaseCardTest {
         FlamekinHarbinger elemental = new FlamekinHarbinger();
         Island island = new Island();
         Mountain mountain = new Mountain();
-        setupTopCards(List.of(elemental, new Plains(), island, mountain));
+        harness.setLibrary(player1, List.of(elemental, new Plains(), island, mountain));
         castAndResolveEtb();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -42,7 +42,7 @@ class EclipsedFlamekinTest extends BaseCardTest {
     @DisplayName("Choosing a matching card puts it into hand and bottoms the rest randomly")
     void choosingMatchingCardPutsItIntoHand() {
         Island island = new Island();
-        setupTopCards(List.of(island, new Plains(), new GrizzlyBears(), new Plains()));
+        harness.setLibrary(player1, List.of(island, new Plains(), new GrizzlyBears(), new Plains()));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of(island.getId()));
@@ -56,7 +56,7 @@ class EclipsedFlamekinTest extends BaseCardTest {
     @DisplayName("Declining the optional reveal bottoms all four cards")
     void decliningBottomsEverything() {
         Mountain mountain = new Mountain();
-        setupTopCards(List.of(mountain, new Plains(), new GrizzlyBears(), new Plains()));
+        harness.setLibrary(player1, List.of(mountain, new Plains(), new GrizzlyBears(), new Plains()));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -69,7 +69,7 @@ class EclipsedFlamekinTest extends BaseCardTest {
     @Test
     @DisplayName("With no Elemental, Island, or Mountain among the top four, no choice is needed")
     void noMatchingCardNeedsNoChoice() {
-        setupTopCards(List.of(new GrizzlyBears(), new Plains(), new GrizzlyBears(), new Plains()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new Plains(), new GrizzlyBears(), new Plains()));
         castAndResolveEtb();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -85,7 +85,7 @@ class EclipsedFlamekinTest extends BaseCardTest {
         Plains third = new Plains();
         Island untouchedIsland = new Island();
         Mountain untouchedMountain = new Mountain();
-        setupTopCards(List.of(elemental, first, second, third, untouchedIsland, untouchedMountain));
+        harness.setLibrary(player1, List.of(elemental, first, second, third, untouchedIsland, untouchedMountain));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of(elemental.getId()));
@@ -103,7 +103,7 @@ class EclipsedFlamekinTest extends BaseCardTest {
     void choosingMountainFromShortLibrary() {
         Mountain mountain = new Mountain();
         Plains plains = new Plains();
-        setupTopCards(List.of(mountain, plains));
+        harness.setLibrary(player1, List.of(mountain, plains));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of(mountain.getId()));
@@ -117,7 +117,7 @@ class EclipsedFlamekinTest extends BaseCardTest {
     @DisplayName("The only card in the library can still be declined")
     void decliningOnlyMatchingCard() {
         Island island = new Island();
-        setupTopCards(List.of(island));
+        harness.setLibrary(player1, List.of(island));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -136,7 +136,7 @@ class EclipsedFlamekinTest extends BaseCardTest {
         Plains fourth = new Plains();
         Island island = new Island();
         Mountain mountain = new Mountain();
-        setupTopCards(List.of(first, second, third, fourth, island, mountain));
+        harness.setLibrary(player1, List.of(first, second, third, fourth, island, mountain));
         castAndResolveEtb();
 
         List<Card> deck = gd.playerDecks.get(player1.getId());
@@ -150,7 +150,7 @@ class EclipsedFlamekinTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library resolves without a choice or a draw")
     void emptyLibraryNeedsNoChoice() {
-        setupTopCards(List.of());
+        harness.setLibrary(player1, List.of());
         castAndResolveEtb();
 
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
@@ -158,10 +158,6 @@ class EclipsedFlamekinTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Eclipsed Flamekin");
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private void castAndResolveEtb() {

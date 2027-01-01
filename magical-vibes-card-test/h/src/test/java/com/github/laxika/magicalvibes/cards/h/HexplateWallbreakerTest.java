@@ -73,10 +73,7 @@ class HexplateWallbreakerTest extends BaseCardTest {
     }
 
     private Permanent addWallbreakerReady(Player player) {
-        Permanent permanent = new Permanent(new HexplateWallbreaker());
-        permanent.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(permanent);
-        return permanent;
+        return addCreatureReady(player, new HexplateWallbreaker());
     }
 
     private void declareAttackers(Player player, List<Integer> attackerIndices, int combatPhaseNumber) {

@@ -239,15 +239,12 @@ class EirduCarrierOfDawnTest extends BaseCardTest {
     }
 
     private Permanent addFrontFace(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new EirduCarrierOfDawn());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new EirduCarrierOfDawn());
     }
 
     private Permanent addBackFace(Player player) {
         EirduCarrierOfDawn card = new EirduCarrierOfDawn();
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(player, card);
         permanent.setCard(card.getBackFaceCard());
         permanent.setTransformed(true);
         return permanent;

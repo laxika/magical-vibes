@@ -163,8 +163,4 @@ class SkophosWarleaderTest extends BaseCardTest {
     private Permanent addReadyWarlord() {
         return addCreatureReady(player1, new SkophosWarleader());
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

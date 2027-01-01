@@ -186,8 +186,4 @@ class RayFilletManRayTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

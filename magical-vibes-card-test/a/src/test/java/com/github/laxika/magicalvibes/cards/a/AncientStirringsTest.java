@@ -31,7 +31,7 @@ class AncientStirringsTest extends BaseCardTest {
     @Test
     @DisplayName("Only colorless cards among the top five are offered")
     void offersOnlyColorlessCards() {
-        setupTopFive(List.of(new Memnite(), new LlanowarElves(), new Shock(), new Divination(), new Disenchant()));
+        harness.setLibrary(player1, List.of(new Memnite(), new LlanowarElves(), new Shock(), new Divination(), new Disenchant()));
         cast();
 
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
@@ -48,7 +48,7 @@ class AncientStirringsTest extends BaseCardTest {
         Shock shock = new Shock();
         Divination divination = new Divination();
         Disenchant disenchant = new Disenchant();
-        setupTopFive(List.of(memnite, elves, shock, divination, disenchant));
+        harness.setLibrary(player1, List.of(memnite, elves, shock, divination, disenchant));
         cast();
 
         harness.handleCardChosen(player1, 0);
@@ -67,7 +67,7 @@ class AncientStirringsTest extends BaseCardTest {
     @Test
     @DisplayName("Declining leaves all five cards to be ordered onto the bottom")
     void mayDecline() {
-        setupTopFive(List.of(new Memnite(), new LlanowarElves(), new Shock(), new Divination(), new Disenchant()));
+        harness.setLibrary(player1, List.of(new Memnite(), new LlanowarElves(), new Shock(), new Divination(), new Disenchant()));
         cast();
 
         harness.handleCardChosen(player1, -1);
@@ -79,7 +79,7 @@ class AncientStirringsTest extends BaseCardTest {
     @Test
     @DisplayName("With no colorless card among the top five, all are put on the bottom")
     void noColorlessCardsGoesStraightToReorder() {
-        setupTopFive(List.of(new LlanowarElves(), new Shock(), new Divination(), new Disenchant(), new LlanowarElves()));
+        harness.setLibrary(player1, List.of(new LlanowarElves(), new Shock(), new Divination(), new Disenchant(), new LlanowarElves()));
         cast();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
@@ -161,7 +161,7 @@ class AncientStirringsTest extends BaseCardTest {
     @DisplayName("A card that says it is colorless can be chosen despite the colored mana in its cost")
     void offersColorlessCardWithColoredManaCost() {
         Ghostfire ghostfire = new Ghostfire();
-        setupTopFive(List.of(new Shock(), ghostfire, new LlanowarElves()));
+        harness.setLibrary(player1, List.of(new Shock(), ghostfire, new LlanowarElves()));
         cast();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
@@ -174,7 +174,7 @@ class AncientStirringsTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player2, new PaintersServant()).setChosenColor(CardColor.BLUE);
         Forest forest = new Forest();
         Memnite memnite = new Memnite();
-        setupTopFive(List.of(forest, memnite));
+        harness.setLibrary(player1, List.of(forest, memnite));
         cast();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class).cards())
@@ -187,7 +187,7 @@ class AncientStirringsTest extends BaseCardTest {
         harness.addToBattlefield(player2, new MycosynthLattice());
         Shock shock = new Shock();
         LlanowarElves elves = new LlanowarElves();
-        setupTopFive(List.of(shock, elves));
+        harness.setLibrary(player1, List.of(shock, elves));
         cast();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
@@ -197,7 +197,7 @@ class AncientStirringsTest extends BaseCardTest {
     @Test
     @DisplayName("Only the chosen card is revealed; the other looked-at cards stay hidden")
     void revealsOnlyChosenCard() {
-        setupTopFive(List.of(new Memnite(), new Forest(), new Shock()));
+        harness.setLibrary(player1, List.of(new Memnite(), new Forest(), new Shock()));
         cast();
 
         harness.handleCardChosen(player1, 0);
@@ -214,9 +214,5 @@ class AncientStirringsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castSorcery(player1, 0, 0);
         harness.passBothPriorities();
-    }
-
-    private void setupTopFive(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 }

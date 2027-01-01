@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -139,8 +138,7 @@ class SparringDummyTest extends BaseCardTest {
 
     private void setUpDummy(Card topCard) {
         harness.forceActivePlayer(player1);
-        Permanent dummy = harness.addToBattlefieldAndReturn(player1, new SparringDummy());
-        dummy.setSummoningSick(false);
+        addCreatureReady(player1, new SparringDummy());
         harness.setLibrary(player1, List.of(topCard));
     }
 

@@ -27,7 +27,7 @@ class KarganDragonlordTest extends BaseCardTest {
         }
 
         assertThat(dragonlord.getCounterCount(CounterType.LEVEL)).isEqualTo(4);
-        assertStats(dragonlord, 4, 4);
+        assertPowerToughness(dragonlord, 4, 4);
         assertThat(gqs.hasKeyword(gd, dragonlord, Keyword.FLYING)).isTrue();
         assertThat(gqs.hasKeyword(gd, dragonlord, Keyword.TRAMPLE)).isFalse();
 
@@ -36,7 +36,7 @@ class KarganDragonlordTest extends BaseCardTest {
         }
 
         assertThat(dragonlord.getCounterCount(CounterType.LEVEL)).isEqualTo(8);
-        assertStats(dragonlord, 8, 8);
+        assertPowerToughness(dragonlord, 8, 8);
         assertThat(gqs.hasKeyword(gd, dragonlord, Keyword.FLYING)).isTrue();
         assertThat(gqs.hasKeyword(gd, dragonlord, Keyword.TRAMPLE)).isTrue();
     }
@@ -51,11 +51,11 @@ class KarganDragonlordTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
 
-        assertStats(dragonlord, 9, 8);
+        assertPowerToughness(dragonlord, 9, 8);
 
         harness.forceStep(TurnStep.END_STEP);
         harness.passUntil(player2, TurnStep.UPKEEP);
-        assertStats(dragonlord, 8, 8);
+        assertPowerToughness(dragonlord, 8, 8);
     }
 
     @Test
@@ -66,7 +66,7 @@ class KarganDragonlordTest extends BaseCardTest {
             dragonlord.setCounterCount(CounterType.LEVEL, level);
             assertThat(gqs.hasKeyword(gd, dragonlord, Keyword.FLYING)).isEqualTo(level >= 4);
             assertThat(gqs.hasKeyword(gd, dragonlord, Keyword.TRAMPLE)).isEqualTo(level >= 8);
-            assertStats(dragonlord, level >= 8 ? 8 : level >= 4 ? 4 : 2,
+            assertPowerToughness(dragonlord, level >= 8 ? 8 : level >= 4 ? 4 : 2,
                     level >= 8 ? 8 : level >= 4 ? 4 : 2);
         }
     }
@@ -131,7 +131,7 @@ class KarganDragonlordTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertStats(dragonlord, 10, 8);
+        assertPowerToughness(dragonlord, 10, 8);
     }
 
     @Test
@@ -144,7 +144,7 @@ class KarganDragonlordTest extends BaseCardTest {
         dragonlord.setCounterCount(CounterType.LEVEL, 0);
         harness.passBothPriorities();
 
-        assertStats(dragonlord, 3, 2);
+        assertPowerToughness(dragonlord, 3, 2);
     }
 
     @Test
@@ -155,7 +155,7 @@ class KarganDragonlordTest extends BaseCardTest {
         levelUp(player1);
 
         assertThat(dragonlord.getCounterCount(CounterType.LEVEL)).isEqualTo(10);
-        assertStats(dragonlord, 8, 8);
+        assertPowerToughness(dragonlord, 8, 8);
         assertThat(gqs.hasKeyword(gd, dragonlord, Keyword.FLYING)).isTrue();
         assertThat(gqs.hasKeyword(gd, dragonlord, Keyword.TRAMPLE)).isTrue();
     }
@@ -170,10 +170,5 @@ class KarganDragonlordTest extends BaseCardTest {
         prepareForLeveling(player);
         harness.activateAbility(player, 0, 0, null, null);
         harness.passBothPriorities();
-    }
-
-    private void assertStats(Permanent permanent, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, permanent)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, permanent)).isEqualTo(toughness);
     }
 }

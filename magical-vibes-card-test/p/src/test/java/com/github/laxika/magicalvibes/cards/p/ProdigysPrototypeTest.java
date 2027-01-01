@@ -5,10 +5,8 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.Weatherlight;
 import com.github.laxika.magicalvibes.cards.t.TrainedArynx;
 import com.github.laxika.magicalvibes.cards.j.JukaiPreserver;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.rules.CrewHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -28,8 +26,8 @@ class ProdigysPrototypeTest extends BaseCardTest {
     @Test
     @DisplayName("Creates one enhanced Pilot when one or more Vehicles attack")
     void createsOnePilotWhenVehiclesAttack() {
-        Permanent prototype = addVehicleReady(player1, new ProdigysPrototype());
-        Permanent dreadnought = addVehicleReady(player1, new DuskLegionDreadnought());
+        Permanent prototype = addCreatureReady(player1, new ProdigysPrototype());
+        Permanent dreadnought = addCreatureReady(player1, new DuskLegionDreadnought());
         Permanent firstBear = addCreatureReady(player1, new GrizzlyBears());
         Permanent secondBear = addCreatureReady(player1, new GrizzlyBears());
 
@@ -44,7 +42,7 @@ class ProdigysPrototypeTest extends BaseCardTest {
     @Test
     @DisplayName("Does not trigger when only a non-Vehicle creature attacks")
     void doesNotTriggerForNonVehicleAttacker() {
-        addVehicleReady(player1, new ProdigysPrototype());
+        addCreatureReady(player1, new ProdigysPrototype());
         addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(List.of(1));
@@ -55,7 +53,7 @@ class ProdigysPrototypeTest extends BaseCardTest {
     @Test
     @DisplayName("The created Pilot crews a Vehicle as though its power were two greater")
     void createdPilotEnhancesCrewPower() {
-        Permanent prototype = addVehicleReady(player1, new ProdigysPrototype());
+        Permanent prototype = addCreatureReady(player1, new ProdigysPrototype());
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
 
         crew(prototype, bear);
@@ -64,7 +62,7 @@ class ProdigysPrototypeTest extends BaseCardTest {
 
         Permanent pilot = findPermanent(player1, "Pilot");
         pilot.setSummoningSick(false);
-        Permanent weatherlight = addVehicleReady(player1, new Weatherlight());
+        Permanent weatherlight = addCreatureReady(player1, new Weatherlight());
 
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(weatherlight), null, null);
         harness.passBothPriorities();
@@ -76,8 +74,8 @@ class ProdigysPrototypeTest extends BaseCardTest {
     @Test
     @DisplayName("An uncrewed Prototype triggers when another Vehicle attacks")
     void uncrewedPrototypeSeesAnotherVehicleAttack() {
-        Permanent stationary = addVehicleReady(player1, new ProdigysPrototype());
-        Permanent attacker = addVehicleReady(player1, new ProdigysPrototype());
+        Permanent stationary = addCreatureReady(player1, new ProdigysPrototype());
+        Permanent attacker = addCreatureReady(player1, new ProdigysPrototype());
         Permanent bear = addCreatureReady(player1, new JukaiPreserver());
         crew(attacker, bear);
 
@@ -91,8 +89,8 @@ class ProdigysPrototypeTest extends BaseCardTest {
     @Test
     @DisplayName("An opposing Vehicle attacking does not trigger Prototype")
     void doesNotTriggerForOpposingVehicle() {
-        addVehicleReady(player1, new ProdigysPrototype());
-        Permanent attacker = addVehicleReady(player2, new ProdigysPrototype());
+        addCreatureReady(player1, new ProdigysPrototype());
+        Permanent attacker = addCreatureReady(player2, new ProdigysPrototype());
         addCreatureReady(player2, new JukaiPreserver());
         harness.forceActivePlayer(player2);
         harness.activateAbility(player2, 0, null, null);
@@ -109,13 +107,13 @@ class ProdigysPrototypeTest extends BaseCardTest {
     @Test
     @DisplayName("A newly created Pilot can crew without haste and remains a 1/1")
     void freshPilotCanCrew() {
-        Permanent attacker = addVehicleReady(player1, new ProdigysPrototype());
+        Permanent attacker = addCreatureReady(player1, new ProdigysPrototype());
         Permanent bear = addCreatureReady(player1, new JukaiPreserver());
         crew(attacker, bear);
         declareAttackers(List.of(0));
         resolveAllTriggers();
         Permanent pilot = findPermanent(player1, "Pilot");
-        Permanent vehicle = addVehicleReady(player1, new ProdigysPrototype());
+        Permanent vehicle = addCreatureReady(player1, new ProdigysPrototype());
 
         crew(vehicle, pilot);
 
@@ -128,7 +126,7 @@ class ProdigysPrototypeTest extends BaseCardTest {
     @Test
     @DisplayName("The Pilot's crew bonus does not help pay a saddle cost")
     void pilotCannotPaySaddleTwoAlone() {
-        Permanent attacker = addVehicleReady(player1, new ProdigysPrototype());
+        Permanent attacker = addCreatureReady(player1, new ProdigysPrototype());
         Permanent bear = addCreatureReady(player1, new JukaiPreserver());
         crew(attacker, bear);
         declareAttackers(List.of(0));
@@ -145,10 +143,6 @@ class ProdigysPrototypeTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(CrewHistory.isSaddled(gd.turnHistory(), mount.getId())).isFalse();
         assertThat(pilot.isTapped()).isFalse();
-    }
-
-    private Permanent addVehicleReady(Player player, Card card) {
-        return addCreatureReady(player, card);
     }
 
     private void crew(Permanent vehicle, Permanent crewer) {

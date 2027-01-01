@@ -135,8 +135,7 @@ class SilentClearingTest extends BaseCardTest {
     }
 
     private Permanent addReadyClearing(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new SilentClearing());
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(player, new SilentClearing());
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -192,8 +191,7 @@ class Mh1SilentClearingTest extends BaseCardTest {
     }
 
     private Permanent addReadyClearing(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new SilentClearing());
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(player, new SilentClearing());
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

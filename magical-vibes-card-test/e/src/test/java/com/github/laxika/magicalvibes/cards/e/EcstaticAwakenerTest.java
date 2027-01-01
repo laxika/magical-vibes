@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -23,9 +22,9 @@ class EcstaticAwakenerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         int handBefore = gd.playerHands.get(player1.getId()).size();
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
-        harness.activateAbility(player1, indexOf(player1, awakener), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, awakener), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(sacrifice.getCard());
@@ -42,9 +41,9 @@ class EcstaticAwakenerTest extends BaseCardTest {
         Permanent awakener = harness.addToBattlefieldAndReturn(player1, new EcstaticAwakener());
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, awakener), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, awakener), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(awakener.isTransformed()).isFalse();
     }
@@ -56,17 +55,17 @@ class EcstaticAwakenerTest extends BaseCardTest {
         Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new EcstaticAwakener());
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        harness.activateAbility(player1, indexOf(player1, awakener), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, awakener), null, null);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(sacrifice.getCard());
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(sacrifice);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
         assertThat(awakener.isTransformed()).isFalse();
         Permanent remaining = harness.addToBattlefieldAndReturn(player1, new EcstaticAwakener());
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, awakener), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, awakener), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("only once each turn");
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(remaining);
@@ -90,7 +89,7 @@ class EcstaticAwakenerTest extends BaseCardTest {
         harness.clearPriorityPassed();
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        harness.activateAbility(player1, indexOf(player1, awakener), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, awakener), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
@@ -105,9 +104,9 @@ class EcstaticAwakenerTest extends BaseCardTest {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new EcstaticAwakener());
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, awakener), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, awakener), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opponentCreature);
@@ -122,12 +121,12 @@ class EcstaticAwakenerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new EcstaticAwakener());
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        harness.activateAbility(player1, indexOf(player1, awakener), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, awakener), null, null);
         Permanent secondAwakener = harness.addToBattlefieldAndReturn(player1, new EcstaticAwakener());
-        harness.activateAbility(player1, indexOf(player1, secondAwakener), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, secondAwakener), null, null);
         harness.passBothPriorities();
         resolveAllTriggers();
 
@@ -135,15 +134,5 @@ class EcstaticAwakenerTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(awakener);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 2);
         assertThat(secondAwakener.isTransformed()).isTrue();
-    }
-
-    private void forceMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.e.EchoingDecay;
 import com.github.laxika.magicalvibes.cards.v.VulshokWarBoar;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -150,8 +149,7 @@ class ThoughtDissectorTest extends BaseCardTest {
     }
 
     private void addReadyThoughtDissector() {
-        Permanent source = harness.addToBattlefieldAndReturn(player1, new ThoughtDissector());
-        source.setSummoningSick(false);
+        addCreatureReady(player1, new ThoughtDissector());
         harness.addMana(player1, ManaColor.COLORLESS, 3);
     }
 }

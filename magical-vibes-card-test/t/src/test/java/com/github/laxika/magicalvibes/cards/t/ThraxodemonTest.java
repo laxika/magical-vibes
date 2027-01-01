@@ -142,8 +142,6 @@ class ThraxodemonTest extends BaseCardTest {
     }
 
     private Permanent addReadyDemon() {
-        Permanent demon = harness.addToBattlefieldAndReturn(player1, new Thraxodemon());
-        demon.setSummoningSick(false);
-        return demon;
+        return addCreatureReady(player1, new Thraxodemon());
     }
 }

@@ -105,8 +105,6 @@ class SecludedSteppeTest extends BaseCardTest {
     }
 
     private Permanent addLandReady(Player player) {
-        Permanent land = harness.addToBattlefieldAndReturn(player, new SecludedSteppe());
-        land.setSummoningSick(false);
-        return land;
+        return addCreatureReady(player, new SecludedSteppe());
     }
 }

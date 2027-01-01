@@ -158,7 +158,6 @@ class MyrPropagatorTest extends BaseCardTest {
     }
 
     private void addPropagatorReady(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new MyrPropagator());
-        perm.setSummoningSick(false);
+        addCreatureReady(player, new MyrPropagator());
     }
 }

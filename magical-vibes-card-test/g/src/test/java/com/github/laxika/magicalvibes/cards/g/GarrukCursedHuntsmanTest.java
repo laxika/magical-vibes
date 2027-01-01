@@ -74,7 +74,7 @@ class GarrukCursedHuntsmanTest extends BaseCardTest {
     @DisplayName("-3 destroys a creature and draws a card")
     void minusThreeDestroysCreatureAndDraws() {
         Permanent garruk = addReadyGarruk(player1, new GarrukCursedHuntsman(), 5);
-        Permanent bears = addReadyCreature(player2, new GrizzlyBears());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new Forest()));
 
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
@@ -99,8 +99,8 @@ class GarrukCursedHuntsmanTest extends BaseCardTest {
     @DisplayName("-6 gives your creatures +3/+3 and trample")
     void minusSixCreatesCreatureBoostEmblem() {
         Permanent garruk = addReadyGarruk(player1, new GarrukCursedHuntsman(), 6);
-        Permanent ownCreature = addReadyCreature(player1, new GrizzlyBears());
-        Permanent opponentCreature = addReadyCreature(player2, new GrizzlyBears());
+        Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
+        Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
@@ -118,7 +118,7 @@ class GarrukCursedHuntsmanTest extends BaseCardTest {
     @DisplayName("An illegal creature target prevents the draw")
     void minusThreeDoesNotDrawWhenTargetLeavesBattlefield() {
         Permanent garruk = addReadyGarruk(player1, new GarrukCursedHuntsman(), 5);
-        Permanent bears = addReadyCreature(player2, new GrizzlyBears());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new Forest()));
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
@@ -153,12 +153,6 @@ class GarrukCursedHuntsmanTest extends BaseCardTest {
         permanent.setSummoningSick(false);
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        return permanent;
-    }
-
-    private Permanent addReadyCreature(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
         return permanent;
     }
 }

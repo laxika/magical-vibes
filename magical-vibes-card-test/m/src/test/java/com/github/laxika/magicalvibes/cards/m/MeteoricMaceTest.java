@@ -167,9 +167,7 @@ class MeteoricMaceTest extends BaseCardTest {
     }
 
     private Permanent addMaceReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new MeteoricMace());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new MeteoricMace());
     }
 
 }

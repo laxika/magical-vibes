@@ -56,9 +56,7 @@ class FleshmadSteedTest extends BaseCardTest {
     }
 
     private Permanent addReadySteed(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new FleshmadSteed());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new FleshmadSteed());
     }
 
     @Test

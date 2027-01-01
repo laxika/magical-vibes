@@ -3,8 +3,6 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.g.GiantCockroach;
 import com.github.laxika.magicalvibes.cards.n.NarsetParterOfVeils;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -56,7 +54,7 @@ class CrawlspaceTest extends BaseCardTest {
                 0, planeswalker.getId(),
                 1, planeswalker.getId(),
                 2, planeswalker.getId());
-        assertThatCode(() -> declareAttackersAtTargets(player1, List.of(0, 1, 2), targets))
+        assertThatCode(() -> declareAttackers(player1, List.of(0, 1, 2), targets))
                 .doesNotThrowAnyException();
     }
 
@@ -81,7 +79,7 @@ class CrawlspaceTest extends BaseCardTest {
         addCreatureReady(player1, new GiantCockroach());
         addCreatureReady(player1, new GiantCockroach());
 
-        assertThatCode(() -> declareAttackersAtTargets(player1, List.of(0, 1, 2),
+        assertThatCode(() -> declareAttackers(player1, List.of(0, 1, 2),
                 Map.of(0, player2.getId(), 1, player2.getId(), 2, planeswalker.getId())))
                 .doesNotThrowAnyException();
     }
@@ -96,7 +94,7 @@ class CrawlspaceTest extends BaseCardTest {
         addCreatureReady(player1, new GiantCockroach());
         addCreatureReady(player1, new GiantCockroach());
 
-        assertThatThrownBy(() -> declareAttackersAtTargets(player1, List.of(0, 1, 2, 3),
+        assertThatThrownBy(() -> declareAttackers(player1, List.of(0, 1, 2, 3),
                 Map.of(0, player2.getId(), 1, player2.getId(), 2, player2.getId(),
                         3, planeswalker.getId())))
                 .isInstanceOf(IllegalStateException.class)
@@ -125,15 +123,6 @@ class CrawlspaceTest extends BaseCardTest {
         gd.playerGraveyards.get(player2.getId()).add(crawlspace.getCard());
 
         assertThatCode(() -> declareAttackers(player1, List.of(0, 1, 2))).doesNotThrowAnyException();
-    }
-
-    private void declareAttackersAtTargets(Player player, List<Integer> attackerIndices,
-                                           Map<Integer, UUID> attackTargets) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player, attackerIndices, attackTargets);
     }
 
 }

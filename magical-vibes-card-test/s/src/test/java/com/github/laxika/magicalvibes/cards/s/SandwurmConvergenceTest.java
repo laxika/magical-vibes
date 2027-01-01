@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -54,7 +53,7 @@ class SandwurmConvergenceTest extends BaseCardTest {
         planeswalker.setCounterCount(CounterType.LOYALTY, planeswalker.getCard().getLoyalty());
         addCreatureReady(player1, new AvenInitiate()); // flyer, index 0
 
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), Map.of(0, planeswalker.getId())))
                 .isInstanceOf(IllegalStateException.class)
@@ -69,7 +68,7 @@ class SandwurmConvergenceTest extends BaseCardTest {
         planeswalker.setCounterCount(CounterType.LOYALTY, planeswalker.getCard().getLoyalty());
         addCreatureReady(player1, new DuneBeetle()); // ground creature, index 0
 
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
 
         // The ground creature is unaffected — the restriction only bars flyers.
         gs.declareAttackers(gd, player1, List.of(0), Map.of(0, planeswalker.getId()));
@@ -117,13 +116,6 @@ class SandwurmConvergenceTest extends BaseCardTest {
         assertThat(tokens).isEmpty();
     }
 
-    private void beginAttack(Player attacker) {
-        harness.forceActivePlayer(attacker);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-    }
-
     @Test
     @CardUsed({InvasionOfZendikar.class, AwakenedSkyclave.class})
     @DisplayName("Flying creature can attack its controller's Siege despite Sandwurm Convergence")
@@ -134,7 +126,7 @@ class SandwurmConvergenceTest extends BaseCardTest {
         battle.setProtectorPlayerId(player2.getId());
         battle.setCounterCount(CounterType.DEFENSE, battle.getCard().getDefense());
 
-        beginAttack(player1);
+        prepareDeclareAttackers(player1);
 
         gs.declareAttackers(gd, player1, List.of(0), Map.of(0, battle.getId()));
     }

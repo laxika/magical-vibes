@@ -286,10 +286,4 @@ class RivazOfTheClawTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(dragon);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(dragon);
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

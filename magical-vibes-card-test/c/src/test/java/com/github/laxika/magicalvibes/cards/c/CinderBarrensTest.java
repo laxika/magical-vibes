@@ -98,7 +98,6 @@ class CinderBarrensTest extends BaseCardTest {
     }
 
     private void addBarrensReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CinderBarrens());
-        perm.setSummoningSick(false);
+        addCreatureReady(player, new CinderBarrens());
     }
 }

@@ -83,9 +83,7 @@ class IllTemperedCyclopsTest extends BaseCardTest {
     }
 
     private Permanent addReadyCyclops() {
-        Permanent cyclops = harness.addToBattlefieldAndReturn(player1, new IllTemperedCyclops());
-        cyclops.setSummoningSick(false);
-        return cyclops;
+        return addCreatureReady(player1, new IllTemperedCyclops());
     }
 
     private void addMonstrosityMana() {

@@ -46,7 +46,7 @@ class FlameChannelerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(topCard));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(channeler), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(channeler), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(channeler.getCounterCount(CounterType.FLAME)).isZero();
@@ -89,7 +89,7 @@ class FlameChannelerTest extends BaseCardTest {
         Permanent channeler = addTransformedChanneler();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(channeler), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(channeler), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(channeler.getCounterCount(CounterType.FLAME)).isZero();
     }
@@ -101,7 +101,7 @@ class FlameChannelerTest extends BaseCardTest {
         Card topCard = new MoonragersSlash();
         harness.setLibrary(player1, List.of(topCard));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(channeler), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(channeler), 0, null, null);
         assertThat(channeler.getCounterCount(CounterType.FLAME)).isZero();
         harness.passBothPriorities();
 
@@ -122,7 +122,7 @@ class FlameChannelerTest extends BaseCardTest {
         Card topCard = new MoonragersSlash();
         harness.setLibrary(player1, List.of(topCard));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(channeler), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(channeler), 0, null, null);
         harness.passBothPriorities();
 
         harness.passUntil(player2, com.github.laxika.magicalvibes.model.TurnStep.PRECOMBAT_MAIN);
@@ -137,7 +137,7 @@ class FlameChannelerTest extends BaseCardTest {
         channeler.setCounterCount(CounterType.FLAME, 1);
         harness.setLibrary(player1, List.of());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(channeler), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(channeler), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(channeler.getCounterCount(CounterType.FLAME)).isZero();
@@ -151,7 +151,7 @@ class FlameChannelerTest extends BaseCardTest {
         Card topCard = new Mountain();
         harness.setLibrary(player1, List.of(topCard));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(channeler), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(channeler), 0, null, null);
         harness.passBothPriorities();
 
         harness.castFromExile(player1, topCard.getId());
@@ -172,9 +172,5 @@ class FlameChannelerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 3);
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.passBothPriorities();
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

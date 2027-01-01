@@ -28,7 +28,7 @@ class UnlicensedHearseTest extends BaseCardTest {
         Card card3 = new RaffinesInformant();
         harness.setGraveyard(player2, new ArrayList<>(List.of(card1, card2, card3)));
 
-        harness.activateAbilityWithGraveyardTargets(player1, hearseIndex(hearse), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(hearse), 0,
                 List.of(card1.getId(), card2.getId()));
         harness.passBothPriorities();
 
@@ -49,7 +49,7 @@ class UnlicensedHearseTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(mine));
         harness.setGraveyard(player2, List.of(theirs));
 
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, hearseIndex(hearse), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(hearse), 0,
                 List.of(mine.getId(), theirs.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("single graveyard");
@@ -61,11 +61,11 @@ class UnlicensedHearseTest extends BaseCardTest {
         Permanent hearse = addReadyHearse(player1);
         Card fuel = new Goldhound();
         harness.setGraveyard(player2, List.of(fuel));
-        harness.activateAbilityWithGraveyardTargets(player1, hearseIndex(hearse), 0, List.of(fuel.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(hearse), 0, List.of(fuel.getId()));
         harness.passBothPriorities();
         Permanent crew = addCreatureReady(player1, new RaffinesInformant());
 
-        harness.activateAbility(player1, hearseIndex(hearse), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(hearse), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, hearse)).isTrue();
@@ -81,7 +81,7 @@ class UnlicensedHearseTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of());
         harness.setGraveyard(player2, List.of());
 
-        harness.activateAbilityWithGraveyardTargets(player1, hearseIndex(hearse), 0, List.of());
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(hearse), 0, List.of());
         assertThat(hearse.isTapped()).isTrue();
         harness.passBothPriorities();
 
@@ -95,7 +95,7 @@ class UnlicensedHearseTest extends BaseCardTest {
         Card fuel = new Goldhound();
         harness.setGraveyard(player1, List.of(fuel));
 
-        harness.activateAbilityWithGraveyardTargets(player1, hearseIndex(hearse), 0, List.of());
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(hearse), 0, List.of());
         harness.passBothPriorities();
 
         assertThat(hearse.isTapped()).isTrue();
@@ -111,10 +111,10 @@ class UnlicensedHearseTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(mine));
         harness.setGraveyard(player2, List.of(theirs));
 
-        harness.activateAbilityWithGraveyardTargets(player1, hearseIndex(hearse), 0, List.of(mine.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(hearse), 0, List.of(mine.getId()));
         harness.passBothPriorities();
         harness.performUntapStep(player1);
-        harness.activateAbilityWithGraveyardTargets(player1, hearseIndex(hearse), 0, List.of(theirs.getId()));
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(hearse), 0, List.of(theirs.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.getCardsExiledByPermanent(hearse.getId())).containsExactly(mine, theirs);
@@ -130,7 +130,7 @@ class UnlicensedHearseTest extends BaseCardTest {
         Card second = new RaffinesInformant();
         harness.setGraveyard(player2, new ArrayList<>(List.of(first, second)));
 
-        harness.activateAbilityWithGraveyardTargets(player1, hearseIndex(hearse), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(hearse), 0,
                 List.of(first.getId(), second.getId()));
         harness.activateAbilityWithGraveyardTargets(player2,
                 gd.playerBattlefields.get(player2.getId()).indexOf(opposingHearse), 0, List.of(first.getId()));
@@ -148,7 +148,7 @@ class UnlicensedHearseTest extends BaseCardTest {
         Permanent hearse = addReadyHearse(player1);
         Permanent crew = addCreatureReady(player1, new RaffinesInformant());
 
-        harness.activateAbility(player1, hearseIndex(hearse), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(hearse), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(crew.isTapped()).isTrue();
@@ -164,18 +164,14 @@ class UnlicensedHearseTest extends BaseCardTest {
         Card third = new Goldhound();
         harness.setGraveyard(player1, List.of(first, second, third));
 
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, hearseIndex(hearse), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(hearse), 0,
                 List.of(first.getId(), second.getId(), third.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, hearseIndex(hearse), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(hearse), 0,
                 List.of(first.getId(), first.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(hearse.isTapped()).isFalse();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first, second, third);
-    }
-
-    private int hearseIndex(Permanent hearse) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(hearse);
     }
 
     private Permanent addReadyHearse(Player player) {

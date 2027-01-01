@@ -167,14 +167,10 @@ class BlackMagesRodTest extends BaseCardTest {
     }
 
     private Permanent addRodReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new BlackMagesRod());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new BlackMagesRod());
     }
 
     private Permanent addCreatureReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new GrizzlyBears());
     }
 }

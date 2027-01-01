@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.cards.r.Rescind;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +23,7 @@ class HiddenStagTest extends BaseCardTest {
     @DisplayName("An opponent's land play makes Hidden Stag a 3/2 Elk Beast creature")
     void becomesCreatureWhenOpponentPlaysLand() {
         Permanent hiddenStag = harness.addToBattlefieldAndReturn(player1, new HiddenStag());
-        prepareLandPlay(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Forest()));
 
         harness.playLand(player2, 0);
@@ -43,13 +41,13 @@ class HiddenStagTest extends BaseCardTest {
     @DisplayName("A controller's land play restores Hidden Stag as an enchantment")
     void becomesEnchantmentWhenControllerPlaysLand() {
         Permanent hiddenStag = harness.addToBattlefieldAndReturn(player1, new HiddenStag());
-        prepareLandPlay(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Forest()));
         harness.playLand(player2, 0);
         harness.passBothPriorities();
         assertThat(gqs.isCreature(gd, hiddenStag)).isTrue();
 
-        prepareLandPlay(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Forest()));
         harness.playLand(player1, 0);
         harness.passBothPriorities();
@@ -62,7 +60,7 @@ class HiddenStagTest extends BaseCardTest {
     @DisplayName("A controller's land play does not trigger Hidden Stag while it is an enchantment")
     void doesNotTriggerControllerLandPlayWhileEnchantment() {
         Permanent hiddenStag = harness.addToBattlefieldAndReturn(player1, new HiddenStag());
-        prepareLandPlay(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Forest()));
 
         harness.playLand(player1, 0);
@@ -77,7 +75,7 @@ class HiddenStagTest extends BaseCardTest {
     void doesNotTriggerOpponentLandPlayWhileCreature() {
         Permanent hiddenStag = harness.addToBattlefieldAndReturn(player1, new HiddenStag());
         harness.addToBattlefield(player2, new Exploration());
-        prepareLandPlay(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Forest(), new Forest()));
 
         harness.playLand(player2, 0);
@@ -85,7 +83,7 @@ class HiddenStagTest extends BaseCardTest {
 
         assertThat(gqs.isCreature(gd, hiddenStag)).isTrue();
 
-        prepareLandPlay(player2);
+        prepareMainPhase(player2);
         harness.playLand(player2, 0);
 
         assertThat(gd.stack).isEmpty();
@@ -97,19 +95,19 @@ class HiddenStagTest extends BaseCardTest {
     void canAnimateAgainAfterReverting() {
         Permanent hiddenStag = harness.addToBattlefieldAndReturn(player1, new HiddenStag());
         harness.addToBattlefield(player2, new Exploration());
-        prepareLandPlay(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Forest(), new Forest()));
         harness.playLand(player2, 0);
         harness.passBothPriorities();
 
-        prepareLandPlay(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new Forest()));
         harness.playLand(player1, 0);
         harness.passBothPriorities();
         assertThat(gqs.isEnchantment(gd, hiddenStag)).isTrue();
         assertThat(gqs.isCreature(gd, hiddenStag)).isFalse();
 
-        prepareLandPlay(player2);
+        prepareMainPhase(player2);
         harness.playLand(player2, 0);
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
@@ -130,7 +128,7 @@ class HiddenStagTest extends BaseCardTest {
         assertThat(gqs.isEnchantment(gd, hiddenStag)).isTrue();
         assertThat(gqs.isCreature(gd, hiddenStag)).isFalse();
 
-        prepareLandPlay(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Forest()));
         harness.playLand(player2, 0);
         harness.passBothPriorities();
@@ -146,7 +144,7 @@ class HiddenStagTest extends BaseCardTest {
     @DisplayName("An animation trigger does nothing if Hidden Stag leaves before resolution")
     void animationDoesNothingAfterSourceLeaves() {
         Permanent hiddenStag = harness.addToBattlefieldAndReturn(player1, new HiddenStag());
-        prepareLandPlay(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Forest()));
         harness.playLand(player2, 0);
         assertThat(gd.stack).hasSize(1);
@@ -169,13 +167,13 @@ class HiddenStagTest extends BaseCardTest {
     @DisplayName("Copying an animated Hidden Stag copies its enchantment form, not its animation")
     void copyingAnimatedStagDoesNotCopyAnimation() {
         Permanent hiddenStag = harness.addToBattlefieldAndReturn(player1, new HiddenStag());
-        prepareLandPlay(player2);
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Forest()));
         harness.playLand(player2, 0);
         harness.passBothPriorities();
         assertThat(gqs.isCreature(gd, hiddenStag)).isTrue();
 
-        prepareLandPlay(player1);
+        prepareMainPhase(player1);
         harness.castFromHand(player1, new Clone(), "{3}{U}");
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -186,11 +184,5 @@ class HiddenStagTest extends BaseCardTest {
                 .findFirst().orElseThrow();
         assertThat(gqs.isEnchantment(gd, copy)).isTrue();
         assertThat(gqs.isCreature(gd, copy)).isFalse();
-    }
-
-    private void prepareLandPlay(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

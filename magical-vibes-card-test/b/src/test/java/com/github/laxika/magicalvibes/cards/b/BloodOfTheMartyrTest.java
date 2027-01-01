@@ -110,9 +110,9 @@ class BloodOfTheMartyrTest extends BaseCardTest {
 
         castBloodOfTheMartyr();
 
-        declareAttackersAndPrepareBlockers(player2, List.of(indexOf(player2, attacker)));
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, attacker)));
         gs.declareBlockers(gd, player1,
-                List.of(new BlockerAssignment(indexOf(player1, blocker), indexOf(player2, attacker))));
+                List.of(new BlockerAssignment(battlefieldIndex(player1, blocker), battlefieldIndex(player2, attacker))));
         resolveCombat(player2);
         acceptAllRedirectChoices();
 
@@ -198,9 +198,9 @@ class BloodOfTheMartyrTest extends BaseCardTest {
 
         castBloodOfTheMartyr();
 
-        declareAttackersAndPrepareBlockers(player2, List.of(indexOf(player2, attacker)));
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, attacker)));
         gs.declareBlockers(gd, player1,
-                List.of(new BlockerAssignment(indexOf(player1, blocker), indexOf(player2, attacker))));
+                List.of(new BlockerAssignment(battlefieldIndex(player1, blocker), battlefieldIndex(player2, attacker))));
         resolveCombat(player2);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -249,12 +249,12 @@ class BloodOfTheMartyrTest extends BaseCardTest {
 
         castBloodOfTheMartyr();
 
-        declareAttackersAndPrepareBlockers(player2, List.of(indexOf(player2, attacker)));
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, attacker)));
         gs.declareBlockers(gd, player1, List.of(
-                new BlockerAssignment(indexOf(player1, mamba), indexOf(player2, attacker)),
-                new BlockerAssignment(indexOf(player1, bears), indexOf(player2, attacker))));
+                new BlockerAssignment(battlefieldIndex(player1, mamba), battlefieldIndex(player2, attacker)),
+                new BlockerAssignment(battlefieldIndex(player1, bears), battlefieldIndex(player2, attacker))));
         resolveCombat(player2);
-        harness.handleCombatDamageAssigned(player2, indexOf(player2, attacker), Map.of(mamba.getId(), 2));
+        harness.handleCombatDamageAssigned(player2, battlefieldIndex(player2, attacker), Map.of(mamba.getId(), 2));
         while (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice choice) {
             // Take the 3 damage the blockers deal to the attacker; leave the Mamba's 2 alone.
             harness.handleMayAbilityChosen(player1, choice.description().renderPublic().contains("3"));
@@ -275,7 +275,7 @@ class BloodOfTheMartyrTest extends BaseCardTest {
     private void activateBrothersOfFire(Permanent brothers, UUID targetId) {
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.addMana(player2, ManaColor.RED, 2);
-        harness.activateAbility(player2, indexOf(player2, brothers), null, targetId);
+        harness.activateAbility(player2, battlefieldIndex(player2, brothers), null, targetId);
         harness.passBothPriorities();
     }
 
@@ -290,9 +290,5 @@ class BloodOfTheMartyrTest extends BaseCardTest {
         while (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
             harness.handleMayAbilityChosen(player1, true);
         }
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

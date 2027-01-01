@@ -56,7 +56,7 @@ class NezumiFreewheelerTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        harness.activateAbility(player1, indexOf(player1, freewheeler), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, freewheeler), null, null);
         harness.passBothPriorities();
 
         assertThat(freewheeler.isTransformed()).isTrue();
@@ -74,7 +74,7 @@ class NezumiFreewheelerTest extends BaseCardTest {
         prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        harness.activateAbility(player1, indexOf(player1, freewheeler), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, freewheeler), null, null);
         harness.passBothPriorities();
 
         PendingInteraction.MultiGraveyardChoice choice =
@@ -99,7 +99,7 @@ class NezumiFreewheelerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, freewheeler), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, freewheeler), null, null);
         harness.handleXValueChosen(player1, 0);
         harness.passBothPriorities();
 
@@ -116,7 +116,7 @@ class NezumiFreewheelerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, freewheeler), null, null))
+                player1, battlefieldIndex(player1, freewheeler), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(freewheeler.isTransformed()).isFalse();
@@ -151,7 +151,7 @@ class NezumiFreewheelerTest extends BaseCardTest {
         prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        harness.activateAbility(player1, indexOf(player1, freewheeler), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, freewheeler), null, null);
         harness.passBothPriorities();
 
         PendingInteraction.MultiGraveyardChoice choice =
@@ -174,7 +174,7 @@ class NezumiFreewheelerTest extends BaseCardTest {
         prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        harness.activateAbility(player1, indexOf(player1, freewheeler), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, freewheeler), null, null);
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
         harness.setGraveyard(player2, List.of());
@@ -195,7 +195,7 @@ class NezumiFreewheelerTest extends BaseCardTest {
         prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        harness.activateAbility(player1, indexOf(player1, freewheeler), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, freewheeler), null, null);
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(aura.getId()));
         harness.passBothPriorities();
@@ -212,18 +212,6 @@ class NezumiFreewheelerTest extends BaseCardTest {
     }
 
     private Permanent addReadyFreewheeler(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new NezumiFreewheeler());
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
-    private void prepareMainPhase(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
+        return addCreatureReady(player, new NezumiFreewheeler());
     }
 }

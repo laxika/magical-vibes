@@ -309,10 +309,6 @@ class StoryCircleTest extends BaseCardTest {
         harness.handlePermanentChosen(player, source.getId());
     }
 
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("Resolving ability prompts to choose a source of the chosen color")
     void resolvingAbilityPromptsForChosenSource() {

@@ -150,10 +150,4 @@ class FrontierExplorerTest extends BaseCardTest {
         assertThat(explorer.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(zuko.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

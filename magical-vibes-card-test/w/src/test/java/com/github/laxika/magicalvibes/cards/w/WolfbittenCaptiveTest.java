@@ -285,9 +285,7 @@ class WolfbittenCaptiveTest extends BaseCardTest {
     }
 
     private Permanent addReadyWolfbittenCaptive(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new WolfbittenCaptive());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new WolfbittenCaptive());
     }
 
     private Permanent addReadyKrallenhordeKiller(Player player) {

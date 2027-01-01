@@ -211,10 +211,6 @@ class OjerPakpatiqTest extends BaseCardTest {
         assertThat(temple.getCounterCount(CounterType.TIME)).isEqualTo(3);
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     private void destroyOjer(Permanent ojer) {
         harness.forceActivePlayer(player2);
         harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.PRECOMBAT_MAIN);

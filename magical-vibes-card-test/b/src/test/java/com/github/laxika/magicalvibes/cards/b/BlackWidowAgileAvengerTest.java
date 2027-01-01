@@ -22,17 +22,17 @@ class BlackWidowAgileAvengerTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new BlackWidowAgileAvenger(), new BlackWidowAgileAvenger(), new BlackWidowAgileAvenger()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).isEmpty();
 
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).hasSize(1);
         resolveTopOfStack();
 
         assertThat(blackWidow.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
 
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -43,8 +43,8 @@ class BlackWidowAgileAvengerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new BlackWidowAgileAvenger(), new BlackWidowAgileAvenger()));
         harness.setLibrary(player2, List.of(new BlackWidowAgileAvenger(), new BlackWidowAgileAvenger()));
 
-        draw(player1);
-        draw(player2);
+        drawCard(player1);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(blackWidow.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -56,8 +56,8 @@ class BlackWidowAgileAvengerTest extends BaseCardTest {
         Permanent blackWidow = harness.addToBattlefieldAndReturn(player1, new BlackWidowAgileAvenger());
         harness.setLibrary(player1, List.of(new BlackWidowAgileAvenger(), new BlackWidowAgileAvenger()));
 
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(blackWidow.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -68,11 +68,11 @@ class BlackWidowAgileAvengerTest extends BaseCardTest {
     void countsDrawBeforeEntering() {
         harness.setLibrary(player1, List.of(new BlackWidowAgileAvenger()));
         harness.setLibrary(player2, List.of(new BlackWidowAgileAvenger(), new BlackWidowAgileAvenger()));
-        draw(player2);
+        drawCard(player2);
         Permanent blackWidow = harness.addToBattlefieldAndReturn(player1, new BlackWidowAgileAvenger());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        draw(player2);
+        drawCard(player2);
         assertThat(gd.stack).hasSize(1);
         resolveTopOfStack();
 
@@ -85,11 +85,11 @@ class BlackWidowAgileAvengerTest extends BaseCardTest {
     void enteringAfterSecondDrawDoesNotTrigger() {
         harness.setLibrary(player2, List.of(new BlackWidowAgileAvenger(), new BlackWidowAgileAvenger(),
                 new BlackWidowAgileAvenger()));
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
         Permanent blackWidow = harness.addToBattlefieldAndReturn(player1, new BlackWidowAgileAvenger());
 
-        draw(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(blackWidow.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -102,8 +102,8 @@ class BlackWidowAgileAvengerTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new BlackWidowAgileAvenger()));
         harness.setLibrary(player2, List.of(new BlackWidowAgileAvenger(), new BlackWidowAgileAvenger()));
         int handBefore = gd.playerHands.get(player1.getId()).size();
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId()).remove(blackWidow);
         gd.playerGraveyards.get(player1.getId()).add(blackWidow.getCard());
@@ -113,10 +113,6 @@ class BlackWidowAgileAvengerTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
         assertThat(blackWidow.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void draw(com.github.laxika.magicalvibes.model.Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 
     private void resolveTopOfStack() {

@@ -243,8 +243,7 @@ class AnjeMaidOfDishonorTest extends BaseCardTest {
     }
 
     private void addReadyAnje() {
-        Permanent anje = harness.addToBattlefieldAndReturn(player1, new AnjeMaidOfDishonor());
-        anje.setSummoningSick(false);
+        addCreatureReady(player1, new AnjeMaidOfDishonor());
     }
 
     private void addAnjeMana() {

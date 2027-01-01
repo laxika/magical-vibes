@@ -23,9 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class GrinningTotemTest extends BaseCardTest {
 
     private Permanent addReadyGrinningTotem() {
-        Permanent totem = harness.addToBattlefieldAndReturn(player1, new GrinningTotem());
-        totem.setSummoningSick(false);
-        return totem;
+        return addCreatureReady(player1, new GrinningTotem());
     }
 
     private void activateGrinningTotem() {

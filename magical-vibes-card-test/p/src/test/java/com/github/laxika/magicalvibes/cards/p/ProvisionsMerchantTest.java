@@ -71,8 +71,4 @@ class ProvisionsMerchantTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, merchant)).isEqualTo(3);
         assertThat(gqs.hasKeyword(gd, merchant, Keyword.TRAMPLE)).isFalse();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

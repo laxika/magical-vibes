@@ -159,8 +159,6 @@ class UnknownShoresTest extends BaseCardTest {
     }
 
     private Permanent addReadyShores(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new UnknownShores());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new UnknownShores());
     }
 }

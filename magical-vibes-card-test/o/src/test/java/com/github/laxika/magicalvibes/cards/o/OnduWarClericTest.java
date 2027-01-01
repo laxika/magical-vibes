@@ -127,8 +127,4 @@ class OnduWarClericTest extends BaseCardTest {
 
         harness.assertLife(player1, lifeBefore + 2);
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

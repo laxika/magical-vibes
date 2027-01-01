@@ -24,9 +24,9 @@ class CoppercoatVanguardTest extends BaseCardTest {
     @Test
     @DisplayName("Other Humans you control get +1/+0")
     void buffsOtherHumansYouControl() {
-        Permanent human = addReadyCreature(player1, new EliteVanguard());
-        Permanent bears = addReadyCreature(player1, new GrizzlyBears());
-        addReadyCreature(player1, new CoppercoatVanguard());
+        Permanent human = addCreatureReady(player1, new EliteVanguard());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new CoppercoatVanguard());
 
         assertThat(gqs.getEffectivePower(gd, human)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, human)).isEqualTo(1);
@@ -37,7 +37,7 @@ class CoppercoatVanguardTest extends BaseCardTest {
     @Test
     @DisplayName("Coppercoat Vanguard does not boost itself")
     void doesNotBoostItself() {
-        Permanent vanguard = addReadyCreature(player1, new CoppercoatVanguard());
+        Permanent vanguard = addCreatureReady(player1, new CoppercoatVanguard());
 
         assertThat(gqs.getEffectivePower(gd, vanguard)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, vanguard)).isEqualTo(2);
@@ -46,8 +46,8 @@ class CoppercoatVanguardTest extends BaseCardTest {
     @Test
     @DisplayName("Ward counters an opponent's spell targeting another Human when they do not pay")
     void wardCountersUnpaidSpellTargetingHuman() {
-        Permanent human = addReadyCreature(player1, new EliteVanguard());
-        addReadyCreature(player1, new CoppercoatVanguard());
+        Permanent human = addCreatureReady(player1, new EliteVanguard());
+        addCreatureReady(player1, new CoppercoatVanguard());
 
         castShockAt(player2, human);
         harness.passBothPriorities();
@@ -59,8 +59,8 @@ class CoppercoatVanguardTest extends BaseCardTest {
     @Test
     @DisplayName("Ward does not trigger for a non-Human creature")
     void wardDoesNotTriggerForNonHuman() {
-        Permanent bears = addReadyCreature(player1, new GrizzlyBears());
-        addReadyCreature(player1, new CoppercoatVanguard());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new CoppercoatVanguard());
 
         castShockAt(player2, bears);
         harness.passBothPriorities();
@@ -72,8 +72,8 @@ class CoppercoatVanguardTest extends BaseCardTest {
     @Test
     @DisplayName("Ward lets an opponent's spell resolve when they pay")
     void wardAllowsPaidSpell() {
-        Permanent human = addReadyCreature(player1, new EliteVanguard());
-        addReadyCreature(player1, new CoppercoatVanguard());
+        Permanent human = addCreatureReady(player1, new EliteVanguard());
+        addCreatureReady(player1, new CoppercoatVanguard());
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -93,7 +93,7 @@ class CoppercoatVanguardTest extends BaseCardTest {
     @Test
     @DisplayName("A lone Vanguard does not have ward from its own ability")
     void doesNotGrantWardToItself() {
-        Permanent vanguard = addReadyCreature(player1, new CoppercoatVanguard());
+        Permanent vanguard = addCreatureReady(player1, new CoppercoatVanguard());
 
         castShockAt(player2, vanguard);
         harness.passBothPriorities();
@@ -105,8 +105,8 @@ class CoppercoatVanguardTest extends BaseCardTest {
     @Test
     @DisplayName("Your own spell targeting a protected Human does not trigger ward")
     void wardDoesNotCounterOwnSpell() {
-        Permanent human = addReadyCreature(player1, new EliteVanguard());
-        addReadyCreature(player1, new CoppercoatVanguard());
+        Permanent human = addCreatureReady(player1, new EliteVanguard());
+        addCreatureReady(player1, new CoppercoatVanguard());
 
         castShockAt(player1, human);
         harness.passBothPriorities();
@@ -118,8 +118,8 @@ class CoppercoatVanguardTest extends BaseCardTest {
     @Test
     @DisplayName("Opposing Humans receive neither the boost nor ward")
     void doesNotAffectOpposingHumans() {
-        Permanent human = addReadyCreature(player2, new EliteVanguard());
-        addReadyCreature(player1, new CoppercoatVanguard());
+        Permanent human = addCreatureReady(player2, new EliteVanguard());
+        addCreatureReady(player1, new CoppercoatVanguard());
 
         assertThat(gqs.getEffectivePower(gd, human)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, human)).isEqualTo(1);
@@ -132,9 +132,9 @@ class CoppercoatVanguardTest extends BaseCardTest {
     @Test
     @DisplayName("Two Vanguards boost each other and their boosts stack on another Human")
     void multipleVanguardsStackBoosts() {
-        Permanent first = addReadyCreature(player1, new CoppercoatVanguard());
-        Permanent second = addReadyCreature(player1, new CoppercoatVanguard());
-        Permanent human = addReadyCreature(player1, new EliteVanguard());
+        Permanent first = addCreatureReady(player1, new CoppercoatVanguard());
+        Permanent second = addCreatureReady(player1, new CoppercoatVanguard());
+        Permanent human = addCreatureReady(player1, new EliteVanguard());
 
         assertThat(gqs.getEffectivePower(gd, first)).isEqualTo(3);
         assertThat(gqs.getEffectivePower(gd, second)).isEqualTo(3);
@@ -145,9 +145,9 @@ class CoppercoatVanguardTest extends BaseCardTest {
     @Test
     @DisplayName("Each Vanguard grants a separate ward payment")
     void multipleWardAbilitiesRequireSeparatePayments() {
-        Permanent human = addReadyCreature(player1, new EliteVanguard());
-        addReadyCreature(player1, new CoppercoatVanguard());
-        addReadyCreature(player1, new CoppercoatVanguard());
+        Permanent human = addCreatureReady(player1, new EliteVanguard());
+        addCreatureReady(player1, new CoppercoatVanguard());
+        addCreatureReady(player1, new CoppercoatVanguard());
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -166,9 +166,9 @@ class CoppercoatVanguardTest extends BaseCardTest {
     @Test
     @DisplayName("Ward counters an opponent's activated ability without payment")
     void wardCountersUnpaidActivatedAbility() {
-        Permanent human = addReadyCreature(player1, new EliteVanguard());
-        addReadyCreature(player1, new CoppercoatVanguard());
-        addReadyCreature(player2, new ProdigalPyromancer());
+        Permanent human = addCreatureReady(player1, new EliteVanguard());
+        addCreatureReady(player1, new CoppercoatVanguard());
+        addCreatureReady(player2, new ProdigalPyromancer());
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -185,9 +185,9 @@ class CoppercoatVanguardTest extends BaseCardTest {
     @Test
     @DisplayName("An opponent can pay ward for an activated ability")
     void wardAllowsPaidActivatedAbility() {
-        Permanent human = addReadyCreature(player1, new EliteVanguard());
-        addReadyCreature(player1, new CoppercoatVanguard());
-        addReadyCreature(player2, new ProdigalPyromancer());
+        Permanent human = addCreatureReady(player1, new EliteVanguard());
+        addCreatureReady(player1, new CoppercoatVanguard());
+        addCreatureReady(player2, new ProdigalPyromancer());
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -205,8 +205,8 @@ class CoppercoatVanguardTest extends BaseCardTest {
     @Test
     @DisplayName("A ward trigger survives the Vanguard leaving the battlefield")
     void wardAlreadyTriggeredSurvivesVanguardLeaving() {
-        Permanent human = addReadyCreature(player1, new EliteVanguard());
-        Permanent vanguard = addReadyCreature(player1, new CoppercoatVanguard());
+        Permanent human = addCreatureReady(player1, new EliteVanguard());
+        Permanent vanguard = addCreatureReady(player1, new CoppercoatVanguard());
         castShockAt(player2, human);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -220,12 +220,6 @@ class CoppercoatVanguardTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Shock");
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(human);
-    }
-
-    private Permanent addReadyCreature(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 
     private void castShockAt(Player caster, Permanent target) {

@@ -182,9 +182,7 @@ class ImmolationShamanTest extends BaseCardTest {
     }
 
     private Permanent addReadyShaman() {
-        Permanent shaman = harness.addToBattlefieldAndReturn(player1, new ImmolationShaman());
-        shaman.setSummoningSick(false);
-        return shaman;
+        return addCreatureReady(player1, new ImmolationShaman());
     }
 
 }

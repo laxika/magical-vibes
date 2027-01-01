@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.t.ThunderbreakRegent;
 import com.github.laxika.magicalvibes.cards.t.TwinBolt;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -32,7 +31,7 @@ class DragonHunterTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, dragonHunter), indexOf(player1, dragon))));
+                battlefieldIndex(player2, dragonHunter), battlefieldIndex(player1, dragon))));
 
         assertThat(dragonHunter.isBlocking()).isTrue();
     }
@@ -47,7 +46,7 @@ class DragonHunterTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, dragonHunter), indexOf(player1, flyer)))))
+                battlefieldIndex(player2, dragonHunter), battlefieldIndex(player1, flyer)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("flying");
     }
@@ -62,7 +61,7 @@ class DragonHunterTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, dragon), indexOf(player1, dragonHunter)))))
+                battlefieldIndex(player2, dragon), battlefieldIndex(player1, dragonHunter)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
     }
@@ -71,10 +70,10 @@ class DragonHunterTest extends BaseCardTest {
     void preventsCombatDamageFromBlockedDragon() {
         Permanent dragonHunter = addCreatureReady(player2, new DragonHunter());
         Permanent dragon = addCreatureReady(player1, new ThunderbreakRegent());
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, dragon)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, dragon)));
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, dragonHunter), indexOf(player1, dragon))));
+                battlefieldIndex(player2, dragonHunter), battlefieldIndex(player1, dragon))));
         resolveCombat();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(dragonHunter);
@@ -91,7 +90,7 @@ class DragonHunterTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, dragonHunter))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, dragonHunter))));
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -122,9 +121,5 @@ class DragonHunterTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(dragonHunter);
         harness.assertInGraveyard(player2, "Dragon Hunter");
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

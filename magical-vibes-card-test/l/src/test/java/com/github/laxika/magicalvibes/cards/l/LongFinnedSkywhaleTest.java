@@ -98,8 +98,7 @@ class LongFinnedSkywhaleTest extends BaseCardTest {
     }
 
     private void attackingSkywhale() {
-        Permanent skywhale = harness.addToBattlefieldAndReturn(player1, new LongFinnedSkywhale());
-        skywhale.setSummoningSick(false);
+        Permanent skywhale = addCreatureReady(player1, new LongFinnedSkywhale());
         skywhale.setAttacking(true);
     }
 }

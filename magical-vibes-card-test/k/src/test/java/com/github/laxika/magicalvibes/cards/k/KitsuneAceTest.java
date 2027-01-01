@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -24,7 +23,7 @@ class KitsuneAceTest extends BaseCardTest {
         Permanent vehicle = addCreatureReady(player1, new DuskLegionDreadnought());
         crewVehicle(vehicle);
 
-        declareAttackers(player1, List.of(indexOf(player1, vehicle)));
+        declareAttackers(player1, List.of(battlefieldIndex(player1, vehicle)));
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
 
@@ -43,7 +42,7 @@ class KitsuneAceTest extends BaseCardTest {
         crewVehicle(vehicle);
 
         assertThat(ace.isTapped()).isTrue();
-        declareAttackers(player1, List.of(indexOf(player1, vehicle)));
+        declareAttackers(player1, List.of(battlefieldIndex(player1, vehicle)));
         harness.passBothPriorities();
         harness.handleListChoice(player1, "Untap this creature");
         harness.passBothPriorities();
@@ -56,14 +55,14 @@ class KitsuneAceTest extends BaseCardTest {
         addCreatureReady(player1, new KitsuneAce());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
-        declareAttackers(player1, List.of(indexOf(player1, bears)));
+        declareAttackers(player1, List.of(battlefieldIndex(player1, bears)));
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
     }
 
     private void crewVehicle(Permanent vehicle) {
-        harness.activateAbility(player1, indexOf(player1, vehicle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vehicle), null, null);
         harness.passBothPriorities();
     }
 
@@ -74,7 +73,7 @@ class KitsuneAceTest extends BaseCardTest {
         crewVehicle(vehicle);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            declareAttackers(player1, List.of(indexOf(player1, vehicle)));
+            declareAttackers(player1, List.of(battlefieldIndex(player1, vehicle)));
             harness.passBothPriorities();
 
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
@@ -92,11 +91,11 @@ class KitsuneAceTest extends BaseCardTest {
         addCreatureReady(player1, new KitsuneAce());
         addCreatureReady(player2, new GrizzlyBears());
         Permanent vehicle = addCreatureReady(player2, new DuskLegionDreadnought());
-        harness.activateAbility(player2, indexOf(player2, vehicle), null, null);
+        harness.activateAbility(player2, battlefieldIndex(player2, vehicle), null, null);
         harness.passBothPriorities();
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            declareAttackers(player2, List.of(indexOf(player2, vehicle)));
+            declareAttackers(player2, List.of(battlefieldIndex(player2, vehicle)));
 
             assertThat(gd.stack).isEmpty();
             assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
@@ -111,7 +110,7 @@ class KitsuneAceTest extends BaseCardTest {
         crewVehicle(vehicle);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            declareAttackers(player1, List.of(indexOf(player1, vehicle)));
+            declareAttackers(player1, List.of(battlefieldIndex(player1, vehicle)));
             gd.playerBattlefields.get(player1.getId()).remove(ace);
             gd.playerGraveyards.get(player1.getId()).add(ace.getCard());
             harness.passBothPriorities();
@@ -130,7 +129,7 @@ class KitsuneAceTest extends BaseCardTest {
         crewVehicle(vehicle);
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
-            declareAttackers(player1, List.of(indexOf(player1, vehicle)));
+            declareAttackers(player1, List.of(battlefieldIndex(player1, vehicle)));
             harness.passBothPriorities();
             harness.handleListChoice(player1, "That Vehicle gains first strike until end of turn");
             harness.passBothPriorities();
@@ -143,9 +142,5 @@ class KitsuneAceTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, vehicle, Keyword.FIRST_STRIKE)).isFalse();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

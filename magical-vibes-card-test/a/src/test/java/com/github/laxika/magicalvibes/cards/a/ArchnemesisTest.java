@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -16,7 +15,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -152,7 +150,7 @@ class ArchnemesisTest extends BaseCardTest {
         Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
         planeswalker.setCounterCount(CounterType.LOYALTY, 3);
 
-        declareAttackersAt(player1, List.of(1), Map.of(1, planeswalker.getId()));
+        declareAttackers(player1, List.of(1), Map.of(1, planeswalker.getId()));
 
         assertThat(gd.stack).isEmpty();
         harness.assertLife(player1, 20);
@@ -170,7 +168,7 @@ class ArchnemesisTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
 
-        declareAttackersAt(player1, List.of(1, 2), Map.of(1, player2.getId(), 2, planeswalker.getId()));
+        declareAttackers(player1, List.of(1, 2), Map.of(1, player2.getId(), 2, planeswalker.getId()));
         assertThat(gd.stack).hasSize(1);
         resolveTopTrigger();
 
@@ -187,7 +185,7 @@ class ArchnemesisTest extends BaseCardTest {
         planeswalker.setCounterCount(CounterType.LOYALTY, 3);
         addCreatureReady(player2, new GrizzlyBears());
 
-        declareAttackersAt(player2, List.of(0), Map.of(0, planeswalker.getId()));
+        declareAttackers(player2, List.of(0), Map.of(0, planeswalker.getId()));
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
@@ -209,14 +207,6 @@ class ArchnemesisTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Archnemesis");
         harness.assertNotOnBattlefield(player2, "Archnemesis");
         harness.assertInGraveyard(player1, "Archnemesis");
-    }
-
-    private void declareAttackersAt(Player player, List<Integer> attackerIndices, Map<Integer, UUID> attackTargets) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player, attackerIndices, attackTargets);
     }
 
     private void prepareAuraCast() {

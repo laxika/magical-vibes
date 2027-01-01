@@ -104,8 +104,4 @@ class InscribedTabletTest extends BaseCardTest {
     private Permanent addTablet() {
         return harness.addToBattlefieldAndReturn(player1, new InscribedTablet());
     }
-
-    private int battlefieldIndex(Permanent tablet) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(tablet);
-    }
 }

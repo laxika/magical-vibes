@@ -171,9 +171,7 @@ class GrimBackwoodsTest extends BaseCardTest {
     }
 
     private Permanent addReadyBackwoods(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new GrimBackwoods());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new GrimBackwoods());
     }
 
     private void addDrawAbilityMana(Player player) {

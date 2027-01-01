@@ -8,8 +8,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -54,7 +52,7 @@ class FlumphTest extends BaseCardTest {
     @DisplayName("Combat damage makes you and a target opponent each draw a card")
     void combatDamageMakesBothPlayersDraw() {
         harness.addToBattlefield(player1, new Flumph());
-        addReadyCreature(player2, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
         harness.setLibrary(player1, List.of(new Island()));
@@ -103,7 +101,7 @@ class FlumphTest extends BaseCardTest {
     @DisplayName("Lethal combat damage still triggers both draws after Flumph dies")
     void lethalCombatDamageStillTriggersDraws() {
         harness.addToBattlefield(player1, new Flumph());
-        addReadyCreature(player2, new HillGiantHerdgorger());
+        addCreatureReady(player2, new HillGiantHerdgorger());
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
         harness.setLibrary(player1, List.of(new Island()));
@@ -121,10 +119,5 @@ class FlumphTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
-    }
-
-    private void addReadyCreature(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
     }
 }

@@ -50,7 +50,7 @@ class CommuneWithNatureTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         Plains plains = new Plains();
         Swamp swamp = new Swamp();
-        setupTopFive(List.of(
+        harness.setLibrary(player1, List.of(
                 elves, shock, bears, plains, swamp
         ));
         harness.setHand(player1, List.of(new CommuneWithNature()));
@@ -75,7 +75,7 @@ class CommuneWithNatureTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         Plains plains = new Plains();
         Swamp swamp = new Swamp();
-        setupTopFive(List.of(elves, shock, bears, plains, swamp));
+        harness.setLibrary(player1, List.of(elves, shock, bears, plains, swamp));
         harness.setHand(player1, List.of(new CommuneWithNature()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -105,7 +105,7 @@ class CommuneWithNatureTest extends BaseCardTest {
     void considersShortLibrary() {
         LlanowarElves elves = new LlanowarElves();
         Shock shock = new Shock();
-        setupTopFive(List.of(elves, shock));
+        harness.setLibrary(player1, List.of(elves, shock));
         harness.setHand(player1, List.of(new CommuneWithNature()));
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -125,7 +125,7 @@ class CommuneWithNatureTest extends BaseCardTest {
     @Test
     @DisplayName("You may choose no creature card and still reorder all looked cards to bottom")
     void mayChooseNoCreature() {
-        setupTopFive(List.of(
+        harness.setLibrary(player1, List.of(
                 new LlanowarElves(),
                 new Shock(),
                 new GrizzlyBears(),
@@ -149,7 +149,7 @@ class CommuneWithNatureTest extends BaseCardTest {
     @Test
     @DisplayName("If top five has no creature cards, directly reorder them to bottom")
     void noCreaturesDirectlyReordersBottom() {
-        setupTopFive(List.of(
+        harness.setLibrary(player1, List.of(
                 new Shock(),
                 new Plains(),
                 new Swamp(),
@@ -186,7 +186,7 @@ class CommuneWithNatureTest extends BaseCardTest {
     @DisplayName("Commune with Nature goes to graveyard after resolving")
     void goesToGraveyardAfterResolving() {
         CommuneWithNature commune = new CommuneWithNature();
-        setupTopFive(List.of(
+        harness.setLibrary(player1, List.of(
                 new LlanowarElves(),
                 new Shock(),
                 new GrizzlyBears(),
@@ -271,9 +271,5 @@ class CommuneWithNatureTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void setupTopFive(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 }

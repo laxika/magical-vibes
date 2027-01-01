@@ -148,8 +148,6 @@ class ShukoTest extends BaseCardTest {
     }
 
     private Permanent addShukoReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new Shuko());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new Shuko());
     }
 }

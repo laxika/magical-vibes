@@ -143,8 +143,7 @@ class DisharmonyTest extends BaseCardTest {
     }
 
     private Permanent addAttacker(com.github.laxika.magicalvibes.model.Player owner) {
-        Permanent attacker = harness.addToBattlefieldAndReturn(owner, new KoboldsOfKherKeep());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(owner, new KoboldsOfKherKeep());
         attacker.setAttacking(true);
         attacker.setAttackTarget(owner.getId().equals(player1.getId()) ? player2.getId() : player1.getId());
         return attacker;

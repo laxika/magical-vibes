@@ -147,14 +147,10 @@ class LongLostLancesTest extends BaseCardTest {
     }
 
     private Permanent addLancesReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new LongLostLances());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new LongLostLances());
     }
 
     private Permanent addScimitarReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new LeoninScimitar());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new LeoninScimitar());
     }
 }

@@ -24,7 +24,7 @@ class OminousSeasTest extends BaseCardTest {
         Permanent seas = harness.addToBattlefieldAndReturn(player1, new OminousSeas());
         harness.setLibrary(player1, List.of(new PhaseDolphin()));
 
-        draw();
+        drawCard(player1);
         harness.passBothPriorities();
 
         assertThat(seas.getCounterCount(CounterType.FORESHADOW)).isEqualTo(1);
@@ -91,8 +91,8 @@ class OminousSeasTest extends BaseCardTest {
         Permanent seas = harness.addToBattlefieldAndReturn(player1, new OminousSeas());
         harness.setLibrary(player1, List.of(new PhaseDolphin(), new PhaseDolphin()));
 
-        draw();
-        draw();
+        drawCard(player1);
+        drawCard(player1);
 
         assertThat(seas.getCounterCount(CounterType.FORESHADOW)).isZero();
         assertThat(gd.stack).hasSize(2);
@@ -168,10 +168,6 @@ class OminousSeasTest extends BaseCardTest {
         harness.assertInHand(player1, "Ominous Seas");
         harness.assertNotInGraveyard(player1, "Ominous Seas");
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void draw() {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
     }
 
 }

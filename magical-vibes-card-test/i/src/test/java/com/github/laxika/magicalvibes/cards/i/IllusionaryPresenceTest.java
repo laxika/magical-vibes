@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -123,10 +122,10 @@ class IllusionaryPresenceTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new BalduvianBears());
 
         resolveUpkeepChoosing(presence, Keyword.ISLANDWALK);
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, presence)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, presence)));
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, presence)))))
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, presence)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be blocked");
     }
@@ -138,10 +137,10 @@ class IllusionaryPresenceTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new BalduvianBears());
 
         resolveUpkeepChoosing(presence, Keyword.ISLANDWALK);
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, presence)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, presence)));
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, presence))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, presence))));
 
         assertThat(blocker.isBlocking()).isTrue();
     }
@@ -209,9 +208,5 @@ class IllusionaryPresenceTest extends BaseCardTest {
         assertThat(presence.getCounterCount(CounterType.AGE)).isEqualTo(3);
         harness.assertOnBattlefield(player1, "Illusionary Presence");
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

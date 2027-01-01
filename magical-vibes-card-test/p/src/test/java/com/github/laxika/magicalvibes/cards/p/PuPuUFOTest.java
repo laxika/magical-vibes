@@ -158,9 +158,7 @@ class PuPuUFOTest extends BaseCardTest {
     }
 
     private Permanent addReadyUfo() {
-        Permanent ufo = harness.addToBattlefieldAndReturn(player1, new PuPuUFO());
-        ufo.setSummoningSick(false);
-        return ufo;
+        return addCreatureReady(player1, new PuPuUFO());
     }
 
     private void addTowns(com.github.laxika.magicalvibes.model.Player player, int count) {

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.Twincast;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -154,7 +153,6 @@ class ErrantStreetArtistTest extends BaseCardTest {
     }
 
     private void addReadyErrant(Player player) {
-        Permanent errant = harness.addToBattlefieldAndReturn(player, new ErrantStreetArtist());
-        errant.setSummoningSick(false);
+        addCreatureReady(player, new ErrantStreetArtist());
     }
 }

@@ -87,8 +87,6 @@ class ThallidShellDwellerTest extends BaseCardTest {
     }
 
     private Permanent addShellDweller() {
-        Permanent shellDweller = harness.addToBattlefieldAndReturn(player1, new ThallidShellDweller());
-        shellDweller.setSummoningSick(false);
-        return shellDweller;
+        return addCreatureReady(player1, new ThallidShellDweller());
     }
 }

@@ -49,7 +49,7 @@ class ObscuraStorefrontTest extends BaseCardTest {
         Card plains = new Plains();
         Card island = new Island();
         Card swamp = new Swamp();
-        setLibrary(plains, island, swamp, new CelestialRegulator());
+        harness.setLibrary(player1, plains, island, swamp, new CelestialRegulator());
 
         resolveToSearchPrompt();
 
@@ -68,7 +68,7 @@ class ObscuraStorefrontTest extends BaseCardTest {
         harness.setLife(player1, 20);
         playStorefront();
         Card island = new Island();
-        setLibrary(island, new Plains(), new Swamp());
+        harness.setLibrary(player1, island, new Plains(), new Swamp());
 
         resolveToSearchPrompt();
         harness.handleCardChosen(player1, 0);
@@ -86,7 +86,7 @@ class ObscuraStorefrontTest extends BaseCardTest {
     void noMatchingLandDoesNotPrompt() {
         harness.setLife(player1, 20);
         playStorefront();
-        setLibrary(new CelestialRegulator());
+        harness.setLibrary(player1, new CelestialRegulator());
 
         resolveToSearchPrompt();
 
@@ -99,7 +99,7 @@ class ObscuraStorefrontTest extends BaseCardTest {
     void searchWaitsForReflexiveTrigger() {
         harness.setLife(player1, 20);
         playStorefront();
-        setLibrary(new Island());
+        harness.setLibrary(player1, new Island());
 
         harness.passBothPriorities();
 
@@ -121,7 +121,7 @@ class ObscuraStorefrontTest extends BaseCardTest {
         harness.setLife(player1, 20);
         playStorefront();
         Card island = new Island();
-        setLibrary(island);
+        harness.setLibrary(player1, island);
 
         resolveToSearchPrompt();
         harness.handleCardChosen(player1, -1);
@@ -137,7 +137,7 @@ class ObscuraStorefrontTest extends BaseCardTest {
     void excludesDisallowedLands() {
         playStorefront();
         Card island = new Island();
-        setLibrary(new Forest(), new Mountain(), new RaffinesTower(), island);
+        harness.setLibrary(player1, new Forest(), new Mountain(), new RaffinesTower(), island);
 
         resolveToSearchPrompt();
 
@@ -152,7 +152,7 @@ class ObscuraStorefrontTest extends BaseCardTest {
         harness.setLife(player1, 20);
         playStorefront();
         Card island = new Island();
-        setLibrary(island);
+        harness.setLibrary(player1, island);
         Permanent storefront = gd.playerBattlefields.get(player1.getId()).getFirst();
         harness.getPermanentRemovalService().removePermanentToHand(gd, storefront);
 
@@ -170,7 +170,7 @@ class ObscuraStorefrontTest extends BaseCardTest {
     void emptyLibraryStillGainsLife() {
         harness.setLife(player1, 20);
         playStorefront();
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         resolveToSearchPrompt();
 
@@ -186,9 +186,5 @@ class ObscuraStorefrontTest extends BaseCardTest {
     private void resolveToSearchPrompt() {
         harness.passBothPriorities();
         harness.passBothPriorities();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

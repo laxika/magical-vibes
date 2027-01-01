@@ -180,14 +180,10 @@ class ManaCacheTest extends BaseCardTest {
     }
 
     private Permanent addCache(Player player) {
-        Permanent cache = harness.addToBattlefieldAndReturn(player, new ManaCache());
-        cache.setSummoningSick(false);
-        return cache;
+        return addCreatureReady(player, new ManaCache());
     }
 
     private Permanent addLand(Player player) {
-        Permanent land = harness.addToBattlefieldAndReturn(player, new TerrainGenerator());
-        land.setSummoningSick(false);
-        return land;
+        return addCreatureReady(player, new TerrainGenerator());
     }
 }

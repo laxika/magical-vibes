@@ -141,10 +141,4 @@ class ZhaoTheMoonSlayerTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.playLand(player, 0);
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

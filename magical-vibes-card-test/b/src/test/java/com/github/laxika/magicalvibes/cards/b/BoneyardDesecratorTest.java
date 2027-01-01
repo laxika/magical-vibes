@@ -131,9 +131,7 @@ class BoneyardDesecratorTest extends BaseCardTest {
     }
 
     private Permanent addReadyDesecrator() {
-        Permanent desecrator = harness.addToBattlefieldAndReturn(player1, new BoneyardDesecrator());
-        desecrator.setSummoningSick(false);
-        return desecrator;
+        return addCreatureReady(player1, new BoneyardDesecrator());
     }
 
     private void addAbilityMana() {

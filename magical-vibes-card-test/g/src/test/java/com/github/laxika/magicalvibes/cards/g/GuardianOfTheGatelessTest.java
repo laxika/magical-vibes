@@ -114,14 +114,11 @@ class GuardianOfTheGatelessTest extends BaseCardTest {
     }
 
     private Permanent addReadyGuardian(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new GuardianOfTheGateless());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new GuardianOfTheGateless());
     }
 
     private Permanent addReadyAttacker(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new MillennialGargoyle());
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(player, new MillennialGargoyle());
         permanent.setAttacking(true);
         return permanent;
     }

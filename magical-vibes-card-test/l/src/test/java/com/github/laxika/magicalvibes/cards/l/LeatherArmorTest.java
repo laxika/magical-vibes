@@ -30,7 +30,7 @@ class LeatherArmorTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(3);
 
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GiantGrowth()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
@@ -48,7 +48,7 @@ class LeatherArmorTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1);
         Permanent armor = addArmorReady(player1);
         armor.setAttachedTo(creature.getId());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GiantGrowth()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
@@ -68,7 +68,7 @@ class LeatherArmorTest extends BaseCardTest {
         Permanent armor = addArmorReady(player1);
         armor.setAttachedTo(creature.getId());
         Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.activateAbility(player2, 0, null, creature.getId());
@@ -96,9 +96,7 @@ class LeatherArmorTest extends BaseCardTest {
     }
 
     private Permanent addArmorReady(Player player) {
-        Permanent armor = harness.addToBattlefieldAndReturn(player, new LeatherArmor());
-        armor.setSummoningSick(false);
-        return armor;
+        return addCreatureReady(player, new LeatherArmor());
     }
 
     private Permanent addCreatureReady(Player player) {
@@ -129,7 +127,7 @@ class LeatherArmorTest extends BaseCardTest {
         Permanent armor = addArmorReady(player1);
         armor.setAttachedTo(creature.getId());
         addCreatureReady(player2, new ProdigalSorcerer());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player2, 0, null, creature.getId());
@@ -159,7 +157,7 @@ class LeatherArmorTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, firstCreature)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, secondCreature)).isEqualTo(3);
 
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GiantGrowth(), new GiantGrowth()));
         harness.addMana(player2, ManaColor.GREEN, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -193,11 +191,5 @@ class LeatherArmorTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, creature.getId()))
                 .isInstanceOf(IllegalStateException.class);
-    }
-
-    private void prepareOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

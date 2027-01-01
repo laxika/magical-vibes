@@ -200,8 +200,7 @@ class HashepOasisTest extends BaseCardTest {
     }
 
     private Permanent addReadyOasis(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new HashepOasis());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new HashepOasis());
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

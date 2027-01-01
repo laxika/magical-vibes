@@ -42,7 +42,7 @@ class YennaRedtoothRegentTest extends BaseCardTest {
         Permanent anthem = harness.addToBattlefieldAndReturn(player1, new GloriousAnthem());
         harness.addToBattlefield(player1, new GloriousAnthem());
         addManaForAbility();
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(yenna), null, anthem.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -88,7 +88,7 @@ class YennaRedtoothRegentTest extends BaseCardTest {
         Permanent yenna = addCreatureReady(player1, new YennaRedtoothRegent());
         Permanent anthem = harness.addToBattlefieldAndReturn(player2, new GloriousAnthem());
         addManaForAbility();
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(yenna), null, anthem.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -99,7 +99,7 @@ class YennaRedtoothRegentTest extends BaseCardTest {
     void cannotTargetANonenchantmentCreature() {
         Permanent yenna = addCreatureReady(player1, new YennaRedtoothRegent());
         addManaForAbility();
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(yenna), null, yenna.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -111,7 +111,7 @@ class YennaRedtoothRegentTest extends BaseCardTest {
         Permanent yenna = addCreatureReady(player1, new YennaRedtoothRegent());
         Permanent anthem = harness.addToBattlefieldAndReturn(player1, new GloriousAnthem());
         addManaForAbility();
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         harness.forceStep(TurnStep.UPKEEP);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(yenna), null, anthem.getId()))
@@ -124,7 +124,7 @@ class YennaRedtoothRegentTest extends BaseCardTest {
         Permanent yenna = addCreatureReady(player1, new YennaRedtoothRegent());
         Permanent anthem = harness.addToBattlefieldAndReturn(player1, new GloriousAnthem());
         addManaForAbility();
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         harness.forceActivePlayer(player2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(yenna), null, anthem.getId()))
@@ -137,7 +137,7 @@ class YennaRedtoothRegentTest extends BaseCardTest {
         Permanent yenna = addCreatureReady(player1, new YennaRedtoothRegent());
         Permanent anthem = harness.addToBattlefieldAndReturn(player1, new GloriousAnthem());
         addManaForAbility();
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         harness.activateAbility(player1, battlefieldIndex(yenna), null, anthem.getId());
         harness.addToBattlefield(player1, new GloriousAnthem());
 
@@ -166,7 +166,7 @@ class YennaRedtoothRegentTest extends BaseCardTest {
     @Test
     void copyingABestowedAuraCreatesACreatureWithoutUntappingOrScrying() {
         Permanent yenna = addCreatureReady(player1, new YennaRedtoothRegent());
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         harness.setHand(player1, List.of(new BoonSatyr()));
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.castWithAlternateCost(player1, 0, yenna.getId());
@@ -188,7 +188,7 @@ class YennaRedtoothRegentTest extends BaseCardTest {
     void cannotActivateWithoutPayingTwoMana() {
         Permanent yenna = addCreatureReady(player1, new YennaRedtoothRegent());
         Permanent anthem = harness.addToBattlefieldAndReturn(player1, new GloriousAnthem());
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(yenna), null, anthem.getId()))
@@ -202,7 +202,7 @@ class YennaRedtoothRegentTest extends BaseCardTest {
         yenna.setSummoningSick(true);
         Permanent anthem = harness.addToBattlefieldAndReturn(player1, new GloriousAnthem());
         addManaForAbility();
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(yenna), null, anthem.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -213,7 +213,7 @@ class YennaRedtoothRegentTest extends BaseCardTest {
     void cannotActivateWithASpellOnTheStack() {
         Permanent yenna = addCreatureReady(player1, new YennaRedtoothRegent());
         Permanent anthem = harness.addToBattlefieldAndReturn(player1, new GloriousAnthem());
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         harness.castFromHand(player1, new GloriousAnthem(), "{1}{W}{W}");
         addManaForAbility();
 
@@ -225,22 +225,12 @@ class YennaRedtoothRegentTest extends BaseCardTest {
 
     private void activate(Permanent yenna, Permanent target) {
         addManaForAbility();
-        prepareSorcerySpeedActivation();
+        prepareMainPhase();
         harness.activateAbility(player1, battlefieldIndex(yenna), null, target.getId());
         harness.passBothPriorities();
     }
 
     private void addManaForAbility() {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-    }
-
-    private void prepareSorcerySpeedActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

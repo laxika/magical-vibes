@@ -190,15 +190,11 @@ class ManifoldKeyTest extends BaseCardTest {
     }
 
     private Permanent addReadyKey(Player player) {
-        Permanent key = harness.addToBattlefieldAndReturn(player, new ManifoldKey());
-        key.setSummoningSick(false);
-        return key;
+        return addCreatureReady(player, new ManifoldKey());
     }
 
     private Permanent addCreature(Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new GreenwoodSentinel());
-        creature.setSummoningSick(false);
-        return creature;
+        return addCreatureReady(player, new GreenwoodSentinel());
     }
 
     private void addMana(ManaColor color, int amount) {

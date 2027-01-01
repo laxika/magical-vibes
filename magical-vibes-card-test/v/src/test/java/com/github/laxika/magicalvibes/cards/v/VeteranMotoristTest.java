@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.w.WeldingSparks;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -46,7 +45,7 @@ class VeteranMotoristTest extends BaseCardTest {
         addCreatureReady(player1, new VeteranMotorist());
         Permanent vehicle = addCreatureReady(player1, new RenegadeFreighter());
 
-        harness.activateAbility(player1, indexOf(player1, vehicle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vehicle), null, null);
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, vehicle)).isEqualTo(5);
         assertThat(gqs.getEffectiveToughness(gd, vehicle)).isEqualTo(4);
@@ -62,7 +61,7 @@ class VeteranMotoristTest extends BaseCardTest {
         addCreatureReady(player1, new VeteranMotorist());
         Permanent vehicle = addCreatureReady(player1, new RenegadeFreighter());
 
-        harness.activateAbility(player1, indexOf(player1, vehicle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vehicle), null, null);
         harness.passBothPriorities();
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, vehicle)).isEqualTo(5);
@@ -144,7 +143,7 @@ class VeteranMotoristTest extends BaseCardTest {
         harness.setHand(player2, List.of(new WeldingSparks()));
         harness.addMana(player2, ManaColor.RED, 3);
 
-        harness.activateAbility(player1, indexOf(player1, vehicle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vehicle), null, null);
         harness.castAndResolveInstant(player2, 0, motorist.getId());
         harness.assertInGraveyard(player1, "Veteran Motorist");
 
@@ -163,7 +162,7 @@ class VeteranMotoristTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player1, new VeteranMotorist());
         Permanent vehicle = addCreatureReady(player1, new RenegadeFreighter());
 
-        harness.activateAbility(player1, indexOf(player1, vehicle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vehicle), null, null);
         harness.handlePermanentChosen(player1, first.getId());
         harness.handlePermanentChosen(player1, player1.getId());
         harness.passBothPriorities();
@@ -171,7 +170,7 @@ class VeteranMotoristTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, vehicle)).isTrue();
         assertThat(gqs.getEffectivePower(gd, vehicle)).isEqualTo(5);
 
-        harness.activateAbility(player1, indexOf(player1, vehicle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vehicle), null, null);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -179,9 +178,5 @@ class VeteranMotoristTest extends BaseCardTest {
         assertThat(second.isTapped()).isTrue();
         assertThat(gqs.getEffectivePower(gd, vehicle)).isEqualTo(6);
         assertThat(gqs.getEffectiveToughness(gd, vehicle)).isEqualTo(5);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

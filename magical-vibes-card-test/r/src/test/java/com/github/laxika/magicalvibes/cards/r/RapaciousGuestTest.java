@@ -152,8 +152,4 @@ class RapaciousGuestTest extends BaseCardTest {
         harness.assertLife(player2, 16);
         harness.assertNotOnBattlefield(player1, "Rapacious Guest");
     }
-
-    private int battlefieldIndex(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
 }

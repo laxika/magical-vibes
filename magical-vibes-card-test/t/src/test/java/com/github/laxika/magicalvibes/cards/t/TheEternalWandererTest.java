@@ -265,13 +265,4 @@ class TheEternalWandererTest extends BaseCardTest {
         harness.passUntil(activePlayer, TurnStep.END_STEP);
         resolveAllTriggers();
     }
-
-    private void declareAttackers(Player player, List<Integer> attackerIndices,
-                                  Map<Integer, UUID> attackTargets) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player, attackerIndices, attackTargets);
-    }
 }

@@ -37,7 +37,7 @@ class KelloggDangerousMindTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.activateAbility(player1, indexOf(kellogg), 0, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(kellogg), 0, null, target.getId());
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Treasure")).isZero();
@@ -54,7 +54,7 @@ class KelloggDangerousMindTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.activateAbility(player1, indexOf(kellogg), 0, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(kellogg), 0, null, target.getId());
         harness.passBothPriorities();
 
         harness.inMutationScope(() ->
@@ -73,7 +73,7 @@ class KelloggDangerousMindTest extends BaseCardTest {
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.activateAbility(player1, indexOf(kellogg), 0, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(kellogg), 0, null, target.getId());
         assertThat(countPermanents(player1, "Treasure")).isZero();
 
         harness.inMutationScope(() ->
@@ -93,7 +93,7 @@ class KelloggDangerousMindTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(kellogg), 0, null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(kellogg), 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(countPermanents(player1, "Treasure")).isEqualTo(4);
@@ -110,7 +110,7 @@ class KelloggDangerousMindTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(kellogg), 0, null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(kellogg), 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(countPermanents(player1, "Treasure")).isEqualTo(5);
@@ -128,7 +128,7 @@ class KelloggDangerousMindTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.activateAbility(player1, indexOf(kellogg), 0, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(kellogg), 0, null, target.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(target);
@@ -145,10 +145,10 @@ class KelloggDangerousMindTest extends BaseCardTest {
         addTreasures(5);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.activateAbility(player1, indexOf(kellogg), 0, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(kellogg), 0, null, target.getId());
         addTreasures(5);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(kellogg), 0, null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(kellogg), 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(countPermanents(player1, "Treasure")).isEqualTo(5);
@@ -175,9 +175,5 @@ class KelloggDangerousMindTest extends BaseCardTest {
         for (int i = 0; i < count; i++) {
             harness.addToBattlefield(player1, new Treasure());
         }
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

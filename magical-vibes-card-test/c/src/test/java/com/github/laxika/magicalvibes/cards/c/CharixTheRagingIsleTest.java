@@ -178,9 +178,7 @@ class CharixTheRagingIsleTest extends BaseCardTest {
     }
 
     private Permanent addReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new CharixTheRagingIsle());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new CharixTheRagingIsle());
     }
 
     private void prepareOpponentCast(com.github.laxika.magicalvibes.model.Card spell,

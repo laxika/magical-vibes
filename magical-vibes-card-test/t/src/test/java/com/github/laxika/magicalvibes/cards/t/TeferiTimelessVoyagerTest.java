@@ -36,7 +36,7 @@ class TeferiTimelessVoyagerTest extends BaseCardTest {
     @Test
     void minusThreePutsTargetCreatureOnTopOfItsOwnersLibrary() {
         Permanent teferi = addReadyTeferi(player1, 4);
-        Permanent creature = addCreature(player2, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
         Card libraryCard = new Plains();
         harness.setLibrary(player2, List.of(libraryCard));
 
@@ -63,7 +63,7 @@ class TeferiTimelessVoyagerTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
         addReadyTeferi(player1, 8);
-        Permanent creature = addCreature(player2, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player2, new GrizzlyBears());
         Permanent land = new Permanent(new Plains());
         gd.playerBattlefields.get(player2.getId()).add(land);
 
@@ -89,13 +89,6 @@ class TeferiTimelessVoyagerTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        return permanent;
-    }
-
-    private Permanent addCreature(Player player, Card card) {
-        Permanent permanent = new Permanent(card);
-        permanent.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(permanent);
         return permanent;
     }
 }

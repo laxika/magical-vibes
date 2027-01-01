@@ -107,9 +107,7 @@ class TreeOfPerditionTest extends BaseCardTest {
     }
 
     private Permanent addReadyTree(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new TreeOfPerdition());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new TreeOfPerdition());
     }
 
     @Test

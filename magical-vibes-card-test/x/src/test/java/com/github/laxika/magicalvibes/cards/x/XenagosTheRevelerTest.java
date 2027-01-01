@@ -78,7 +78,7 @@ class XenagosTheRevelerTest extends BaseCardTest {
         Card strike2 = new LightningStrike();
         Card forest2 = new Forest();
         Card sable2 = new BronzeSable();
-        setLibrary(forest, sable, strike, mountain, strike2, forest2, sable2);
+        harness.setLibrary(player1, forest, sable, strike, mountain, strike2, forest2, sable2);
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
@@ -105,7 +105,7 @@ class XenagosTheRevelerTest extends BaseCardTest {
     void minusSixMayPutNothing() {
         addReadyXenagos(6);
         Card strike = new LightningStrike();
-        setLibrary(strike, new LightningStrike(), new LightningStrike(), new LightningStrike(), new LightningStrike(), new LightningStrike(), new LightningStrike());
+        harness.setLibrary(player1, strike, new LightningStrike(), new LightningStrike(), new LightningStrike(), new LightningStrike(), new LightningStrike(), new LightningStrike());
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
@@ -157,7 +157,7 @@ class XenagosTheRevelerTest extends BaseCardTest {
         Card creature = new BronzeSable();
         Card land = new Forest();
         Card instant = new LightningStrike();
-        setLibrary(creature, land, instant);
+        harness.setLibrary(player1, creature, land, instant);
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
@@ -171,7 +171,7 @@ class XenagosTheRevelerTest extends BaseCardTest {
         addReadyXenagos(6);
         Card creature = new BronzeSable();
         Card land = new Forest();
-        setLibrary(creature, land);
+        harness.setLibrary(player1, creature, land);
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
@@ -188,7 +188,7 @@ class XenagosTheRevelerTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrafdiggersCage());
         Card creature = new BronzeSable();
         Card land = new Forest();
-        setLibrary(creature, land);
+        harness.setLibrary(player1, creature, land);
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
@@ -206,7 +206,7 @@ class XenagosTheRevelerTest extends BaseCardTest {
     void minusSixPutsBestowCardOntoBattlefieldAsCreature() {
         addReadyXenagos(6);
         Card emissary = new NyleasEmissary();
-        setLibrary(emissary);
+        harness.setLibrary(player1, emissary);
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
@@ -238,7 +238,7 @@ class XenagosTheRevelerTest extends BaseCardTest {
     void minusSixLeavesEighthCardInLibrary() {
         addReadyXenagos(6);
         Card eighth = new Forest();
-        setLibrary(new LightningStrike(), new LightningStrike(), new LightningStrike(),
+        harness.setLibrary(player1, new LightningStrike(), new LightningStrike(), new LightningStrike(),
                 new LightningStrike(), new LightningStrike(), new LightningStrike(),
                 new LightningStrike(), eighth);
 
@@ -253,7 +253,7 @@ class XenagosTheRevelerTest extends BaseCardTest {
     @Test
     void minusSixWithEmptyLibraryDoesNotRequestChoice() {
         addReadyXenagos(6);
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
@@ -270,9 +270,5 @@ class XenagosTheRevelerTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return perm;
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

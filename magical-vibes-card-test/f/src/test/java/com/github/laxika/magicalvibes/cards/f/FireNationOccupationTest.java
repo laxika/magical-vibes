@@ -33,7 +33,7 @@ class FireNationOccupationTest extends BaseCardTest {
     @Test
     void castingSpellDuringOpponentsTurnCreatesAnotherSoldier() {
         harness.addToBattlefield(player1, new FireNationOccupation());
-        enterOpponentsTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new LightningBolt()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -74,7 +74,7 @@ class FireNationOccupationTest extends BaseCardTest {
     @Test
     void opponentCastingSpellDoesNotCreateSoldier() {
         harness.addToBattlefield(player1, new FireNationOccupation());
-        enterOpponentsTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new LightningBolt()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -88,7 +88,7 @@ class FireNationOccupationTest extends BaseCardTest {
     @Test
     void eachSpellDuringOpponentsTurnCreatesSoldier() {
         harness.addToBattlefield(player1, new FireNationOccupation());
-        enterOpponentsTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new LightningBolt(), new LightningBolt()));
         harness.addMana(player1, ManaColor.RED, 2);
 
@@ -104,7 +104,7 @@ class FireNationOccupationTest extends BaseCardTest {
     @Test
     void castTriggerCreatesSoldierBeforeSpellResolves() {
         harness.addToBattlefield(player1, new FireNationOccupation());
-        enterOpponentsTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new LightningBolt(), new LightningBolt()));
         harness.addMana(player1, ManaColor.RED, 2);
         int opponentsLife = gd.playerLifeTotals.get(player2.getId());
@@ -126,12 +126,6 @@ class FireNationOccupationTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, soldier)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, soldier)).isEqualTo(2);
         assertThat(gqs.hasKeyword(gd, soldier, Keyword.FIREBENDING)).isTrue();
-    }
-
-    private void enterOpponentsTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void castOccupation() {

@@ -111,8 +111,6 @@ class GrimStriderTest extends BaseCardTest {
     }
 
     private Permanent addStrider(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new GrimStrider());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new GrimStrider());
     }
 }

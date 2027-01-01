@@ -143,8 +143,6 @@ class SparasHeadquartersTest extends BaseCardTest {
     }
 
     private Permanent addHeadquartersReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SparasHeadquarters());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SparasHeadquarters());
     }
 }

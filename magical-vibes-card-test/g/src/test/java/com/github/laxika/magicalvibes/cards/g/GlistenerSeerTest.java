@@ -155,8 +155,7 @@ class GlistenerSeerTest extends BaseCardTest {
     }
 
     private Permanent addReadySeer(Player player, int counters) {
-        Permanent seer = harness.addToBattlefieldAndReturn(player, new GlistenerSeer());
-        seer.setSummoningSick(false);
+        Permanent seer = addCreatureReady(player, new GlistenerSeer());
         seer.setCounterCount(CounterType.OIL, counters);
         return seer;
     }

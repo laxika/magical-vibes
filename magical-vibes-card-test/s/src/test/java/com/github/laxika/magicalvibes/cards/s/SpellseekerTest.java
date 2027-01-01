@@ -26,7 +26,7 @@ class SpellseekerTest extends BaseCardTest {
     @Test
     @DisplayName("The enter-the-battlefield ability offers instant and sorcery cards with mana value 2 or less")
     void offersEligibleSpells() {
-        setLibrary(new Negate(), new Shock(), new Divination(), new GrizzlyBears());
+        harness.setLibrary(player1, new Negate(), new Shock(), new Divination(), new GrizzlyBears());
         castSpellseeker();
 
         resolveEnterTheBattlefieldTrigger();
@@ -45,7 +45,7 @@ class SpellseekerTest extends BaseCardTest {
     @DisplayName("Choosing a matching spell puts it into hand and shuffles the library")
     void chosenSpellGoesToHand() {
         Negate negate = new Negate();
-        setLibrary(negate, new GrizzlyBears());
+        harness.setLibrary(player1, negate, new GrizzlyBears());
         castSpellseeker();
         resolveEnterTheBattlefieldTrigger();
 
@@ -60,7 +60,7 @@ class SpellseekerTest extends BaseCardTest {
     @Test
     @DisplayName("No search interaction is created when the library has no matching spell")
     void noMatchingSpell() {
-        setLibrary(new Divination(), new GrizzlyBears());
+        harness.setLibrary(player1, new Divination(), new GrizzlyBears());
         castSpellseeker();
 
         resolveEnterTheBattlefieldTrigger();
@@ -79,10 +79,6 @@ class SpellseekerTest extends BaseCardTest {
     private void resolveEnterTheBattlefieldTrigger() {
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
     @Test
     @DisplayName("Accepting the ETB may ability offers only instant or sorcery cards with mana value 2 or less")
@@ -149,7 +145,7 @@ class SpellseekerTest extends BaseCardTest {
     @DisplayName("An eligible sorcery is revealed and put into hand before the library is shuffled")
     void searchesForSorcery() {
         Ponder ponder = new Ponder();
-        setLibrary(ponder, new Island());
+        harness.setLibrary(player1, ponder, new Island());
         castSpellseeker();
         resolveEnterTheBattlefieldTrigger();
 
@@ -166,7 +162,7 @@ class SpellseekerTest extends BaseCardTest {
     @DisplayName("An accepted search may fail to find even when an eligible card exists")
     void canFailToFindEligibleCard() {
         Ponder ponder = new Ponder();
-        setLibrary(ponder, new Island());
+        harness.setLibrary(player1, ponder, new Island());
         castSpellseeker();
         resolveEnterTheBattlefieldTrigger();
 
@@ -181,7 +177,7 @@ class SpellseekerTest extends BaseCardTest {
     @Test
     @DisplayName("Accepting a search with an empty library completes and shuffles")
     void emptyLibrarySearchCompletes() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         castSpellseeker();
         resolveEnterTheBattlefieldTrigger();
 

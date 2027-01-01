@@ -22,7 +22,7 @@ class BurgeoningTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Burgeoning());
         harness.setHand(player1, List.of(new MoggFlunkies(), new VolrathsStronghold()));
 
-        prepareOpponentLandPlay();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new VolrathsStronghold()));
         harness.playLand(player2, 0);
 
@@ -47,7 +47,7 @@ class BurgeoningTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Burgeoning());
         harness.setHand(player1, List.of(new VolrathsStronghold()));
 
-        prepareOpponentLandPlay();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new VolrathsStronghold()));
         harness.playLand(player2, 0);
         harness.passBothPriorities();
@@ -88,7 +88,7 @@ class BurgeoningTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Burgeoning());
         harness.setHand(player1, List.of(new MoggFlunkies()));
 
-        prepareOpponentLandPlay();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new VolrathsStronghold()));
         harness.playLand(player2, 0);
         harness.passBothPriorities();
@@ -108,7 +108,7 @@ class BurgeoningTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Burgeoning());
         harness.setHand(player1, List.of(new VolrathsStronghold()));
 
-        prepareOpponentLandPlay();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new VolrathsStronghold()));
         harness.playLand(player2, 0);
         assertThat(gd.stack).hasSize(1);
@@ -121,11 +121,5 @@ class BurgeoningTest extends BaseCardTest {
         harness.assertOnBattlefield(player2, "Volrath's Stronghold");
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
-    }
-
-    private void prepareOpponentLandPlay() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

@@ -156,8 +156,7 @@ class LensFlareTest extends BaseCardTest {
     }
 
     private Permanent addAttacker(com.github.laxika.magicalvibes.model.Card card) {
-        Permanent target = harness.addToBattlefieldAndReturn(player2, card);
-        target.setSummoningSick(false);
+        Permanent target = addCreatureReady(player2, card);
         target.setAttacking(true);
         target.setAttackTarget(player1.getId());
         return target;

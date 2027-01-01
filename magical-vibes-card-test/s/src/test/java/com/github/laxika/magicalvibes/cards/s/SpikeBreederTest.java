@@ -166,8 +166,4 @@ class SpikeBreederTest extends BaseCardTest {
     private Permanent readyBreeder() {
         return harness.enterBattlefieldAndReturn(player1, new SpikeBreeder());
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

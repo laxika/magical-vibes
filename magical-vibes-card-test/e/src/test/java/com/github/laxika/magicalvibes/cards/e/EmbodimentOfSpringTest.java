@@ -85,9 +85,7 @@ class EmbodimentOfSpringTest extends BaseCardTest {
     }
 
     private Permanent addReadyEmbodiment() {
-        Permanent embodiment = harness.addToBattlefieldAndReturn(player1, new EmbodimentOfSpring());
-        embodiment.setSummoningSick(false);
-        return embodiment;
+        return addCreatureReady(player1, new EmbodimentOfSpring());
     }
 
     private void activateSearch() {

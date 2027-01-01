@@ -50,7 +50,7 @@ class IgnisScientiaTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(creature));
         addIgnisMana();
 
-        harness.activateAbility(player1, indexOf(ignis), 0, null, creature.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(ignis), 0, null, creature.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
@@ -66,7 +66,7 @@ class IgnisScientiaTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(land));
         addIgnisMana();
 
-        harness.activateAbility(player1, indexOf(ignis), 0, null, land.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(ignis), 0, null, land.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
@@ -128,7 +128,7 @@ class IgnisScientiaTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature));
         addIgnisMana();
 
-        harness.activateAbility(player1, indexOf(ignis), 0, null, creature.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(ignis), 0, null, creature.getId(), Zone.GRAVEYARD);
         assertThat(ignis.isTapped()).isTrue();
         harness.passBothPriorities();
 
@@ -137,7 +137,7 @@ class IgnisScientiaTest extends BaseCardTest {
         Permanent food = findPermanent(player1, "Food");
         int lifeBefore = gd.getLife(player1.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(food), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(food), 0, null, null);
 
         harness.assertNotOnBattlefield(player1, "Food");
         harness.assertLife(player1, lifeBefore);
@@ -151,7 +151,7 @@ class IgnisScientiaTest extends BaseCardTest {
         Card creature = new IgnisScientia();
         harness.setGraveyard(player2, List.of(creature));
         addIgnisMana();
-        harness.activateAbility(player1, indexOf(ignis), 0, null, creature.getId(), Zone.GRAVEYARD);
+        harness.activateAbility(player1, battlefieldIndex(ignis), 0, null, creature.getId(), Zone.GRAVEYARD);
         harness.setGraveyard(player2, List.of());
         harness.setHand(player2, List.of(creature));
 
@@ -164,10 +164,6 @@ class IgnisScientiaTest extends BaseCardTest {
 
     private Permanent addReadyIgnis() {
         return addCreatureReady(player1, new IgnisScientia());
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 
     private void addIgnisMana() {

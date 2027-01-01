@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -47,8 +46,8 @@ class AnowonTheRuinThiefTest extends BaseCardTest {
         firstRogue.setAttacking(true);
         secondRogue.setAttacking(true);
 
-        setDeck(player1, land("Draw one"), land("Draw two"));
-        setDeck(player2,
+        harness.setLibrary(player1, land("Draw one"), land("Draw two"));
+        harness.setLibrary(player2,
                 creature("Milled Creature One", 1, 1),
                 land("Milled Land One"),
                 creature("Milled Creature Two", 1, 1),
@@ -69,8 +68,8 @@ class AnowonTheRuinThiefTest extends BaseCardTest {
         Permanent rogue = addCreatureReady(player1, creature("Rogue", 1, 1, CardSubtype.ROGUE));
         rogue.setAttacking(true);
 
-        setDeck(player1, land("Draw card"));
-        setDeck(player2, land("Top card"), land("Second card"));
+        harness.setLibrary(player1, land("Draw card"));
+        harness.setLibrary(player2, land("Top card"), land("Second card"));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         resolveCombat();
@@ -86,7 +85,7 @@ class AnowonTheRuinThiefTest extends BaseCardTest {
         addCreatureReady(player1, new AnowonTheRuinThief());
         Permanent beast = addCreatureReady(player1, creature("Beast", 2, 2, CardSubtype.BEAST));
         beast.setAttacking(true);
-        setDeck(player2, land("Top card"), land("Second card"));
+        harness.setLibrary(player2, land("Top card"), land("Second card"));
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         resolveCombat();
@@ -102,8 +101,8 @@ class AnowonTheRuinThiefTest extends BaseCardTest {
         anowon.setAttacking(true);
         AnowonTheRuinThief milledCreature = new AnowonTheRuinThief();
         Island drawnCard = new Island();
-        setDeck(player1, drawnCard, new Island());
-        setDeck(player2, milledCreature);
+        harness.setLibrary(player1, drawnCard, new Island());
+        harness.setLibrary(player2, milledCreature);
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         resolveCombat();
@@ -121,7 +120,7 @@ class AnowonTheRuinThiefTest extends BaseCardTest {
         Permanent bruvac = addCreatureReady(player1, new BruvacTheGrandiloquent());
         anowon.setAttacking(true);
         bruvac.setAttacking(true);
-        setDeck(player2, new Island(), new Island(), new Island(), new Island(), new Island(), new Island());
+        harness.setLibrary(player2, new Island(), new Island(), new Island(), new Island(), new Island(), new Island());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         resolveCombat();
@@ -140,8 +139,8 @@ class AnowonTheRuinThiefTest extends BaseCardTest {
         anowon.setAttacking(true);
         AnowonTheRuinThief milledCreature = new AnowonTheRuinThief();
         Island drawnCard = new Island();
-        setDeck(player1, drawnCard, new Island());
-        setDeck(player2, new Island(), new Island(), milledCreature, new Island(), new Island());
+        harness.setLibrary(player1, drawnCard, new Island());
+        harness.setLibrary(player2, new Island(), new Island(), milledCreature, new Island(), new Island());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         resolveCombat();
@@ -160,8 +159,8 @@ class AnowonTheRuinThiefTest extends BaseCardTest {
         anowon.setAttacking(true);
         AnowonTheRuinThief milledCreature = new AnowonTheRuinThief();
         Island drawnCard = new Island();
-        setDeck(player1, drawnCard, new Island());
-        setDeck(player2, milledCreature, new Island(), new Island());
+        harness.setLibrary(player1, drawnCard, new Island());
+        harness.setLibrary(player2, milledCreature, new Island(), new Island());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         resolveCombat();
@@ -179,7 +178,7 @@ class AnowonTheRuinThiefTest extends BaseCardTest {
         addCreatureReady(player1, new AnowonTheRuinThief());
         Permanent opposingRogue = addCreatureReady(player2, new DauthiVoidwalker());
         opposingRogue.setAttacking(true);
-        setDeck(player1, new Island(), new Island(), new Island(), new Island());
+        harness.setLibrary(player1, new Island(), new Island(), new Island(), new Island());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         resolveCombat(player2);
@@ -194,8 +193,8 @@ class AnowonTheRuinThiefTest extends BaseCardTest {
     void emptyLibraryDoesNotCauseDraw() {
         Permanent anowon = addCreatureReady(player1, new AnowonTheRuinThief());
         anowon.setAttacking(true);
-        setDeck(player1, new Island(), new Island());
-        setDeck(player2);
+        harness.setLibrary(player1, new Island(), new Island());
+        harness.setLibrary(player2, List.of());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         resolveCombat();
@@ -211,8 +210,8 @@ class AnowonTheRuinThiefTest extends BaseCardTest {
     void triggersWhenAnowonDiesInTheSameCombatDamageStep() {
         Permanent outcast = attackWithOutcastWhileSunTitanBlocksAnowon();
         Island drawnCard = new Island();
-        setDeck(player1, drawnCard, new Island());
-        setDeck(player2, new Island(), new AnowonTheRuinThief(), new Island(), new Island());
+        harness.setLibrary(player1, drawnCard, new Island());
+        harness.setLibrary(player2, new Island(), new AnowonTheRuinThief(), new Island(), new Island());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         resolveCombat();
@@ -229,8 +228,8 @@ class AnowonTheRuinThiefTest extends BaseCardTest {
     void markedDamageBecomesLethalWhenAnowonDies() {
         Permanent outcast = attackWithOutcastWhileSunTitanBlocksAnowon();
         outcast.setMarkedDamage(1);
-        setDeck(player1, new Island(), new Island());
-        setDeck(player2, new Island(), new Island(), new Island(), new Island());
+        harness.setLibrary(player1, new Island(), new Island());
+        harness.setLibrary(player2, new Island(), new Island(), new Island(), new Island());
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
         resolveCombat();
@@ -251,10 +250,6 @@ class AnowonTheRuinThiefTest extends BaseCardTest {
         titan.setBlocking(true);
         blockAttackerAt(titan, 0);
         return outcast;
-    }
-
-    private void setDeck(Player player, Card... cards) {
-        harness.setLibrary(player, List.of(cards));
     }
 
     private static Card creature(String name, int power, int toughness, CardSubtype... subtypes) {

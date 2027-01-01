@@ -22,9 +22,9 @@ class DemonWallTest extends BaseCardTest {
     @DisplayName("Demon Wall cannot attack while it has no counters")
     void cannotAttackWithoutCounters() {
         Permanent wall = addReadyDemonWall();
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(wall)), null, null))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(battlefieldIndex(wall)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -34,10 +34,10 @@ class DemonWallTest extends BaseCardTest {
     void canAttackWithAnyCounter() {
         Permanent wall = addReadyDemonWall();
         wall.setCounterCount(CounterType.CHARGE, 1);
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
-                () -> gs.declareAttackers(gd, player1, List.of(indexOf(wall)), null, null));
+                () -> gs.declareAttackers(gd, player1, List.of(battlefieldIndex(wall)), null, null));
 
         assertThat(wall.isAttacking()).isTrue();
     }
@@ -49,14 +49,14 @@ class DemonWallTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        harness.activateAbility(player1, indexOf(wall), null, null);
+        harness.activateAbility(player1, battlefieldIndex(wall), null, null);
         harness.passBothPriorities();
 
         assertThat(wall.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
 
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
-                () -> gs.declareAttackers(gd, player1, List.of(indexOf(wall)), null, null));
+                () -> gs.declareAttackers(gd, player1, List.of(battlefieldIndex(wall)), null, null));
 
         assertThat(wall.isAttacking()).isTrue();
     }
@@ -66,9 +66,9 @@ class DemonWallTest extends BaseCardTest {
         Permanent wall = addReadyDemonWall();
         wall.setCounterCount(CounterType.CHARGE, 1);
         wall.setCounterCount(CounterType.CHARGE, 0);
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(wall)), null, null))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(battlefieldIndex(wall)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -78,9 +78,9 @@ class DemonWallTest extends BaseCardTest {
         Permanent wall = harness.addToBattlefieldAndReturn(player1, new DemonWall());
         wall.setSummoningSick(true);
         wall.setCounterCount(CounterType.CHARGE, 1);
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
-        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(indexOf(wall)), null, null))
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(battlefieldIndex(wall)), null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Invalid attacker index");
     }
@@ -93,7 +93,7 @@ class DemonWallTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.addMana(player1, ManaColor.BLACK, 1);
 
-        harness.activateAbility(player1, indexOf(wall), null, null);
+        harness.activateAbility(player1, battlefieldIndex(wall), null, null);
         assertThat(wall.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         harness.passBothPriorities();
 
@@ -106,8 +106,8 @@ class DemonWallTest extends BaseCardTest {
         Permanent wall = addReadyDemonWall();
         wall.setCounterCount(CounterType.CHARGE, 1);
         harness.addToBattlefield(player2, new DemonWall());
-        beginDeclareAttackers();
-        gs.declareAttackers(gd, player1, List.of(indexOf(wall)), null, null);
+        prepareDeclareAttackers();
+        gs.declareAttackers(gd, player1, List.of(battlefieldIndex(wall)), null, null);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
         harness.beginBlockerDeclarationInput();
@@ -124,8 +124,8 @@ class DemonWallTest extends BaseCardTest {
         wall.setCounterCount(CounterType.CHARGE, 1);
         Permanent first = harness.addToBattlefieldAndReturn(player2, new DemonWall());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new DemonWall());
-        beginDeclareAttackers();
-        gs.declareAttackers(gd, player1, List.of(indexOf(wall)), null, null);
+        prepareDeclareAttackers();
+        gs.declareAttackers(gd, player1, List.of(battlefieldIndex(wall)), null, null);
         harness.forceStep(TurnStep.DECLARE_BLOCKERS);
         harness.clearPriorityPassed();
         harness.beginBlockerDeclarationInput();
@@ -138,19 +138,6 @@ class DemonWallTest extends BaseCardTest {
     }
 
     private Permanent addReadyDemonWall() {
-        Permanent wall = harness.addToBattlefieldAndReturn(player1, new DemonWall());
-        wall.setSummoningSick(false);
-        return wall;
-    }
-
-    private void beginDeclareAttackers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
+        return addCreatureReady(player1, new DemonWall());
     }
 }

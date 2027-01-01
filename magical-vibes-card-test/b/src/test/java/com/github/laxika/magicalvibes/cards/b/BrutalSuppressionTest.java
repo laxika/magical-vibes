@@ -169,8 +169,6 @@ class BrutalSuppressionTest extends BaseCardTest {
     }
 
     private Permanent addLand(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent land = harness.addToBattlefieldAndReturn(player, new RhysticCave());
-        land.setSummoningSick(false);
-        return land;
+        return addCreatureReady(player, new RhysticCave());
     }
 }

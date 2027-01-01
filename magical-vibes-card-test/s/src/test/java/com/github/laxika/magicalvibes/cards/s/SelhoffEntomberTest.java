@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -26,7 +25,7 @@ class SelhoffEntomberTest extends BaseCardTest {
         SelhoffEntomber drawn = new SelhoffEntomber();
         harness.setHand(player1, List.of(land, discarded));
         harness.setLibrary(player1, List.of(drawn));
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 1);
@@ -42,7 +41,7 @@ class SelhoffEntomberTest extends BaseCardTest {
     void requiresCreatureCardToDiscard() {
         Permanent entomber = addCreatureReady(player1, new SelhoffEntomber());
         harness.setHand(player1, List.of(new Forest()));
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -58,7 +57,7 @@ class SelhoffEntomberTest extends BaseCardTest {
         Forest drawn = new Forest();
         harness.setHand(player1, List.of(discarded));
         harness.setLibrary(player1, List.of(drawn));
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> {
             harness.activateAbility(player1, 0, null, null);
@@ -86,7 +85,7 @@ class SelhoffEntomberTest extends BaseCardTest {
         Forest drawn = new Forest();
         harness.setHand(player1, List.of(land, creature));
         harness.setLibrary(player1, List.of(drawn));
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
@@ -110,7 +109,7 @@ class SelhoffEntomberTest extends BaseCardTest {
         Permanent entomber = harness.addToBattlefieldAndReturn(player1, new SelhoffEntomber());
         SelhoffEntomber creature = new SelhoffEntomber();
         harness.setHand(player1, List.of(creature));
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -128,7 +127,7 @@ class SelhoffEntomberTest extends BaseCardTest {
         entomber.tap();
         SelhoffEntomber creature = new SelhoffEntomber();
         harness.setHand(player1, List.of(creature));
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -136,11 +135,5 @@ class SelhoffEntomberTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(creature);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void forceMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

@@ -55,7 +55,7 @@ class SavvyHunterTest extends BaseCardTest {
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
         harness.setLibrary(player1, List.of(new SavvyHunter()));
 
-        harness.activateAbility(player1, indexOf(player1, hunter), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, hunter), null, null);
         List<Permanent> foods = findPermanents(player1, "Food");
         harness.handlePermanentChosen(player1, foods.get(0).getId());
         harness.handlePermanentChosen(player1, foods.get(1).getId());
@@ -75,7 +75,7 @@ class SavvyHunterTest extends BaseCardTest {
         Permanent food = findPermanent(player1, "Food");
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(player1, food), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, food), null, null);
         resolveAllTriggers();
 
         harness.assertLife(player1, 13);
@@ -95,7 +95,7 @@ class SavvyHunterTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new SavvyHunter()));
 
-        harness.activateAbility(player1, indexOf(player1, hunter), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, hunter), null, null);
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Gingerbrute")).isEmpty();
@@ -113,7 +113,7 @@ class SavvyHunterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Gingerbrute());
         harness.addToBattlefield(player1, new FeastingTrollKing());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, hunter), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, hunter), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertOnBattlefield(player1, "Gingerbrute");
@@ -128,7 +128,7 @@ class SavvyHunterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Gingerbrute());
         harness.addToBattlefield(player2, new Gingerbrute());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, hunter), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, hunter), null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertOnBattlefield(player1, "Gingerbrute");
@@ -164,9 +164,5 @@ class SavvyHunterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castCreature(player1, 0);
         resolveAllTriggers();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

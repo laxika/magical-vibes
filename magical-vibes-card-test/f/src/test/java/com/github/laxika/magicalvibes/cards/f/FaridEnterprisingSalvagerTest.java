@@ -111,9 +111,7 @@ class FaridEnterprisingSalvagerTest extends BaseCardTest {
     }
 
     private Permanent addReadyFarid() {
-        Permanent farid = harness.addToBattlefieldAndReturn(player1, new FaridEnterprisingSalvager());
-        farid.setSummoningSick(false);
-        return farid;
+        return addCreatureReady(player1, new FaridEnterprisingSalvager());
     }
 
     private void putIntoGraveyard(Permanent permanent) {

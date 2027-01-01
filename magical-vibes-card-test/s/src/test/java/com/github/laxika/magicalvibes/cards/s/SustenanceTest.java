@@ -25,7 +25,7 @@ class SustenanceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Sustenance());
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new FreshVolunteers());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, target.getId());
@@ -45,7 +45,7 @@ class SustenanceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Sustenance());
         harness.addToBattlefield(player1, new Forest());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new FreshVolunteers());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, target.getId());
@@ -62,7 +62,7 @@ class SustenanceTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new FreshVolunteers());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, target.getId());
@@ -83,7 +83,7 @@ class SustenanceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Sustenance());
         harness.addToBattlefield(player1, new Forest());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new FreshVolunteers());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, target.getId());
@@ -100,7 +100,7 @@ class SustenanceTest extends BaseCardTest {
     void cannotActivateWithoutLand() {
         harness.addToBattlefield(player1, new Sustenance());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new FreshVolunteers());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
@@ -114,7 +114,7 @@ class SustenanceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Sustenance());
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new FreshVolunteers());
-        prepareForActivation();
+        prepareMainPhase();
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -127,7 +127,7 @@ class SustenanceTest extends BaseCardTest {
     void cannotTargetNoncreaturePermanent() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new Sustenance());
         harness.addToBattlefield(player1, new Forest());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, source.getId()))
@@ -140,7 +140,7 @@ class SustenanceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Sustenance());
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new FreshVolunteers());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, target.getId());
@@ -183,7 +183,7 @@ class SustenanceTest extends BaseCardTest {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new Forest());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new FreshVolunteers());
-        prepareForActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, null, target.getId());
@@ -196,10 +196,5 @@ class SustenanceTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(first.getCard(), second.getCard());
         assertThat(PermanentGrants.powerBoostOf(gd, target)).isEqualTo(2);
         assertThat(PermanentGrants.toughnessBoostOf(gd, target)).isEqualTo(2);
-    }
-
-    private void prepareForActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
     }
 }

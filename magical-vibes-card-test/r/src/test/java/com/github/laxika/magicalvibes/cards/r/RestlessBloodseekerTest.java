@@ -69,9 +69,9 @@ class RestlessBloodseekerTest extends BaseCardTest {
         Permanent seeker = harness.addToBattlefieldAndReturn(player1, new RestlessBloodseeker());
         addBloodToken(player1);
         addBloodToken(player1);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
-        harness.activateAbility(player1, indexOf(player1, seeker), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, seeker), null, null);
         harness.passBothPriorities();
 
         assertThat(seeker.isTransformed()).isTrue();
@@ -86,9 +86,9 @@ class RestlessBloodseekerTest extends BaseCardTest {
     void cannotTransformWithoutTwoBlood() {
         Permanent seeker = harness.addToBattlefieldAndReturn(player1, new RestlessBloodseeker());
         addBloodToken(player1);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, seeker), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, seeker), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(seeker.isTransformed()).isFalse();
     }
@@ -99,9 +99,9 @@ class RestlessBloodseekerTest extends BaseCardTest {
         Permanent seeker = harness.addToBattlefieldAndReturn(player1, new RestlessBloodseeker());
         addBloodToken(player1);
         addBloodToken(player1);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
-        harness.activateAbility(player1, indexOf(player1, seeker), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, seeker), null, null);
         harness.passBothPriorities();
 
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
@@ -109,7 +109,7 @@ class RestlessBloodseekerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.activateAbility(player1, indexOf(player1, seeker), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, seeker), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(oppBefore - 2);
@@ -122,9 +122,9 @@ class RestlessBloodseekerTest extends BaseCardTest {
         Permanent seeker = harness.addToBattlefieldAndReturn(player1, new RestlessBloodseeker());
         addBloodToken(player1);
         addBloodToken(player1);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
-        harness.activateAbility(player1, indexOf(player1, seeker), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, seeker), null, null);
         harness.passBothPriorities();
 
         LifeHistoryFixtures.gainedLife(gd, player1.getId(), 1);
@@ -139,17 +139,17 @@ class RestlessBloodseekerTest extends BaseCardTest {
         Permanent seeker = harness.addToBattlefieldAndReturn(player1, new RestlessBloodseeker());
         addBloodToken(player1);
         Permanent blood = findPermanent(player1, "Blood");
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.setHand(player1, List.of(new SculptingSteel()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castArtifact(player1, 0);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, blood.getId());
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         assertThat(findPermanents(player1, "Blood")).hasSize(2);
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, seeker), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, seeker), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(seeker.isTransformed()).isFalse();
         assertThat(findPermanents(player1, "Blood")).hasSize(2);
@@ -164,7 +164,7 @@ class RestlessBloodseekerTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, seeker), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, seeker), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(seeker.isTransformed()).isFalse();
         assertThat(bloodTokenCount(player1)).isEqualTo(2);
@@ -175,9 +175,9 @@ class RestlessBloodseekerTest extends BaseCardTest {
         Permanent seeker = harness.addToBattlefieldAndReturn(player1, new RestlessBloodseeker());
         addBloodToken(player1);
         addBloodToken(player2);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, seeker), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, seeker), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(bloodTokenCount(player1)).isEqualTo(1);
         assertThat(bloodTokenCount(player2)).isEqualTo(1);
@@ -201,18 +201,8 @@ class RestlessBloodseekerTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private void forceMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private long bloodTokenCount(Player owner) {
         return countPermanents(owner, "Blood");
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     private void addBloodToken(Player player) {

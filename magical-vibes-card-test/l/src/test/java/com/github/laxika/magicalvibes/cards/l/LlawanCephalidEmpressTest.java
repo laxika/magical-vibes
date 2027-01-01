@@ -50,7 +50,7 @@ class LlawanCephalidEmpressTest extends BaseCardTest {
     @DisplayName("Opponents cannot cast blue creature spells")
     void opponentCannotCastBlueCreatureSpell() {
         harness.addToBattlefield(player1, new LlawanCephalidEmpress());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
 
         assertThatThrownBy(() -> harness.castFromHand(player2, new HydromorphGull(), "{3}{U}{U}"))
                 .isInstanceOf(IllegalStateException.class)
@@ -61,12 +61,12 @@ class LlawanCephalidEmpressTest extends BaseCardTest {
     @DisplayName("The restriction leaves other opponent spells castable")
     void restrictionIsScopedToOpponentsBlueCreatures() {
         harness.addToBattlefield(player1, new LlawanCephalidEmpress());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new BaskingRootwalla(), "{G}");
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.CREATURE_SPELL);
 
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new ObsessiveSearch(), "{U}");
         assertThat(gd.stack).hasSize(2);
         assertThat(gd.stack.getLast().getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);
@@ -93,7 +93,7 @@ class LlawanCephalidEmpressTest extends BaseCardTest {
         harness.setHand(player2, List.of(new ChurningEddy()));
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.castAndResolveSorcery(player2, 0, List.of(llawan.getId(), land.getId()));
 
         harness.assertNotOnBattlefield(player1, "Llawan, Cephalid Empress");
@@ -101,7 +101,7 @@ class LlawanCephalidEmpressTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Tainted Isle");
         harness.assertInHand(player1, "Tainted Isle");
 
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new HydromorphGull(), "{3}{U}{U}");
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getLast().getEntryType()).isEqualTo(StackEntryType.CREATURE_SPELL);
@@ -111,7 +111,7 @@ class LlawanCephalidEmpressTest extends BaseCardTest {
     @DisplayName("Losing all abilities disables Llawan's casting restriction")
     void losingAbilitiesDisablesCastingRestriction() {
         Permanent llawan = harness.addToBattlefieldAndReturn(player1, new LlawanCephalidEmpress());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new TurnToFrog()));
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -134,15 +134,9 @@ class LlawanCephalidEmpressTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Llawan, Cephalid Empress");
         assertThat(gd.stack).isEmpty();
 
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         assertThatThrownBy(() -> harness.castFromHand(player2, new HydromorphGull(), "{3}{U}{U}"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
-    }
-
-    private void prepareOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

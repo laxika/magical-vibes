@@ -146,10 +146,4 @@ class BondedHerdbeastTest extends BaseCardTest {
     private Permanent addHerdbeast() {
         return harness.addToBattlefieldAndReturn(player1, new BondedHerdbeast());
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

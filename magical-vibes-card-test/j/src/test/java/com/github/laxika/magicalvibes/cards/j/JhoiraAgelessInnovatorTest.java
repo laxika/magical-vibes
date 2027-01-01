@@ -147,8 +147,6 @@ class JhoiraAgelessInnovatorTest extends BaseCardTest {
     }
 
     private Permanent addJhoira() {
-        Permanent jhoira = harness.addToBattlefieldAndReturn(player1, new JhoiraAgelessInnovator());
-        jhoira.setSummoningSick(false);
-        return jhoira;
+        return addCreatureReady(player1, new JhoiraAgelessInnovator());
     }
 }

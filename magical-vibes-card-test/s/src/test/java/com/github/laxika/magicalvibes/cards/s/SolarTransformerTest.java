@@ -69,8 +69,6 @@ class SolarTransformerTest extends BaseCardTest {
     }
 
     private Permanent addReadyTransformer() {
-        Permanent transformer = harness.addToBattlefieldAndReturn(player1, new SolarTransformer());
-        transformer.setSummoningSick(false);
-        return transformer;
+        return addCreatureReady(player1, new SolarTransformer());
     }
 }

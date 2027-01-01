@@ -23,7 +23,7 @@ class VanguardSeraphTest extends BaseCardTest {
     @DisplayName("Surveils 1 on the first life gain each turn")
     void surveilsOnFirstLifeGainEachTurn() {
         Card topCard = new GrizzlyBears();
-        prepareLibrary(topCard);
+        harness.setLibrary(player1, topCard);
         harness.addToBattlefield(player1, new VanguardSeraph());
         castAngelAndResolveLifeGain();
 
@@ -37,7 +37,7 @@ class VanguardSeraphTest extends BaseCardTest {
     @DisplayName("Does not surveil again after another life gain in the same turn")
     void doesNotSurveilAgainInSameTurn() {
         Card topCard = new GrizzlyBears();
-        prepareLibrary(topCard);
+        harness.setLibrary(player1, topCard);
         harness.addToBattlefield(player1, new VanguardSeraph());
         harness.setHand(player1, List.of(new AngelOfMercy(), new AngelOfMercy()));
         harness.addMana(player1, ManaColor.WHITE, 10);
@@ -62,7 +62,7 @@ class VanguardSeraphTest extends BaseCardTest {
         Card firstTopCard = new GrizzlyBears();
         Card drawCard = new HillGiant();
         Card secondTopCard = new GrizzlyBears();
-        prepareLibrary(firstTopCard, drawCard, secondTopCard);
+        harness.setLibrary(player1, firstTopCard, drawCard, secondTopCard);
         harness.addToBattlefield(player1, new VanguardSeraph());
 
         castAngelAndResolveLifeGain();
@@ -85,7 +85,7 @@ class VanguardSeraphTest extends BaseCardTest {
     @DisplayName("Does not trigger if life was gained before Seraph entered this turn")
     void doesNotTriggerAfterEarlierLifeGainBeforeEntry() {
         Card topCard = new GrizzlyBears();
-        prepareLibrary(topCard);
+        harness.setLibrary(player1, topCard);
         castAngelAndResolveLifeGain();
         assertThat(gd.stack).isEmpty();
 
@@ -114,7 +114,7 @@ class VanguardSeraphTest extends BaseCardTest {
     @Test
     @DisplayName("Surveilling an empty library completes without a choice")
     void surveilEmptyLibrary() {
-        prepareLibrary();
+        harness.setLibrary(player1, List.of());
         harness.addToBattlefield(player1, new VanguardSeraph());
         castAngelAndResolveLifeGain();
         harness.passBothPriorities();
@@ -130,10 +130,6 @@ class VanguardSeraphTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-    }
-
-    private void prepareLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     private void advanceToNextTurn(Player currentActivePlayer) {

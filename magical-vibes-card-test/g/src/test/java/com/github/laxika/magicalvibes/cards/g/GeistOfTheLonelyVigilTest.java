@@ -20,17 +20,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class GeistOfTheLonelyVigilTest extends BaseCardTest {
 
     private Permanent readyGeist() {
-        Permanent geist = harness.addToBattlefieldAndReturn(player1, new GeistOfTheLonelyVigil());
-        geist.setSummoningSick(false);
+        Permanent geist = addCreatureReady(player1, new GeistOfTheLonelyVigil());
         harness.addToBattlefield(player2, new GrizzlyBears());
         return geist;
-    }
-
-    private void beginDeclareAttackers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 
     @Test
@@ -38,7 +30,7 @@ class GeistOfTheLonelyVigilTest extends BaseCardTest {
     void cannotAttackWithoutDelirium() {
         Permanent geist = readyGeist();
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(geist);
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index), null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -52,7 +44,7 @@ class GeistOfTheLonelyVigilTest extends BaseCardTest {
                 new GrizzlyBears(), new Plains(), new Shock(), new Millstone()));
         Permanent geist = readyGeist();
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(geist);
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> gs.declareAttackers(gd, player1, List.of(index), null, null));
@@ -67,7 +59,7 @@ class GeistOfTheLonelyVigilTest extends BaseCardTest {
                 new GrizzlyBears(), new Plains(), new Shock(), new Millstone()));
         Permanent geist = readyGeist();
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(geist);
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index), null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -81,7 +73,7 @@ class GeistOfTheLonelyVigilTest extends BaseCardTest {
                 new GrizzlyBears(), new GrizzlyBears(), new Plains(), new Shock()));
         Permanent geist = readyGeist();
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(geist);
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index), null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -97,7 +89,7 @@ class GeistOfTheLonelyVigilTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(
                 new GrizzlyBears(), new Plains(), new Shock()));
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(geist);
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index), null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -112,7 +104,7 @@ class GeistOfTheLonelyVigilTest extends BaseCardTest {
         Permanent geist = readyGeist();
         geist.setSummoningSick(true);
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(geist);
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index), null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -126,7 +118,7 @@ class GeistOfTheLonelyVigilTest extends BaseCardTest {
                 new FieldCreeper(), new Plains(), new Shock()));
         Permanent geist = readyGeist();
         int index = gd.playerBattlefields.get(player1.getId()).indexOf(geist);
-        beginDeclareAttackers();
+        prepareDeclareAttackers();
 
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> gs.declareAttackers(gd, player1, List.of(index), null, null));

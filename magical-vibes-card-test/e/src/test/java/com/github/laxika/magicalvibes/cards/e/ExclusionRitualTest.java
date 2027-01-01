@@ -33,12 +33,6 @@ class ExclusionRitualTest extends BaseCardTest {
         harness.passBothPriorities(); // resolve ETB -> exile + imprint
     }
 
-    private void resetForFollowUpSpell() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     // ===== ETB exile =====
 
     @Test
@@ -60,7 +54,7 @@ class ExclusionRitualTest extends BaseCardTest {
         UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
         castAndResolveExclusionRitual(bearsId);
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Destroy Exclusion Ritual
         harness.setHand(player2, List.of(new Naturalize()));
@@ -103,7 +97,7 @@ class ExclusionRitualTest extends BaseCardTest {
         UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
         castAndResolveExclusionRitual(bearsId);
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
@@ -141,7 +135,7 @@ class ExclusionRitualTest extends BaseCardTest {
         UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
         castAndResolveExclusionRitual(bearsId);
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Destroy Exclusion Ritual
         harness.setHand(player2, List.of(new Naturalize()));
@@ -180,7 +174,7 @@ class ExclusionRitualTest extends BaseCardTest {
         harness.addToBattlefield(player2, bears);
         castAndResolveExclusionRitual(harness.getPermanentId(player2, "Grizzly Bears"));
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
         harness.setHand(player1, List.of(new PullFromEternity()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.castInstant(player1, 0, bears.getId());
@@ -247,7 +241,7 @@ class ExclusionRitualTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Exclusion Ritual");
         assertThat(gd.findExiledCard(target.getId())).isNotNull();
-        resetForFollowUpSpell();
+        prepareMainPhase();
         assertThatThrownBy(() -> harness.castFromHand(player1, new ExclusionRitual(), "{4}{W}{W}"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");

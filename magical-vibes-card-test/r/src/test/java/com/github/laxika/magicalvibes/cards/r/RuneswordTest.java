@@ -87,7 +87,7 @@ class RuneswordTest extends BaseCardTest {
         activate(sword, attacker);
 
         prepareDeclareBlockers();
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, indexOf(attacker))));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, battlefieldIndex(attacker))));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Niall Silvain");
@@ -105,7 +105,7 @@ class RuneswordTest extends BaseCardTest {
         activate(sword, attacker);
 
         prepareDeclareBlockers();
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, indexOf(attacker))));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, battlefieldIndex(attacker))));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Bog Rats");
@@ -120,7 +120,7 @@ class RuneswordTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new NiallSilvain());
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(sword), 0, null, creature.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(sword), 0, null, creature.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -133,7 +133,7 @@ class RuneswordTest extends BaseCardTest {
 
         activate(sword, attacker);
         prepareDeclareBlockers();
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, indexOf(attacker))));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, battlefieldIndex(attacker))));
         harness.passBothPriorities();
         resolveAllTriggers();
 
@@ -157,7 +157,7 @@ class RuneswordTest extends BaseCardTest {
 
         activate(sword, attacker);
         prepareDeclareBlockers();
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, indexOf(attacker))));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, battlefieldIndex(attacker))));
         harness.passBothPriorities();
         resolveAllTriggers();
 
@@ -199,7 +199,7 @@ class RuneswordTest extends BaseCardTest {
 
         activate(sword, attacker);
         prepareDeclareBlockers();
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, indexOf(attacker))));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, battlefieldIndex(attacker))));
         harness.passBothPriorities();
         resolveAllTriggers();
         harness.forceStep(TurnStep.END_STEP);
@@ -237,11 +237,7 @@ class RuneswordTest extends BaseCardTest {
 
     private void activate(Permanent sword, Permanent attacker) {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(sword), 0, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(sword), 0, null, attacker.getId());
         harness.passBothPriorities();
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

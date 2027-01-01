@@ -158,9 +158,7 @@ class AuntiesHovelTest extends BaseCardTest {
     }
 
     private Permanent addLandReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new AuntiesHovel());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new AuntiesHovel());
     }
 
     private Permanent findLand(Player player) {

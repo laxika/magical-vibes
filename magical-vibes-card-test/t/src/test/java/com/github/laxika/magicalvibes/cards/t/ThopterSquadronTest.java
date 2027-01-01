@@ -46,7 +46,7 @@ class ThopterSquadronTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, squadron), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, squadron), 0, null, null);
         assertThat(squadron.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .noneMatch(permanent -> permanent.getCard().isToken());
@@ -74,7 +74,7 @@ class ThopterSquadronTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        harness.activateAbility(player1, indexOf(player1, squadron), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, squadron), 1, null, null);
         harness.handlePermanentChosen(player1, sacrificedThopter.getId());
         harness.passBothPriorities();
 
@@ -92,7 +92,7 @@ class ThopterSquadronTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, squadron), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, squadron), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -105,10 +105,10 @@ class ThopterSquadronTest extends BaseCardTest {
         harness.forceStep(TurnStep.UPKEEP);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, squadron), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, squadron), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("sorcery speed");
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, squadron), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, squadron), 1, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("sorcery speed");
     }
@@ -122,7 +122,7 @@ class ThopterSquadronTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, squadron), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, squadron), 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough counters");
     }
@@ -136,7 +136,7 @@ class ThopterSquadronTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, squadron), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, squadron), 0, null, null);
 
         harness.assertNotOnBattlefield(player1, "Thopter Squadron");
         harness.assertInGraveyard(player1, "Thopter Squadron");
@@ -155,11 +155,11 @@ class ThopterSquadronTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        harness.activateAbility(player1, indexOf(player1, squadron), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, squadron), 0, null, null);
         harness.passBothPriorities();
         Permanent token = findThopterToken();
 
-        harness.activateAbility(player1, indexOf(player1, squadron), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, squadron), 1, null, null);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(token);
         assertThat(squadron.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -179,11 +179,11 @@ class ThopterSquadronTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(player1, squadron), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, squadron), 0, null, null);
 
         for (int abilityIndex = 0; abilityIndex < 2; abilityIndex++) {
             int index = abilityIndex;
-            assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, squadron), index, null, null))
+            assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, squadron), index, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("stack is empty");
         }
@@ -200,7 +200,7 @@ class ThopterSquadronTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, squadron), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, squadron), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(opponentThopter);
@@ -217,9 +217,5 @@ class ThopterSquadronTest extends BaseCardTest {
                 .filter(permanent -> permanent.getCard().getSubtypes().contains(CardSubtype.THOPTER))
                 .findFirst()
                 .orElseThrow();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

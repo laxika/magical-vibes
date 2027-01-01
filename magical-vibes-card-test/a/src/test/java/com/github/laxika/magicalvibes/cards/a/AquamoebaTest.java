@@ -170,19 +170,13 @@ class AquamoebaTest extends BaseCardTest {
     }
 
     private Permanent addReadyAquamoeba() {
-        prepareAquamoebaActivation();
+        prepareMainPhase();
         return addCreatureReady(player1, new Aquamoeba());
     }
 
     private Permanent addAquamoeba() {
-        prepareAquamoebaActivation();
+        prepareMainPhase();
         return harness.addToBattlefieldAndReturn(player1, new Aquamoeba());
-    }
-
-    private void prepareAquamoebaActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void activateAndDiscard() {

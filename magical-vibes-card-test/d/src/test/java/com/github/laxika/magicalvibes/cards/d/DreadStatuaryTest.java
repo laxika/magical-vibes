@@ -68,9 +68,7 @@ class DreadStatuaryTest extends BaseCardTest {
     }
 
     private Permanent addStatuaryReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new DreadStatuary());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new DreadStatuary());
     }
 
     @Test

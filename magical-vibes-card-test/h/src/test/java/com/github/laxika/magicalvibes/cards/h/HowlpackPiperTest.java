@@ -249,10 +249,7 @@ class HowlpackPiperTest extends BaseCardTest {
     }
 
     private Permanent addReadyPiper() {
-        Permanent piper = new Permanent(new HowlpackPiper());
-        piper.setSummoningSick(false);
-        gd.playerBattlefields.get(player1.getId()).add(piper);
-        return piper;
+        return addCreatureReady(player1, new HowlpackPiper());
     }
 
     private void addAbilityMana() {

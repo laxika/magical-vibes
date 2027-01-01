@@ -154,8 +154,4 @@ class HollowScavengerTest extends BaseCardTest {
         harness.passBothPriorities();
         return card;
     }
-
-    private int battlefieldIndex(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
 }

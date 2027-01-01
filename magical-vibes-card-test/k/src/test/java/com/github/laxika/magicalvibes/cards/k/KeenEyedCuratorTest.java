@@ -187,8 +187,6 @@ class KeenEyedCuratorTest extends BaseCardTest {
     }
 
     private Permanent addCurator() {
-        Permanent curator = harness.addToBattlefieldAndReturn(player1, new KeenEyedCurator());
-        curator.setSummoningSick(false);
-        return curator;
+        return addCreatureReady(player1, new KeenEyedCurator());
     }
 }

@@ -78,7 +78,7 @@ class TheAethersparkTest extends BaseCardTest {
         Permanent host = addCreatureReady(player2, new BrightfieldMustang());
         spark.setAttachedTo(host.getId());
         Permanent attacker = addCreatureReady(player1, new BrightfieldMustang());
-        prepareAttackDeclaration(player1);
+        prepareDeclareAttackers(player1);
 
         assertThat(als.getValidAttackTargetIds(gd, player1.getId())).doesNotContain(spark.getId());
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), Map.of(0, spark.getId())))
@@ -90,7 +90,7 @@ class TheAethersparkTest extends BaseCardTest {
     void unattachedSparkCanBeDeclaredAsAnAttackTarget() {
         Permanent spark = addAetherspark(player2, 4);
         addCreatureReady(player1, new BrightfieldMustang());
-        prepareAttackDeclaration(player1);
+        prepareDeclareAttackers(player1);
 
         assertThat(als.getValidAttackTargetIds(gd, player1.getId())).contains(spark.getId());
         gs.declareAttackers(gd, player1, List.of(0), Map.of(0, spark.getId()));
@@ -253,7 +253,7 @@ class TheAethersparkTest extends BaseCardTest {
         Permanent spark = addAetherspark(player2, 4);
         Permanent host = addCreatureReady(player2, new BrightfieldMustang());
         Permanent attacker = addCreatureReady(player1, new BrightfieldMustang());
-        prepareAttackDeclaration(player1);
+        prepareDeclareAttackers(player1);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> gs.declareAttackers(gd, player1, List.of(0), Map.of(0, spark.getId())));
 
@@ -273,16 +273,5 @@ class TheAethersparkTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return spark;
-    }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
-    private void prepareAttackDeclaration(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 }

@@ -36,7 +36,7 @@ class PulsemageAdvocateTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(first, second, third));
         harness.setGraveyard(player1, List.of(creature));
 
-        harness.activateAbilityWithGraveyardTargets(player1, index(advocate), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), third.getId(), creature.getId()));
         harness.passBothPriorities();
 
@@ -65,7 +65,7 @@ class PulsemageAdvocateTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(firstOpponentCard, secondOpponentCard, thirdOpponentCard));
         harness.setGraveyard(player1, List.of(ownCard, ownCreature));
 
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, index(advocate), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(firstOpponentCard.getId(), ownCard.getId(), thirdOpponentCard.getId(), ownCreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -81,7 +81,7 @@ class PulsemageAdvocateTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(first, second, third));
         harness.setGraveyard(player1, List.of(ownNoncreature));
 
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, index(advocate), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), third.getId(), ownNoncreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -98,11 +98,11 @@ class PulsemageAdvocateTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature));
 
         var ability = advocate.getCard().getActivatedAbilities(Zone.BATTLEFIELD).getFirst();
-        ValidTargetsResponse firstTargets = harness.getValidTargetService().computeValidTargetsForAbility(gd, advocate.getCard(), ability, player1.getId(), index(advocate), List.of(), null);
+        ValidTargetsResponse firstTargets = harness.getValidTargetService().computeValidTargetsForAbility(gd, advocate.getCard(), ability, player1.getId(), battlefieldIndex(advocate), List.of(), null);
         assertThat(firstTargets.validGraveyardCardIds()).containsExactlyInAnyOrder(
                 first.getId(), second.getId(), third.getId());
 
-        ValidTargetsResponse creatureTargets = harness.getValidTargetService().computeValidTargetsForAbility(gd, advocate.getCard(), ability, player1.getId(), index(advocate), List.of(first.getId(), second.getId(), third.getId()), null);
+        ValidTargetsResponse creatureTargets = harness.getValidTargetService().computeValidTargetsForAbility(gd, advocate.getCard(), ability, player1.getId(), battlefieldIndex(advocate), List.of(first.getId(), second.getId(), third.getId()), null);
         assertThat(creatureTargets.validGraveyardCardIds()).containsExactly(creature.getId());
     }
 
@@ -123,7 +123,7 @@ class PulsemageAdvocateTest extends BaseCardTest {
         harness.setGraveyard(player2, opponentCards);
         harness.setGraveyard(player1, List.of(creature));
 
-        harness.activateAbilityWithGraveyardTargets(player1, index(advocate), 0,
+        harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), third.getId(), creature.getId()));
         harness.setGraveyard(player2, opponentCards.subList(missingOpponentTargets, 3));
         harness.setExile(player2, opponentCards.subList(0, missingOpponentTargets));
@@ -159,14 +159,10 @@ class PulsemageAdvocateTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(first, second));
         harness.setGraveyard(player1, List.of(creature));
 
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, index(advocate), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), first.getId(), creature.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(advocate.isTapped()).isFalse();
-    }
-
-    private int index(Permanent advocate) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(advocate);
     }
 
     @Test
@@ -180,7 +176,7 @@ class PulsemageAdvocateTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(first, second, third));
         harness.setGraveyard(player1, List.of(nonCreature));
 
-        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, index(advocate), 0,
+        assertThatThrownBy(() -> harness.activateAbilityWithGraveyardTargets(player1, battlefieldIndex(advocate), 0,
                 List.of(first.getId(), second.getId(), third.getId(), nonCreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }

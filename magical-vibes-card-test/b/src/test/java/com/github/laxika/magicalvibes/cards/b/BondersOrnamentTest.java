@@ -36,7 +36,7 @@ class BondersOrnamentTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(player2Draw));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        harness.activateAbility(player1, indexOf(player1Ornament), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1Ornament), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(player1Draw);
@@ -55,7 +55,7 @@ class BondersOrnamentTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         int player2HandBefore = gd.playerHands.get(player2.getId()).size();
-        harness.activateAbility(player1, indexOf(ornament), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(ornament), 1, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(player1Draw);
@@ -127,10 +127,6 @@ class BondersOrnamentTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(ownCard);
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(opponentCard);
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 
 }

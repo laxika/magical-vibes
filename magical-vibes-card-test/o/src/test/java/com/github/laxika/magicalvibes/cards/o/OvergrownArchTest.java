@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +25,7 @@ class OvergrownArchTest extends BaseCardTest {
     void tapAbilityGainsLife() {
         Permanent arch = addReadyArch();
         harness.setLife(player1, 10);
-        prepareActivation();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -42,7 +41,7 @@ class OvergrownArchTest extends BaseCardTest {
         Card nonLesson = new Forest();
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(lesson, nonLesson)));
         addReadyArch();
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, 1, null, null);
@@ -66,7 +65,7 @@ class OvergrownArchTest extends BaseCardTest {
         harness.setHand(player1, List.of(discarded));
         harness.setLibrary(player1, List.of(drawn));
         addReadyArch();
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, 1, null, null);
@@ -85,7 +84,7 @@ class OvergrownArchTest extends BaseCardTest {
     @Test
     void summoningSicknessPreventsTapAbility() {
         harness.addToBattlefield(player1, new OvergrownArch());
-        prepareActivation();
+        prepareMainPhase();
         harness.setLife(player1, 10);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
@@ -102,7 +101,7 @@ class OvergrownArchTest extends BaseCardTest {
         arch.tap();
         harness.setHand(player1, List.of());
         gd.playerSideboards.put(player1.getId(), new ArrayList<>());
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, 1, null, null);
@@ -125,7 +124,7 @@ class OvergrownArchTest extends BaseCardTest {
         harness.setHand(player1, List.of(retained));
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(lesson)));
         addReadyArch();
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, 1, null, null);
@@ -145,7 +144,7 @@ class OvergrownArchTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         gd.playerSideboards.put(player1.getId(), new ArrayList<>());
         harness.setLife(player1, 10);
-        prepareActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbility(player1, 0, 0, null, null);
@@ -161,10 +160,5 @@ class OvergrownArchTest extends BaseCardTest {
 
     private Permanent addReadyArch() {
         return addCreatureReady(player1, new OvergrownArch());
-    }
-
-    private void prepareActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
     }
 }

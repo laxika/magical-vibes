@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.l.LightningStrike;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -24,11 +23,11 @@ class AtlanteanCavalryTest extends BaseCardTest {
         Permanent cavalry = harness.addToBattlefieldAndReturn(player1, new AtlanteanCavalry());
         harness.setLibrary(player1, List.of(new AtlanteanCavalry(), new AtlanteanCavalry(), new AtlanteanCavalry()));
 
-        draw(player1);
+        drawCard(player1);
         assertThat(cavalry.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
 
-        draw(player1);
+        drawCard(player1);
         assertThat(cavalry.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).hasSize(1);
 
@@ -36,7 +35,7 @@ class AtlanteanCavalryTest extends BaseCardTest {
 
         assertThat(cavalry.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
 
-        draw(player1);
+        drawCard(player1);
         assertThat(cavalry.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }
@@ -47,8 +46,8 @@ class AtlanteanCavalryTest extends BaseCardTest {
         Permanent cavalry = harness.addToBattlefieldAndReturn(player1, new AtlanteanCavalry());
         harness.setLibrary(player2, List.of(new AtlanteanCavalry(), new AtlanteanCavalry()));
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(cavalry.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
@@ -61,8 +60,8 @@ class AtlanteanCavalryTest extends BaseCardTest {
         Permanent cavalry = harness.addToBattlefieldAndReturn(player1, new AtlanteanCavalry());
         harness.setLibrary(player1, List.of(new AtlanteanCavalry(), new AtlanteanCavalry()));
 
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
 
@@ -73,10 +72,10 @@ class AtlanteanCavalryTest extends BaseCardTest {
     @DisplayName("Counts a first draw made before this creature entered the battlefield")
     void countsDrawBeforeEntering() {
         harness.setLibrary(player1, List.of(new AtlanteanCavalry(), new AtlanteanCavalry()));
-        draw(player1);
+        drawCard(player1);
         Permanent cavalry = harness.addToBattlefieldAndReturn(player1, new AtlanteanCavalry());
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
 
@@ -88,11 +87,11 @@ class AtlanteanCavalryTest extends BaseCardTest {
     void doesNotTriggerAfterSecondDrawAlreadyOccurred() {
         harness.setLibrary(player1, List.of(new AtlanteanCavalry(), new AtlanteanCavalry(),
                 new AtlanteanCavalry()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         Permanent cavalry = harness.addToBattlefieldAndReturn(player1, new AtlanteanCavalry());
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(cavalry.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -105,8 +104,8 @@ class AtlanteanCavalryTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player1, new AtlanteanCavalry());
         harness.setLibrary(player1, List.of(new AtlanteanCavalry(), new AtlanteanCavalry()));
 
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         assertThat(gd.stack).hasSize(2);
         resolveAllTriggers();
 
@@ -123,15 +122,15 @@ class AtlanteanCavalryTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new AtlanteanCavalry(), new AtlanteanCavalry(),
                 new AtlanteanCavalry(), new AtlanteanCavalry()));
         harness.setLibrary(player2, List.of(new AtlanteanCavalry(), new AtlanteanCavalry()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         resolveAllTriggers();
         assertThat(cavalry.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
 
         harness.passUntil(player2, TurnStep.UPKEEP);
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         resolveAllTriggers();
 
@@ -144,8 +143,8 @@ class AtlanteanCavalryTest extends BaseCardTest {
         Permanent destroyed = harness.addToBattlefieldAndReturn(player1, new AtlanteanCavalry());
         Permanent survivor = harness.addToBattlefieldAndReturn(player1, new AtlanteanCavalry());
         harness.setLibrary(player1, List.of(new AtlanteanCavalry(), new AtlanteanCavalry()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         assertThat(gd.stack).hasSize(2);
 
         harness.setHand(player1, List.of(new LightningStrike()));
@@ -158,10 +157,6 @@ class AtlanteanCavalryTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(destroyed.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(survivor.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 
 }

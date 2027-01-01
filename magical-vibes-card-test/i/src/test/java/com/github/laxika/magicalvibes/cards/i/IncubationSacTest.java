@@ -176,8 +176,7 @@ class IncubationSacTest extends BaseCardTest {
     }
 
     private Permanent addReadySac(Player player, int counters) {
-        Permanent sac = harness.addToBattlefieldAndReturn(player, new IncubationSac());
-        sac.setSummoningSick(false);
+        Permanent sac = addCreatureReady(player, new IncubationSac());
         sac.setCounterCount(CounterType.OIL, counters);
         return sac;
     }

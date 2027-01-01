@@ -123,8 +123,6 @@ class JetmirsFixerTest extends BaseCardTest {
                 List.of(new SacrificeSelfCost(), new AwardAnyColorManaEffect()),
                 "{T}, Sacrifice this artifact: Add one mana of any color."
         ));
-        Permanent treasure = new Permanent(treasureCard);
-        treasure.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(treasure);
+        addCreatureReady(player, treasureCard);
     }
 }

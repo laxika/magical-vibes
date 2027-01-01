@@ -197,10 +197,4 @@ class IrohGrandLotusTest extends BaseCardTest {
     private Permanent addIroh() {
         return addCreatureReady(player1, new IrohGrandLotus());
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.o.OathswornGiant;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -28,14 +27,14 @@ class EtherealUsherTest extends BaseCardTest {
         Permanent blocker = addCreatureReady(player2, new GlassGolem());
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, usher), 0, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, usher), 0, null, attacker.getId());
         assertThat(usher.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
         harness.passBothPriorities();
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, attacker)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, attacker)));
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, attacker)))))
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, attacker)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be blocked");
     }
@@ -46,7 +45,7 @@ class EtherealUsherTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new GlassGolem());
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, usher), 0, null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, usher), 0, null, attacker.getId());
         harness.passBothPriorities();
         assertThat(gqs.hasCantBeBlocked(gd, attacker)).isTrue();
 
@@ -64,7 +63,7 @@ class EtherealUsherTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, usher), 0, null, signet.getId()))
+                player1, battlefieldIndex(player1, usher), 0, null, signet.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -175,7 +174,7 @@ class EtherealUsherTest extends BaseCardTest {
         Permanent target = addCreatureReady(player2, new GlassGolem());
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        harness.activateAbility(player1, indexOf(player1, usher), 0, null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, usher), 0, null, target.getId());
         gd.playerBattlefields.get(player1.getId()).remove(usher);
         harness.passBothPriorities();
 
@@ -190,16 +189,12 @@ class EtherealUsherTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, usher), 0, null, target.getId()))
+                player1, battlefieldIndex(player1, usher), 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(usher.isTapped()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
 }

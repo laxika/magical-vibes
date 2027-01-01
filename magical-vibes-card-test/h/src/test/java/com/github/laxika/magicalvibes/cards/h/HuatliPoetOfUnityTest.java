@@ -51,7 +51,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         prepareMainPhase();
 
-        harness.activateAbility(player1, indexOf(huatli), null, null);
+        harness.activateAbility(player1, battlefieldIndex(huatli), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(huatli);
@@ -88,8 +88,8 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
         advanceToNextChapter();
         harness.passBothPriorities();
 
-        Permanent laterCreature = addCreatureReady(new MineshaftSpider());
-        harness.activateAbility(player1, indexOf(laterCreature), null, null);
+        Permanent laterCreature = addCreatureReady(player1, new MineshaftSpider());
+        harness.activateAbility(player1, battlefieldIndex(laterCreature), null, null);
         harness.handleListChoice(player1, color.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(color)).isEqualTo(1);
@@ -109,7 +109,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, saga)).isTrue();
         assertThat(gqs.getEffectivePower(gd, saga)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, saga)).isEqualTo(3);
-        harness.activateAbility(player1, indexOf(saga), null, null);
+        harness.activateAbility(player1, battlefieldIndex(saga), null, null);
         harness.handleListChoice(player1, ManaColor.GREEN.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
@@ -135,7 +135,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
     @DisplayName("Chapter IV gives Dinosaurs double strike and trample until end of turn")
     void chapterIVGrantsDoubleStrikeAndTrample() {
         Permanent saga = addSaga(3);
-        Permanent dinosaur = addCreatureReady(new ArmoredKincaller());
+        Permanent dinosaur = addCreatureReady(player1, new ArmoredKincaller());
 
         advanceToNextChapter();
         harness.passBothPriorities();
@@ -154,7 +154,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         prepareMainPhase();
 
-        harness.activateAbility(player1, indexOf(huatli), null, null);
+        harness.activateAbility(player1, battlefieldIndex(huatli), null, null);
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(huatli);
@@ -171,7 +171,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.forceStep(TurnStep.END_STEP);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(huatli), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(huatli), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(huatli);
     }
@@ -181,12 +181,12 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
     void transformReturnsToOwnerInsteadOfAbilityController() {
         HuatliPoetOfUnity card = new HuatliPoetOfUnity();
         card.setOwnerId(player2.getId());
-        Permanent huatli = addCreatureReady(card);
+        Permanent huatli = addCreatureReady(player1, card);
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         prepareMainPhase();
 
-        harness.activateAbility(player1, indexOf(huatli), null, null);
+        harness.activateAbility(player1, battlefieldIndex(huatli), null, null);
         resolveAllTriggers();
 
         harness.assertNotOnBattlefield(player1, "Roar of the Fifth People");
@@ -198,7 +198,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
     @DisplayName("Chapter II's mana ability stops when the Saga loses all abilities")
     void chapterIIManaAbilityStopsWhenSagaLosesAbilities() {
         Permanent saga = addSaga(1);
-        Permanent creature = addCreatureReady(new MineshaftSpider());
+        Permanent creature = addCreatureReady(player1, new MineshaftSpider());
         advanceToNextChapter();
         resolveAllTriggers();
 
@@ -209,7 +209,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, saga.getId());
         resolveAllTriggers();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(creature), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(creature), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(creature.isTapped()).isFalse();
     }
@@ -218,7 +218,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
     @DisplayName("Chapter II's mana ability follows the Saga's controller")
     void chapterIIManaAbilityFollowsSagaController() {
         Permanent saga = addSaga(1);
-        Permanent oldControllersCreature = addCreatureReady(new MineshaftSpider());
+        Permanent oldControllersCreature = addCreatureReady(player1, new MineshaftSpider());
         Permanent newControllersCreature = addCreatureReady(player2, new MineshaftSpider());
         advanceToNextChapter();
         resolveAllTriggers();
@@ -226,7 +226,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(saga);
         gd.playerBattlefields.get(player2.getId()).add(saga);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(oldControllersCreature), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(oldControllersCreature), null, null))
                 .isInstanceOf(IllegalStateException.class);
         harness.forceActivePlayer(player2);
         harness.clearPriorityPassed();
@@ -240,13 +240,13 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
     @DisplayName("Chapter II's mana ability ends when the Saga leaves the battlefield")
     void chapterIIManaAbilityEndsWhenSagaLeaves() {
         Permanent saga = addSaga(1);
-        Permanent creature = addCreatureReady(new MineshaftSpider());
+        Permanent creature = addCreatureReady(player1, new MineshaftSpider());
         advanceToNextChapter();
         resolveAllTriggers();
 
         harness.departures().toGraveyard(gd, saga);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(creature), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(creature), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(creature.isTapped()).isFalse();
     }
@@ -260,7 +260,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new MineshaftSpider());
         creature.setSummoningSick(true);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(creature), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(creature), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(creature.isTapped()).isFalse();
     }
@@ -284,13 +284,13 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
     @DisplayName("Chapter IV affects only the Dinosaurs you control as it resolves and ends at cleanup")
     void chapterIVOnlyAffectsCurrentControlledDinosaursAndExpiresAtCleanup() {
         Permanent saga = addSaga(3);
-        Permanent dinosaur = addCreatureReady(new ArmoredKincaller());
-        Permanent otherCreature = addCreatureReady(new MineshaftSpider());
+        Permanent dinosaur = addCreatureReady(player1, new ArmoredKincaller());
+        Permanent otherCreature = addCreatureReady(player1, new MineshaftSpider());
         Permanent opposingDinosaur = addCreatureReady(player2, new ArmoredKincaller());
         advanceToNextChapter();
         resolveAllTriggers();
 
-        Permanent laterDinosaur = addCreatureReady(new ArmoredKincaller());
+        Permanent laterDinosaur = addCreatureReady(player1, new ArmoredKincaller());
         assertThat(gqs.hasKeyword(gd, dinosaur, Keyword.DOUBLE_STRIKE)).isTrue();
         assertThat(gqs.hasKeyword(gd, dinosaur, Keyword.TRAMPLE)).isTrue();
         for (Permanent unaffected : List.of(otherCreature, opposingDinosaur, laterDinosaur)) {
@@ -325,7 +325,7 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
     }
 
     private Permanent addFrontFace() {
-        return addCreatureReady(new HuatliPoetOfUnity());
+        return addCreatureReady(player1, new HuatliPoetOfUnity());
     }
 
     private Permanent addSaga(int loreCounters) {
@@ -336,20 +336,6 @@ class HuatliPoetOfUnityTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, loreCounters);
         gd.playerBattlefields.get(player1.getId()).add(saga);
         return saga;
-    }
-
-    private Permanent addCreatureReady(Card card) {
-        return addCreatureReady(player1, card);
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void advanceToNextChapter() {

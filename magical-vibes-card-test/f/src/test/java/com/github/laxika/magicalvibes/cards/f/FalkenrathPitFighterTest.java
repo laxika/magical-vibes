@@ -31,7 +31,7 @@ class FalkenrathPitFighterTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.RED, 1);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -47,11 +47,11 @@ class FalkenrathPitFighterTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shock(), new GrizzlyBears()));
 
         harness.addMana(player1, ManaColor.RED, 1);
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.castInstant(player1, 0, player2.getId());
         harness.passBothPriorities();
 
-        forceMainPhase(player1);
+        prepareMainPhase(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.activateAbility(player1, 0, null, null);
@@ -67,9 +67,7 @@ class FalkenrathPitFighterTest extends BaseCardTest {
     }
 
     private Permanent addReadyPitFighter() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new FalkenrathPitFighter());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new FalkenrathPitFighter());
     }
 
     @Test
@@ -173,11 +171,5 @@ class FalkenrathPitFighterTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, player.getId());
         harness.passBothPriorities();
-    }
-
-    private void forceMainPhase(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

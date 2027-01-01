@@ -39,12 +39,6 @@ class ChromaticArmorTest extends BaseCardTest {
         return creature;
     }
 
-    private void readyMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Enters with a sleight counter and awaits the color choice")
     void entersWithSleightCounterAndColorChoice() {
@@ -71,7 +65,7 @@ class ChromaticArmorTest extends BaseCardTest {
     void abilityCostsOneWithOneCounter() {
         addArmoredCreature(CardColor.RED, 1);
         Permanent armor = findPermanent(player1, "Chromatic Armor");
-        readyMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateAbility(player1, 1, null, null);
@@ -88,7 +82,7 @@ class ChromaticArmorTest extends BaseCardTest {
     void abilityCostsThreeWithThreeCounters() {
         addArmoredCreature(CardColor.RED, 3);
         Permanent armor = findPermanent(player1, "Chromatic Armor");
-        readyMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 3);
 
         harness.activateAbility(player1, 1, null, null);
@@ -104,7 +98,7 @@ class ChromaticArmorTest extends BaseCardTest {
     @DisplayName("Cannot activate with less mana than the number of sleight counters")
     void cannotActivateWithoutEnoughMana() {
         addArmoredCreature(CardColor.RED, 3);
-        readyMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, null, null))
@@ -135,7 +129,7 @@ class ChromaticArmorTest extends BaseCardTest {
     @DisplayName("Re-choosing the color moves the prevention to the newly chosen color")
     void rechosenColorShiftsPrevention() {
         Permanent armored = addArmoredCreature(CardColor.RED, 1);
-        readyMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         harness.activateAbility(player1, 1, null, null);
@@ -192,7 +186,7 @@ class ChromaticArmorTest extends BaseCardTest {
     void abilityIsFreeWithNoCounters() {
         addArmoredCreature(CardColor.RED, 0);
         Permanent armor = findPermanent(player1, "Chromatic Armor");
-        readyMainPhase();
+        prepareMainPhase();
 
         harness.activateAbility(player1, 1, null, null);
 
@@ -212,7 +206,7 @@ class ChromaticArmorTest extends BaseCardTest {
     void stackedActivationsUseCounterCountAtActivation() {
         addArmoredCreature(CardColor.RED, 1);
         Permanent armor = findPermanent(player1, "Chromatic Armor");
-        readyMainPhase();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         harness.activateAbility(player1, 1, null, null);

@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +24,7 @@ class BreathOfTheSleeplessTest extends BaseCardTest {
     void spiritSpellDuringOpponentsTurnTapsUpToOneCreature() {
         harness.addToBattlefield(player1, new BreathOfTheSleepless());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        enterOpponentsTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new HarshDeceiver()));
         addManaForHarshDeceiver();
 
@@ -45,7 +44,7 @@ class BreathOfTheSleeplessTest extends BaseCardTest {
     void mayDeclineTapTarget() {
         harness.addToBattlefield(player1, new BreathOfTheSleepless());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        enterOpponentsTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new HarshDeceiver()));
         addManaForHarshDeceiver();
 
@@ -62,7 +61,7 @@ class BreathOfTheSleeplessTest extends BaseCardTest {
     void noncreatureSpellDoesNotTrigger() {
         harness.addToBattlefield(player1, new BreathOfTheSleepless());
         harness.addToBattlefield(player2, new GrizzlyBears());
-        enterOpponentsTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -75,18 +74,12 @@ class BreathOfTheSleeplessTest extends BaseCardTest {
     @DisplayName("Non-Spirit creature spells cannot use the granted flash permission")
     void nonSpiritCreatureCannotBeCastDuringOpponentsTurn() {
         harness.addToBattlefield(player1, new BreathOfTheSleepless());
-        enterOpponentsTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 2);
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-    }
-
-    private void enterOpponentsTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     private void addManaForHarshDeceiver() {

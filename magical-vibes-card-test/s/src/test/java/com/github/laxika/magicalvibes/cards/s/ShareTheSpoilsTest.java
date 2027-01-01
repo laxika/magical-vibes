@@ -246,10 +246,4 @@ class ShareTheSpoilsTest extends BaseCardTest {
         harness.castFromExile(player1, stillExiled.getId());
         assertThat(gd.findExiledCard(stillExiled.getId())).isNull();
     }
-
-    private void prepareMainPhase(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

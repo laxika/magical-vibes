@@ -27,7 +27,7 @@ class CommuneWithTheGodsTest extends BaseCardTest {
     @Test
     @DisplayName("Offers creature and enchantment cards among the revealed five")
     void offersCreatureOrEnchantment() {
-        setupTopFive(new GrizzlyBears(), new Shock(), new Pacifism(), new HillGiant(), new Forest());
+        harness.setLibrary(player1, new GrizzlyBears(), new Shock(), new Pacifism(), new HillGiant(), new Forest());
 
         resolveCommune();
 
@@ -46,7 +46,7 @@ class CommuneWithTheGodsTest extends BaseCardTest {
         Card pacifism = new Pacifism();
         Card giant = new HillGiant();
         Card forest = new Forest();
-        setupTopFive(bears, shock, pacifism, giant, forest);
+        harness.setLibrary(player1, bears, shock, pacifism, giant, forest);
 
         resolveCommune();
         chooseCard(searchCards(gd).indexOf("Pacifism"));
@@ -59,7 +59,7 @@ class CommuneWithTheGodsTest extends BaseCardTest {
     @Test
     @DisplayName("Declining still puts all five revealed cards into the graveyard")
     void decliningBinsEverything() {
-        setupTopFive(new GrizzlyBears(), new Shock(), new Pacifism(), new HillGiant(), new Forest());
+        harness.setLibrary(player1, new GrizzlyBears(), new Shock(), new Pacifism(), new HillGiant(), new Forest());
 
         resolveCommune();
         chooseCard(-1);
@@ -73,7 +73,7 @@ class CommuneWithTheGodsTest extends BaseCardTest {
     @Test
     @DisplayName("With no creatures or enchantments, all five go to the graveyard")
     void noEligibleBinsDirectly() {
-        setupTopFive(new Shock(), new Forest(), new Shock(), new Forest(), new Shock());
+        harness.setLibrary(player1, new Shock(), new Forest(), new Shock(), new Forest(), new Shock());
 
         resolveCommune();
 
@@ -85,7 +85,7 @@ class CommuneWithTheGodsTest extends BaseCardTest {
     @Test
     @DisplayName("Game log records the public reveal")
     void gameLogRecordsReveal() {
-        setupTopFive(new GrizzlyBears(), new Shock(), new Pacifism(), new Shock(), new Forest());
+        harness.setLibrary(player1, new GrizzlyBears(), new Shock(), new Pacifism(), new Shock(), new Forest());
 
         resolveCommune();
 
@@ -176,9 +176,5 @@ class CommuneWithTheGodsTest extends BaseCardTest {
     private List<String> searchCards(GameData data) {
         return data.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards()
                 .stream().map(Card::getName).toList();
-    }
-
-    private void setupTopFive(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

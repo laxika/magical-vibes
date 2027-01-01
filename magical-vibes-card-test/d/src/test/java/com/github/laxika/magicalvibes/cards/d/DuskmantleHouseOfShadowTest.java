@@ -129,8 +129,6 @@ class DuskmantleHouseOfShadowTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(topCard);
     }
     private Permanent addReadyLand(Player player) {
-        Permanent land = harness.addToBattlefieldAndReturn(player, new DuskmantleHouseOfShadow());
-        land.setSummoningSick(false);
-        return land;
+        return addCreatureReady(player, new DuskmantleHouseOfShadow());
     }
 }

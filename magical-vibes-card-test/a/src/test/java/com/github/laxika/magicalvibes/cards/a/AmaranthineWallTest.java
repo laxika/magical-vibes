@@ -234,9 +234,7 @@ class AmaranthineWallTest extends BaseCardTest {
     }
 
     private Permanent addWallReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new AmaranthineWall());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new AmaranthineWall());
     }
 }
 

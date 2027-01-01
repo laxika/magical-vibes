@@ -28,7 +28,7 @@ class ReachTheHorizonTest extends BaseCardTest {
     @Test
     @DisplayName("Offers basic lands and Towns, but not other cards")
     void offersBasicLandsAndTowns() {
-        setLibrary(new Forest(), new Plains(), town("Town One"), new GrizzlyBears());
+        harness.setLibrary(player1, new Forest(), new Plains(), town("Town One"), new GrizzlyBears());
         castReachTheHorizon();
 
         PendingInteraction.LibrarySearch search = activeSearch();
@@ -51,7 +51,7 @@ class ReachTheHorizonTest extends BaseCardTest {
         Card firstTown = town("Town One");
         Card duplicateTown = town("Town One");
         Card secondTown = town("Town Two");
-        setLibrary(firstTown, duplicateTown, secondTown, new Forest(), new GrizzlyBears());
+        harness.setLibrary(player1, firstTown, duplicateTown, secondTown, new Forest(), new GrizzlyBears());
         castReachTheHorizon();
 
         int firstTownIndex = offeredIndex(firstTown.getName());
@@ -76,7 +76,7 @@ class ReachTheHorizonTest extends BaseCardTest {
     void canChooseZeroCards() {
         Forest forest = new Forest();
         StartingTown town = new StartingTown();
-        setLibrary(forest, town);
+        harness.setLibrary(player1, forest, town);
         castReachTheHorizon();
 
         harness.handleCardChosen(player1, -1);
@@ -93,7 +93,7 @@ class ReachTheHorizonTest extends BaseCardTest {
     void canChooseOnlyOneCard() {
         StartingTown town = new StartingTown();
         Forest forest = new Forest();
-        setLibrary(town, forest);
+        harness.setLibrary(player1, town, forest);
         castReachTheHorizon();
 
         harness.handleCardChosen(player1, offeredIndex("Starting Town"));
@@ -113,7 +113,7 @@ class ReachTheHorizonTest extends BaseCardTest {
         StartingTown firstTown = new StartingTown();
         GongagaReactorTown secondTown = new GongagaReactorTown();
         BalambTRexaur creature = new BalambTRexaur();
-        setLibrary(firstTown, secondTown, creature);
+        harness.setLibrary(player1, firstTown, secondTown, creature);
         castReachTheHorizon();
 
         assertThat(activeSearch().params().cards()).containsExactly(firstTown, secondTown);
@@ -135,7 +135,7 @@ class ReachTheHorizonTest extends BaseCardTest {
     void duplicateBasicsYieldOnlyOneLand() {
         Forest first = new Forest();
         Forest duplicate = new Forest();
-        setLibrary(first, duplicate);
+        harness.setLibrary(player1, first, duplicate);
         castReachTheHorizon();
 
         harness.handleCardChosen(player1, 0);
@@ -152,7 +152,7 @@ class ReachTheHorizonTest extends BaseCardTest {
     @DisplayName("Resolves without finding anything in a library with no eligible cards")
     void noEligibleCards() {
         BalambTRexaur creature = new BalambTRexaur();
-        setLibrary(creature);
+        harness.setLibrary(player1, creature);
         castReachTheHorizon();
 
         assertThat(activeSearch()).isNull();
@@ -164,7 +164,7 @@ class ReachTheHorizonTest extends BaseCardTest {
     @Test
     @DisplayName("Resolves when the library is empty")
     void emptyLibrary() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         castReachTheHorizon();
 
         assertThat(activeSearch()).isNull();
@@ -177,7 +177,7 @@ class ReachTheHorizonTest extends BaseCardTest {
     void findsBasicLandAndTownTogether() {
         Forest forest = new Forest();
         StartingTown town = new StartingTown();
-        setLibrary(forest, town);
+        harness.setLibrary(player1, forest, town);
         castReachTheHorizon();
 
         harness.handleCardChosen(player1, offeredIndex("Forest"));
@@ -196,7 +196,7 @@ class ReachTheHorizonTest extends BaseCardTest {
     void findsTwoBasicLands() {
         Forest forest = new Forest();
         Plains plains = new Plains();
-        setLibrary(forest, plains);
+        harness.setLibrary(player1, forest, plains);
         castReachTheHorizon();
 
         harness.handleCardChosen(player1, offeredIndex("Forest"));
@@ -215,10 +215,6 @@ class ReachTheHorizonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castAndResolveSorcery(player1, 0, 0);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 
     private PendingInteraction.LibrarySearch activeSearch() {

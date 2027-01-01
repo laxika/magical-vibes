@@ -22,13 +22,13 @@ class WordsOfWorshipTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GlorySeeker()));
         harness.setLife(player1, 20);
-        prepareAbilityActivation();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        draw(player1);
+        drawCard(player1);
 
         harness.assertLife(player1, 25);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -42,7 +42,7 @@ class WordsOfWorshipTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GlorySeeker(), new GlorySeeker()));
         harness.setLife(player1, 20);
-        prepareAbilityActivation();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, null, null);
@@ -50,8 +50,8 @@ class WordsOfWorshipTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         harness.assertLife(player1, 30);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -65,14 +65,14 @@ class WordsOfWorshipTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GlorySeeker(), new GlorySeeker()));
         harness.setLife(player1, 20);
-        prepareAbilityActivation();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         harness.assertLife(player1, 25);
         harness.assertInHand(player1, "Glory Seeker");
@@ -89,19 +89,19 @@ class WordsOfWorshipTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new GlorySeeker()));
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
-        prepareAbilityActivation();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        draw(player2);
+        drawCard(player2);
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
         harness.assertInHand(player2, "Glory Seeker");
 
-        draw(player1);
+        drawCard(player1);
 
         harness.assertLife(player1, 25);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -114,13 +114,13 @@ class WordsOfWorshipTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of());
         harness.setLife(player1, 20);
-        prepareAbilityActivation();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        draw(player1);
+        drawCard(player1);
 
         harness.assertLife(player1, 25);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -134,7 +134,7 @@ class WordsOfWorshipTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GlorySeeker()));
         harness.setLife(player1, 20);
-        prepareAbilityActivation();
+        prepareMainPhase();
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, null);
@@ -144,7 +144,7 @@ class WordsOfWorshipTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
 
-        draw(player1);
+        drawCard(player1);
 
         harness.assertLife(player1, 20);
         harness.assertInHand(player1, "Glory Seeker");
@@ -157,16 +157,16 @@ class WordsOfWorshipTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GlorySeeker(), new GlorySeeker()));
         harness.setLife(player1, 20);
-        prepareAbilityActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, null, null);
 
-        draw(player1);
+        drawCard(player1);
 
         harness.assertLife(player1, 20);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         harness.passBothPriorities();
-        draw(player1);
+        drawCard(player1);
 
         harness.assertLife(player1, 25);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -180,14 +180,14 @@ class WordsOfWorshipTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GlorySeeker()));
         harness.setLife(player1, 20);
-        prepareAbilityActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
-        draw(player1);
+        drawCard(player1);
 
         harness.assertLife(player1, 25);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -202,14 +202,14 @@ class WordsOfWorshipTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GlorySeeker()));
         harness.setLife(player1, 20);
-        prepareAbilityActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.assertLife(player1, 20);
@@ -226,7 +226,7 @@ class WordsOfWorshipTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GlorySeeker()));
         harness.setLife(player1, 20);
-        prepareAbilityActivation();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -234,7 +234,7 @@ class WordsOfWorshipTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.inMutationScope(() -> harness.departures().toGraveyard(gd, findPermanent(player1, "Words of Worship")));
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.assertLife(player1, 20);
@@ -242,18 +242,8 @@ class WordsOfWorshipTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         harness.assertOnBattlefield(player1, "Bear");
-        draw(player1);
+        drawCard(player1);
         harness.assertLife(player1, 25);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
-    }
-
-    private void prepareAbilityActivation() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
-    private void draw(com.github.laxika.magicalvibes.model.Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

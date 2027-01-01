@@ -176,8 +176,7 @@ class RazorvergeThicketTest extends BaseCardTest {
     }
 
     private void addThicketReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new RazorvergeThicket());
-        perm.setSummoningSick(false);
+        addCreatureReady(player, new RazorvergeThicket());
     }
 
     private void addBasicLand(Player player) {

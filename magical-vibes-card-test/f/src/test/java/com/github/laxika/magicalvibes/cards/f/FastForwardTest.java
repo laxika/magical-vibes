@@ -135,10 +135,4 @@ class FastForwardTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
     }
 
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
 }

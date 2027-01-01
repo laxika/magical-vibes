@@ -137,8 +137,6 @@ class TocasiasDigSiteTest extends BaseCardTest {
     }
 
     private Permanent addSiteReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new TocasiasDigSite());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new TocasiasDigSite());
     }
 }

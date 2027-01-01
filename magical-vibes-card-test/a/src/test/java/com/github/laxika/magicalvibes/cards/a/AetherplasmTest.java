@@ -34,7 +34,7 @@ class AetherplasmTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new GhostWarden());
         Permanent aetherplasm = addCreatureReady(player2, new Aetherplasm());
 
-        declareBlock(attacker, aetherplasm);
+        attackAndBlock(attacker, aetherplasm);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, false);
 
@@ -51,7 +51,7 @@ class AetherplasmTest extends BaseCardTest {
         Card replacementCard = new GhostWarden();
         harness.setHand(player2, List.of(replacementCard));
 
-        declareBlock(attacker, aetherplasm);
+        attackAndBlock(attacker, aetherplasm);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
 
@@ -73,7 +73,7 @@ class AetherplasmTest extends BaseCardTest {
         Card replacementCard = new GhostWarden();
         harness.setHand(player2, List.of(replacementCard));
 
-        declareBlock(attacker, aetherplasm);
+        attackAndBlock(attacker, aetherplasm);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
         harness.handleCardChosen(player2, 0);
@@ -94,7 +94,7 @@ class AetherplasmTest extends BaseCardTest {
         Permanent aetherplasm = addCreatureReady(player2, new Aetherplasm());
         harness.setHand(player2, List.of(new ClockworkBeast()));
 
-        declareBlock(attacker, aetherplasm);
+        attackAndBlock(attacker, aetherplasm);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
         harness.handleCardChosen(player2, 0);
@@ -115,7 +115,7 @@ class AetherplasmTest extends BaseCardTest {
         Card replacementCard = new GhostWarden();
         harness.setHand(player2, List.of(noncreatureCard, replacementCard));
 
-        declareBlock(attacker, aetherplasm);
+        attackAndBlock(attacker, aetherplasm);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
 
@@ -141,7 +141,7 @@ class AetherplasmTest extends BaseCardTest {
         Permanent aetherplasm = addCreatureReady(player2, new Aetherplasm());
         harness.setHand(player2, List.of());
 
-        declareBlock(attacker, aetherplasm);
+        attackAndBlock(attacker, aetherplasm);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
         harness.handleCardChosen(player2, 0);
@@ -167,7 +167,7 @@ class AetherplasmTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Repeal()));
         harness.setLibrary(player1, List.of(new GhostWarden()));
 
-        declareBlock(attacker, aetherplasm);
+        attackAndBlock(attacker, aetherplasm);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.castInstant(player1, 0, 4, aetherplasm.getId());
@@ -194,7 +194,7 @@ class AetherplasmTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Repeal()));
         harness.setLibrary(player1, List.of(new GhostWarden()));
 
-        declareBlock(attacker, aetherplasm);
+        attackAndBlock(attacker, aetherplasm);
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castInstant(player1, 0, 2, attacker.getId());
@@ -251,7 +251,7 @@ class AetherplasmTest extends BaseCardTest {
         Permanent aetherplasm = addCreatureReady(player2, new Aetherplasm());
         harness.setHand(player2, List.of(new DriftOfPhantasms()));
 
-        declareBlock(attacker, aetherplasm);
+        attackAndBlock(attacker, aetherplasm);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
         harness.handleCardChosen(player2, 0);
@@ -273,7 +273,7 @@ class AetherplasmTest extends BaseCardTest {
                 new GhostWarden(), new GhostWarden(), new GhostWarden(), new GhostWarden(), new GhostWarden()));
         harness.setHand(player2, List.of(new DriftOfPhantasms()));
 
-        declareBlock(attacker, aetherplasm);
+        attackAndBlock(attacker, aetherplasm);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
         harness.handleCardChosen(player2, 0);
@@ -288,7 +288,7 @@ class AetherplasmTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
     }
 
-    private void declareBlock(Permanent attacker, Permanent blocker) {
+    private void attackAndBlock(Permanent attacker, Permanent blocker) {
         declareAttackersAndPrepareBlockers(player1, List.of(0));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
                 gd.playerBattlefields.get(player2.getId()).indexOf(blocker),

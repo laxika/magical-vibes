@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.o;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -11,8 +10,8 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
 import java.util.List;
+
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -23,7 +22,7 @@ class OstrichHorseTest extends BaseCardTest {
     @DisplayName("ETB mills three cards and lets you put a milled land into your hand")
     void returnsMilledLandToHand() {
         Forest forest = new Forest();
-        setLibrary(forest, new GrizzlyBears(), new Shock());
+        harness.setLibrary(player1, forest, new GrizzlyBears(), new Shock());
 
         Permanent ostrichHorse = castAndResolveEtb();
 
@@ -39,7 +38,7 @@ class OstrichHorseTest extends BaseCardTest {
     @DisplayName("Declining the milled land puts a +1/+1 counter on Ostrich-Horse")
     void declinesMilledLandAndGetsCounter() {
         Forest forest = new Forest();
-        setLibrary(forest, new GrizzlyBears(), new Shock());
+        harness.setLibrary(player1, forest, new GrizzlyBears(), new Shock());
 
         Permanent ostrichHorse = castAndResolveEtb();
         chooseOfferedCards(player1);
@@ -52,7 +51,7 @@ class OstrichHorseTest extends BaseCardTest {
     @Test
     @DisplayName("No milled land automatically puts a +1/+1 counter on Ostrich-Horse")
     void noMilledLandGetsCounter() {
-        setLibrary(new GrizzlyBears(), new Shock(), new GrizzlyBears());
+        harness.setLibrary(player1, new GrizzlyBears(), new Shock(), new GrizzlyBears());
 
         Permanent ostrichHorse = castAndResolveEtb();
 
@@ -68,15 +67,11 @@ class OstrichHorseTest extends BaseCardTest {
         return findPermanent(player1, "Ostrich-Horse");
     }
 
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
-    }
-
     @Test
     void mayChooseSecondMilledLandWithoutGettingCounter() {
         Forest first = new Forest();
         Forest second = new Forest();
-        setLibrary(first, second, new OstrichHorse());
+        harness.setLibrary(player1, first, second, new OstrichHorse());
 
         Permanent source = castAndResolveEtb();
         assertThat(source.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -93,7 +88,7 @@ class OstrichHorseTest extends BaseCardTest {
         Forest first = new Forest();
         Forest second = new Forest();
         Forest third = new Forest();
-        setLibrary(first, second, third);
+        harness.setLibrary(player1, first, second, third);
 
         Permanent source = castAndResolveEtb();
         chooseOfferedCards(player1, 0);
@@ -106,7 +101,7 @@ class OstrichHorseTest extends BaseCardTest {
 
     @Test
     void decliningEveryLandAddsExactlyOneCounter() {
-        setLibrary(new Forest(), new Forest(), new Forest());
+        harness.setLibrary(player1, new Forest(), new Forest(), new Forest());
 
         Permanent source = castAndResolveEtb();
         assertThat(source.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -120,7 +115,7 @@ class OstrichHorseTest extends BaseCardTest {
 
     @Test
     void emptyLibraryStillAddsCounter() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         Permanent source = castAndResolveEtb();
 
@@ -132,7 +127,7 @@ class OstrichHorseTest extends BaseCardTest {
     @Test
     void shortLibraryCanStillReturnMilledLand() {
         Forest forest = new Forest();
-        setLibrary(forest);
+        harness.setLibrary(player1, forest);
 
         Permanent source = castAndResolveEtb();
         chooseOfferedCards(player1, 0);

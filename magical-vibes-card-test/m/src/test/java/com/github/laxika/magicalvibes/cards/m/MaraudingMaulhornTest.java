@@ -19,9 +19,7 @@ class MaraudingMaulhornTest extends BaseCardTest {
 
     private Permanent addReady(com.github.laxika.magicalvibes.model.Card card,
                                com.github.laxika.magicalvibes.model.Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, card);
     }
 
     @Test

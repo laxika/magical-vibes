@@ -239,8 +239,7 @@ class SunkenCitadelTest extends BaseCardTest {
     }
 
     private Permanent addReadyCitadel(CardColor chosenColor) {
-        Permanent citadel = harness.addToBattlefieldAndReturn(player1, new SunkenCitadel());
-        citadel.setSummoningSick(false);
+        Permanent citadel = addCreatureReady(player1, new SunkenCitadel());
         citadel.setChosenColor(chosenColor);
         return citadel;
     }

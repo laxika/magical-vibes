@@ -251,10 +251,4 @@ class TinybonesBaubleBurglarTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(discarded);
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

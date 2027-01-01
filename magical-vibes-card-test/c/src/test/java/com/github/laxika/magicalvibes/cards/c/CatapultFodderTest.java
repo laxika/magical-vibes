@@ -176,16 +176,14 @@ class CatapultFodderTest extends BaseCardTest {
 
     private Permanent addTransformedFodder(Player player) {
         CatapultFodder card = new CatapultFodder();
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(player, card);
         permanent.setCard(card.getBackFaceCard());
         permanent.setTransformed(true);
         return permanent;
     }
 
     private void addWallOfAir(Player player) {
-        Permanent wall = harness.addToBattlefieldAndReturn(player, new WallOfAir());
-        wall.setSummoningSick(false);
+        addCreatureReady(player, new WallOfAir());
     }
 
     private void advanceToCombat(Player activePlayer) {

@@ -28,12 +28,12 @@ class TheQueenOfDaleTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.WHITE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 6);
-        prepareTurn(player2);
+        prepareMainPhase(player2);
 
         harness.castCreature(player2, 0);
         harness.passBothPriorities();
 
-        prepareTurn(player2);
+        prepareMainPhase(player2);
         harness.castArtifact(player2, 0);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
@@ -56,7 +56,7 @@ class TheQueenOfDaleTest extends BaseCardTest {
         harness.setHand(player2, List.of(new DwarvenShortsword()));
         harness.addMana(player2, ManaColor.WHITE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
-        prepareTurn(player2);
+        prepareMainPhase(player2);
 
         harness.castArtifact(player2, 0);
         harness.passBothPriorities();
@@ -77,7 +77,7 @@ class TheQueenOfDaleTest extends BaseCardTest {
         harness.setHand(player2, List.of(new DwarvenShortsword()));
         harness.addMana(player2, ManaColor.WHITE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
-        prepareTurn(player2);
+        prepareMainPhase(player2);
 
         harness.castArtifact(player2, 0);
         harness.passBothPriorities();
@@ -97,7 +97,7 @@ class TheQueenOfDaleTest extends BaseCardTest {
         harness.setHand(player2, List.of(new OrdinaryBear()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
-        prepareTurn(player2);
+        prepareMainPhase(player2);
 
         harness.castCreature(player2, 0);
 
@@ -112,7 +112,7 @@ class TheQueenOfDaleTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DwarvenShortsword()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        prepareTurn(player1);
+        prepareMainPhase(player1);
 
         harness.castArtifact(player1, 0);
 
@@ -127,14 +127,14 @@ class TheQueenOfDaleTest extends BaseCardTest {
         harness.setHand(player2, List.of(new DwarvenShortsword(), new DwarvenShortsword()));
         harness.addMana(player2, ManaColor.WHITE, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 6);
-        prepareTurn(player2);
+        prepareMainPhase(player2);
 
         harness.castArtifact(player2, 0);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        prepareTurn(player2);
+        prepareMainPhase(player2);
         harness.castArtifact(player2, 0);
 
         assertThat(gd.stack).hasSize(1);
@@ -149,7 +149,7 @@ class TheQueenOfDaleTest extends BaseCardTest {
         harness.setHand(player2, List.of(new DwarvenShortsword()));
         harness.addMana(player2, ManaColor.WHITE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
-        prepareTurn(player2);
+        prepareMainPhase(player2);
 
         harness.castArtifact(player2, 0);
         harness.passBothPriorities();
@@ -171,7 +171,7 @@ class TheQueenOfDaleTest extends BaseCardTest {
         harness.setHand(player2, List.of(new DwarvenShortsword(), new DwarvenShortsword()));
         harness.addMana(player2, ManaColor.WHITE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 3);
-        prepareTurn(player2);
+        prepareMainPhase(player2);
 
         harness.castArtifact(player2, 0);
         harness.passBothPriorities();
@@ -195,21 +195,15 @@ class TheQueenOfDaleTest extends BaseCardTest {
         harness.setHand(player2, List.of(new DwarvenShortsword(), new DwarvenShortsword()));
         harness.addMana(player2, ManaColor.WHITE, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 6);
-        prepareTurn(player2);
+        prepareMainPhase(player2);
 
         harness.castArtifact(player2, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.addToBattlefield(player1, new TheQueenOfDale());
-        prepareTurn(player2);
+        prepareMainPhase(player2);
         harness.castArtifact(player2, 0);
 
         assertThat(gd.stack).hasSize(1);
-    }
-
-    private void prepareTurn(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

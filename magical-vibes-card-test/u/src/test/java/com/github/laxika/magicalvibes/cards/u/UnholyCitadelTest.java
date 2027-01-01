@@ -54,7 +54,7 @@ class UnholyCitadelTest extends BaseCardTest {
         addCreatureReady(player1, new AdunOakenshield());
         addCreatureReady(player1, new ElvenRiders());
 
-        beginAttackDeclaration(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> gs.declareAttackers(
                 gd, player1, List.of(1, 2), null, List.of(List.of(1, 2))))
@@ -69,7 +69,7 @@ class UnholyCitadelTest extends BaseCardTest {
         addCreatureReady(player1, new Johan());
         addCreatureReady(player1, new TobiasAndrion());
 
-        beginAttackDeclaration(player1);
+        prepareDeclareAttackers(player1);
 
         assertThatThrownBy(() -> gs.declareAttackers(
                 gd, player1, List.of(1, 2), null, List.of(List.of(1, 2))))
@@ -84,7 +84,7 @@ class UnholyCitadelTest extends BaseCardTest {
         addCreatureReady(player2, new AdunOakenshield());
         addCreatureReady(player2, new Johan());
 
-        beginAttackDeclaration(player2);
+        prepareDeclareAttackers(player2);
 
         assertThatThrownBy(() -> gs.declareAttackers(
                 gd, player2, List.of(0, 1), null, List.of(List.of(0, 1))))
@@ -202,15 +202,8 @@ class UnholyCitadelTest extends BaseCardTest {
         assertThat(citadel.getBandId()).isEqualTo(otherLegendary.getBandId());
     }
 
-    private void beginAttackDeclaration(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-    }
-
     private void declareBand(Player player, List<Integer> attackers, List<List<Integer>> bands) {
-        beginAttackDeclaration(player);
+        prepareDeclareAttackers(player);
         harness.withAutoStop(TurnStep.DECLARE_ATTACKERS,
                 () -> gs.declareAttackers(gd, player, attackers, null, bands));
     }

@@ -184,8 +184,7 @@ class WalkingBallistaTest extends BaseCardTest {
     }
 
     private Permanent addReadyBallista(Player player, int counters) {
-        Permanent ballista = harness.addToBattlefieldAndReturn(player, new WalkingBallista());
-        ballista.setSummoningSick(false);
+        Permanent ballista = addCreatureReady(player, new WalkingBallista());
         ballista.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, counters);
         return ballista;
     }

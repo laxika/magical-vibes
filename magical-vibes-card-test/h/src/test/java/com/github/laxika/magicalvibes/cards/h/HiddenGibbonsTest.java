@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.b.BlessedReversal;
 import com.github.laxika.magicalvibes.cards.g.GiantCockroach;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -20,17 +19,11 @@ class HiddenGibbonsTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player1, new HiddenGibbons());
     }
 
-    private void prepareCast(Player castingPlayer) {
-        harness.forceActivePlayer(castingPlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("An opponent's instant makes Hidden Gibbons a 4/4 Ape creature")
     void becomesApeCreatureWhenOpponentCastsInstant() {
         Permanent gibbons = addHiddenGibbons();
-        prepareCast(player2);
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new BlessedReversal(), "{1}{W}");
         harness.passBothPriorities();
@@ -46,7 +39,7 @@ class HiddenGibbonsTest extends BaseCardTest {
     @DisplayName("A non-instant spell does not trigger Hidden Gibbons")
     void doesNotTriggerForNonInstantSpell() {
         Permanent gibbons = addHiddenGibbons();
-        prepareCast(player2);
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new GiantCockroach(), "{3}{B}");
 
@@ -59,7 +52,7 @@ class HiddenGibbonsTest extends BaseCardTest {
     @DisplayName("Hidden Gibbons does not trigger after becoming a creature")
     void doesNotTriggerWhenAlreadyCreature() {
         Permanent gibbons = addHiddenGibbons();
-        prepareCast(player2);
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new BlessedReversal(), "{1}{W}");
         harness.passBothPriorities();
@@ -75,7 +68,7 @@ class HiddenGibbonsTest extends BaseCardTest {
     @Test
     void doesNotTriggerForControllerCast() {
         Permanent gibbons = addHiddenGibbons();
-        prepareCast(player1);
+        prepareMainPhase(player1);
 
         harness.castFromHand(player1, new BlessedReversal(), "{1}{W}");
 
@@ -87,7 +80,7 @@ class HiddenGibbonsTest extends BaseCardTest {
     @Test
     void triggersForOpponentInstantDuringControllersTurn() {
         Permanent gibbons = addHiddenGibbons();
-        prepareCast(player1);
+        prepareMainPhase(player1);
 
         harness.castFromHand(player2, new BlessedReversal(), "{1}{W}");
 
@@ -106,7 +99,7 @@ class HiddenGibbonsTest extends BaseCardTest {
     @Test
     void remainsCreatureAfterTurnEnds() {
         Permanent gibbons = addHiddenGibbons();
-        prepareCast(player2);
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new BlessedReversal(), "{1}{W}");
         harness.passUntilWithNoAttackers(player1, TurnStep.PRECOMBAT_MAIN);

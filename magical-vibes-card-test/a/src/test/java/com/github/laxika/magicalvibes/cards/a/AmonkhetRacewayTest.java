@@ -28,7 +28,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
     @DisplayName("Starts its controller's engines at speed 1 and speed increases only once in a turn")
     void startsEnginesAndIncreasesSpeedOnlyOncePerTurn() {
         addRaceway(player1);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
         harness.runStateBasedActions();
 
         assertThat(gd.playerSpeeds.get(player1.getId())).isEqualTo(1);
@@ -52,7 +52,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
     @DisplayName("Taps for one colorless mana without max speed")
     void tapsForColorlessMana() {
         addRaceway(player1);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, null);
 
@@ -65,7 +65,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
         addRaceway(player1);
         Permanent target = addCreatureReady(player1, new KeenBuccaneer());
         gd.playerSpeeds.put(player1.getId(), 4);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 1, null, target.getId());
         harness.passBothPriorities();
@@ -84,7 +84,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
         Permanent raceway = addRaceway(player1);
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         gd.playerSpeeds.put(player1.getId(), 3);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, land.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -103,7 +103,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
         addRaceway(player1);
         Permanent target = addCreatureReady(player1, new KeenBuccaneer());
         gd.playerSpeeds.put(player1.getId(), 3);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.inMutationScope(() ->
                 GameTestEngineContext.get().getBean(LifeSupport.class).lifeLost(gd, player2.getId(), 1));
@@ -124,7 +124,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
     void lifeLossOnOpponentsTurnDoesNotIncreaseSpeed() {
         addRaceway(player1);
         harness.runStateBasedActions();
-        forceSorcerySpeed(player2);
+        prepareMainPhase(player2);
 
         harness.inMutationScope(() -> {
             GameTestEngineContext.get().getBean(LifeSupport.class).lifeLost(gd, player2.getId(), 1);
@@ -151,7 +151,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
     @DisplayName("Speed stays and can still increase after Raceway leaves the battlefield")
     void speedPersistsAfterRacewayLeavesBattlefield() {
         Permanent raceway = addRaceway(player1);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
         harness.runStateBasedActions();
         gd.playerBattlefields.get(player1.getId()).remove(raceway);
         harness.runStateBasedActions();
@@ -168,7 +168,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
     @DisplayName("Its controller's own life loss does not increase speed, and speed stops at 4")
     void ownLifeLossDoesNotIncreaseSpeedAndMaxSpeedCannotIncreaseFurther() {
         addRaceway(player1);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
         harness.runStateBasedActions();
 
         harness.inMutationScope(() ->
@@ -205,7 +205,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
     @DisplayName("Playing Raceway starts only its controller's engines")
     void playingRacewayStartsOnlyItsControllersEngines() {
         harness.setHand(player1, List.of(new AmonkhetRaceway()));
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.playLand(player1, 0);
 
@@ -220,7 +220,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new KeenBuccaneer());
         target.setSummoningSick(true);
         gd.playerSpeeds.put(player1.getId(), 4);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 1, null, target.getId());
         harness.passBothPriorities();
@@ -235,7 +235,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
         addRaceway(player1);
         Permanent target = addCreatureReady(player1, new KeenBuccaneer());
         gd.playerSpeeds.put(player1.getId(), 4);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbility(player1, 0, 0, null, null);
 
@@ -252,7 +252,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
         harness.setLibrary(player2, List.of(new Forest(), new Forest()));
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
         harness.runStateBasedActions();
         harness.inMutationScope(() -> harness.getLifeSupport()
                 .applyLifeLoss(gd, player2.getId(), 1, "Life loss"));
@@ -276,7 +276,7 @@ class AmonkhetRacewayTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Forest(), new Forest(), new Forest(), new Forest(),
                 new Forest(), new Forest(), new Forest(), new Forest()));
         harness.setLife(player2, 20);
-        forceSorcerySpeed(player1);
+        prepareMainPhase(player1);
         harness.runStateBasedActions();
         harness.inMutationScope(() -> harness.getLifeSupport()
                 .applyLifeLoss(gd, player2.getId(), 1, "Life loss"));
@@ -295,11 +295,5 @@ class AmonkhetRacewayTest extends BaseCardTest {
 
     private Permanent addRaceway(Player player) {
         return harness.addToBattlefieldAndReturn(player, new AmonkhetRaceway());
-    }
-
-    private void forceSorcerySpeed(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

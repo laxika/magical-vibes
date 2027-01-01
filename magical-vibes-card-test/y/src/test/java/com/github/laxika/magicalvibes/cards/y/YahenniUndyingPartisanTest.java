@@ -132,8 +132,6 @@ class YahenniUndyingPartisanTest extends BaseCardTest {
     }
 
     private Permanent addYahenniReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new YahenniUndyingPartisan());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new YahenniUndyingPartisan());
     }
 }

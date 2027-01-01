@@ -20,9 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class NehebTheWorthyTest extends BaseCardTest {
 
     private Permanent addReadyNeheb() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new NehebTheWorthy());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player1, new NehebTheWorthy());
     }
 
 

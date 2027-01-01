@@ -39,7 +39,7 @@ class DaemogothTitanTest extends BaseCardTest {
     @Test
     @DisplayName("Blocking forces its controller to sacrifice a creature")
     void blockingSacrificesCreature() {
-        Permanent attacker = addReadyCreature(player1, new SpinedKarok());
+        Permanent attacker = addCreatureReady(player1, new SpinedKarok());
         attacker.setAttacking(true);
         addReadyTitan(player2);
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new SpinedKarok());
@@ -73,7 +73,7 @@ class DaemogothTitanTest extends BaseCardTest {
     @Test
     @DisplayName("A blocking Titan must sacrifice itself when it is the only creature")
     void loneBlockingTitanSacrificesItself() {
-        Permanent attacker = addReadyCreature(player1, new SpinedKarok());
+        Permanent attacker = addCreatureReady(player1, new SpinedKarok());
         attacker.setAttacking(true);
         addReadyTitan(player2);
 
@@ -107,13 +107,6 @@ class DaemogothTitanTest extends BaseCardTest {
     }
 
     private Permanent addReadyTitan(com.github.laxika.magicalvibes.model.Player player) {
-        return addReadyCreature(player, new DaemogothTitan());
-    }
-
-    private Permanent addReadyCreature(com.github.laxika.magicalvibes.model.Player player,
-                                       com.github.laxika.magicalvibes.model.Card card) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new DaemogothTitan());
     }
 }

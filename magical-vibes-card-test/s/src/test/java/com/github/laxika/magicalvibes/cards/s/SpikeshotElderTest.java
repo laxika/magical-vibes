@@ -276,8 +276,6 @@ class SpikeshotElderTest extends BaseCardTest {
     }
 
     private Permanent addReadyElder(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SpikeshotElder());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SpikeshotElder());
     }
 }

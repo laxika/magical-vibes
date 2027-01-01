@@ -57,7 +57,7 @@ class BlackBoltInhumanKingTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
         harness.setHand(player2, List.of(new LightningBolt()));
         harness.addMana(player2, ManaColor.RED, 1);
-        forceOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.castInstant(player2, 0, blackBolt.getId());
         harness.passBothPriorities();
@@ -76,7 +76,7 @@ class BlackBoltInhumanKingTest extends BaseCardTest {
         Permanent blackBolt = addCreatureReady(player1, new BlackBoltInhumanKing());
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
         addCreatureReady(player2, new ZuranSpellcaster());
-        forceOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.activateAbility(player2, 1, null, blackBolt.getId());
         harness.passBothPriorities();
@@ -110,7 +110,7 @@ class BlackBoltInhumanKingTest extends BaseCardTest {
         Permanent blackBolt = addCreatureReady(player1, new BlackBoltInhumanKing());
         harness.setHand(player2, List.of(new LightningBolt()));
         harness.addMana(player2, ManaColor.RED, 1);
-        forceOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.castAndResolveInstant(player2, 0, player1.getId());
 
@@ -157,18 +157,12 @@ class BlackBoltInhumanKingTest extends BaseCardTest {
         addCreatureReady(player1, new BlackBoltInhumanKing());
         harness.setHand(player2, List.of(new LightningBolt()));
         harness.addMana(player2, ManaColor.RED, 1);
-        forceOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.castAndResolveInstant(player2, 0, findPermanent(player1, "Black Bolt, Inhuman King").getId());
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertInGraveyard(player1, "Black Bolt, Inhuman King");
         harness.assertNotOnBattlefield(player1, "Black Bolt, Inhuman King");
-    }
-
-    private void forceOpponentMainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

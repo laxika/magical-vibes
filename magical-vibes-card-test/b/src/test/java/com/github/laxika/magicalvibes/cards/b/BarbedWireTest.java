@@ -159,8 +159,6 @@ class BarbedWireTest extends BaseCardTest {
     }
 
     private Permanent addReadyBarbedWire(Player player) {
-        Permanent wire = harness.addToBattlefieldAndReturn(player, new BarbedWire());
-        wire.setSummoningSick(false);
-        return wire;
+        return addCreatureReady(player, new BarbedWire());
     }
 }

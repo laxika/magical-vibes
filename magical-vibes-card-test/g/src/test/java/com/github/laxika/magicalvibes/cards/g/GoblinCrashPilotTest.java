@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.l.LightningStrike;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -25,7 +24,7 @@ class GoblinCrashPilotTest extends BaseCardTest {
         Permanent pilot = addCreatureReady(player1, new GoblinCrashPilot());
         Permanent dreadnought = addCreatureReady(player1, new DuskLegionDreadnought());
 
-        harness.activateAbility(player1, indexOf(player1, dreadnought), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, dreadnought), null, null);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -51,7 +50,7 @@ class GoblinCrashPilotTest extends BaseCardTest {
     void delayedSacrificeAndDamageStillHappenAfterPilotDies() {
         Permanent pilot = addCreatureReady(player1, new GoblinCrashPilot());
         Permanent vehicle = addCreatureReady(player1, new DuskLegionDreadnought());
-        harness.activateAbility(player1, indexOf(player1, vehicle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vehicle), null, null);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -83,7 +82,7 @@ class GoblinCrashPilotTest extends BaseCardTest {
 
         // Stay in this end step after the crew ability resolves, before "until end of turn" ends.
         harness.withAutoStop(TurnStep.END_STEP, () -> {
-            harness.activateAbility(player1, indexOf(player1, vehicle), null, null);
+            harness.activateAbility(player1, battlefieldIndex(player1, vehicle), null, null);
             harness.passBothPriorities();
             harness.passBothPriorities();
             assertThat(gd.currentStep).isEqualTo(TurnStep.END_STEP);
@@ -107,7 +106,7 @@ class GoblinCrashPilotTest extends BaseCardTest {
     void vehicleThatLeftIsNotSacrificedAndDealsNoDamage() {
         addCreatureReady(player1, new GoblinCrashPilot());
         Permanent vehicle = addCreatureReady(player1, new DuskLegionDreadnought());
-        harness.activateAbility(player1, indexOf(player1, vehicle), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, vehicle), null, null);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -122,9 +121,5 @@ class GoblinCrashPilotTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertOnBattlefield(player1, "Dusk Legion Dreadnought");
         harness.assertLife(player2, 20);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

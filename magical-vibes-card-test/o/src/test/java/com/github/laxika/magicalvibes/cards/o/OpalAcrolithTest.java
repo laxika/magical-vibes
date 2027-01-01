@@ -23,12 +23,6 @@ class OpalAcrolithTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player1, new OpalAcrolith());
     }
 
-    private void prepareOpponentCast() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void castOpponentCreature() {
         harness.setHand(player2, List.of(new GorillaWarrior()));
         harness.addMana(player2, ManaColor.GREEN, 3);
@@ -45,7 +39,7 @@ class OpalAcrolithTest extends BaseCardTest {
     @DisplayName("An opponent's creature spell makes Opal Acrolith a 2/4 Soldier creature")
     void becomesSoldierCreatureWhenOpponentCastsCreature() {
         Permanent opal = addOpalAcrolith();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentCreature();
         harness.passBothPriorities();
@@ -61,7 +55,7 @@ class OpalAcrolithTest extends BaseCardTest {
     @DisplayName("The trigger does not fire after Opal Acrolith has become a creature")
     void doesNotTriggerWhenAlreadyCreature() {
         Permanent opal = addOpalAcrolith();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentCreature();
         resolveAllTriggers();
@@ -77,7 +71,7 @@ class OpalAcrolithTest extends BaseCardTest {
     @DisplayName("The zero-mana ability restores Opal Acrolith as an enchantment")
     void becomesEnchantmentAgain() {
         Permanent opal = addOpalAcrolith();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentCreature();
         resolveAllTriggers();
@@ -96,7 +90,7 @@ class OpalAcrolithTest extends BaseCardTest {
     @DisplayName("Opal Acrolith can animate again after becoming an enchantment")
     void triggersAgainAfterBecomingEnchantment() {
         Permanent opal = addOpalAcrolith();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         castOpponentCreature();
         resolveAllTriggers();
 
@@ -121,7 +115,7 @@ class OpalAcrolithTest extends BaseCardTest {
     @CardUsed(com.github.laxika.magicalvibes.cards.c.Clone.class)
     void cloneCopyStaysOpalAcrolithWhenBecomingEnchantment() {
         Permanent opal = addOpalAcrolith();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         castOpponentCreature();
         resolveAllTriggers();
         assertThat(gqs.isCreature(gd, opal)).isTrue();
@@ -153,7 +147,7 @@ class OpalAcrolithTest extends BaseCardTest {
     @CardUsed(com.github.laxika.magicalvibes.cards.c.Cytoshape.class)
     void laterCopyEffectKeepsTheTypeChange() {
         Permanent opal = addOpalAcrolith();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
         castOpponentCreature();
         resolveAllTriggers();
         Permanent gorilla = gd.playerBattlefields.get(player2.getId()).stream()
@@ -194,7 +188,7 @@ class OpalAcrolithTest extends BaseCardTest {
     @DisplayName("A noncreature spell does not trigger Opal Acrolith")
     void doesNotTriggerForNoncreatureSpell() {
         Permanent opal = addOpalAcrolith();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         harness.setHand(player2, List.of(new Fluctuator()));
         harness.addMana(player2, ManaColor.GREEN, 2);
@@ -223,7 +217,7 @@ class OpalAcrolithTest extends BaseCardTest {
     @DisplayName("A queued trigger does nothing if Opal Acrolith is no longer an enchantment when it resolves")
     void queuedTriggerChecksEnchantmentAgainAtResolution() {
         Permanent opal = addOpalAcrolith();
-        prepareOpponentCast();
+        prepareMainPhase(player2);
 
         castOpponentCreature();
         castOpponentFlashCreature();

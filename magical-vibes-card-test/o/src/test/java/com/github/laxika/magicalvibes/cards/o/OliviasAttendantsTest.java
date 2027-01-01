@@ -142,8 +142,6 @@ class OliviasAttendantsTest extends BaseCardTest {
         OliviasAttendants card = new OliviasAttendants();
         card.setPower(power);
         card.setToughness(6);
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, card);
     }
 }

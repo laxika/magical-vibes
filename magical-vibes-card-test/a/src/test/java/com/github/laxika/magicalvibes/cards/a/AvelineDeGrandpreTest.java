@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BasiliskCollar;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -23,7 +22,7 @@ class AvelineDeGrandpreTest extends BaseCardTest {
     @DisplayName("A deathtouch creature gets counters equal to its combat damage")
     void deathtouchCreatureGetsCountersEqualToDamage() {
         harness.addToBattlefieldAndReturn(player1, new AvelineDeGrandpre());
-        Permanent viper = addReady(new AmbushViper());
+        Permanent viper = addCreatureReady(player1, new AmbushViper());
         viper.setAttacking(true);
 
         harness.setLife(player2, 20);
@@ -38,7 +37,7 @@ class AvelineDeGrandpreTest extends BaseCardTest {
     @DisplayName("A creature without deathtouch does not get counters")
     void nonDeathtouchCreatureDoesNotGetCounters() {
         harness.addToBattlefieldAndReturn(player1, new AvelineDeGrandpre());
-        Permanent bears = addReady(new GrizzlyBears());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         bears.setAttacking(true);
 
         resolveCombat();
@@ -50,7 +49,7 @@ class AvelineDeGrandpreTest extends BaseCardTest {
     @Test
     @DisplayName("Aveline gets counters equal to her own combat damage")
     void triggersForItself() {
-        Permanent aveline = addReady(new AvelineDeGrandpre());
+        Permanent aveline = addCreatureReady(player1, new AvelineDeGrandpre());
         aveline.setAttacking(true);
 
         harness.setLife(player2, 20);
@@ -65,7 +64,7 @@ class AvelineDeGrandpreTest extends BaseCardTest {
     @DisplayName("A face-down Aveline does not give counters to a deathtouch creature")
     void faceDownAvelineDoesNotGrantCountersToDeathtouchCreature() {
         Permanent aveline = castAvelineFaceDown();
-        Permanent viper = addReady(new AmbushViper());
+        Permanent viper = addCreatureReady(player1, new AmbushViper());
         viper.setAttacking(true);
 
         resolveCombat();
@@ -98,8 +97,8 @@ class AvelineDeGrandpreTest extends BaseCardTest {
     @Test
     @DisplayName("Creatures dealing damage simultaneously each get counters equal to their own damage")
     void simultaneousDealersReceiveTheirOwnDamageAmount() {
-        Permanent aveline = addReady(new AvelineDeGrandpre());
-        Permanent viper = addReady(new AmbushViper());
+        Permanent aveline = addCreatureReady(player1, new AvelineDeGrandpre());
+        Permanent viper = addCreatureReady(player1, new AmbushViper());
         aveline.setAttacking(true);
         viper.setAttacking(true);
 
@@ -130,7 +129,7 @@ class AvelineDeGrandpreTest extends BaseCardTest {
     @DisplayName("Removing Aveline after damage does not stop the counters")
     void removingAvelineAfterDamageDoesNotStopCountersOnDealer() {
         Permanent aveline = harness.addToBattlefieldAndReturn(player1, new AvelineDeGrandpre());
-        Permanent viper = addReady(new AmbushViper());
+        Permanent viper = addCreatureReady(player1, new AmbushViper());
         viper.setAttacking(true);
         harness.resolveCombatDamage();
         assertThat(gd.stack).hasSize(1);
@@ -146,7 +145,7 @@ class AvelineDeGrandpreTest extends BaseCardTest {
     @DisplayName("If the creature that dealt the damage is gone, Aveline does not get its counters")
     void removedDealerDoesNotRedirectCountersOntoAveline() {
         Permanent aveline = harness.addToBattlefieldAndReturn(player1, new AvelineDeGrandpre());
-        Permanent viper = addReady(new AmbushViper());
+        Permanent viper = addCreatureReady(player1, new AmbushViper());
         viper.setAttacking(true);
         harness.resolveCombatDamage();
         assertThat(gd.stack).hasSize(1);
@@ -164,7 +163,7 @@ class AvelineDeGrandpreTest extends BaseCardTest {
     @DisplayName("A creature granted deathtouch gets counters even if it loses deathtouch before the ability resolves")
     void grantedDeathtouchIsCheckedOnlyAsTheAbilityTriggers() {
         harness.addToBattlefield(player1, new AvelineDeGrandpre());
-        Permanent bears = addReady(new GrizzlyBears());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         Permanent collar = harness.addToBattlefieldAndReturn(player1, new BasiliskCollar());
         collar.setAttachedTo(bears.getId());
         bears.setAttacking(true);
@@ -181,7 +180,7 @@ class AvelineDeGrandpreTest extends BaseCardTest {
     @Test
     @DisplayName("A blocked deathtouch creature that damages only a creature gets no counters")
     void combatDamageToCreatureDoesNotTrigger() {
-        addReady(new AvelineDeGrandpre());
+        addCreatureReady(player1, new AvelineDeGrandpre());
         addCreatureReady(player2, new AmbushViper());
 
         declareAttackersAndPrepareBlockers(List.of(0));
@@ -196,8 +195,8 @@ class AvelineDeGrandpreTest extends BaseCardTest {
     @Test
     @DisplayName("Aveline still triggers for another creature when she dies in the same combat damage step")
     void avelineDyingInTheSameDamageStepStillTriggers() {
-        addReady(new AvelineDeGrandpre());
-        Permanent viper = addReady(new AmbushViper());
+        addCreatureReady(player1, new AvelineDeGrandpre());
+        Permanent viper = addCreatureReady(player1, new AmbushViper());
         addCreatureReady(player2, new AmbushViper());
 
         declareAttackersAndPrepareBlockers(List.of(0, 1));
@@ -216,11 +215,5 @@ class AvelineDeGrandpreTest extends BaseCardTest {
         harness.castCreatureWithMorph(player1, 0);
         harness.passBothPriorities();
         return findPermanent(player1, "Aveline de Grandpré");
-    }
-
-    private Permanent addReady(Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

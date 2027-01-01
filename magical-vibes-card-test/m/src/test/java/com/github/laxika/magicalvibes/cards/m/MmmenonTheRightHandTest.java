@@ -164,7 +164,6 @@ class MmmenonTheRightHandTest extends BaseCardTest {
 
     private void addMmmenonAndReadyOrnithopter() {
         harness.addToBattlefield(player1, new MmmenonTheRightHand());
-        Permanent ornithopter = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
-        ornithopter.setSummoningSick(false);
+        addCreatureReady(player1, new Ornithopter());
     }
 }

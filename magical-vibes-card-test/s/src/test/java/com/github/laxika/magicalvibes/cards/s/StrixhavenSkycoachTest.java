@@ -109,9 +109,7 @@ class StrixhavenSkycoachTest extends BaseCardTest {
     }
 
     private Permanent addSkycoachReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new StrixhavenSkycoach());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new StrixhavenSkycoach());
     }
 
     @Test

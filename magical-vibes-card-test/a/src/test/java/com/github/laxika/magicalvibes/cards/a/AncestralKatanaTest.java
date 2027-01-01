@@ -231,8 +231,6 @@ class AncestralKatanaTest extends BaseCardTest {
     }
 
     private Permanent addKatanaReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new AncestralKatana());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new AncestralKatana());
     }
 }

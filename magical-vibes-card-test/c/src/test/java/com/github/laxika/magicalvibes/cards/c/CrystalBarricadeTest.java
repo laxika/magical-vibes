@@ -160,15 +160,13 @@ class CrystalBarricadeTest extends BaseCardTest {
     }
 
     private Permanent addReadyAttacker(Player player) {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player, new GrizzlyBears());
         attacker.setAttacking(true);
         return attacker;
     }
 
     private Permanent addReadyBlocker(Player player) {
-        Permanent blocker = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        blocker.setSummoningSick(false);
+        Permanent blocker = addCreatureReady(player, new GrizzlyBears());
         blocker.setBlocking(true);
         blockAttackerAt(blocker, 0);
         return blocker;

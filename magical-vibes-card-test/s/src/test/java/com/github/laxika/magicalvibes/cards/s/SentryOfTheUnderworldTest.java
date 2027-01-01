@@ -128,8 +128,6 @@ class SentryOfTheUnderworldTest extends BaseCardTest {
     }
 
     private Permanent addSentryReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SentryOfTheUnderworld());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SentryOfTheUnderworld());
     }
 }

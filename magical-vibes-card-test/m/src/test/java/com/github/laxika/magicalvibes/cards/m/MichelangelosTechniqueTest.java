@@ -30,7 +30,7 @@ class MichelangelosTechniqueTest extends BaseCardTest {
         Card llanowarElves = new LlanowarElves();
         Card serraAngel = new SerraAngel();
         Card grizzlyBears = new GrizzlyBears();
-        setLibrary(llanowarElves, serraAngel, grizzlyBears,
+        harness.setLibrary(player1, llanowarElves, serraAngel, grizzlyBears,
                 new Forest(), new Forest(), new Forest(), new Forest(), new Forest());
         harness.setHand(player1, List.of(new MichelangelosTechnique()));
         addMana(4, 1);
@@ -59,7 +59,7 @@ class MichelangelosTechniqueTest extends BaseCardTest {
     void rejectsSelectionOverTotalManaValue() {
         Card grizzlyBears = new GrizzlyBears();
         Card serraAngel = new SerraAngel();
-        setLibrary(grizzlyBears, serraAngel, new Forest(), new Forest(),
+        harness.setLibrary(player1, grizzlyBears, serraAngel, new Forest(), new Forest(),
                 new Forest(), new Forest(), new Forest(), new Forest());
         harness.setHand(player1, List.of(new MichelangelosTechnique()));
         addMana(4, 1);
@@ -83,7 +83,7 @@ class MichelangelosTechniqueTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         attacker.setAttacking(true);
         attacker.setAttackTarget(player2.getId());
-        setLibrary(new Forest(), new Forest(), new Forest(), new Forest(),
+        harness.setLibrary(player1, new Forest(), new Forest(), new Forest(), new Forest(),
                 new Forest(), new Forest(), new Forest(), new Forest());
         harness.setHand(player1, List.of(new MichelangelosTechnique()));
         addMana(3, 1);
@@ -102,7 +102,7 @@ class MichelangelosTechniqueTest extends BaseCardTest {
     void mayChooseNoCreaturesFromAShortLibrary() {
         Card bears = new GrizzlyBears();
         Card forest = new Forest();
-        setLibrary(bears, forest);
+        harness.setLibrary(player1, bears, forest);
         harness.setHand(player1, List.of(new MichelangelosTechnique()));
         addMana(4, 1);
 
@@ -148,7 +148,7 @@ class MichelangelosTechniqueTest extends BaseCardTest {
         Card first = new LlanowarElves();
         Card second = new LlanowarElves();
         Card third = new LlanowarElves();
-        setLibrary(first, second, third);
+        harness.setLibrary(player1, first, second, third);
         harness.setHand(player1, List.of(new MichelangelosTechnique()));
         addMana(4, 1);
 
@@ -164,7 +164,7 @@ class MichelangelosTechniqueTest extends BaseCardTest {
 
     @Test
     void resolvesWithAnEmptyLibrary() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         harness.setHand(player1, List.of(new MichelangelosTechnique()));
         addMana(4, 1);
 
@@ -181,7 +181,7 @@ class MichelangelosTechniqueTest extends BaseCardTest {
         attacker.setAttacking(true);
         attacker.setAttackTarget(player2.getId());
         Card elves = new LlanowarElves();
-        setLibrary(elves);
+        harness.setLibrary(player1, elves);
         harness.setHand(player1, List.of(new MichelangelosTechnique()));
         addMana(3, 1);
         harness.forceActivePlayer(player1);
@@ -204,9 +204,5 @@ class MichelangelosTechniqueTest extends BaseCardTest {
     private void addMana(int colorless, int green) {
         harness.addMana(player1, ManaColor.COLORLESS, colorless);
         harness.addMana(player1, ManaColor.GREEN, green);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

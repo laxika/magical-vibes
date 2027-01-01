@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -22,7 +21,7 @@ class RhysticStudyTest extends BaseCardTest {
     @DisplayName("Triggers when an opponent casts any spell")
     void triggersOnOpponentSpell() {
         harness.addToBattlefield(player1, new RhysticStudy());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new PygmyRazorback(), "{1}{G}");
 
@@ -119,7 +118,7 @@ class RhysticStudyTest extends BaseCardTest {
     void payingForOneCopyDoesNotPreventTheOtherDraw() {
         harness.addToBattlefield(player1, new RhysticStudy());
         harness.addToBattlefield(player1, new RhysticStudy());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new RhysticDeluge(), "{2}{U}");
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         assertThat(gd.stack).hasSize(3);
@@ -169,7 +168,7 @@ class RhysticStudyTest extends BaseCardTest {
 
     private void castOpponentSpellWithManaToPay() {
         harness.addToBattlefield(player1, new RhysticStudy());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new RhysticDeluge(), "{2}{U}");
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -180,17 +179,11 @@ class RhysticStudyTest extends BaseCardTest {
 
     private void castOpponentSpellWithoutManaToPay() {
         harness.addToBattlefield(player1, new RhysticStudy());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.castFromHand(player2, new PygmyRazorback(), "{1}{G}");
 
         assertThat(gd.stack).hasSize(2);
         assertThat(gd.stack.getLast().getEntryType()).isEqualTo(StackEntryType.TRIGGERED_ABILITY);
-    }
-
-    private void prepareOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

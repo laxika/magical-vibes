@@ -160,9 +160,7 @@ class WeaponsVendorTest extends BaseCardTest {
     }
 
     private Permanent addVendorReady() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new WeaponsVendor());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new WeaponsVendor());
     }
 
     private void advanceToCombat(Player activePlayer) {

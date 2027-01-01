@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.l.LavaDart;
 import com.github.laxika.magicalvibes.cards.s.SuntailHawk;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -31,7 +30,7 @@ class CommanderEeshaTest extends BaseCardTest {
         prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, eesha)))))
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, eesha)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
     }
@@ -42,9 +41,9 @@ class CommanderEeshaTest extends BaseCardTest {
         Permanent eesha = addCreatureReady(player1, new CommanderEesha());
         Permanent attacker = addCreatureReady(player2, new SuntailHawk());
 
-        declareAttackersAndPrepareBlockers(player2, List.of(indexOf(player2, attacker)));
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, attacker)));
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, eesha), indexOf(player2, attacker))));
+                battlefieldIndex(player1, eesha), battlefieldIndex(player2, attacker))));
         resolveCombat(player2);
 
         assertThat(eesha.getMarkedDamage()).isZero();
@@ -58,7 +57,7 @@ class CommanderEeshaTest extends BaseCardTest {
         Permanent eesha = addCreatureReady(player2, new CommanderEesha());
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, jeska), null, eesha.getId()))
+                player1, battlefieldIndex(player1, jeska), null, eesha.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
 
@@ -78,19 +77,15 @@ class CommanderEeshaTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
     }
 
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("Creature combat damage to Commander Eesha is prevented")
     void creatureCombatDamageIsPrevented() {
         Permanent eesha = addCreatureReady(player1, new CommanderEesha());
         Permanent attacker = addCreatureReady(player2, new SuntailHawk());
 
-        declareAttackersAndPrepareBlockers(player2, List.of(indexOf(player2, attacker)));
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, attacker)));
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, eesha), indexOf(player2, attacker))));
+                battlefieldIndex(player1, eesha), battlefieldIndex(player2, attacker))));
         assertThat(eesha.isBlocking()).isTrue();
 
         harness.passBothPriorities();
@@ -117,7 +112,7 @@ class CommanderEeshaTest extends BaseCardTest {
         Permanent eesha = addCreatureReady(player1, new CommanderEesha());
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, jeska), null, eesha.getId()))
+                player1, battlefieldIndex(player1, jeska), null, eesha.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("protection");
 
@@ -131,9 +126,9 @@ class CommanderEeshaTest extends BaseCardTest {
         Permanent eesha = addCreatureReady(player1, new CommanderEesha());
         Permanent attacker = addCreatureReady(player2, new SuntailHawk());
 
-        declareAttackersAndPrepareBlockers(player2, List.of(indexOf(player2, attacker)));
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, attacker)));
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, eesha), indexOf(player2, attacker))));
+                battlefieldIndex(player1, eesha), battlefieldIndex(player2, attacker))));
         resolveCombat(player2);
 
         harness.assertOnBattlefield(player1, "Commander Eesha");

@@ -71,9 +71,7 @@ class ScaldingDevilTest extends BaseCardTest {
     }
 
     private Permanent addReadyDevil(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ScaldingDevil());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ScaldingDevil());
     }
 
     @Test

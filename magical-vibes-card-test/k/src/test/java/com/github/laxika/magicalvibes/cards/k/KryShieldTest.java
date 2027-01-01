@@ -170,9 +170,7 @@ class KryShieldTest extends BaseCardTest {
     }
 
     private Permanent addReadyShield(Player player) {
-        Permanent shield = harness.addToBattlefieldAndReturn(player, new KryShield());
-        shield.setSummoningSick(false);
-        return shield;
+        return addCreatureReady(player, new KryShield());
     }
 
     private Permanent addReadyArcher(Player player) {

@@ -119,8 +119,4 @@ class SpawnbinderMageTest extends BaseCardTest {
         assertThat(target.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

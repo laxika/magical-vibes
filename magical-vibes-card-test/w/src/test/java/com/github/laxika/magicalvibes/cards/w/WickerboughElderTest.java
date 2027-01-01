@@ -131,8 +131,7 @@ class WickerboughElderTest extends BaseCardTest {
     }
 
     private Permanent addReadyElder(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new WickerboughElder());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new WickerboughElder());
         perm.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 1);
         return perm;
     }

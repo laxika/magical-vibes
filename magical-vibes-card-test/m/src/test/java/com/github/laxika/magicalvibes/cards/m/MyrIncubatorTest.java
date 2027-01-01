@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -186,8 +185,7 @@ class MyrIncubatorTest extends BaseCardTest {
 
     private void resolveActivation(List<com.github.laxika.magicalvibes.model.Card> library) {
         harness.setLibrary(player1, library);
-        Permanent incubator = harness.addToBattlefieldAndReturn(player1, new MyrIncubator());
-        incubator.setSummoningSick(false);
+        addCreatureReady(player1, new MyrIncubator());
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
         harness.activateAbility(player1, 0, null, null);

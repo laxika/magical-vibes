@@ -224,10 +224,4 @@ class RaulTroubleShooterTest extends BaseCardTest {
     private Permanent addReadyRaul() {
         return addCreatureReady(player1, new RaulTroubleShooter());
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

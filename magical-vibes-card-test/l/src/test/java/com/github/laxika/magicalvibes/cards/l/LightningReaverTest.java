@@ -200,9 +200,7 @@ class LightningReaverTest extends BaseCardTest {
     }
 
     private Permanent addReadyReaver() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new LightningReaver());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player1, new LightningReaver());
     }
 
     private void advanceToEndStep(Player player) {

@@ -309,10 +309,6 @@ class CodsworthHandyHelperTest extends BaseCardTest {
         return addCreatureReady(player, new CodsworthHandyHelper());
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     @Test
     @CardUsed({CodsworthHandyHelper.class, LizardBlades.class})
     @DisplayName("An Equipment that is also a creature can be chosen for both targets and does not attach to itself")

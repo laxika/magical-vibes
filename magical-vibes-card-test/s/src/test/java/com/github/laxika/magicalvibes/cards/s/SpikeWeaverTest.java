@@ -203,13 +203,4 @@ class SpikeWeaverTest extends BaseCardTest {
         weaver.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
         return weaver;
     }
-
-    private int battlefieldIndex(com.github.laxika.magicalvibes.model.Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
-    private void prepareMainPhase(com.github.laxika.magicalvibes.model.Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-    }
 }

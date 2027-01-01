@@ -58,7 +58,7 @@ class EmetSelchUnsunderedTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new LightningBolt()));
         harness.setHand(player1, List.of(new GrizzlyBears()));
 
-        declareAttackers(List.of(indexOf(player1, emet)));
+        declareAttackers(List.of(battlefieldIndex(player1, emet)));
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
 
@@ -278,9 +278,5 @@ class EmetSelchUnsunderedTest extends BaseCardTest {
             cards.add(new Shock());
         }
         return cards;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

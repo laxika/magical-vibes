@@ -69,7 +69,7 @@ class CynicalLonerTest extends BaseCardTest {
         loner.setSummoningSick(false);
         loner.setAttacking(true);
 
-        prepareBlockers();
+        prepareDeclareBlockers();
 
         int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(loner);
@@ -87,7 +87,7 @@ class CynicalLonerTest extends BaseCardTest {
         loner.setSummoningSick(false);
         loner.setAttacking(true);
 
-        prepareBlockers();
+        prepareDeclareBlockers();
 
         int blockerIndex = gd.playerBattlefields.get(player2.getId()).indexOf(blocker);
         int attackerIndex = gd.playerBattlefields.get(player1.getId()).indexOf(loner);
@@ -181,12 +181,5 @@ class CynicalLonerTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passBothPriorities();
         assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
-    }
-
-    private void prepareBlockers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
     }
 }

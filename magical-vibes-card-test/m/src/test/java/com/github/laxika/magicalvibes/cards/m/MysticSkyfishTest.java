@@ -20,17 +20,17 @@ class MysticSkyfishTest extends BaseCardTest {
         Permanent fish = harness.addToBattlefieldAndReturn(player1, new MysticSkyfish());
         stockLibrary(player1);
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.hasKeyword(gd, fish, Keyword.FLYING)).isFalse();
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
         assertThat(gqs.hasKeyword(gd, fish, Keyword.FLYING)).isFalse();
         resolveAllTriggers();
         assertThat(gqs.hasKeyword(gd, fish, Keyword.FLYING)).isTrue();
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -41,14 +41,14 @@ class MysticSkyfishTest extends BaseCardTest {
         stockLibrary(player1);
         stockLibrary(player2);
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.hasKeyword(gd, fish, Keyword.FLYING)).isFalse();
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
-        draw(player1);
+        drawCard(player1);
         resolveAllTriggers();
         assertThat(gqs.hasKeyword(gd, fish, Keyword.FLYING)).isTrue();
     }
@@ -56,10 +56,10 @@ class MysticSkyfishTest extends BaseCardTest {
     @Test
     void firstDrawBeforeEnteringStillCounts() {
         stockLibrary(player1);
-        draw(player1);
+        drawCard(player1);
         Permanent fish = harness.addToBattlefieldAndReturn(player1, new MysticSkyfish());
 
-        draw(player1);
+        drawCard(player1);
         resolveAllTriggers();
 
         assertThat(gqs.hasKeyword(gd, fish, Keyword.FLYING)).isTrue();
@@ -68,11 +68,11 @@ class MysticSkyfishTest extends BaseCardTest {
     @Test
     void enteringAfterSecondDrawDoesNotTriggerOnThirdDraw() {
         stockLibrary(player1);
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         Permanent fish = harness.addToBattlefieldAndReturn(player1, new MysticSkyfish());
 
-        draw(player1);
+        drawCard(player1);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gqs.hasKeyword(gd, fish, Keyword.FLYING)).isFalse();
@@ -85,8 +85,8 @@ class MysticSkyfishTest extends BaseCardTest {
         Permanent opposing = harness.addToBattlefieldAndReturn(player2, new MysticSkyfish());
         stockLibrary(player1);
 
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         assertThat(gd.stack).hasSize(2);
         resolveAllTriggers();
 
@@ -100,8 +100,8 @@ class MysticSkyfishTest extends BaseCardTest {
         Permanent fish = harness.addToBattlefieldAndReturn(player1, new MysticSkyfish());
         harness.setHand(player1, List.of());
         stockLibrary(player1);
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         resolveAllTriggers();
         assertThat(gqs.hasKeyword(gd, fish, Keyword.FLYING)).isTrue();
 
@@ -110,9 +110,9 @@ class MysticSkyfishTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, fish, Keyword.FLYING)).isFalse();
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
-        draw(player1);
+        drawCard(player1);
         resolveAllTriggers();
         assertThat(gqs.hasKeyword(gd, fish, Keyword.FLYING)).isTrue();
     }
@@ -121,8 +121,8 @@ class MysticSkyfishTest extends BaseCardTest {
     void triggerDoesNotGrantFlyingToNewSkyfishAfterSourceLeaves() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new MysticSkyfish());
         stockLibrary(player1);
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         gd.playerBattlefields.get(player1.getId()).remove(source);
         gd.playerGraveyards.get(player1.getId()).add(source.getCard());
         Permanent replacement = harness.addToBattlefieldAndReturn(player1, new MysticSkyfish());
@@ -135,9 +135,5 @@ class MysticSkyfishTest extends BaseCardTest {
     private void stockLibrary(Player player) {
         harness.setLibrary(player, List.of(new MysticSkyfish(), new MysticSkyfish(),
                 new MysticSkyfish(), new MysticSkyfish(), new MysticSkyfish(), new MysticSkyfish()));
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

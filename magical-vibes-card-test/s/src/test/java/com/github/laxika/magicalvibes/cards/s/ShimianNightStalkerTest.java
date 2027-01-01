@@ -34,7 +34,7 @@ class ShimianNightStalkerTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        harness.activateAbility(player1, indexOf(player1, stalker), null, targetedAttacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, stalker), null, targetedAttacker.getId());
         harness.passBothPriorities();
 
         prepareDeclareBlockers(player2);
@@ -56,10 +56,10 @@ class ShimianNightStalkerTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        harness.activateAbility(player2, indexOf(player2, stalker), null, attacker.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, stalker), null, attacker.getId());
         harness.passBothPriorities();
 
-        harness.activateAbility(player2, indexOf(player2, attacker), null, player2.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, attacker), null, player2.getId());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(20);
@@ -77,10 +77,10 @@ class ShimianNightStalkerTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        harness.activateAbility(player1, indexOf(player1, stalker), null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, stalker), null, attacker.getId());
         harness.passBothPriorities();
 
-        harness.activateAbility(player2, indexOf(player2, attacker), null, protectedCreature.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, attacker), null, protectedCreature.getId());
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
@@ -98,7 +98,7 @@ class ShimianNightStalkerTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        harness.activateAbility(player1, indexOf(player1, stalker), null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, stalker), null, attacker.getId());
         attacker.setAttacking(false);
         harness.passBothPriorities();
 
@@ -118,7 +118,7 @@ class ShimianNightStalkerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, stalker), null, target.getId()))
+                player1, battlefieldIndex(player1, stalker), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -132,10 +132,10 @@ class ShimianNightStalkerTest extends BaseCardTest {
         Permanent attacker = addAttacker(player2, new PsionicEntity());
 
         harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.activateAbility(player1, indexOf(player1, stalker), null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, stalker), null, attacker.getId());
         harness.passBothPriorities();
 
-        harness.activateAbility(player2, indexOf(player2, attacker), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, attacker), null, player1.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
@@ -151,12 +151,12 @@ class ShimianNightStalkerTest extends BaseCardTest {
         Permanent attacker = addAttacker(player2, new PsionicEntity());
 
         harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.activateAbility(player1, indexOf(player1, stalker), null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, stalker), null, attacker.getId());
         harness.passBothPriorities();
         attacker.setAttacking(false);
         attacker.setAttackTarget(null);
 
-        harness.activateAbility(player2, indexOf(player2, attacker), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, attacker), null, player1.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
@@ -171,7 +171,7 @@ class ShimianNightStalkerTest extends BaseCardTest {
         Permanent attacker = addAttacker(player2, new PsionicEntity());
 
         harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.activateAbility(player1, indexOf(player1, stalker), null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, stalker), null, attacker.getId());
         harness.passBothPriorities();
 
         harness.setHand(player1, List.of(new Boomerang()));
@@ -179,7 +179,7 @@ class ShimianNightStalkerTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, stalker.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(stalker);
 
-        harness.activateAbility(player2, indexOf(player2, attacker), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, attacker), null, player1.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 18);
@@ -194,14 +194,14 @@ class ShimianNightStalkerTest extends BaseCardTest {
         Permanent attacker = addAttacker(player2, new PsionicEntity());
 
         harness.addMana(player1, ManaColor.BLACK, 1);
-        harness.activateAbility(player1, indexOf(player1, stalker), null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, stalker), null, attacker.getId());
 
         harness.setHand(player1, List.of(new Boomerang()));
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castAndResolveInstant(player1, 0, stalker.getId());
         resolveAllTriggers();
 
-        harness.activateAbility(player2, indexOf(player2, attacker), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, attacker), null, player1.getId());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 18);
@@ -212,9 +212,5 @@ class ShimianNightStalkerTest extends BaseCardTest {
         attacker.setAttacking(true);
         attacker.setAttackTarget(player1.getId());
         return attacker;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

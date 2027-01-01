@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -29,10 +28,10 @@ class MODOKEvilIntellectTest extends BaseCardTest {
         harness.addToBattlefield(player2, tokenCreature("Zombie Token"));
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
 
-        draw(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
@@ -54,17 +53,17 @@ class MODOKEvilIntellectTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
 
-        draw(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
         harness.assertInGraveyard(player2, "Grizzly Bears");
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -74,8 +73,8 @@ class MODOKEvilIntellectTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MODOKEvilIntellect());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
 
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, player1.getId()))
@@ -90,8 +89,8 @@ class MODOKEvilIntellectTest extends BaseCardTest {
         harness.addToBattlefield(player2, tokenCreature("Zombie Token"));
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
 
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
@@ -105,11 +104,11 @@ class MODOKEvilIntellectTest extends BaseCardTest {
     @DisplayName("Cards drawn before M.O.D.O.K. enters still count toward the second draw")
     void countsDrawBeforeEntering() {
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
-        draw(player1);
+        drawCard(player1);
         harness.addToBattlefield(player1, new MODOKEvilIntellect());
         harness.addToBattlefield(player2, new GrizzlyBears());
 
-        draw(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
@@ -125,15 +124,12 @@ class MODOKEvilIntellectTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.setLibrary(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertOnBattlefield(player1, "Grizzly Bears");
-    }
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 
     private Card tokenCreature(String name) {

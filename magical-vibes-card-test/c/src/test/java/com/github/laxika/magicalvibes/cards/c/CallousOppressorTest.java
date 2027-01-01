@@ -39,8 +39,8 @@ class CallousOppressorTest extends BaseCardTest {
     @DisplayName("The activated ability only targets creatures outside the chosen type")
     void onlyTargetsCreatureOutsideChosenType() {
         Permanent oppressor = addReadyOppressor(player1, CardSubtype.SOLDIER);
-        Permanent soldier = addReadyCreature(player2, new GlorySeeker());
-        Permanent beast = addReadyCreature(player2, new BarkhideMauler());
+        Permanent soldier = addCreatureReady(player2, new GlorySeeker());
+        Permanent beast = addCreatureReady(player2, new BarkhideMauler());
 
         assertThatThrownBy(() -> harness.activateAbility(
                 player1, gd.playerBattlefields.get(player1.getId()).indexOf(oppressor), null, soldier.getId()))
@@ -60,7 +60,7 @@ class CallousOppressorTest extends BaseCardTest {
     @DisplayName("Control ends when Callous Oppressor untaps")
     void controlEndsWhenSourceUntaps() {
         Permanent oppressor = addReadyOppressor(player1, CardSubtype.SOLDIER);
-        Permanent beast = addReadyCreature(player2, new BarkhideMauler());
+        Permanent beast = addCreatureReady(player2, new BarkhideMauler());
 
         harness.activateAbility(
                 player1, gd.playerBattlefields.get(player1.getId()).indexOf(oppressor), null, beast.getId());
@@ -77,7 +77,7 @@ class CallousOppressorTest extends BaseCardTest {
     @DisplayName("Control persists when Callous Oppressor remains tapped")
     void controlPersistsWhenSourceRemainsTapped() {
         Permanent oppressor = addReadyOppressor(player1, CardSubtype.SOLDIER);
-        Permanent beast = addReadyCreature(player2, new BarkhideMauler());
+        Permanent beast = addCreatureReady(player2, new BarkhideMauler());
 
         harness.activateAbility(
                 player1, gd.playerBattlefields.get(player1.getId()).indexOf(oppressor), null, beast.getId());
@@ -94,7 +94,7 @@ class CallousOppressorTest extends BaseCardTest {
     @DisplayName("Control ends when Callous Oppressor leaves the battlefield")
     void controlEndsWhenSourceLeaves() {
         Permanent oppressor = addReadyOppressor(player1, CardSubtype.SOLDIER);
-        Permanent beast = addReadyCreature(player2, new BarkhideMauler());
+        Permanent beast = addCreatureReady(player2, new BarkhideMauler());
 
         harness.activateAbility(player1, 0, null, beast.getId());
         harness.passBothPriorities();
@@ -113,7 +113,7 @@ class CallousOppressorTest extends BaseCardTest {
     @DisplayName("Removing Callous Oppressor in response prevents gaining control")
     void sourceLeavesBeforeAbilityResolves() {
         Permanent oppressor = addReadyOppressor(player1, CardSubtype.SOLDIER);
-        Permanent beast = addReadyCreature(player2, new BarkhideMauler());
+        Permanent beast = addCreatureReady(player2, new BarkhideMauler());
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -132,7 +132,7 @@ class CallousOppressorTest extends BaseCardTest {
     void controlPersistsWhenSourceChangesController() {
         Permanent oppressor = addReadyOppressor(player1, CardSubtype.SOLDIER);
         Permanent otherOppressor = addReadyOppressor(player2, CardSubtype.SOLDIER);
-        Permanent beast = addReadyCreature(player2, new BarkhideMauler());
+        Permanent beast = addCreatureReady(player2, new BarkhideMauler());
 
         harness.activateAbility(player1, 0, null, beast.getId());
         harness.passBothPriorities();
@@ -150,12 +150,6 @@ class CallousOppressorTest extends BaseCardTest {
         oppressor.setChosenSubtype(chosenSubtype);
         oppressor.setSummoningSick(false);
         return oppressor;
-    }
-
-    private Permanent addReadyCreature(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, card);
-        creature.setSummoningSick(false);
-        return creature;
     }
 
     private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean untap) {

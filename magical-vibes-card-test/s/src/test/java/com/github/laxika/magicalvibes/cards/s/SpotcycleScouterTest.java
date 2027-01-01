@@ -177,14 +177,10 @@ class SpotcycleScouterTest extends BaseCardTest {
     }
 
     private Permanent addVehicleReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new SpotcycleScouter());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new SpotcycleScouter());
     }
 
     private Permanent addCreatureReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new GuidelightSynergist());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new GuidelightSynergist());
     }
 }

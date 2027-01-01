@@ -20,7 +20,7 @@ class ScoutTheBordersTest extends BaseCardTest {
 
     @Test
     void offersCreatureAndLandCardsAmongTheRevealedFive() {
-        setupTopFive(new GrizzlyBears(), new Shock(), new Forest(), new HillGiant(), new Shock());
+        harness.setLibrary(player1, new GrizzlyBears(), new Shock(), new Forest(), new HillGiant(), new Shock());
 
         resolveScout();
 
@@ -38,7 +38,7 @@ class ScoutTheBordersTest extends BaseCardTest {
         Card forest = new Forest();
         Card giant = new HillGiant();
         Card shock2 = new Shock();
-        setupTopFive(bears, shock, forest, giant, shock2);
+        harness.setLibrary(player1, bears, shock, forest, giant, shock2);
 
         resolveScout();
         chooseCard(0);
@@ -50,7 +50,7 @@ class ScoutTheBordersTest extends BaseCardTest {
 
     @Test
     void decliningPutsAllRevealedCardsIntoTheGraveyard() {
-        setupTopFive(new GrizzlyBears(), new Shock(), new Forest(), new HillGiant(), new Shock());
+        harness.setLibrary(player1, new GrizzlyBears(), new Shock(), new Forest(), new HillGiant(), new Shock());
 
         resolveScout();
         chooseCard(-1);
@@ -63,7 +63,7 @@ class ScoutTheBordersTest extends BaseCardTest {
 
     @Test
     void withNoCreatureOrLandAllRevealedCardsGoToTheGraveyardWithoutAPrompt() {
-        setupTopFive(new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
+        harness.setLibrary(player1, new Shock(), new Shock(), new Shock(), new Shock(), new Shock());
 
         resolveScout();
 
@@ -135,9 +135,5 @@ class ScoutTheBordersTest extends BaseCardTest {
     private List<String> searchCards(GameData data) {
         return data.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards()
                 .stream().map(Card::getName).toList();
-    }
-
-    private void setupTopFive(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

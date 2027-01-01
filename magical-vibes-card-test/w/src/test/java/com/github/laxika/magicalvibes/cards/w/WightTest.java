@@ -5,10 +5,8 @@ import com.github.laxika.magicalvibes.cards.f.FeignDeath;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.PowerWordKill;
 import com.github.laxika.magicalvibes.cards.s.SilverRaven;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
@@ -37,10 +35,10 @@ class WightTest extends BaseCardTest {
     @Test
     @DisplayName("Exiles a creature it kills and creates a tapped Zombie")
     void killsCreatureAndCreatesTappedZombie() {
-        Permanent wight = addReadyCreature(player1, new Wight());
+        Permanent wight = addCreatureReady(player1, new Wight());
         GrizzlyBears blockerCard = new GrizzlyBears();
         blockerCard.setPower(1);
-        Permanent blocker = addReadyCreature(player2, blockerCard);
+        Permanent blocker = addCreatureReady(player2, blockerCard);
         wight.setAttacking(true);
         blocker.setBlocking(true);
         blockAttackerAt(blocker, 0);
@@ -64,10 +62,10 @@ class WightTest extends BaseCardTest {
     @Test
     @DisplayName("Its exile counts as a card exiled from a graveyard this turn")
     void exileIsRecordedAsGraveyardExile() {
-        Permanent wight = addReadyCreature(player1, new Wight());
+        Permanent wight = addCreatureReady(player1, new Wight());
         GrizzlyBears blockerCard = new GrizzlyBears();
         blockerCard.setPower(1);
-        Permanent blocker = addReadyCreature(player2, blockerCard);
+        Permanent blocker = addCreatureReady(player2, blockerCard);
         wight.setAttacking(true);
         blocker.setBlocking(true);
         blockAttackerAt(blocker, 0);
@@ -81,11 +79,11 @@ class WightTest extends BaseCardTest {
     @Test
     @DisplayName("Triggers when a creature it damaged dies later in the turn")
     void triggersWhenDamagedCreatureDiesLaterThisTurn() {
-        Permanent wight = addReadyCreature(player1, new Wight());
+        Permanent wight = addCreatureReady(player1, new Wight());
         GrizzlyBears blockerCard = new GrizzlyBears();
         blockerCard.setPower(1);
         blockerCard.setToughness(5);
-        Permanent blocker = addReadyCreature(player2, blockerCard);
+        Permanent blocker = addCreatureReady(player2, blockerCard);
         wight.setAttacking(true);
         blocker.setBlocking(true);
         blockAttackerAt(blocker, 0);
@@ -113,8 +111,8 @@ class WightTest extends BaseCardTest {
     @Test
     @DisplayName("Does not trigger when an undamaged creature dies")
     void doesNotTriggerForUndamagedCreature() {
-        addReadyCreature(player1, new Wight());
-        Permanent blocker = addReadyCreature(player2, new GrizzlyBears());
+        addCreatureReady(player1, new Wight());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -135,8 +133,8 @@ class WightTest extends BaseCardTest {
     @Test
     @DisplayName("Both Wights trigger when they kill each other simultaneously")
     void triggersWhenWightDiesSimultaneouslyWithDamagedCreature() {
-        Permanent attacker = addReadyCreature(player1, new Wight());
-        Permanent blocker = addReadyCreature(player2, new Wight());
+        Permanent attacker = addCreatureReady(player1, new Wight());
+        Permanent blocker = addCreatureReady(player2, new Wight());
         attacker.setAttacking(true);
         blocker.setBlocking(true);
         blockAttackerAt(blocker, 0);
@@ -186,8 +184,8 @@ class WightTest extends BaseCardTest {
     }
 
     private Permanent returnDamagedRavenBeforeWightTrigger() {
-        Permanent wight = addReadyCreature(player1, new Wight());
-        Permanent raven = addReadyCreature(player2, new SilverRaven());
+        Permanent wight = addCreatureReady(player1, new Wight());
+        Permanent raven = addCreatureReady(player2, new SilverRaven());
         harness.setLibrary(player2, List.of());
         harness.setHand(player2, List.of(new FeignDeath()));
         harness.addMana(player2, ManaColor.BLACK, 1);
@@ -205,12 +203,6 @@ class WightTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(findPermanents(player1, "Zombie")).isEmpty();
         return returned;
-    }
-
-    private Permanent addReadyCreature(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 
     private void resolveCombatAndTrigger() {

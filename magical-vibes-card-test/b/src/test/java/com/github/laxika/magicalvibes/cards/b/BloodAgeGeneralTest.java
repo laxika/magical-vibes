@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.WindSpirit;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -30,7 +29,7 @@ class BloodAgeGeneralTest extends BaseCardTest {
 
         spirit.setAttacking(true);
         nonSpirit.setAttacking(true);
-        harness.activateAbility(player1, indexOf(player1, general), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, general), null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, spirit)).isEqualTo(spiritPower + 1);
@@ -47,7 +46,7 @@ class BloodAgeGeneralTest extends BaseCardTest {
         int spiritPower = gqs.getEffectivePower(gd, spirit);
 
         spirit.setAttacking(true);
-        harness.activateAbility(player1, indexOf(player1, general), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, general), null, null);
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, spirit)).isEqualTo(spiritPower + 1);
 
@@ -66,7 +65,7 @@ class BloodAgeGeneralTest extends BaseCardTest {
         int spiritPower = gqs.getEffectivePower(gd, spirit);
 
         spirit.setAttacking(true);
-        harness.activateAbility(player1, indexOf(player1, general), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, general), null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, spirit)).isEqualTo(spiritPower + 1);
@@ -82,7 +81,7 @@ class BloodAgeGeneralTest extends BaseCardTest {
         int joiningPower = gqs.getEffectivePower(gd, joiningCombat);
         leavingCombat.setAttacking(true);
 
-        harness.activateAbility(player1, indexOf(player1, general), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, general), null, null);
         assertThat(general.isTapped()).isTrue();
         assertThat(gqs.getEffectivePower(gd, leavingCombat)).isEqualTo(leavingPower);
         leavingCombat.setAttacking(false);
@@ -103,7 +102,7 @@ class BloodAgeGeneralTest extends BaseCardTest {
         Permanent general = addCreatureReady(player1, new BloodAgeGeneral());
         int power = gqs.getEffectivePower(gd, general);
 
-        harness.activateAbility(player1, indexOf(player1, general), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, general), null, null);
         harness.passBothPriorities();
 
         assertThat(general.isTapped()).isTrue();
@@ -117,7 +116,7 @@ class BloodAgeGeneralTest extends BaseCardTest {
         Permanent general = addCreatureReady(player1, new BloodAgeGeneral());
         general.tap();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, general), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, general), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
     }
@@ -128,12 +127,9 @@ class BloodAgeGeneralTest extends BaseCardTest {
         Permanent general = harness.addToBattlefieldAndReturn(player1, new BloodAgeGeneral());
         general.setSummoningSick(true);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, general), null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, general), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(general.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
-    }
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

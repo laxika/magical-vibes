@@ -164,8 +164,6 @@ class SubwayTrainTest extends BaseCardTest {
     }
 
     private Permanent addReadyTrain() {
-        Permanent train = harness.addToBattlefieldAndReturn(player1, new SubwayTrain());
-        train.setSummoningSick(false);
-        return train;
+        return addCreatureReady(player1, new SubwayTrain());
     }
 }

@@ -153,8 +153,6 @@ class HornetCannonTest extends BaseCardTest {
     }
 
     private Permanent addHornetCannon(Player player) {
-        Permanent cannon = harness.addToBattlefieldAndReturn(player, new HornetCannon());
-        cannon.setSummoningSick(false);
-        return cannon;
+        return addCreatureReady(player, new HornetCannon());
     }
 }

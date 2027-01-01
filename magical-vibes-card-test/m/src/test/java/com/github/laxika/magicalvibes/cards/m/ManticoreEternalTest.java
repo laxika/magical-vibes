@@ -141,8 +141,7 @@ class ManticoreEternalTest extends BaseCardTest {
     }
 
     private Permanent prepareBlockedCombat() {
-        Permanent attacker = harness.addToBattlefieldAndReturn(player1, new ManticoreEternal());
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(player1, new ManticoreEternal());
         attacker.setAttacking(true);
         attacker.setAttackTarget(player2.getId());
         harness.setHand(player1, List.of());

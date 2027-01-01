@@ -146,8 +146,7 @@ class GreenGoblinNemesisTest extends BaseCardTest {
 
     private void prepareDiscard(com.github.laxika.magicalvibes.model.Card discardedCard,
             com.github.laxika.magicalvibes.model.Card libraryCard) {
-        Permanent scribe = harness.addToBattlefieldAndReturn(player1, new ZephyrScribe());
-        scribe.setSummoningSick(false);
+        addCreatureReady(player1, new ZephyrScribe());
         harness.setHand(player1, List.of(discardedCard));
         harness.setLibrary(player1, List.of(libraryCard));
         harness.addMana(player1, ManaColor.BLUE, 1);

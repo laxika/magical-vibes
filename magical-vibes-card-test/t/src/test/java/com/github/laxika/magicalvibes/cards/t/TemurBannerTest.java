@@ -148,8 +148,6 @@ class TemurBannerTest extends BaseCardTest {
     }
 
     private Permanent addReadyBanner() {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new TemurBanner());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, new TemurBanner());
     }
 }

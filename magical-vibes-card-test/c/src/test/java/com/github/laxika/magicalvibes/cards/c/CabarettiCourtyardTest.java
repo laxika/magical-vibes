@@ -48,7 +48,7 @@ class CabarettiCourtyardTest extends BaseCardTest {
         Card plains = new Plains();
         Card forest = new Forest();
         Card mountain = new Mountain();
-        setLibrary(plains, forest, mountain, new RunOutOfTown());
+        harness.setLibrary(player1, plains, forest, mountain, new RunOutOfTown());
 
         resolveToSearchPrompt();
 
@@ -67,7 +67,7 @@ class CabarettiCourtyardTest extends BaseCardTest {
         harness.setLife(player1, 20);
         playCourtyard();
         Card plains = new Plains();
-        setLibrary(plains, new Forest(), new Mountain());
+        harness.setLibrary(player1, plains, new Forest(), new Mountain());
 
         resolveToSearchPrompt();
         harness.handleCardChosen(player1, 0);
@@ -85,7 +85,7 @@ class CabarettiCourtyardTest extends BaseCardTest {
     void noMatchingLandDoesNotPrompt() {
         harness.setLife(player1, 20);
         playCourtyard();
-        setLibrary(new RunOutOfTown());
+        harness.setLibrary(player1, new RunOutOfTown());
 
         resolveToSearchPrompt();
 
@@ -99,7 +99,7 @@ class CabarettiCourtyardTest extends BaseCardTest {
         harness.setLife(player1, 20);
         playCourtyard();
         Card forest = new Forest();
-        setLibrary(forest);
+        harness.setLibrary(player1, forest);
 
         harness.passBothPriorities();
 
@@ -126,7 +126,7 @@ class CabarettiCourtyardTest extends BaseCardTest {
         harness.setLife(player2, 20);
         playCourtyard();
         Card mountain = new Mountain();
-        setLibrary(mountain);
+        harness.setLibrary(player1, mountain);
 
         resolveToSearchPrompt();
         harness.handleCardChosen(player1, -1);
@@ -143,7 +143,7 @@ class CabarettiCourtyardTest extends BaseCardTest {
     void emptyLibraryStillGainsLife() {
         harness.setLife(player1, 20);
         playCourtyard();
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         resolveToSearchPrompt();
 
@@ -156,7 +156,7 @@ class CabarettiCourtyardTest extends BaseCardTest {
     void excludesWrongBasicTypeAndNonbasicLand() {
         playCourtyard();
         Card forest = new Forest();
-        setLibrary(new Island(), new SparasHeadquarters(), forest);
+        harness.setLibrary(player1, new Island(), new SparasHeadquarters(), forest);
 
         resolveToSearchPrompt();
 
@@ -180,9 +180,5 @@ class CabarettiCourtyardTest extends BaseCardTest {
     private void resolveToSearchPrompt() {
         harness.passBothPriorities();
         harness.passBothPriorities();
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

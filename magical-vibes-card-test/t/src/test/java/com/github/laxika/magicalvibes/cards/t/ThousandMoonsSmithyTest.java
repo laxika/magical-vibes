@@ -196,15 +196,10 @@ class ThousandMoonsSmithyTest extends BaseCardTest {
 
     private Permanent addTransformedBarracks(Player player) {
         ThousandMoonsSmithy card = new ThousandMoonsSmithy();
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(player, card);
         permanent.setCard(card.getBackFaceCard());
         permanent.setTransformed(true);
         return permanent;
-    }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 
     private void advanceToPrecombatMain(Player player) {

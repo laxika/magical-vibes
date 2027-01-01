@@ -24,7 +24,7 @@ class CourageousOutriderTest extends BaseCardTest {
     @DisplayName("ETB offers the Human card among the top four")
     void etbOffersHumanCard() {
         Card human = humanCard();
-        setupTopFour(List.of(human, new GrizzlyBears(), new Shock(), new Forest()));
+        harness.setLibrary(player1, List.of(human, new GrizzlyBears(), new Shock(), new Forest()));
         castAndResolve();
 
         PendingInteraction.LibrarySearch search =
@@ -39,7 +39,7 @@ class CourageousOutriderTest extends BaseCardTest {
         Shock shock = new Shock();
         GrizzlyBears bears = new GrizzlyBears();
         Forest forest = new Forest();
-        setupTopFour(List.of(human, shock, bears, forest));
+        harness.setLibrary(player1, List.of(human, shock, bears, forest));
         castAndResolve();
 
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
@@ -60,7 +60,7 @@ class CourageousOutriderTest extends BaseCardTest {
         Shock shock = new Shock();
         GrizzlyBears bears = new GrizzlyBears();
         Forest forest = new Forest();
-        setupTopFour(List.of(human, shock, bears, forest));
+        harness.setLibrary(player1, List.of(human, shock, bears, forest));
         castAndResolve();
 
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(-1));
@@ -81,7 +81,7 @@ class CourageousOutriderTest extends BaseCardTest {
         GrizzlyBears bears = new GrizzlyBears();
         Forest forest = new Forest();
         Shock secondShock = new Shock();
-        setupTopFour(List.of(shock, bears, forest, secondShock));
+        harness.setLibrary(player1, List.of(shock, bears, forest, secondShock));
         castAndResolve();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
@@ -176,10 +176,6 @@ class CourageousOutriderTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
         harness.assertOnBattlefield(player1, "Courageous Outrider");
-    }
-
-    private void setupTopFour(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private Card humanCard() {

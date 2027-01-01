@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -33,10 +32,10 @@ class MessengerHawkTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, hawk)).isEqualTo(1);
 
         harness.setLibrary(player1, List.of(new Island(), new Island()));
-        draw(player1);
+        drawCard(player1);
         assertThat(gqs.getEffectivePower(gd, hawk)).isEqualTo(1);
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gqs.getEffectivePower(gd, hawk)).isEqualTo(3);
     }
 
@@ -46,8 +45,8 @@ class MessengerHawkTest extends BaseCardTest {
         Permanent hawk = harness.addToBattlefieldAndReturn(player1, new MessengerHawk());
         harness.setLibrary(player2, List.of(new Island(), new Island()));
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(gqs.getEffectivePower(gd, hawk)).isEqualTo(1);
     }
@@ -59,7 +58,7 @@ class MessengerHawkTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Island(), new Island()));
-        draw(player1);
+        drawCard(player1);
         Permanent clue = findPermanents(player1, "Clue").getFirst();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
@@ -78,14 +77,14 @@ class MessengerHawkTest extends BaseCardTest {
     @DisplayName("Draws before entering count and further draws do not stack the bonus")
     void countsEarlierDrawsWithoutStackingBonus() {
         harness.setLibrary(player1, List.of(new Island(), new Island(), new Island()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         Permanent hawk = harness.enterBattlefieldAndReturn(player1, new MessengerHawk());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, hawk)).isEqualTo(3);
-        draw(player1);
+        drawCard(player1);
         assertThat(gqs.getEffectivePower(gd, hawk)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, hawk)).isEqualTo(2);
     }
@@ -95,8 +94,8 @@ class MessengerHawkTest extends BaseCardTest {
     void powerBonusResetsNextTurn() {
         Permanent hawk = harness.addToBattlefieldAndReturn(player1, new MessengerHawk());
         harness.setLibrary(player1, List.of(new Island(), new Island()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         assertThat(gqs.getEffectivePower(gd, hawk)).isEqualTo(3);
 
         harness.setHand(player1, List.of());
@@ -104,9 +103,5 @@ class MessengerHawkTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, hawk)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, hawk)).isEqualTo(2);
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

@@ -124,9 +124,7 @@ class RiverDeltaTest extends BaseCardTest {
     }
 
     private Permanent addRiverDelta() {
-        Permanent riverDelta = harness.addToBattlefieldAndReturn(player1, new RiverDelta());
-        riverDelta.setSummoningSick(false);
-        return riverDelta;
+        return addCreatureReady(player1, new RiverDelta());
     }
 
     private int mana(ManaColor color) {

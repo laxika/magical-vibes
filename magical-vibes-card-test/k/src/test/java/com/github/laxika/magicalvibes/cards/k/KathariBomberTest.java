@@ -20,9 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class KathariBomberTest extends BaseCardTest {
 
     private Permanent addReadyBomber() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new KathariBomber());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player1, new KathariBomber());
     }
 
     // ===== When this creature deals combat damage to a player =====

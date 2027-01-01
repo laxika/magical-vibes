@@ -194,13 +194,6 @@ class ThunderheadGunnerTest extends BaseCardTest {
     }
 
     private void addReadyGunner(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ThunderheadGunner());
-        perm.setSummoningSick(false);
-    }
-
-    private void prepareMainPhase(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
+        addCreatureReady(player, new ThunderheadGunner());
     }
 }

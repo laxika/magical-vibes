@@ -144,9 +144,7 @@ class HarrierStrixTest extends BaseCardTest {
     }
 
     private Permanent addReadyHarrierStrix(Player player) {
-        Permanent harrier = harness.addToBattlefieldAndReturn(player, new HarrierStrix());
-        harrier.setSummoningSick(false);
-        return harrier;
+        return addCreatureReady(player, new HarrierStrix());
     }
 
 }

@@ -219,12 +219,6 @@ class JacobHaukenInspectorTest extends BaseCardTest {
         assertThat(gd.findExiledCard(spell.getId())).isNotNull();
     }
 
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private Permanent addInspectorReady() {
         return addCreatureReady(player1, new JacobHaukenInspector());
     }

@@ -190,10 +190,4 @@ class DetentionVortexTest extends BaseCardTest {
     private Permanent addAura(com.github.laxika.magicalvibes.model.Player controller) {
         return harness.addToBattlefieldAndReturn(controller, new DetentionVortex());
     }
-
-    private void prepareMainPhase(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

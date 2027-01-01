@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.a.ArmoredPegasus;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -24,10 +23,10 @@ class KeenEyedArchersTest extends BaseCardTest {
         Permanent flyer = addCreatureReady(player1, new ArmoredPegasus());
         Permanent archers = addCreatureReady(player2, new KeenEyedArchers());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, flyer)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, flyer)));
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, archers), indexOf(player1, flyer))));
+                battlefieldIndex(player2, archers), battlefieldIndex(player1, flyer))));
 
         assertThat(archers.isBlocking()).isTrue();
     }
@@ -38,10 +37,10 @@ class KeenEyedArchersTest extends BaseCardTest {
         Permanent flyer = addCreatureReady(player1, new ArmoredPegasus());
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, flyer)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, flyer)));
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, bears), indexOf(player1, flyer)))))
+                battlefieldIndex(player2, bears), battlefieldIndex(player1, flyer)))))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -51,10 +50,10 @@ class KeenEyedArchersTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         Permanent archers = addCreatureReady(player2, new KeenEyedArchers());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, bears)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, bears)));
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, archers), indexOf(player1, bears))));
+                battlefieldIndex(player2, archers), battlefieldIndex(player1, bears))));
 
         assertThat(archers.isBlocking()).isTrue();
     }
@@ -65,15 +64,11 @@ class KeenEyedArchersTest extends BaseCardTest {
         Permanent archers = addCreatureReady(player1, new KeenEyedArchers());
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
 
-        declareAttackersAndPrepareBlockers(List.of(indexOf(player1, archers)));
+        declareAttackersAndPrepareBlockers(List.of(battlefieldIndex(player1, archers)));
 
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, bears), indexOf(player1, archers))));
+                battlefieldIndex(player2, bears), battlefieldIndex(player1, archers))));
 
         assertThat(bears.isBlocking()).isTrue();
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

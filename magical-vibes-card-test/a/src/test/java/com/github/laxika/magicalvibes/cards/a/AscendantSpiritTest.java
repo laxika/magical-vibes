@@ -38,12 +38,6 @@ class AscendantSpiritTest extends BaseCardTest {
         pool.add(ManaColor.BLUE, amount, ManaProvenance.of(ManaSourceTrait.SNOW));
     }
 
-    private void resetPriority() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Snow mana is required to activate the first ability")
     void requiresSnowMana() {
@@ -67,7 +61,7 @@ class AscendantSpiritTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, spirit)).isEqualTo(3);
         assertThat(PermanentGrants.subtypesOf(gd, spirit)).contains(CardSubtype.WARRIOR);
 
-        resetPriority();
+        prepareMainPhase();
         addSnowMana(3);
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
@@ -77,11 +71,11 @@ class AscendantSpiritTest extends BaseCardTest {
         assertThat(spirit.getCounterCount(CounterType.FLYING)).isEqualTo(1);
         assertThat(PermanentGrants.subtypesOf(gd, spirit)).contains(CardSubtype.ANGEL);
 
-        resetPriority();
+        prepareMainPhase();
         addSnowMana(8);
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
-        resetPriority();
+        prepareMainPhase();
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
 
@@ -102,7 +96,7 @@ class AscendantSpiritTest extends BaseCardTest {
         assertThat(spirit.getCounterCount(CounterType.FLYING)).isZero();
         assertThat(gqs.getEffectivePower(gd, spirit)).isEqualTo(1);
 
-        resetPriority();
+        prepareMainPhase();
         addSnowMana(4);
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
@@ -119,13 +113,13 @@ class AscendantSpiritTest extends BaseCardTest {
         addSnowMana(2 + 3 + 8);
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
-        resetPriority();
+        prepareMainPhase();
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        resetPriority();
+        prepareMainPhase();
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
-        resetPriority();
+        prepareMainPhase();
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
 
@@ -145,10 +139,10 @@ class AscendantSpiritTest extends BaseCardTest {
         addSnowMana(11);
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
-        resetPriority();
+        prepareMainPhase();
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
-        resetPriority();
+        prepareMainPhase();
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
 
@@ -156,7 +150,7 @@ class AscendantSpiritTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, spirit)).isEqualTo(3);
         assertThat(spirit.getCounterCount(CounterType.FLYING)).isEqualTo(1);
         assertThat(gqs.hasEffectiveSubtype(gd, spirit, CardSubtype.WARRIOR)).isTrue();
-        resetPriority();
+        prepareMainPhase();
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
 
@@ -226,7 +220,7 @@ class AscendantSpiritTest extends BaseCardTest {
         assertThat(gqs.effectiveCreatureSubtypes(gd, spirit))
                 .containsExactlyInAnyOrder(CardSubtype.SPIRIT, CardSubtype.WARRIOR);
 
-        resetPriority();
+        prepareMainPhase();
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
         assertThat(spirit.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

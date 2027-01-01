@@ -87,8 +87,7 @@ class IdyllicBeachfrontTest extends BaseCardTest {
     }
 
     private void tapFor(ManaColor color, int abilityIndex) {
-        Permanent land = harness.addToBattlefieldAndReturn(player1, new IdyllicBeachfront());
-        land.setSummoningSick(false);
+        Permanent land = addCreatureReady(player1, new IdyllicBeachfront());
 
         harness.activateAbility(player1, 0, abilityIndex, null, null);
 

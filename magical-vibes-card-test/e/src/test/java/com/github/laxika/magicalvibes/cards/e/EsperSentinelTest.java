@@ -25,7 +25,7 @@ class EsperSentinelTest extends BaseCardTest {
     @DisplayName("Triggers on an opponent's first noncreature spell each turn")
     void triggersOnFirstOpponentNoncreatureSpell() {
         harness.addToBattlefield(player1, new EsperSentinel());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.setHand(player2, List.of(new GrizzlyBears(), new MindStone(), new MindStone()));
         harness.addMana(player2, ManaColor.GREEN, 1);
@@ -51,7 +51,7 @@ class EsperSentinelTest extends BaseCardTest {
     void usesPowerAsPaymentAmount() {
         harness.addToBattlefield(player1, new HonorOfThePure());
         harness.addToBattlefield(player1, new EsperSentinel());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.setHand(player2, List.of(new MindStone()));
         harness.addMana(player2, ManaColor.COLORLESS, 4);
@@ -70,7 +70,7 @@ class EsperSentinelTest extends BaseCardTest {
     void drawsWhenOpponentCannotPayPower() {
         harness.addToBattlefield(player1, new HonorOfThePure());
         harness.addToBattlefield(player1, new EsperSentinel());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
 
         harness.setHand(player2, List.of(new MindStone()));
         harness.addMana(player2, ManaColor.COLORLESS, 3);
@@ -85,7 +85,7 @@ class EsperSentinelTest extends BaseCardTest {
     @DisplayName("Declining payment causes a mandatory draw")
     void drawsAutomaticallyWhenOpponentDeclinesPayment() {
         harness.addToBattlefield(player1, new EsperSentinel());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new SealOfRemoval()));
         harness.addMana(player2, ManaColor.BLUE, 2);
         int handBefore = gd.playerHands.get(player1.getId()).size();
@@ -117,7 +117,7 @@ class EsperSentinelTest extends BaseCardTest {
     @Test
     @DisplayName("A first spell cast before Sentinel enters still counts")
     void doesNotTriggerAfterOpponentsFirstSpellWasAlreadyCast() {
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new SealOfRemoval(), new SealOfRemoval()));
         harness.addMana(player2, ManaColor.BLUE, 2);
         harness.castEnchantment(player2, 0);
@@ -134,7 +134,7 @@ class EsperSentinelTest extends BaseCardTest {
     @DisplayName("Payment uses power at resolution after power changes")
     void usesPowerAtResolution() {
         harness.addToBattlefield(player1, new EsperSentinel());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new SealOfRemoval()));
         harness.addMana(player2, ManaColor.BLUE, 3);
         harness.castEnchantment(player2, 0);
@@ -154,7 +154,7 @@ class EsperSentinelTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HonorOfThePure());
         var sentinel = harness.addToBattlefieldAndReturn(player1, new EsperSentinel());
         harness.addToBattlefield(player1, new SealOfRemoval());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new SealOfRemoval()));
         harness.addMana(player2, ManaColor.BLUE, 3);
         harness.castEnchantment(player2, 0);
@@ -176,7 +176,7 @@ class EsperSentinelTest extends BaseCardTest {
         var sentinel = harness.addToBattlefieldAndReturn(player1, new EsperSentinel());
         var aura = harness.addToBattlefieldAndReturn(player1, new ShatteredEgo());
         aura.setAttachedTo(sentinel.getId());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new SealOfRemoval()));
         harness.addMana(player2, ManaColor.BLUE, 1);
         int handBefore = gd.playerHands.get(player1.getId()).size();
@@ -195,7 +195,7 @@ class EsperSentinelTest extends BaseCardTest {
         var sentinel = harness.addToBattlefieldAndReturn(player1, new EsperSentinel());
         var aura = harness.addToBattlefieldAndReturn(player1, new ShatteredEgo());
         aura.setAttachedTo(sentinel.getId());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new SealOfRemoval()));
         harness.addMana(player2, ManaColor.BLUE, 1);
         int handBefore = gd.playerHands.get(player1.getId()).size();
@@ -212,7 +212,7 @@ class EsperSentinelTest extends BaseCardTest {
     void multipleSentinelsRequireSeparatePayments() {
         harness.addToBattlefield(player1, new EsperSentinel());
         harness.addToBattlefield(player1, new EsperSentinel());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new SealOfRemoval()));
         harness.addMana(player2, ManaColor.BLUE, 3);
         int handBefore = gd.playerHands.get(player1.getId()).size();
@@ -232,7 +232,7 @@ class EsperSentinelTest extends BaseCardTest {
     @DisplayName("The first noncreature spell triggers again on a later turn")
     void firstSpellCountResetsEachTurn() {
         harness.addToBattlefield(player1, new EsperSentinel());
-        prepareOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new SealOfRemoval()));
         harness.addMana(player2, ManaColor.BLUE, 2);
         harness.castEnchantment(player2, 0);
@@ -251,11 +251,5 @@ class EsperSentinelTest extends BaseCardTest {
         assertThat(gd.stack.getLast().getEntryType()).isEqualTo(StackEntryType.TRIGGERED_ABILITY);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
-    }
-
-    private void prepareOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

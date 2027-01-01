@@ -253,10 +253,6 @@ class VedalkenShacklesTest extends BaseCardTest {
         }
     }
 
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
-    }
-
     private void advanceToNextTurnWithMayChoice(Player currentActivePlayer, boolean acceptUntap) {
         harness.forceActivePlayer(currentActivePlayer);
         harness.forceStep(TurnStep.END_STEP);

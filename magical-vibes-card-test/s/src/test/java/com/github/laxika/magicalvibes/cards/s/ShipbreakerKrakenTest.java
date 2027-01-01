@@ -145,9 +145,7 @@ class ShipbreakerKrakenTest extends BaseCardTest {
     }
 
     private Permanent addReadyKraken() {
-        Permanent kraken = harness.addToBattlefieldAndReturn(player1, new ShipbreakerKraken());
-        kraken.setSummoningSick(false);
-        return kraken;
+        return addCreatureReady(player1, new ShipbreakerKraken());
     }
 
     private void addMonstrosityMana() {

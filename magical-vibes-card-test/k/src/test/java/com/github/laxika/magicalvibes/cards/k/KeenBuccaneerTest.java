@@ -123,9 +123,7 @@ class KeenBuccaneerTest extends BaseCardTest {
     }
 
     private Permanent addBuccaneer() {
-        Permanent buccaneer = harness.addToBattlefieldAndReturn(player1, new KeenBuccaneer());
-        buccaneer.setSummoningSick(false);
-        return buccaneer;
+        return addCreatureReady(player1, new KeenBuccaneer());
     }
 
     private void addExhaustMana() {

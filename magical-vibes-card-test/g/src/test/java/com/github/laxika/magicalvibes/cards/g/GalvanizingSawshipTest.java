@@ -146,8 +146,4 @@ class GalvanizingSawshipTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, sawship, Keyword.FLYING)).isFalse();
         assertThat(gqs.hasKeyword(gd, sawship, Keyword.HASTE)).isFalse();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

@@ -164,9 +164,7 @@ class CementShoesTest extends BaseCardTest {
     }
 
     private Permanent addShoesReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CementShoes());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new CementShoes());
     }
 
 }

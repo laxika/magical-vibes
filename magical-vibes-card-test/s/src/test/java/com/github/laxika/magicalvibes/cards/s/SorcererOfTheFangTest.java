@@ -159,9 +159,7 @@ class SorcererOfTheFangTest extends BaseCardTest {
     }
 
     private Permanent addReadySorcerer(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new SorcererOfTheFang());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new SorcererOfTheFang());
     }
 
     private Permanent addPlaneswalker(Player player, int loyalty) {

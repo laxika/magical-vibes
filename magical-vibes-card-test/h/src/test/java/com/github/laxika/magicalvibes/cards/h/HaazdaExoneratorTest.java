@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.b.BlessingOfTheNephilim;
 import com.github.laxika.magicalvibes.cards.m.MistralCharger;
 import com.github.laxika.magicalvibes.cards.s.SealOfDoom;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -130,11 +129,5 @@ class HaazdaExoneratorTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Blessing of the Nephilim");
         harness.assertInGraveyard(player1, "Haazda Exonerator");
         harness.assertInGraveyard(player1, "Blessing of the Nephilim");
-    }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

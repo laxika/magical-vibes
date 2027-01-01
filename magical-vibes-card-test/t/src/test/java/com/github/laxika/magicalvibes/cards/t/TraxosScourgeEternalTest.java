@@ -86,8 +86,7 @@ class TraxosScourgeEternalTest extends BaseCardTest {
     }
 
     private Permanent addTappedTraxos() {
-        Permanent perm = harness.addToBattlefieldAndReturn(player1, new TraxosScourgeEternal());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player1, new TraxosScourgeEternal());
         perm.tap();
         return perm;
     }

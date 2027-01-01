@@ -214,8 +214,7 @@ class CivilizedScholarTest extends BaseCardTest {
      * and returns the permanent.
      */
     private Permanent createTransformedBrute(Player player) {
-        Permanent scholar = harness.addToBattlefieldAndReturn(player, new CivilizedScholar());
-        scholar.setSummoningSick(false);
+        Permanent scholar = addCreatureReady(player, new CivilizedScholar());
 
         harness.setHand(player, List.of(new WalkingCorpse()));
         harness.setLibrary(player, List.of(new ThinkTwice()));

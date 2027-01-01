@@ -103,8 +103,6 @@ class SleddingOtterPenguinTest extends BaseCardTest {
     }
 
     private Permanent addPenguin(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SleddingOtterPenguin());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SleddingOtterPenguin());
     }
 }

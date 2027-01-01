@@ -163,10 +163,4 @@ class TallowispTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Tallowisp");
         harness.assertNotInHand(player1, "Phantom Wings");
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

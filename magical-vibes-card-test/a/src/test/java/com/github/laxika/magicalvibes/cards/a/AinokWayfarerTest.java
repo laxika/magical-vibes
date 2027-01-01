@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.cards.s.Shock;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -25,7 +24,7 @@ class AinokWayfarerTest extends BaseCardTest {
     @DisplayName("ETB mills three and offers a milled land for the hand")
     void acceptsMilledLand() {
         Plains plains = new Plains();
-        setLibrary(plains, new Forest(), new AinokWayfarer());
+        harness.setLibrary(player1, plains, new Forest(), new AinokWayfarer());
 
         Permanent wayfarer = castAndResolveEtb();
 
@@ -41,7 +40,7 @@ class AinokWayfarerTest extends BaseCardTest {
     @DisplayName("Declining a milled land puts a +1/+1 counter on Ainok Wayfarer")
     void declinesMilledLandAndGetsCounter() {
         Plains plains = new Plains();
-        setLibrary(plains, new Forest(), new AinokWayfarer());
+        harness.setLibrary(player1, plains, new Forest(), new AinokWayfarer());
 
         Permanent wayfarer = castAndResolveEtb();
         chooseOfferedCards(player1);
@@ -54,7 +53,7 @@ class AinokWayfarerTest extends BaseCardTest {
     @Test
     @DisplayName("No milled land automatically puts a +1/+1 counter on Ainok Wayfarer")
     void noMilledLandGetsCounter() {
-        setLibrary(new AinokWayfarer(), new AinokWayfarer(), new AinokWayfarer());
+        harness.setLibrary(player1, new AinokWayfarer(), new AinokWayfarer(), new AinokWayfarer());
 
         Permanent wayfarer = castAndResolveEtb();
 
@@ -69,7 +68,7 @@ class AinokWayfarerTest extends BaseCardTest {
         Plains plains = new Plains();
         Forest forest = new Forest();
         AinokWayfarer nonland = new AinokWayfarer();
-        setLibrary(plains, forest, nonland);
+        harness.setLibrary(player1, plains, forest, nonland);
 
         Permanent wayfarer = castAndResolveEtb();
         chooseOfferedCards(player1, 1);
@@ -85,7 +84,7 @@ class AinokWayfarerTest extends BaseCardTest {
     void cannotReturnPreviouslyMilledLand() {
         Plains oldLand = new Plains();
         harness.setGraveyard(player1, List.of(oldLand));
-        setLibrary(new AinokWayfarer(), new AinokWayfarer(), new AinokWayfarer());
+        harness.setLibrary(player1, new AinokWayfarer(), new AinokWayfarer(), new AinokWayfarer());
 
         Permanent wayfarer = castAndResolveEtb();
 
@@ -99,7 +98,7 @@ class AinokWayfarerTest extends BaseCardTest {
     @DisplayName("A land can be returned when fewer than three cards remain")
     void returnsLandFromShortLibrary() {
         Forest forest = new Forest();
-        setLibrary(forest);
+        harness.setLibrary(player1, forest);
 
         Permanent wayfarer = castAndResolveEtb();
         chooseOfferedCards(player1, 0);
@@ -114,7 +113,7 @@ class AinokWayfarerTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library still results in a counter")
     void emptyLibraryGetsCounter() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         Permanent wayfarer = castAndResolveEtb();
 
@@ -129,7 +128,7 @@ class AinokWayfarerTest extends BaseCardTest {
     void returnsLandMilledIntoExile() {
         Forest forest = new Forest();
         harness.addToBattlefield(player2, new RestInPeace());
-        setLibrary(new AinokWayfarer(), forest, new AinokWayfarer());
+        harness.setLibrary(player1, new AinokWayfarer(), forest, new AinokWayfarer());
 
         Permanent wayfarer = castAndResolveEtb();
         assertThat(gd.findExiledCard(forest.getId())).isNotNull();
@@ -145,7 +144,7 @@ class AinokWayfarerTest extends BaseCardTest {
     @DisplayName("A milled land can be put into hand after Ainok Wayfarer dies in response")
     void returnsLandAfterSourceDies() {
         Forest forest = new Forest();
-        setLibrary(forest, new Plains(), new AinokWayfarer());
+        harness.setLibrary(player1, forest, new Plains(), new AinokWayfarer());
         castAndKillInResponse();
 
         harness.passBothPriorities();
@@ -161,7 +160,7 @@ class AinokWayfarerTest extends BaseCardTest {
     void declinesLandAfterSourceDies() {
         Forest forest = new Forest();
         Permanent other = addCreatureReady(player1, new AinokWayfarer());
-        setLibrary(forest, new Plains(), new AinokWayfarer());
+        harness.setLibrary(player1, forest, new Plains(), new AinokWayfarer());
         castAndKillInResponse();
 
         harness.passBothPriorities();
@@ -192,9 +191,5 @@ class AinokWayfarerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         return findPermanent(player1, "Ainok Wayfarer");
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

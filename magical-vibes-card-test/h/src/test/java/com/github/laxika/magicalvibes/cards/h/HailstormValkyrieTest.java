@@ -116,9 +116,7 @@ class HailstormValkyrieTest extends BaseCardTest {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
-        Permanent valkyrie = harness.addToBattlefieldAndReturn(player, new HailstormValkyrie());
-        valkyrie.setSummoningSick(false);
-        return valkyrie;
+        return addCreatureReady(player, new HailstormValkyrie());
     }
 
     private void addSnowMana(int amount) {

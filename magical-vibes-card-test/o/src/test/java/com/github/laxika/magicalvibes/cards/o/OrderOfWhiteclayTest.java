@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -30,7 +29,7 @@ class OrderOfWhiteclayTest extends BaseCardTest {
         Card target = new BallynockCohort();
         harness.setGraveyard(player1, List.of(target));
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(target.getId()));
         harness.passBothPriorities();
@@ -50,7 +49,7 @@ class OrderOfWhiteclayTest extends BaseCardTest {
         Card target = new BallynockCohort();
         harness.setGraveyard(player1, List.of(target));
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() ->
                 harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(target.getId())))
@@ -67,7 +66,7 @@ class OrderOfWhiteclayTest extends BaseCardTest {
         Card target = new WoodfallPrimus();
         harness.setGraveyard(player1, List.of(target));
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() ->
                 harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(target.getId())))
@@ -83,7 +82,7 @@ class OrderOfWhiteclayTest extends BaseCardTest {
         Card target = new ElsewhereFlask();
         harness.setGraveyard(player1, List.of(target));
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() ->
                 harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(target.getId())))
@@ -99,7 +98,7 @@ class OrderOfWhiteclayTest extends BaseCardTest {
         Card target = new BallynockCohort();
         harness.setGraveyard(player2, List.of(target));
 
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() ->
                 harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(target.getId())))
@@ -113,7 +112,7 @@ class OrderOfWhiteclayTest extends BaseCardTest {
         Card target = new BallynockCohort();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.WHITE, 3);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() ->
                 harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(target.getId())))
@@ -130,7 +129,7 @@ class OrderOfWhiteclayTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(target.getId()));
 
@@ -154,7 +153,7 @@ class OrderOfWhiteclayTest extends BaseCardTest {
         Card target = new BallynockCohort();
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.WHITE, 3);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(target.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(order);
@@ -171,7 +170,7 @@ class OrderOfWhiteclayTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(target));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        enterMainWithPriority(player1);
+        prepareMainPhase(player1);
 
         assertThatThrownBy(() ->
                 harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(target.getId())))
@@ -185,11 +184,5 @@ class OrderOfWhiteclayTest extends BaseCardTest {
         Permanent perm = addCreatureReady(player, card);
         perm.tap();
         return perm;
-    }
-
-    private void enterMainWithPriority(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

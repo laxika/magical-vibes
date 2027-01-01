@@ -214,9 +214,7 @@ class MammothHarnessTest extends BaseCardTest {
     }
 
     private Permanent addHarness(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new MammothHarness());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new MammothHarness());
     }
 
     private Permanent addHarnessAttachedTo(Player player, Permanent creature) {

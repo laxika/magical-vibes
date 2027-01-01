@@ -120,7 +120,7 @@ class SealAwayTest extends BaseCardTest {
                 null, null, Duration.PERMANENT, 0));
         castAndResolve(creature.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(creature.getCard());
-        resetForFollowUpSpell();
+        prepareMainPhase();
         harness.setHand(player2, List.of(new InvokeTheDivine()));
         harness.addMana(player2, ManaColor.WHITE, 3);
         harness.castAndResolveInstant(player2, 0, harness.getPermanentId(player1, "Seal Away"));
@@ -154,15 +154,6 @@ class SealAwayTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, targetId);
         harness.passBothPriorities(); // resolve enchantment spell -> Seal Away enters, ETB on stack
         harness.passBothPriorities(); // resolve ETB trigger -> exile target
-    }
-
-    /**
-     * Resets game state to allow casting more spells after castAndResolve.
-     */
-    private void resetForFollowUpSpell() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
     @Test
@@ -222,7 +213,7 @@ class SealAwayTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .anyMatch(c -> c.getName().equals("Cabal Evangel"));
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Destroy Seal Away with InvokeTheDivine
         harness.setHand(player2, List.of(new InvokeTheDivine()));
@@ -246,7 +237,7 @@ class SealAwayTest extends BaseCardTest {
         Permanent creature = addTappedOpponentCreature();
         castAndResolve(creature.getId());
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Bounce Seal Away with BlinkOfAnEye
         harness.setHand(player2, List.of(new BlinkOfAnEye()));
@@ -270,7 +261,7 @@ class SealAwayTest extends BaseCardTest {
         Permanent creature = addTappedOpponentCreature();
         castAndResolve(creature.getId());
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Destroy Seal Away
         harness.setHand(player2, List.of(new InvokeTheDivine()));
@@ -289,7 +280,7 @@ class SealAwayTest extends BaseCardTest {
         Permanent creature = addTappedOpponentCreature();
         castAndResolve(creature.getId());
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Destroy Seal Away
         harness.setHand(player2, List.of(new InvokeTheDivine()));
@@ -313,7 +304,7 @@ class SealAwayTest extends BaseCardTest {
         // Tracking entry should exist
         assertThat(gd.exileReturnOnPermanentLeave).isNotEmpty();
 
-        resetForFollowUpSpell();
+        prepareMainPhase();
 
         // Destroy Seal Away
         harness.setHand(player2, List.of(new InvokeTheDivine()));

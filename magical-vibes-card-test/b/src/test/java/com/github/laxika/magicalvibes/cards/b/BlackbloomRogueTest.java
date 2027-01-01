@@ -26,11 +26,11 @@ class BlackbloomRogueTest extends BaseCardTest {
         Permanent rogue = harness.addToBattlefieldAndReturn(player1, new BlackbloomRogue());
         harness.setGraveyard(player2, graveyardOfSize(7));
 
-        assertStats(rogue, 2, 3);
+        assertPowerToughness(rogue, 2, 3);
 
         harness.setGraveyard(player2, graveyardOfSize(8));
 
-        assertStats(rogue, 5, 3);
+        assertPowerToughness(rogue, 5, 3);
     }
 
     @Test
@@ -39,7 +39,7 @@ class BlackbloomRogueTest extends BaseCardTest {
         Permanent rogue = harness.addToBattlefieldAndReturn(player1, new BlackbloomRogue());
         harness.setGraveyard(player1, graveyardOfSize(8));
 
-        assertStats(rogue, 2, 3);
+        assertPowerToughness(rogue, 2, 3);
     }
 
     @Test
@@ -48,11 +48,11 @@ class BlackbloomRogueTest extends BaseCardTest {
         Permanent rogue = harness.addToBattlefieldAndReturn(player1, new BlackbloomRogue());
         harness.setGraveyard(player2, graveyardOfSize(9));
 
-        assertStats(rogue, 5, 3);
+        assertPowerToughness(rogue, 5, 3);
 
         harness.setGraveyard(player2, graveyardOfSize(7));
 
-        assertStats(rogue, 2, 3);
+        assertPowerToughness(rogue, 2, 3);
     }
 
     @Test
@@ -60,10 +60,10 @@ class BlackbloomRogueTest extends BaseCardTest {
     void opponentRelativeToController() {
         Permanent rogue = harness.addToBattlefieldAndReturn(player2, new BlackbloomRogue());
         harness.setGraveyard(player2, graveyardOfSize(8));
-        assertStats(rogue, 2, 3);
+        assertPowerToughness(rogue, 2, 3);
 
         harness.setGraveyard(player1, graveyardOfSize(8));
-        assertStats(rogue, 5, 3);
+        assertPowerToughness(rogue, 5, 3);
     }
 
     @Test
@@ -79,7 +79,7 @@ class BlackbloomRogueTest extends BaseCardTest {
 
         Permanent rogue = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(rogue.isTapped()).isFalse();
-        assertStats(rogue, 5, 3);
+        assertPowerToughness(rogue, 5, 3);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
     }
 
@@ -150,10 +150,5 @@ class BlackbloomRogueTest extends BaseCardTest {
             cards.add(new BlackbloomRogue());
         }
         return cards;
-    }
-
-    private void assertStats(Permanent rogue, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, rogue)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, rogue)).isEqualTo(toughness);
     }
 }

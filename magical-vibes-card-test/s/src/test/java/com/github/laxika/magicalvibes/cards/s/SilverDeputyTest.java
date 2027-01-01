@@ -24,7 +24,7 @@ class SilverDeputyTest extends BaseCardTest {
         Card nonMatch = new SterlingHound();
         Card forest = new Forest();
         Card desert = new BristlingBackwoods();
-        setLibrary(nonMatch, forest, desert);
+        harness.setLibrary(player1, nonMatch, forest, desert);
 
         castSilverDeputy();
         resolveAllTriggers();
@@ -45,7 +45,7 @@ class SilverDeputyTest extends BaseCardTest {
     @Test
     void etbSearchMayBeDeclined() {
         Card forest = new Forest();
-        setLibrary(forest);
+        harness.setLibrary(player1, forest);
 
         castSilverDeputy();
         resolveAllTriggers();
@@ -60,7 +60,7 @@ class SilverDeputyTest extends BaseCardTest {
         Permanent deputy = addCreatureReady(player1, new SilverDeputy());
         Permanent target = addCreatureReady(player1, new SterlingHound());
 
-        harness.activateAbility(player1, indexOf(deputy), null, target.getId());
+        harness.activateAbility(player1, battlefieldIndex(deputy), null, target.getId());
         harness.passBothPriorities();
 
         assertThat(deputy.isTapped()).isTrue();
@@ -78,7 +78,7 @@ class SilverDeputyTest extends BaseCardTest {
         Permanent deputy = addCreatureReady(player1, new SilverDeputy());
         Permanent target = addCreatureReady(player2, new SterlingHound());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(deputy), null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(deputy), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -89,7 +89,7 @@ class SilverDeputyTest extends BaseCardTest {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.UPKEEP);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(deputy), null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(deputy), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -97,7 +97,7 @@ class SilverDeputyTest extends BaseCardTest {
     void etbCanChooseAndRevealBasicLand() {
         Card forest = new Forest();
         Card nonMatch = new SterlingHound();
-        setLibrary(nonMatch, forest);
+        harness.setLibrary(player1, nonMatch, forest);
 
         castSilverDeputy();
         resolveAllTriggers();
@@ -114,7 +114,7 @@ class SilverDeputyTest extends BaseCardTest {
     void etbMayFailToFindEvenWhenMatchingLandExists() {
         Card forest = new Forest();
         Card desert = new BristlingBackwoods();
-        setLibrary(forest, desert);
+        harness.setLibrary(player1, forest, desert);
 
         castSilverDeputy();
         resolveAllTriggers();
@@ -129,7 +129,7 @@ class SilverDeputyTest extends BaseCardTest {
     @Test
     void etbSearchWithNoMatchingCardsCompletesAndKeepsLibraryCards() {
         Card nonMatch = new SterlingHound();
-        setLibrary(nonMatch);
+        harness.setLibrary(player1, nonMatch);
 
         castSilverDeputy();
         resolveAllTriggers();
@@ -142,7 +142,7 @@ class SilverDeputyTest extends BaseCardTest {
 
     @Test
     void etbSearchWithEmptyLibraryCompletes() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         castSilverDeputy();
         resolveAllTriggers();
@@ -156,7 +156,7 @@ class SilverDeputyTest extends BaseCardTest {
     void activatedAbilityCanTargetDeputyItself() {
         Permanent deputy = addCreatureReady(player1, new SilverDeputy());
 
-        harness.activateAbility(player1, indexOf(deputy), null, deputy.getId());
+        harness.activateAbility(player1, battlefieldIndex(deputy), null, deputy.getId());
         harness.passBothPriorities();
 
         assertThat(deputy.isTapped()).isTrue();
@@ -169,7 +169,7 @@ class SilverDeputyTest extends BaseCardTest {
         Permanent deputy = harness.addToBattlefieldAndReturn(player1, new SilverDeputy());
         Permanent target = addCreatureReady(player1, new SterlingHound());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(deputy), null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(deputy), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(deputy.isTapped()).isFalse();
     }
@@ -180,7 +180,7 @@ class SilverDeputyTest extends BaseCardTest {
         deputy.tap();
         Permanent target = addCreatureReady(player1, new SterlingHound());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(deputy), null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(deputy), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -192,7 +192,7 @@ class SilverDeputyTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(deputy), null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(deputy), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -202,7 +202,7 @@ class SilverDeputyTest extends BaseCardTest {
         Permanent target = addCreatureReady(player1, new SterlingHound());
         castSilverDeputy();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(deputy), null, target.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(deputy), null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(deputy.isTapped()).isFalse();
     }
@@ -212,7 +212,7 @@ class SilverDeputyTest extends BaseCardTest {
         Permanent deputy = addCreatureReady(player1, new SilverDeputy());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(deputy), null, land.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(deputy), null, land.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -220,13 +220,5 @@ class SilverDeputyTest extends BaseCardTest {
         harness.setHand(player1, List.of(new SilverDeputy()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castCreature(player1, 0);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

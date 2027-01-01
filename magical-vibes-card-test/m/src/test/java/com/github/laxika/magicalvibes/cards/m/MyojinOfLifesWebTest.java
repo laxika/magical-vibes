@@ -217,8 +217,7 @@ class MyojinOfLifesWebTest extends BaseCardTest {
     }
 
     private Permanent addReadyMyojin(Player player) {
-        Permanent myojin = harness.addToBattlefieldAndReturn(player, new MyojinOfLifesWeb());
-        myojin.setSummoningSick(false);
+        Permanent myojin = addCreatureReady(player, new MyojinOfLifesWeb());
         myojin.setCounterCount(CounterType.DIVINITY, 1);
         return myojin;
     }

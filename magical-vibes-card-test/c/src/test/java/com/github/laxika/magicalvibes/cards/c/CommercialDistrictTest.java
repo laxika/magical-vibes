@@ -111,8 +111,6 @@ class CommercialDistrictTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
     private Permanent addReadyDistrict() {
-        Permanent district = harness.addToBattlefieldAndReturn(player1, new CommercialDistrict());
-        district.setSummoningSick(false);
-        return district;
+        return addCreatureReady(player1, new CommercialDistrict());
     }
 }

@@ -22,7 +22,7 @@ class FaerieMechanistTest extends BaseCardTest {
     @Test
     @DisplayName("ETB offers only the artifact card among the top three")
     void etbOffersOnlyArtifact() {
-        setupTopCards(List.of(new FaerieMechanist(), new AvenSquire(), new RuptureSpire()));
+        harness.setLibrary(player1, List.of(new FaerieMechanist(), new AvenSquire(), new RuptureSpire()));
         castAndResolveEtb();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
@@ -35,7 +35,7 @@ class FaerieMechanistTest extends BaseCardTest {
     @Test
     @DisplayName("Choosing the artifact puts it into hand, rest go on bottom")
     void choosingArtifactPutsIntoHand() {
-        setupTopCards(List.of(new FaerieMechanist(), new AvenSquire(), new RuptureSpire()));
+        harness.setLibrary(player1, List.of(new FaerieMechanist(), new AvenSquire(), new RuptureSpire()));
         castAndResolveEtb();
 
         harness.handleCardChosen(player1, 0);
@@ -48,7 +48,7 @@ class FaerieMechanistTest extends BaseCardTest {
     @Test
     @DisplayName("Declining puts nothing in hand and orders all three on bottom")
     void decliningReordersAllToBottom() {
-        setupTopCards(List.of(new FaerieMechanist(), new AvenSquire(), new RuptureSpire()));
+        harness.setLibrary(player1, List.of(new FaerieMechanist(), new AvenSquire(), new RuptureSpire()));
         castAndResolveEtb();
 
         harness.handleCardChosen(player1, -1);
@@ -61,7 +61,7 @@ class FaerieMechanistTest extends BaseCardTest {
     @Test
     @DisplayName("With no artifact among the top three, they are put on bottom directly")
     void noArtifactReordersDirectly() {
-        setupTopCards(List.of(new AvenSquire(), new RuptureSpire(), new AvenSquire()));
+        harness.setLibrary(player1, List.of(new AvenSquire(), new RuptureSpire(), new AvenSquire()));
         castAndResolveEtb();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
@@ -75,7 +75,7 @@ class FaerieMechanistTest extends BaseCardTest {
         Card equipment = new ManaforceMace();
         Card nonartifact = new AvenSquire();
         Card untouched = new RuptureSpire();
-        setupTopCards(List.of(creatureArtifact, equipment, nonartifact, untouched));
+        harness.setLibrary(player1, List.of(creatureArtifact, equipment, nonartifact, untouched));
         castAndResolveEtb();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
@@ -93,7 +93,7 @@ class FaerieMechanistTest extends BaseCardTest {
     @Test
     void loneArtifactCanBeDeclined() {
         Card artifact = new ManaforceMace();
-        setupTopCards(List.of(artifact));
+        harness.setLibrary(player1, List.of(artifact));
         castAndResolveEtb();
 
         harness.handleCardChosen(player1, -1);
@@ -107,7 +107,7 @@ class FaerieMechanistTest extends BaseCardTest {
     void twoCardLibraryAllowsArtifactSelection() {
         Card artifact = new ManaforceMace();
         Card other = new AvenSquire();
-        setupTopCards(List.of(other, artifact));
+        harness.setLibrary(player1, List.of(other, artifact));
         castAndResolveEtb();
 
         harness.handleCardChosen(player1, 0);
@@ -119,17 +119,13 @@ class FaerieMechanistTest extends BaseCardTest {
 
     @Test
     void emptyLibraryFinishesWithoutAChoice() {
-        setupTopCards(List.of());
+        harness.setLibrary(player1, List.of());
         castAndResolveEtb();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private void castAndResolveEtb() {

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.t.Tarfire;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -17,18 +16,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({FaerieTauntings.class, Tarfire.class})
 class FaerieTauntingsTest extends BaseCardTest {
 
-    /** Puts player1 on defense during player2's turn so player1 may cast an instant. */
-    private void enterOpponentTurn() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Accepting makes each opponent lose 1 life")
     void acceptDrainsOpponent() {
         harness.addToBattlefield(player1, new FaerieTauntings());
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Tarfire()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -48,7 +40,7 @@ class FaerieTauntingsTest extends BaseCardTest {
     @DisplayName("Declining leaves opponent life unchanged by the trigger")
     void declineLeavesLife() {
         harness.addToBattlefield(player1, new FaerieTauntings());
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Tarfire()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -81,7 +73,7 @@ class FaerieTauntingsTest extends BaseCardTest {
     @DisplayName("Opponent casting during their turn does not trigger your enchantment")
     void opponentSpellDoesNotTrigger() {
         harness.addToBattlefield(player1, new FaerieTauntings());
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Tarfire()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -97,7 +89,7 @@ class FaerieTauntingsTest extends BaseCardTest {
     @DisplayName("Each spell cast during the opponent's turn triggers separately")
     void triggersForEverySpell() {
         harness.addToBattlefield(player1, new FaerieTauntings());
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Tarfire(), new Tarfire()));
         harness.addMana(player1, ManaColor.RED, 2);
 
@@ -118,7 +110,7 @@ class FaerieTauntingsTest extends BaseCardTest {
     @DisplayName("The trigger drains opponents even when the spell targets its own caster")
     void spellTargetDoesNotDetermineLifeLossRecipient() {
         harness.addToBattlefield(player1, new FaerieTauntings());
-        enterOpponentTurn();
+        prepareMainPhase(player2);
         harness.setHand(player1, List.of(new Tarfire()));
         harness.addMana(player1, ManaColor.RED, 1);
 

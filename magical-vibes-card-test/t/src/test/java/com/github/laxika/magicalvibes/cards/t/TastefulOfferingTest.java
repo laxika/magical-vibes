@@ -215,8 +215,4 @@ class TastefulOfferingTest extends BaseCardTest {
         harness.activateAbility(player1, battlefieldIndex(food), 0, null);
         harness.passBothPriorities();
     }
-
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
 }

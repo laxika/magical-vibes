@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.p.PearledUnicorn;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -38,7 +37,7 @@ class MesaPegasusTest extends BaseCardTest {
         Permanent pegasus = addCreatureReady(player1, new MesaPegasus());
         Permanent unicorn = addCreatureReady(player1, new PearledUnicorn());
 
-        beginAttackerDeclaration();
+        prepareDeclareAttackers();
         harness.inMutationScope(() -> harness.getCombatAttackService()
                 .declareAttackers(gd, player1, List.of(0, 1), null, List.of(List.of(0, 1))));
 
@@ -53,7 +52,7 @@ class MesaPegasusTest extends BaseCardTest {
         addCreatureReady(player1, new PearledUnicorn());
         Permanent blocker = addCreatureReady(player2, new PearledUnicorn());
 
-        beginAttackerDeclaration();
+        prepareDeclareAttackers();
         harness.inMutationScope(() -> harness.getCombatAttackService()
                 .declareAttackers(gd, player1, List.of(0, 1), null, List.of(List.of(0, 1))));
 
@@ -68,7 +67,7 @@ class MesaPegasusTest extends BaseCardTest {
     void mayBeDeclaredAsOneCreatureBand() {
         Permanent pegasus = addCreatureReady(player1, new MesaPegasus());
 
-        beginAttackerDeclaration();
+        prepareDeclareAttackers();
         harness.inMutationScope(() -> harness.getCombatAttackService()
                 .declareAttackers(gd, player1, List.of(0), null, List.of(List.of(0))));
 
@@ -103,7 +102,7 @@ class MesaPegasusTest extends BaseCardTest {
         Permanent unicorn = addCreatureReady(player1, new PearledUnicorn());
         Permanent blocker = addCreatureReady(player2, new PearledUnicorn());
 
-        beginAttackerDeclaration();
+        prepareDeclareAttackers();
         harness.inMutationScope(() -> harness.getCombatAttackService()
                 .declareAttackers(gd, player1, List.of(0, 1), null, List.of(List.of(0, 1))));
         prepareDeclareBlockers();
@@ -140,17 +139,10 @@ class MesaPegasusTest extends BaseCardTest {
         addCreatureReady(player1, new PearledUnicorn());
         addCreatureReady(player1, new PearledUnicorn());
 
-        beginAttackerDeclaration();
+        prepareDeclareAttackers();
         assertThatThrownBy(() -> harness.inMutationScope(() -> harness.getCombatAttackService()
                 .declareAttackers(gd, player1, List.of(0, 1, 2), null, List.of(List.of(0, 1, 2)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("at most one creature without banding");
-    }
-
-    private void beginAttackerDeclaration() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
     }
 }

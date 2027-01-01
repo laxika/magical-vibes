@@ -631,10 +631,4 @@ class FutureSightTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Gray Ogre");
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(runeclaw, giant);
     }
-
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

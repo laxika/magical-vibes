@@ -27,10 +27,10 @@ class JaceArcaneStrategistTest extends BaseCardTest {
         Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
 
-        draw(player1);
+        drawCard(player1);
         assertThat(ownCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
-        draw(player1);
+        drawCard(player1);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opposingCreature.getId()))
@@ -38,7 +38,7 @@ class JaceArcaneStrategistTest extends BaseCardTest {
 
         harness.handlePermanentChosen(player1, ownCreature.getId());
         harness.passBothPriorities();
-        draw(player1);
+        drawCard(player1);
 
         assertThat(ownCreature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
@@ -68,10 +68,6 @@ class JaceArcaneStrategistTest extends BaseCardTest {
 
         assertThat(gqs.hasCantBeBlocked(gd, ownCreature)).isTrue();
         assertThat(gqs.hasCantBeBlocked(gd, opposingCreature)).isFalse();
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 
     private Permanent addReadyJace(Player player, int loyalty) {

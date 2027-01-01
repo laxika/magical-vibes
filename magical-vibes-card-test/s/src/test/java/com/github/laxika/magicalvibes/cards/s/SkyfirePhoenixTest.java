@@ -122,12 +122,6 @@ class SkyfirePhoenixTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
     }
 
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private Card addCommanderToCommandZone() {
         Card commander = new Card();
         commander.setName("Test Commander");

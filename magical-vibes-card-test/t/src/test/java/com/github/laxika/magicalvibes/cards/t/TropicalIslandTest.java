@@ -69,8 +69,6 @@ class TropicalIslandTest extends BaseCardTest {
     }
 
     private Permanent addTropicalIslandReady() {
-        Permanent tropicalIsland = harness.addToBattlefieldAndReturn(player1, new TropicalIsland());
-        tropicalIsland.setSummoningSick(false);
-        return tropicalIsland;
+        return addCreatureReady(player1, new TropicalIsland());
     }
 }

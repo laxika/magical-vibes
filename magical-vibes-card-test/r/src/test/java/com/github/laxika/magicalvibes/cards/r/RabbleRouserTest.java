@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.p.Pyromatics;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -62,7 +61,7 @@ class RabbleRouserTest extends BaseCardTest {
         Permanent nonAttacker = addCreatureReady(player1, new RabbleRouser());
 
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.activateAbility(player1, indexOf(player1, rouser), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, rouser), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, rouser)).isEqualTo(2);
@@ -80,7 +79,7 @@ class RabbleRouserTest extends BaseCardTest {
         attacker.setAttacking(true);
 
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.activateAbility(player1, indexOf(player1, rouser), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, rouser), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, attacker)).isEqualTo(1);
@@ -105,7 +104,7 @@ class RabbleRouserTest extends BaseCardTest {
         attacker.setAttacking(true);
 
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.activateAbility(player1, indexOf(player1, rouser), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, rouser), 0, null, null);
         rouser.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         harness.passBothPriorities();
 
@@ -121,7 +120,7 @@ class RabbleRouserTest extends BaseCardTest {
         attacker.setAttacking(true);
 
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.activateAbility(player1, indexOf(player1, rouser), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, rouser), 0, null, null);
         harness.setHand(player2, List.of(new Pyromatics()));
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.addMana(player2, ManaColor.RED, 1);
@@ -143,7 +142,7 @@ class RabbleRouserTest extends BaseCardTest {
         Permanent laterAttacker = addCreatureReady(player1, new RabbleRouser());
 
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.activateAbility(player1, indexOf(player1, rouser), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, rouser), 0, null, null);
         formerAttacker.setAttacking(false);
         attacker.setAttacking(true);
         harness.passBothPriorities();
@@ -153,10 +152,6 @@ class RabbleRouserTest extends BaseCardTest {
         assertThat(PermanentGrants.powerBoostOf(gd, formerAttacker)).isZero();
         assertThat(PermanentGrants.powerBoostOf(gd, attacker)).isEqualTo(1);
         assertThat(PermanentGrants.powerBoostOf(gd, laterAttacker)).isZero();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     @Test
@@ -185,7 +180,7 @@ class RabbleRouserTest extends BaseCardTest {
         attacker.setAttacking(true);
 
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.activateAbility(player1, indexOf(player1, rouser), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, rouser), 0, null, null);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, attacker)).isZero();

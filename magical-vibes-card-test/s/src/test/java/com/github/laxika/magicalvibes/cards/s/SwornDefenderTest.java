@@ -114,7 +114,7 @@ class SwornDefenderTest extends BaseCardTest {
         Permanent defender = addCreatureReady(player1, new SwornDefender());
         Permanent unrelated = addRanger(player2, 2, 2);
 
-        declareAttackers(player1, List.of(indexOf(player1, defender)));
+        declareAttackers(player1, List.of(battlefieldIndex(player1, defender)));
         prepareDeclareBlockers(player1);
         harness.addMana(player1, ManaColor.WHITE, 1);
 
@@ -224,18 +224,14 @@ class SwornDefenderTest extends BaseCardTest {
     }
 
     private void setupDefenderAttackingBlockedBy(Permanent defender, Permanent blocker) {
-        declareAttackersAndPrepareBlockers(player1, List.of(indexOf(player1, defender)));
+        declareAttackersAndPrepareBlockers(player1, List.of(battlefieldIndex(player1, defender)));
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, defender))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, defender))));
     }
 
     private void setupDefenderBlockingAttacker(Permanent defender, Permanent attacker) {
-        declareAttackersAndPrepareBlockers(player2, List.of(indexOf(player2, attacker)));
+        declareAttackersAndPrepareBlockers(player2, List.of(battlefieldIndex(player2, attacker)));
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, defender), indexOf(player2, attacker))));
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
+                battlefieldIndex(player1, defender), battlefieldIndex(player2, attacker))));
     }
 }

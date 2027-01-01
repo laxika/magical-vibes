@@ -125,8 +125,7 @@ class DarkEnduranceTest extends BaseCardTest {
     }
 
     private Permanent addBlockingBear(Player player) {
-        Permanent bear = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        bear.setSummoningSick(false);
+        Permanent bear = addCreatureReady(player, new GrizzlyBears());
         bear.setBlocking(true);
         return bear;
     }

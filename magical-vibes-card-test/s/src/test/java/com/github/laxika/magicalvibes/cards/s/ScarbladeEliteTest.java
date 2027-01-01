@@ -23,10 +23,6 @@ class ScarbladeEliteTest extends BaseCardTest {
         return addCreatureReady(player1, new ScarbladeElite());
     }
 
-    private int idxOf(Permanent p) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(p);
-    }
-
     @Test
     @DisplayName("Activating prompts to choose an Assassin card to exile")
     void promptsForAssassinExile() {
@@ -34,7 +30,7 @@ class ScarbladeEliteTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new ScarbladeElite()));
         UUID targetId = addCreatureReady(player2, new IndomitableAncients()).getId();
 
-        harness.activateAbility(player1, idxOf(elite), 0, null, targetId);
+        harness.activateAbility(player1, battlefieldIndex(elite), 0, null, targetId);
 
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.GraveyardExileCostChoice.class);
@@ -48,7 +44,7 @@ class ScarbladeEliteTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new IndomitableAncients(), new ScarbladeElite()));
         UUID targetId = addCreatureReady(player2, new IndomitableAncients()).getId();
 
-        harness.activateAbility(player1, idxOf(elite), 0, null, targetId);
+        harness.activateAbility(player1, battlefieldIndex(elite), 0, null, targetId);
 
         PendingInteraction.GraveyardExileCostChoice choice =
                 (PendingInteraction.GraveyardExileCostChoice) gd.interaction.activeInteraction();
@@ -62,7 +58,7 @@ class ScarbladeEliteTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new ScarbladeElite()));
         UUID targetId = addCreatureReady(player2, new IndomitableAncients()).getId();
 
-        harness.activateAbility(player1, idxOf(elite), 0, null, targetId);
+        harness.activateAbility(player1, battlefieldIndex(elite), 0, null, targetId);
         harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(elite.isTapped()).isTrue();
@@ -86,7 +82,7 @@ class ScarbladeEliteTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new IndomitableAncients()));
         UUID targetId = addCreatureReady(player2, new IndomitableAncients()).getId();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(elite), 0, null, targetId))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(elite), 0, null, targetId))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -96,7 +92,7 @@ class ScarbladeEliteTest extends BaseCardTest {
         Permanent elite = setup();
         harness.setGraveyard(player1, List.of(new ScarbladeElite()));
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(elite), 0, null, player2.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(elite), 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -107,7 +103,7 @@ class ScarbladeEliteTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new ScarbladeElite()));
         Permanent land = harness.addToBattlefieldAndReturn(player2, new RusticClachan());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(elite), 0, null, land.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(elite), 0, null, land.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -117,7 +113,7 @@ class ScarbladeEliteTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new MothdustChangeling()));
         UUID targetId = addCreatureReady(player2, new IndomitableAncients()).getId();
 
-        harness.activateAbility(player1, idxOf(elite), 0, null, targetId);
+        harness.activateAbility(player1, battlefieldIndex(elite), 0, null, targetId);
         harness.handleGraveyardCardChosen(player1, 0);
         harness.assertNotInGraveyard(player1, "Mothdust Changeling");
         assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -134,7 +130,7 @@ class ScarbladeEliteTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new ScarbladeElite()));
         UUID targetId = addCreatureReady(player2, new IndomitableAncients()).getId();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(elite), 0, null, targetId))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(elite), 0, null, targetId))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(elite.isTapped()).isFalse();
         harness.assertInGraveyard(player2, "Scarblade Elite");
@@ -147,7 +143,7 @@ class ScarbladeEliteTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new ScarbladeElite()));
         UUID targetId = addCreatureReady(player2, new IndomitableAncients()).getId();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(elite), 0, null, targetId))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(elite), 0, null, targetId))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInGraveyard(player1, "Scarblade Elite");
     }
@@ -159,7 +155,7 @@ class ScarbladeEliteTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new ScarbladeElite()));
         UUID targetId = addCreatureReady(player2, new IndomitableAncients()).getId();
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, idxOf(elite), 0, null, targetId))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(elite), 0, null, targetId))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInGraveyard(player1, "Scarblade Elite");
     }
@@ -169,7 +165,7 @@ class ScarbladeEliteTest extends BaseCardTest {
         Permanent elite = setup();
         harness.setGraveyard(player1, List.of(new ScarbladeElite()));
 
-        harness.activateAbility(player1, idxOf(elite), 0, null, elite.getId());
+        harness.activateAbility(player1, battlefieldIndex(elite), 0, null, elite.getId());
         harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
 

@@ -147,9 +147,7 @@ class SanctuaryRaptorTest extends BaseCardTest {
     }
 
     private Permanent addRaptor() {
-        Permanent raptor = harness.addToBattlefieldAndReturn(player1, new SanctuaryRaptor());
-        raptor.setSummoningSick(false);
-        return raptor;
+        return addCreatureReady(player1, new SanctuaryRaptor());
     }
 
     private void addToken(String name) {

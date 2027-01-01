@@ -38,9 +38,7 @@ class KheruDreadmawTest extends BaseCardTest {
     }
 
     private Permanent addDreadmawReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new KheruDreadmaw());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new KheruDreadmaw());
     }
 
     private void addActivationMana(Player player) {

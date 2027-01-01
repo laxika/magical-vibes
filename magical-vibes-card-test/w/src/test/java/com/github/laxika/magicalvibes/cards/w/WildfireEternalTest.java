@@ -22,16 +22,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 class WildfireEternalTest extends BaseCardTest {
 
     private Permanent addAttacker() {
-        Permanent atk = harness.addToBattlefieldAndReturn(player1, new WildfireEternal());
-        atk.setSummoningSick(false);
+        Permanent atk = addCreatureReady(player1, new WildfireEternal());
         atk.setAttacking(true);
         atk.setAttackTarget(player2.getId());
         return atk;
     }
 
     private void addBlocker() {
-        Permanent blocker = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        blocker.setSummoningSick(false);
+        addCreatureReady(player2, new GrizzlyBears());
     }
 
     @Test

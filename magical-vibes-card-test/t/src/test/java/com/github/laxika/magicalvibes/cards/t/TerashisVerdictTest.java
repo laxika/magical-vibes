@@ -116,8 +116,7 @@ class TerashisVerdictTest extends BaseCardTest {
     }
 
     private Permanent addAttacker(Player owner, Card creature) {
-        Permanent attacker = harness.addToBattlefieldAndReturn(owner, creature);
-        attacker.setSummoningSick(false);
+        Permanent attacker = addCreatureReady(owner, creature);
         attacker.setAttacking(true);
         attacker.setAttackTarget(player1.getId());
         return attacker;

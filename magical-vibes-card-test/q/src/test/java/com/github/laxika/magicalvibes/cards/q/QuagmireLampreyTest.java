@@ -25,7 +25,8 @@ class QuagmireLampreyTest extends BaseCardTest {
         lamprey.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new RockBadger());
 
-        declareBlockers(lamprey, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, lamprey);
         harness.passBothPriorities();
 
         assertThat(blocker.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
@@ -64,14 +65,6 @@ class QuagmireLampreyTest extends BaseCardTest {
         assertThat(blocker.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
     }
 
-    private void declareBlockers(Permanent lamprey, Permanent blocker) {
-        prepareDeclareBlockers();
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                gd.playerBattlefields.get(player2.getId()).indexOf(blocker),
-                gd.playerBattlefields.get(player1.getId()).indexOf(lamprey)
-        )));
-    }
-
     @Test
     @DisplayName("The counter is placed even if the blocker becomes an enchantment before resolution")
     void counterIsPlacedAfterBlockerStopsBeingCreature() {
@@ -81,7 +74,8 @@ class QuagmireLampreyTest extends BaseCardTest {
         addCreatureReady(player2, new SoulSculptor());
         harness.addMana(player2, ManaColor.WHITE, 2);
 
-        declareBlockers(lamprey, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, lamprey);
         harness.activateAbility(player2, 1, null, blocker.getId());
         harness.passBothPriorities();
 
@@ -98,7 +92,8 @@ class QuagmireLampreyTest extends BaseCardTest {
         lamprey.setAttacking(true);
         Permanent blocker = addCreatureReady(player2, new RockBadger());
 
-        declareBlockers(lamprey, blocker);
+        prepareDeclareBlockers();
+        declareBlock(blocker, lamprey);
         gd.playerBattlefields.get(player1.getId()).remove(lamprey);
         gd.playerGraveyards.get(player1.getId()).add(lamprey.getCard());
         resolveAllTriggers();
@@ -113,7 +108,8 @@ class QuagmireLampreyTest extends BaseCardTest {
         attacker.setAttacking(true);
         Permanent lamprey = addCreatureReady(player2, new QuagmireLamprey());
 
-        declareBlockers(attacker, lamprey);
+        prepareDeclareBlockers();
+        declareBlock(lamprey, attacker);
         resolveAllTriggers();
 
         assertThat(attacker.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();

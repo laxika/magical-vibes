@@ -40,7 +40,7 @@ class CrackleburrTest extends BaseCardTest {
         harness.setLife(player2, 20);
         harness.addMana(player1, ManaColor.RED, 2);
 
-        int idx = indexOf(player1, crackleburr);
+        int idx = battlefieldIndex(player1, crackleburr);
         harness.activateAbility(player1, idx, DAMAGE_ABILITY, null, player2.getId());
         harness.passBothPriorities();
 
@@ -64,7 +64,7 @@ class CrackleburrTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         UUID victim = harness.getPermanentId(player2, "Grizzly Bears");
 
-        int idx = indexOf(player1, crackleburr);
+        int idx = battlefieldIndex(player1, crackleburr);
         harness.activateAbility(player1, idx, DAMAGE_ABILITY, null, victim);
         harness.passBothPriorities();
 
@@ -81,7 +81,7 @@ class CrackleburrTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.addMana(player1, ManaColor.RED, 2);
 
-        int idx = indexOf(player1, crackleburr);
+        int idx = battlefieldIndex(player1, crackleburr);
         assertThatThrownBy(() -> harness.activateAbility(player1, idx, DAMAGE_ABILITY, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -102,7 +102,7 @@ class CrackleburrTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         UUID victim = harness.getPermanentId(player2, "Grizzly Bears");
 
-        int idx = indexOf(player1, crackleburr);
+        int idx = battlefieldIndex(player1, crackleburr);
         harness.activateAbility(player1, idx, BOUNCE_ABILITY, null, victim);
         harness.passBothPriorities();
 
@@ -127,7 +127,7 @@ class CrackleburrTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         UUID victim = harness.getPermanentId(player2, "Grizzly Bears");
 
-        int idx = indexOf(player1, crackleburr);
+        int idx = battlefieldIndex(player1, crackleburr);
         assertThatThrownBy(() -> harness.activateAbility(player1, idx, BOUNCE_ABILITY, null, victim))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -142,7 +142,7 @@ class CrackleburrTest extends BaseCardTest {
         red2.setSummoningSick(true);
         prepareActivation(ManaColor.BLUE);
 
-        harness.activateAbility(player1, indexOf(player1, source), DAMAGE_ABILITY, null, player2.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), DAMAGE_ABILITY, null, player2.getId());
         assertThat(source.isTapped()).isTrue();
         assertThat(red1.isTapped()).isTrue();
         assertThat(red2.isTapped()).isTrue();
@@ -160,7 +160,7 @@ class CrackleburrTest extends BaseCardTest {
         blue2.setSummoningSick(true);
         prepareActivation(ManaColor.RED);
 
-        harness.activateAbility(player1, indexOf(player1, source), BOUNCE_ABILITY, null, source.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), BOUNCE_ABILITY, null, source.getId());
         assertThat(source.isTapped()).isFalse();
         assertThat(blue1.isTapped()).isFalse();
         assertThat(blue2.isTapped()).isFalse();
@@ -177,7 +177,7 @@ class CrackleburrTest extends BaseCardTest {
         addRedCreature(player1);
         prepareActivation(ManaColor.RED);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, source), DAMAGE_ABILITY,
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, source), DAMAGE_ABILITY,
                 null, player2.getId())).isInstanceOf(IllegalStateException.class);
         assertThat(source.isTapped()).isFalse();
     }
@@ -191,7 +191,7 @@ class CrackleburrTest extends BaseCardTest {
         addTappedBlueCreature(player1);
         prepareActivation(ManaColor.BLUE);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, source), BOUNCE_ABILITY,
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, source), BOUNCE_ABILITY,
                 null, source.getId())).isInstanceOf(IllegalStateException.class);
         assertThat(source.isTapped()).isTrue();
     }
@@ -203,7 +203,7 @@ class CrackleburrTest extends BaseCardTest {
         addTappedBlueCreature(player1);
         prepareActivation(ManaColor.BLUE);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, source), BOUNCE_ABILITY,
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, source), BOUNCE_ABILITY,
                 null, source.getId())).isInstanceOf(IllegalStateException.class);
     }
 
@@ -215,7 +215,7 @@ class CrackleburrTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         prepareActivation(ManaColor.RED);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, source), DAMAGE_ABILITY,
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, source), DAMAGE_ABILITY,
                 null, player2.getId())).isInstanceOf(IllegalStateException.class);
     }
 
@@ -228,7 +228,7 @@ class CrackleburrTest extends BaseCardTest {
         addRedCreature(player1).tap();
         prepareActivation(ManaColor.BLUE);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(player1, source), BOUNCE_ABILITY,
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(player1, source), BOUNCE_ABILITY,
                 null, source.getId())).isInstanceOf(IllegalStateException.class);
     }
 
@@ -241,7 +241,7 @@ class CrackleburrTest extends BaseCardTest {
         int basePower = gqs.getEffectivePower(gd, wizard);
         prepareActivation(ManaColor.BLUE);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, courier), null, wizard.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, courier), null, wizard.getId());
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, wizard)).isEqualTo(basePower + 2);
 
@@ -252,7 +252,7 @@ class CrackleburrTest extends BaseCardTest {
         prepareActivation(ManaColor.BLUE);
 
         // The Courier and the Air Elemental are the only tapped blue creatures, so paying the cost untaps the Courier.
-        harness.activateAbility(player1, indexOf(player1, source), BOUNCE_ABILITY, null, victim.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, source), BOUNCE_ABILITY, null, victim.getId());
 
         assertThat(courier.isTapped()).isFalse();
         assertThat(gqs.getEffectivePower(gd, wizard)).isEqualTo(basePower);
@@ -268,25 +268,16 @@ class CrackleburrTest extends BaseCardTest {
     }
 
     private Permanent addReadyCrackleburr(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new Crackleburr());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new Crackleburr());
     }
 
     private Permanent addRedCreature(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new HillGiant());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new HillGiant());
     }
 
     private Permanent addTappedBlueCreature(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new AirElemental());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new AirElemental());
         perm.tap();
         return perm;
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

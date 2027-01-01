@@ -119,12 +119,6 @@ class OranRiefTheVastwoodTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private void prepareMainPhase(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private Permanent findPermanent(Player player, Card card) {
         return gd.playerBattlefields.get(player.getId()).stream()
                 .filter(permanent -> permanent.getOriginalCard().getId().equals(card.getId()))

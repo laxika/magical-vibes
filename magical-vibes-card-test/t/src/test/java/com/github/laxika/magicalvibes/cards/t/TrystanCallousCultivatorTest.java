@@ -264,9 +264,7 @@ class TrystanCallousCultivatorTest extends BaseCardTest {
     }
 
     private Permanent addFrontFace(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new TrystanCallousCultivator());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new TrystanCallousCultivator());
     }
 
     private void advanceToPrecombatMain(Player player) {

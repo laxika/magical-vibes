@@ -66,7 +66,7 @@ class SoulcipherBoardTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, board), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, board), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
@@ -91,7 +91,7 @@ class SoulcipherBoardTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, board), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, board), null, null);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         drainStack();
@@ -110,7 +110,7 @@ class SoulcipherBoardTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player1, indexOf(player1, board), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, board), null, null);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         drainStack();
@@ -133,7 +133,7 @@ class SoulcipherBoardTest extends BaseCardTest {
 
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        harness.activateAbility(player1, indexOf(player1, spirit), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, spirit), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
@@ -157,7 +157,7 @@ class SoulcipherBoardTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.beginBlockerDeclarationInput();
 
-        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(indexOf(player2, spirit), 0)));
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(battlefieldIndex(player2, spirit), 0)));
         assertThat(spirit.isBlocking()).isTrue();
     }
 
@@ -175,7 +175,7 @@ class SoulcipherBoardTest extends BaseCardTest {
         harness.beginBlockerDeclarationInput();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2,
-                List.of(new BlockerAssignment(indexOf(player2, spirit), 0))))
+                List.of(new BlockerAssignment(battlefieldIndex(player2, spirit), 0))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can only block creatures with flying");
     }
@@ -189,7 +189,7 @@ class SoulcipherBoardTest extends BaseCardTest {
         harness.setHand(player1, List.of(creature));
         harness.setLibrary(player1, List.of(new Island(), new Island()));
 
-        harness.activateAbility(player1, indexOf(player1, scholar), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, scholar), null, player1.getId());
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         drainStack();
@@ -207,7 +207,7 @@ class SoulcipherBoardTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, board), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, board), null, null);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
         drainStack();
@@ -224,7 +224,7 @@ class SoulcipherBoardTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        harness.activateAbility(player1, indexOf(player1, board), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, board), null, null);
         harness.passBothPriorities();
 
         assertThat(gd.stack).isEmpty();
@@ -290,7 +290,7 @@ class SoulcipherBoardTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        harness.activateAbility(player1, indexOf(player1, spirit), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, spirit), null, null);
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
         harness.handleCardChosen(player1, 0);
@@ -309,7 +309,7 @@ class SoulcipherBoardTest extends BaseCardTest {
 
         harness.addMana(player, ManaColor.BLUE, 1);
         harness.addMana(player, ManaColor.COLORLESS, 1);
-        harness.activateAbility(player, indexOf(player, board), null, null);
+        harness.activateAbility(player, battlefieldIndex(player, board), null, null);
         harness.passBothPriorities();
         harness.handleCardChosen(player, 0);
         drainStack();
@@ -318,9 +318,5 @@ class SoulcipherBoardTest extends BaseCardTest {
         board.untap();
         board.setSummoningSick(false);
         return board;
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

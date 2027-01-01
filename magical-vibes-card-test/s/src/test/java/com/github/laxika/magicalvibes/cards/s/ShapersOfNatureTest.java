@@ -277,8 +277,6 @@ class ShapersOfNatureTest extends BaseCardTest {
     }
 
     private Permanent addReadyShapers(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ShapersOfNature());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ShapersOfNature());
     }
 }

@@ -110,10 +110,6 @@ class UthrosResearchCraftTest extends BaseCardTest {
         assertThat(craft.getCounterCount(CounterType.CHARGE)).isEqualTo(3);
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("Below twelve charge counters it gets no power for artifacts, whatever makes it a creature")
     void noPowerBoostBelowTwelveCounters() {

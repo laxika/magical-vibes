@@ -140,8 +140,6 @@ class ThroneOfMakindiTest extends BaseCardTest {
     }
 
     private Permanent readyThrone() {
-        Permanent throne = harness.addToBattlefieldAndReturn(player1, new ThroneOfMakindi());
-        throne.setSummoningSick(false);
-        return throne;
+        return addCreatureReady(player1, new ThroneOfMakindi());
     }
 }

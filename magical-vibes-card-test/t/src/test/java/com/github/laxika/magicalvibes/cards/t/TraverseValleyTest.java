@@ -163,9 +163,7 @@ class TraverseValleyTest extends BaseCardTest {
         food.setToken(true);
         food.setSubtypes(List.of(CardSubtype.FOOD));
 
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, food);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player1, food);
     }
 
     @Test

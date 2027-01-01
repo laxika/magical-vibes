@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.t.TundraWolves;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -28,9 +27,9 @@ class SentinelTest extends BaseCardTest {
 
         prepareDeclareBlockers(player2);
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, sentinel), indexOf(player2, attacker))));
+                battlefieldIndex(player1, sentinel), battlefieldIndex(player2, attacker))));
 
-        harness.activateAbility(player1, indexOf(player1, sentinel), null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sentinel), null, attacker.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectiveToughness(gd, sentinel)).isEqualTo(4);
@@ -55,9 +54,9 @@ class SentinelTest extends BaseCardTest {
 
         prepareDeclareBlockers(player1);
         gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(
-                indexOf(player2, blocker), indexOf(player1, sentinel))));
+                battlefieldIndex(player2, blocker), battlefieldIndex(player1, sentinel))));
 
-        harness.activateAbility(player1, indexOf(player1, sentinel), null, blocker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sentinel), null, blocker.getId());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectiveToughness(gd, sentinel)).isEqualTo(3);
@@ -70,7 +69,7 @@ class SentinelTest extends BaseCardTest {
         Permanent unrelated = addCreatureReady(player2, new TundraWolves());
 
         assertThatThrownBy(() -> harness.activateAbility(
-                player1, indexOf(player1, sentinel), null, unrelated.getId()))
+                player1, battlefieldIndex(player1, sentinel), null, unrelated.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -83,9 +82,9 @@ class SentinelTest extends BaseCardTest {
         attacker.setAttacking(true);
         prepareDeclareBlockers(player2);
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, sentinel), indexOf(player2, attacker))));
+                battlefieldIndex(player1, sentinel), battlefieldIndex(player2, attacker))));
 
-        harness.activateAbility(player1, indexOf(player1, sentinel), null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sentinel), null, attacker.getId());
         PermanentGrants.setPowerBoost(gd, attacker, 3);
         harness.passBothPriorities();
 
@@ -102,14 +101,14 @@ class SentinelTest extends BaseCardTest {
         PermanentGrants.setPowerBoost(gd, attacker, 3);
         prepareDeclareBlockers(player2);
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, sentinel), indexOf(player2, attacker))));
+                battlefieldIndex(player1, sentinel), battlefieldIndex(player2, attacker))));
 
-        harness.activateAbility(player1, indexOf(player1, sentinel), null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sentinel), null, attacker.getId());
         harness.passBothPriorities();
         assertThat(gqs.getEffectiveToughness(gd, sentinel)).isEqualTo(5);
 
         PermanentGrants.setPowerBoost(gd, attacker, 0);
-        harness.activateAbility(player1, indexOf(player1, sentinel), null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sentinel), null, attacker.getId());
         harness.passBothPriorities();
         assertThat(gqs.getEffectiveToughness(gd, sentinel)).isEqualTo(2);
     }
@@ -123,9 +122,9 @@ class SentinelTest extends BaseCardTest {
         PermanentGrants.setPowerBoost(gd, attacker, 3);
         prepareDeclareBlockers(player2);
         gs.declareBlockers(gd, player1, List.of(new BlockerAssignment(
-                indexOf(player1, sentinel), indexOf(player2, attacker))));
+                battlefieldIndex(player1, sentinel), battlefieldIndex(player2, attacker))));
 
-        harness.activateAbility(player1, indexOf(player1, sentinel), null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sentinel), null, attacker.getId());
         sentinel.setBlocking(false);
         sentinel.getBlockingTargetIds().clear();
         attacker.setAttacking(false);
@@ -133,9 +132,5 @@ class SentinelTest extends BaseCardTest {
 
         assertThat(gqs.getEffectiveToughness(gd, sentinel)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

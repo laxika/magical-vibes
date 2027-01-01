@@ -38,8 +38,7 @@ class RidersOfGavonyTest extends BaseCardTest {
     }
 
     private Permanent addRiders(com.github.laxika.magicalvibes.model.Player controller, CardSubtype chosen) {
-        Permanent riders = harness.addToBattlefieldAndReturn(controller, new RidersOfGavony());
-        riders.setSummoningSick(false);
+        Permanent riders = addCreatureReady(controller, new RidersOfGavony());
         riders.setChosenSubtype(chosen);
         return riders;
     }

@@ -61,9 +61,7 @@ class LilianasEliteTest extends BaseCardTest {
     }
 
     private Permanent addEliteReady(Player player) {
-        Permanent elite = harness.addToBattlefieldAndReturn(player, new LilianasElite());
-        elite.setSummoningSick(false);
-        return elite;
+        return addCreatureReady(player, new LilianasElite());
     }
 
     @Test

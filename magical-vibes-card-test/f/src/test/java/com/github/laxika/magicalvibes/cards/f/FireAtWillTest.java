@@ -21,8 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class FireAtWillTest extends BaseCardTest {
 
     private Permanent addCombatant(com.github.laxika.magicalvibes.model.Player owner, com.github.laxika.magicalvibes.model.Card card, boolean attacking) {
-        Permanent perm = harness.addToBattlefieldAndReturn(owner, card);
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(owner, card);
         if (attacking) {
             perm.setAttacking(true);
         } else {

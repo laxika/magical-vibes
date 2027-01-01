@@ -129,8 +129,6 @@ class CloudspireCaptainTest extends BaseCardTest {
     }
 
     private Permanent addVehicleReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new LumberingWorldwagon());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new LumberingWorldwagon());
     }
 }

@@ -120,9 +120,7 @@ class FieryHellhoundTest extends BaseCardTest {
     }
 
     private Permanent addReadyFieryHellhound(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new FieryHellhound());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new FieryHellhound());
     }
 
     @Test

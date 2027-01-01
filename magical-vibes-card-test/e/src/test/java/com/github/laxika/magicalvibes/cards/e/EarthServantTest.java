@@ -97,9 +97,7 @@ class EarthServantTest extends BaseCardTest {
     }
 
     private Permanent addEarthServant(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new EarthServant());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new EarthServant());
     }
 
     private void addMountain(Player player) {

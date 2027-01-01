@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.cards.d.DrainpipeVermin;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -28,16 +27,10 @@ class PackRatTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
     }
 
-    private void setupMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("Power and toughness equal the number of Rats you control, counting itself")
     void powerToughnessCountsRats() {
-        setupMainPhase();
+        prepareMainPhase();
         Permanent rat = harness.addToBattlefieldAndReturn(player1, new PackRat());
 
         assertThat(gqs.getEffectivePower(gd, rat)).isEqualTo(1);
@@ -52,7 +45,7 @@ class PackRatTest extends BaseCardTest {
     @Test
     @DisplayName("Rats controlled by an opponent are not counted")
     void opponentRatsDoNotCount() {
-        setupMainPhase();
+        prepareMainPhase();
         Permanent rat = harness.addToBattlefieldAndReturn(player1, new PackRat());
         harness.addToBattlefieldAndReturn(player2, new PackRat());
 
@@ -62,7 +55,7 @@ class PackRatTest extends BaseCardTest {
     @Test
     @DisplayName("{2}{B}, Discard a card creates a token copy that grows the whole pack")
     void activationCreatesTokenCopy() {
-        setupMainPhase();
+        prepareMainPhase();
         Permanent rat = harness.addToBattlefieldAndReturn(player1, new PackRat());
         harness.setHand(player1, List.of(new CatacombSlug()));
         addActivationMana();
@@ -86,7 +79,7 @@ class PackRatTest extends BaseCardTest {
     @Test
     @DisplayName("Cannot activate with no card to discard")
     void cannotActivateWithoutCardInHand() {
-        setupMainPhase();
+        prepareMainPhase();
         harness.addToBattlefieldAndReturn(player1, new PackRat());
         harness.setHand(player1, new ArrayList<>());
         addActivationMana();
@@ -97,7 +90,7 @@ class PackRatTest extends BaseCardTest {
 
     @Test
     void countsOtherRatCreaturesButNotNonRats() {
-        setupMainPhase();
+        prepareMainPhase();
         Permanent rat = harness.addToBattlefieldAndReturn(player1, new PackRat());
         harness.addToBattlefield(player1, new DrainpipeVermin());
         harness.addToBattlefield(player1, new CatacombSlug());
@@ -108,7 +101,7 @@ class PackRatTest extends BaseCardTest {
 
     @Test
     void tokenCopyCanActivateWhileSummoningSick() {
-        setupMainPhase();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new PackRat());
         harness.setHand(player1, List.of(new PackRat(), new PackRat()));
         addActivationMana();
@@ -131,7 +124,7 @@ class PackRatTest extends BaseCardTest {
 
     @Test
     void createsCopyEvenAfterSourceLeavesBattlefield() {
-        setupMainPhase();
+        prepareMainPhase();
         Permanent rat = harness.addToBattlefieldAndReturn(player1, new PackRat());
         harness.setHand(player1, List.of(new PackRat()));
         addActivationMana();
@@ -148,7 +141,7 @@ class PackRatTest extends BaseCardTest {
 
     @Test
     void characteristicAbilityWorksInHandAndGraveyard() {
-        setupMainPhase();
+        prepareMainPhase();
         PackRat handRat = new PackRat();
         PackRat graveyardRat = new PackRat();
         harness.setHand(player1, List.of(handRat));
@@ -168,7 +161,7 @@ class PackRatTest extends BaseCardTest {
 
     @Test
     void tokenDoesNotCopyCountersOnSource() {
-        setupMainPhase();
+        prepareMainPhase();
         Permanent rat = harness.addToBattlefieldAndReturn(player1, new PackRat());
         rat.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
         harness.setHand(player1, List.of(new PackRat()));
@@ -189,7 +182,7 @@ class PackRatTest extends BaseCardTest {
     @Test
     @DisplayName("Esix is offered for the token copy and copies the chosen creature instead")
     void esixReplacesTheTokenCopy() {
-        setupMainPhase();
+        prepareMainPhase();
         harness.addToBattlefield(player1, new PackRat());
         harness.addToBattlefield(player1, new EsixFractalBloom());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());

@@ -113,8 +113,7 @@ class FerocityOfTheWildsTest extends BaseCardTest {
     }
 
     private Permanent addAttackingCreature(Player controller, com.github.laxika.magicalvibes.model.Card creature) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(controller, creature);
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(controller, creature);
         permanent.setAttacking(true);
         return permanent;
     }

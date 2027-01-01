@@ -124,9 +124,7 @@ class WaryThespianTest extends BaseCardTest {
     }
 
     private Permanent addReadyThespian(Player player) {
-        Permanent thespian = harness.addToBattlefieldAndReturn(player, new WaryThespian());
-        thespian.setSummoningSick(false);
-        return thespian;
+        return addCreatureReady(player, new WaryThespian());
     }
 
     private void killWithShock(Player caster, UUID targetId) {

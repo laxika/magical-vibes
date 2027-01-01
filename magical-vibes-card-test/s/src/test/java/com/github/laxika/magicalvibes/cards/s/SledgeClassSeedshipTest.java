@@ -183,10 +183,6 @@ class SledgeClassSeedshipTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("The station ability's attack trigger survives an earlier Humility (CR 613.6)")
     void attackTriggerSurvivesEarlierHumility() {

@@ -135,9 +135,7 @@ class SpidersilkNetTest extends BaseCardTest {
     }
 
     private Permanent addNetReady(Player player) {
-        Permanent net = harness.addToBattlefieldAndReturn(player, new SpidersilkNet());
-        net.setSummoningSick(false);
-        return net;
+        return addCreatureReady(player, new SpidersilkNet());
     }
 
 }

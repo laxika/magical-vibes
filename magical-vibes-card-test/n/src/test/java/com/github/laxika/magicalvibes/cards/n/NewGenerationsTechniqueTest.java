@@ -28,7 +28,7 @@ class NewGenerationsTechniqueTest extends BaseCardTest {
         Card plains = new Plains();
         Card forest = new Forest();
         Card nonLand = new InsectoidExterminator();
-        setLibrary(plains, forest, nonLand);
+        harness.setLibrary(player1, plains, forest, nonLand);
         harness.setHand(player1, List.of(new NewGenerationsTechnique()));
         addManaForNormalCost();
 
@@ -53,7 +53,7 @@ class NewGenerationsTechniqueTest extends BaseCardTest {
     @DisplayName("May find only one basic land")
     void searchesForOnlyOneAvailableBasicLand() {
         Card forest = new Forest();
-        setLibrary(forest, new InsectoidExterminator());
+        harness.setLibrary(player1, forest, new InsectoidExterminator());
         harness.setHand(player1, List.of(new NewGenerationsTechnique()));
         addManaForNormalCost();
 
@@ -71,7 +71,7 @@ class NewGenerationsTechniqueTest extends BaseCardTest {
     @DisplayName("Sneak returns an unblocked attacker")
     void sneakReturnsAnUnblockedAttacker() {
         Permanent attacker = prepareSneak(TurnStep.DECLARE_BLOCKERS);
-        setLibrary(new InsectoidExterminator());
+        harness.setLibrary(player1, new InsectoidExterminator());
 
         harness.castWithAlternateCost(player1, 0, List.of(attacker.getId()));
         harness.passBothPriorities();
@@ -85,7 +85,7 @@ class NewGenerationsTechniqueTest extends BaseCardTest {
     void mayFindNoLands() {
         Card forest = new Forest();
         Card plains = new Plains();
-        setLibrary(forest, plains);
+        harness.setLibrary(player1, forest, plains);
         harness.setHand(player1, List.of(new NewGenerationsTechnique()));
         addManaForNormalCost();
 
@@ -103,7 +103,7 @@ class NewGenerationsTechniqueTest extends BaseCardTest {
     void mayStopAfterOneLand() {
         Card forest = new Forest();
         Card plains = new Plains();
-        setLibrary(forest, plains);
+        harness.setLibrary(player1, forest, plains);
         harness.setHand(player1, List.of(new NewGenerationsTechnique()));
         addManaForNormalCost();
 
@@ -126,7 +126,7 @@ class NewGenerationsTechniqueTest extends BaseCardTest {
         Card first = new Forest();
         Card second = new Forest();
         Card nonbasic = new NorthamptonFarm();
-        setLibrary(first, second, nonbasic);
+        harness.setLibrary(player1, first, second, nonbasic);
         harness.setHand(player1, List.of(new NewGenerationsTechnique()));
         addManaForNormalCost();
 
@@ -146,7 +146,7 @@ class NewGenerationsTechniqueTest extends BaseCardTest {
     @Test
     @DisplayName("Resolves normally with an empty library")
     void resolvesWithEmptyLibrary() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         harness.setHand(player1, List.of(new NewGenerationsTechnique()));
         addManaForNormalCost();
 
@@ -162,7 +162,7 @@ class NewGenerationsTechniqueTest extends BaseCardTest {
     void sneakSearchesForLands() {
         Permanent attacker = prepareSneak(TurnStep.DECLARE_BLOCKERS);
         Card forest = new Forest();
-        setLibrary(forest);
+        harness.setLibrary(player1, forest);
 
         harness.castWithAlternateCost(player1, 0, List.of(attacker.getId()));
 
@@ -232,9 +232,5 @@ class NewGenerationsTechniqueTest extends BaseCardTest {
     private void addManaForNormalCost() {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

@@ -201,10 +201,6 @@ class MagusOfTheChainsTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
     }
 
-    private void drawCard(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
-    }
-
     private static final class CardFixture {
         private final GrizzlyBears handCard = new GrizzlyBears();
         private final Forest libraryCard = new Forest();

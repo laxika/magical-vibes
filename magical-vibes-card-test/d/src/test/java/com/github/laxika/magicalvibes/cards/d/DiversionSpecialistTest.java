@@ -270,10 +270,6 @@ class DiversionSpecialistTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(specialist, sacrifice);
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     private Card putCardOnTop(Player player) {
         Card card = new Mountain();
         harness.setLibrary(player, List.of(card));

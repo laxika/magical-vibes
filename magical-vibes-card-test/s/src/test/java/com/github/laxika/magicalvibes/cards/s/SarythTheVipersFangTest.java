@@ -138,9 +138,7 @@ class SarythTheVipersFangTest extends BaseCardTest {
     }
 
     private Permanent addSaryth() {
-        Permanent saryth = harness.addToBattlefieldAndReturn(player1, new SarythTheVipersFang());
-        saryth.setSummoningSick(false);
-        return saryth;
+        return addCreatureReady(player1, new SarythTheVipersFang());
     }
 
     private Permanent addTappedBear(com.github.laxika.magicalvibes.model.Player player) {

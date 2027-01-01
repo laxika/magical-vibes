@@ -216,10 +216,4 @@ class SingleCombatTest extends BaseCardTest {
     private Permanent addCreature(Player player, Card card) {
         return harness.addToBattlefieldAndReturn(player, card);
     }
-
-    private void prepareMainPhase(Player player) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

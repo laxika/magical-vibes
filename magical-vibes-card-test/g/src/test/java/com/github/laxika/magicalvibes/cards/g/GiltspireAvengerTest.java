@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.testutil.DamageHistoryFixtures;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -25,12 +24,12 @@ class GiltspireAvengerTest extends BaseCardTest {
         Permanent sorcerer = addCreatureReady(player2, new ProdigalSorcerer());
 
         // Opponent's Prodigal Sorcerer pings you — records noncombat damage from the sorcerer to you.
-        harness.activateAbility(player2, indexOf(player2, sorcerer), null, player1.getId());
+        harness.activateAbility(player2, battlefieldIndex(player2, sorcerer), null, player1.getId());
         harness.passBothPriorities();
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(19);
 
         // {T}: destroy that creature.
-        harness.activateAbility(player1, indexOf(player1, giltspire), null, sorcerer.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, giltspire), null, sorcerer.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(sorcerer);
@@ -48,7 +47,7 @@ class GiltspireAvengerTest extends BaseCardTest {
         // Simulate the attacker having dealt combat damage to you this turn.
         DamageHistoryFixtures.damageBySourceToPlayer(gd, attacker.getId(), player1.getId(), true);
 
-        harness.activateAbility(player1, indexOf(player1, giltspire), null, attacker.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, giltspire), null, attacker.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(attacker);
@@ -61,7 +60,7 @@ class GiltspireAvengerTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.g.GrizzlyBears());
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, indexOf(player1, giltspire), null, bears.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, giltspire), null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -75,7 +74,7 @@ class GiltspireAvengerTest extends BaseCardTest {
         DamageHistoryFixtures.damageBySourceToPlayer(gd, bears.getId(), player2.getId(), true);
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, indexOf(player1, giltspire), null, bears.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, giltspire), null, bears.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -98,9 +97,9 @@ class GiltspireAvengerTest extends BaseCardTest {
         Permanent giltspire = addCreatureReady(player1, new GiltspireAvenger());
         Permanent sorcerer = addCreatureReady(player1, new ProdigalSorcerer());
 
-        harness.activateAbility(player1, indexOf(player1, sorcerer), null, player1.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, sorcerer), null, player1.getId());
         harness.passBothPriorities();
-        harness.activateAbility(player1, indexOf(player1, giltspire), null, sorcerer.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, giltspire), null, sorcerer.getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(sorcerer);
@@ -146,9 +145,5 @@ class GiltspireAvengerTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(4);
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

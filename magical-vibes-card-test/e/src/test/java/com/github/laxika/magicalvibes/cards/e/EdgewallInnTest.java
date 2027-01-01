@@ -84,8 +84,7 @@ class EdgewallInnTest extends BaseCardTest {
     }
 
     private Permanent addReadyInn(com.github.laxika.magicalvibes.model.Player player, CardColor chosenColor) {
-        Permanent inn = harness.addToBattlefieldAndReturn(player, new EdgewallInn());
-        inn.setSummoningSick(false);
+        Permanent inn = addCreatureReady(player, new EdgewallInn());
         inn.setChosenColor(chosenColor);
         return inn;
     }

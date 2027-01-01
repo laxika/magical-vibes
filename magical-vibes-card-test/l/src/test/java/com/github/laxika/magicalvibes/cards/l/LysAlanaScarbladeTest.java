@@ -171,8 +171,6 @@ class LysAlanaScarbladeTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
     }
     private Permanent addScarbladeReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new LysAlanaScarblade());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new LysAlanaScarblade());
     }
 }

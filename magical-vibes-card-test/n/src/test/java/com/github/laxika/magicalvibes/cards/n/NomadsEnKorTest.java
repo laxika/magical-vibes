@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.w.WallOfEssence;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.RedirectDamageEffect;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -32,13 +31,13 @@ class NomadsEnKorTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player1, new WallOfEssence());
         Permanent attacker = addCreatureReady(player2, new HonorGuard());
 
-        harness.activateAbility(player1, indexOf(player1, nomads), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, nomads), null, destination.getId());
         harness.passBothPriorities();
 
         attacker.setAttacking(true);
         prepareDeclareBlockers(player2);
         gs.declareBlockers(gd, player1,
-                List.of(new BlockerAssignment(indexOf(player1, nomads), indexOf(player2, attacker))));
+                List.of(new BlockerAssignment(battlefieldIndex(player1, nomads), battlefieldIndex(player2, attacker))));
         harness.passBothPriorities();
 
         assertThat(nomads.getMarkedDamage()).isEqualTo(0);
@@ -57,7 +56,7 @@ class NomadsEnKorTest extends BaseCardTest {
         harness.castEnchantment(player1, 0, nomads.getId());
         harness.passBothPriorities();
 
-        harness.activateAbility(player1, indexOf(player1, nomads), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, nomads), null, destination.getId());
         harness.passBothPriorities();
 
         harness.addMana(player1, ManaColor.RED, 1);
@@ -75,7 +74,7 @@ class NomadsEnKorTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new WallOfEssence());
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, indexOf(player1, nomads), null, opponentCreature.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, nomads), null, opponentCreature.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -85,7 +84,7 @@ class NomadsEnKorTest extends BaseCardTest {
         Permanent nomads = addCreatureReady(player1, new NomadsEnKor());
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, indexOf(player1, nomads), null, player2.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, nomads), null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -96,7 +95,7 @@ class NomadsEnKorTest extends BaseCardTest {
         Permanent bullwhip = harness.addToBattlefieldAndReturn(player1, new Bullwhip());
 
         assertThatThrownBy(() ->
-                harness.activateAbility(player1, indexOf(player1, nomads), null, bullwhip.getId()))
+                harness.activateAbility(player1, battlefieldIndex(player1, nomads), null, bullwhip.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -106,7 +105,7 @@ class NomadsEnKorTest extends BaseCardTest {
         Permanent nomads = addCreatureReady(player1, new NomadsEnKor());
         Permanent destination = addCreatureReady(player1, new WallOfEssence());
 
-        harness.activateAbility(player1, indexOf(player1, nomads), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, nomads), null, destination.getId());
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.END_STEP);
@@ -123,7 +122,7 @@ class NomadsEnKorTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player1, new WallOfEssence());
 
         for (int i = 0; i < 2; i++) {
-            harness.activateAbility(player1, indexOf(player1, nomads), null, destination.getId());
+            harness.activateAbility(player1, battlefieldIndex(player1, nomads), null, destination.getId());
             harness.passBothPriorities();
         }
 
@@ -144,9 +143,9 @@ class NomadsEnKorTest extends BaseCardTest {
         Permanent destination = addCreatureReady(player1, new WallOfEssence());
 
         for (int i = 0; i < 2; i++) {
-            harness.activateAbility(player1, indexOf(player1, intermediate), null, destination.getId());
+            harness.activateAbility(player1, battlefieldIndex(player1, intermediate), null, destination.getId());
             harness.passBothPriorities();
-            harness.activateAbility(player1, indexOf(player1, nomads), null, intermediate.getId());
+            harness.activateAbility(player1, battlefieldIndex(player1, nomads), null, intermediate.getId());
             harness.passBothPriorities();
         }
 
@@ -166,7 +165,7 @@ class NomadsEnKorTest extends BaseCardTest {
         Permanent nomads = addCreatureReady(player1, new NomadsEnKor());
         Permanent destination = addCreatureReady(player1, new HonorGuard());
 
-        harness.activateAbility(player1, indexOf(player1, nomads), null, destination.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, nomads), null, destination.getId());
         harness.passBothPriorities();
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -184,7 +183,7 @@ class NomadsEnKorTest extends BaseCardTest {
     void selfRedirectionDoesNotPreventDamage() {
         Permanent nomads = addCreatureReady(player1, new NomadsEnKor());
 
-        harness.activateAbility(player1, indexOf(player1, nomads), null, nomads.getId());
+        harness.activateAbility(player1, battlefieldIndex(player1, nomads), null, nomads.getId());
         harness.passBothPriorities();
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -192,9 +191,5 @@ class NomadsEnKorTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Nomads en-Kor");
         harness.assertInGraveyard(player1, "Nomads en-Kor");
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

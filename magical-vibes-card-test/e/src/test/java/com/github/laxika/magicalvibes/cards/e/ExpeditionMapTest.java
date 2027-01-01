@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.o.OranRiefTheVastwood;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -12,8 +11,8 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
 import java.util.List;
+
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -36,7 +35,7 @@ class ExpeditionMapTest extends BaseCardTest {
     @DisplayName("Resolving presents all land cards for the search")
     void resolvingPresentsLandCards() {
         addMapAndMana();
-        setLibrary(new Forest(), new Island(), new GrizzlyBears());
+        harness.setLibrary(player1, new Forest(), new Island(), new GrizzlyBears());
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -53,7 +52,7 @@ class ExpeditionMapTest extends BaseCardTest {
     @DisplayName("Choosing a land puts it into hand")
     void chosenLandEntersHand() {
         addMapAndMana();
-        setLibrary(new Forest(), new Island(), new GrizzlyBears());
+        harness.setLibrary(player1, new Forest(), new Island(), new GrizzlyBears());
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -68,7 +67,7 @@ class ExpeditionMapTest extends BaseCardTest {
     @DisplayName("The search may fail to find a land")
     void searchMayFailToFind() {
         addMapAndMana();
-        setLibrary(new GrizzlyBears(), new GrizzlyBears());
+        harness.setLibrary(player1, new GrizzlyBears(), new GrizzlyBears());
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
         harness.activateAbility(player1, 0, null, null);
@@ -93,7 +92,7 @@ class ExpeditionMapTest extends BaseCardTest {
         addMapAndMana();
         OranRiefTheVastwood land = new OranRiefTheVastwood();
         Forest otherLand = new Forest();
-        setLibrary(land, otherLand);
+        harness.setLibrary(player1, land, otherLand);
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -114,7 +113,7 @@ class ExpeditionMapTest extends BaseCardTest {
     void mayDeclineAvailableLand() {
         addMapAndMana();
         Forest land = new Forest();
-        setLibrary(land);
+        harness.setLibrary(player1, land);
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
         harness.activateAbility(player1, 0, null, null);
@@ -146,7 +145,7 @@ class ExpeditionMapTest extends BaseCardTest {
     @DisplayName("Searching an empty library completes without drawing a card")
     void emptyLibrarySearchCompletes() {
         addMapAndMana();
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         int handSizeBefore = gd.playerHands.get(player1.getId()).size();
 
         harness.activateAbility(player1, 0, null, null);
@@ -161,9 +160,5 @@ class ExpeditionMapTest extends BaseCardTest {
     private void addMapAndMana() {
         harness.addToBattlefield(player1, new ExpeditionMap());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

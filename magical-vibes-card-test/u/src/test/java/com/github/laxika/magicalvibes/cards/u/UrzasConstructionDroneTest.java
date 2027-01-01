@@ -68,9 +68,7 @@ class UrzasConstructionDroneTest extends BaseCardTest {
     }
 
     private Permanent addReadyDrone() {
-        Permanent drone = harness.addToBattlefieldAndReturn(player1, new UrzasConstructionDrone());
-        drone.setSummoningSick(false);
-        return drone;
+        return addCreatureReady(player1, new UrzasConstructionDrone());
     }
 
     private void declareAttack() {

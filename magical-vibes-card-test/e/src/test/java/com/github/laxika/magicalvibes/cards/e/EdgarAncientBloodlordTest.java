@@ -110,8 +110,6 @@ class EdgarAncientBloodlordTest extends BaseCardTest {
     }
 
     private Permanent addEdgar() {
-        Permanent edgar = harness.addToBattlefieldAndReturn(player1, new EdgarAncientBloodlord());
-        edgar.setSummoningSick(false);
-        return edgar;
+        return addCreatureReady(player1, new EdgarAncientBloodlord());
     }
 }

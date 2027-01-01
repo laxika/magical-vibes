@@ -23,7 +23,7 @@ class AugurOfBolasTest extends BaseCardTest {
     @Test
     @DisplayName("ETB offers only the instant and sorcery cards among the top three")
     void etbOffersOnlyInstantsAndSorceries() {
-        setupTopCards(List.of(new Shock(), new Divination(), new Plains()));
+        harness.setLibrary(player1, List.of(new Shock(), new Divination(), new Plains()));
         castAndResolveEtb();
 
         List<Card> offered = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards();
@@ -34,7 +34,7 @@ class AugurOfBolasTest extends BaseCardTest {
     @Test
     @DisplayName("Choosing the instant puts it into hand, rest go on bottom")
     void choosingInstantPutsIntoHand() {
-        setupTopCards(List.of(new Shock(), new GrizzlyBears(), new Plains()));
+        harness.setLibrary(player1, List.of(new Shock(), new GrizzlyBears(), new Plains()));
         castAndResolveEtb();
 
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
@@ -47,7 +47,7 @@ class AugurOfBolasTest extends BaseCardTest {
     @Test
     @DisplayName("Declining puts nothing in hand and orders all three on bottom")
     void decliningReordersAllToBottom() {
-        setupTopCards(List.of(new Shock(), new GrizzlyBears(), new Plains()));
+        harness.setLibrary(player1, List.of(new Shock(), new GrizzlyBears(), new Plains()));
         castAndResolveEtb();
 
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(-1));
@@ -60,7 +60,7 @@ class AugurOfBolasTest extends BaseCardTest {
     @Test
     @DisplayName("With no instant or sorcery among the top three, they are put on bottom directly")
     void noSpellReordersDirectly() {
-        setupTopCards(List.of(new GrizzlyBears(), new Plains(), new GrizzlyBears()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new Plains(), new GrizzlyBears()));
         castAndResolveEtb();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
@@ -75,7 +75,7 @@ class AugurOfBolasTest extends BaseCardTest {
         Card sorcery = new Divination();
         Card land = new Plains();
         Card unlooked = new Divination();
-        setupTopCards(List.of(creature, sorcery, land, unlooked));
+        harness.setLibrary(player1, List.of(creature, sorcery, land, unlooked));
         castAndResolveEtb();
 
         harness.handleCardChosen(player1, 0);
@@ -93,7 +93,7 @@ class AugurOfBolasTest extends BaseCardTest {
         Card creature = new AugurOfBolas();
         Card land = new Plains();
         Card unlooked = new Divination();
-        setupTopCards(List.of(sorcery, creature, land, unlooked));
+        harness.setLibrary(player1, List.of(sorcery, creature, land, unlooked));
         castAndResolveEtb();
 
         harness.handleCardChosen(player1, -1);
@@ -111,7 +111,7 @@ class AugurOfBolasTest extends BaseCardTest {
         Card second = new AugurOfBolas();
         Card third = new Plains();
         Card unlooked = new Divination();
-        setupTopCards(List.of(first, second, third, unlooked));
+        harness.setLibrary(player1, List.of(first, second, third, unlooked));
         castAndResolveEtb();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
@@ -126,7 +126,7 @@ class AugurOfBolasTest extends BaseCardTest {
     void twoCardLibraryAllowsSelectionAndReturnsSingleRemainingCard() {
         Card land = new Plains();
         Card sorcery = new Divination();
-        setupTopCards(List.of(land, sorcery));
+        harness.setLibrary(player1, List.of(land, sorcery));
         castAndResolveEtb();
 
         harness.handleCardChosen(player1, 0);
@@ -140,7 +140,7 @@ class AugurOfBolasTest extends BaseCardTest {
     @DisplayName("A sorcery that is the only card in the library can still be declined")
     void onlyEligibleCardCanStillBeDeclined() {
         Card sorcery = new Divination();
-        setupTopCards(List.of(sorcery));
+        harness.setLibrary(player1, List.of(sorcery));
         castAndResolveEtb();
 
         harness.handleCardChosen(player1, -1);
@@ -153,7 +153,7 @@ class AugurOfBolasTest extends BaseCardTest {
     @Test
     @DisplayName("With an empty library, the ability finishes without a choice or a draw")
     void emptyLibraryFinishesWithoutChoiceOrDraw() {
-        setupTopCards(List.of());
+        harness.setLibrary(player1, List.of());
         castAndResolveEtb();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -165,7 +165,7 @@ class AugurOfBolasTest extends BaseCardTest {
     @Test
     @DisplayName("All looked-at cards are shown to the controller only before they choose")
     void allLookedAtCardsAreShownToControllerBeforeChoosing() {
-        setupTopCards(List.of(new Divination(), new GrizzlyBears(), new Plains()));
+        harness.setLibrary(player1, List.of(new Divination(), new GrizzlyBears(), new Plains()));
         harness.clearMessages();
         castAndResolveEtb();
 
@@ -174,10 +174,6 @@ class AugurOfBolasTest extends BaseCardTest {
         assertThat(harness.getConn1().getMessagesContaining("Divination")).isNotEmpty();
         assertThat(harness.getConn1().getMessagesContaining("Grizzly Bears")).isNotEmpty();
         assertThat(harness.getConn1().getMessagesContaining("Plains")).isNotEmpty();
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private void castAndResolveEtb() {

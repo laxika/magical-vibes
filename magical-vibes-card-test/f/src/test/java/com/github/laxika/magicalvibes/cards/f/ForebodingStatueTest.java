@@ -21,7 +21,7 @@ class ForebodingStatueTest extends BaseCardTest {
     void tapsForManaAndAddsOmenCounter() {
         Permanent statue = addReadyStatue(player1);
 
-        harness.activateAbility(player1, indexOf(player1, statue), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, statue), 0, null, null);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, ManaColor.GREEN.name());
@@ -170,9 +170,5 @@ class ForebodingStatueTest extends BaseCardTest {
         harness.forceStep(TurnStep.DRAW);
         harness.clearPriorityPassed();
         harness.passBothPriorities();
-    }
-
-    private int indexOf(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 }

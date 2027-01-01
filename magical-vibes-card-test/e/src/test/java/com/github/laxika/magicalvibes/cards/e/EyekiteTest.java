@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredIsland;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -24,10 +23,10 @@ class EyekiteTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, eyekite)).isEqualTo(1);
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gqs.getEffectivePower(gd, eyekite)).isEqualTo(1);
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gqs.getEffectivePower(gd, eyekite)).isEqualTo(3);
     }
 
@@ -37,8 +36,8 @@ class EyekiteTest extends BaseCardTest {
         Permanent eyekite = harness.addToBattlefieldAndReturn(player1, new Eyekite());
         harness.setLibrary(player2, List.of(new SnowCoveredIsland(), new SnowCoveredIsland()));
 
-        draw(player2);
-        draw(player2);
+        drawCard(player2);
+        drawCard(player2);
 
         assertThat(gqs.getEffectivePower(gd, eyekite)).isEqualTo(1);
     }
@@ -49,9 +48,9 @@ class EyekiteTest extends BaseCardTest {
         Permanent eyekite = harness.addToBattlefieldAndReturn(player1, new Eyekite());
         harness.setLibrary(player1, List.of(new SnowCoveredIsland(), new SnowCoveredIsland(), new SnowCoveredIsland()));
 
-        draw(player1);
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         assertThat(gqs.getEffectivePower(gd, eyekite)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, eyekite)).isEqualTo(2);
@@ -62,8 +61,8 @@ class EyekiteTest extends BaseCardTest {
     @DisplayName("Draws before Eyekite enters count toward the bonus")
     void drawsBeforeEnteringCount() {
         harness.setLibrary(player1, List.of(new SnowCoveredIsland(), new SnowCoveredIsland()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
 
         Permanent eyekite = harness.enterBattlefieldAndReturn(player1, new Eyekite());
 
@@ -79,21 +78,17 @@ class EyekiteTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new SnowCoveredIsland(), new SnowCoveredIsland(),
                 new SnowCoveredIsland(), new SnowCoveredIsland()));
         harness.setLibrary(player2, List.of(new SnowCoveredIsland(), new SnowCoveredIsland()));
-        draw(player1);
-        draw(player1);
+        drawCard(player1);
+        drawCard(player1);
         assertThat(gqs.getEffectivePower(gd, eyekite)).isEqualTo(3);
 
         harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
         assertThat(gqs.getEffectivePower(gd, eyekite)).isEqualTo(1);
 
-        draw(player1);
+        drawCard(player1);
         assertThat(gqs.getEffectivePower(gd, eyekite)).isEqualTo(1);
-        draw(player1);
+        drawCard(player1);
         assertThat(gqs.getEffectivePower(gd, eyekite)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, eyekite)).isEqualTo(2);
-    }
-
-    private void draw(Player player) {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player.getId()));
     }
 }

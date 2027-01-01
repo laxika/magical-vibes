@@ -36,7 +36,7 @@ class PhyrexianSplicerTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new JackalPup());
         readyMain(3);
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(splicer), 0, List.of(drake.getId(), bears.getId()));
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(splicer), 0, List.of(drake.getId(), bears.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, drake, Keyword.FLYING)).isFalse();
@@ -52,7 +52,7 @@ class PhyrexianSplicerTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new JackalPup());
         readyMain(3);
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(splicer), 0, List.of(drake.getId(), bears.getId()));
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(splicer), 0, List.of(drake.getId(), bears.getId()));
         harness.passBothPriorities();
 
         harness.forceStep(TurnStep.END_STEP);
@@ -73,7 +73,7 @@ class PhyrexianSplicerTest extends BaseCardTest {
 
         // Ability 0 is the flying mode; Jackal Pup has no flying to lose.
         assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(
-                player1, indexOf(splicer), 0, List.of(bears.getId(), drake.getId())))
+                player1, battlefieldIndex(splicer), 0, List.of(bears.getId(), drake.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -86,7 +86,7 @@ class PhyrexianSplicerTest extends BaseCardTest {
         PermanentGrants.keywordUntilEndOfTurn(gd, drake, Keyword.TRAMPLE);
         readyMain(3);
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(splicer), 2, List.of(drake.getId(), bears.getId()));
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(splicer), 2, List.of(drake.getId(), bears.getId()));
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, drake, Keyword.TRAMPLE)).isFalse();
@@ -103,7 +103,7 @@ class PhyrexianSplicerTest extends BaseCardTest {
         Permanent gnomes = addCreatureReady(player1, new JackalPup());
         readyMain(3);
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(splicer), 1,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(splicer), 1,
                 List.of(ranger.getId(), gnomes.getId()));
         harness.passBothPriorities();
 
@@ -119,7 +119,7 @@ class PhyrexianSplicerTest extends BaseCardTest {
         Permanent gnomes = addCreatureReady(player1, new JackalPup());
         readyMain(3);
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(splicer), 3,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(splicer), 3,
                 List.of(shadowCreature.getId(), gnomes.getId()));
         harness.passBothPriorities();
 
@@ -135,7 +135,7 @@ class PhyrexianSplicerTest extends BaseCardTest {
         readyMain(3);
 
         assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(
-                player1, indexOf(splicer), 0, List.of(drake.getId(), drake.getId())))
+                player1, battlefieldIndex(splicer), 0, List.of(drake.getId(), drake.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -147,7 +147,7 @@ class PhyrexianSplicerTest extends BaseCardTest {
         readyMain(3);
 
         assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(
-                player1, indexOf(splicer), 0, List.of(drake.getId(), splicer.getId())))
+                player1, battlefieldIndex(splicer), 0, List.of(drake.getId(), splicer.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -159,7 +159,7 @@ class PhyrexianSplicerTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new JackalPup());
         readyMain(3);
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(splicer), 0, List.of(drake.getId(), bears.getId()));
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(splicer), 0, List.of(drake.getId(), bears.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(bears);
         harness.passBothPriorities();
 
@@ -174,7 +174,7 @@ class PhyrexianSplicerTest extends BaseCardTest {
         Permanent gnomes = addCreatureReady(player1, new JackalPup());
         readyMain(3);
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(splicer), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(splicer), 0,
                 List.of(drake.getId(), gnomes.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(drake);
         harness.passBothPriorities();
@@ -192,10 +192,10 @@ class PhyrexianSplicerTest extends BaseCardTest {
         Permanent respondingRecipient = addCreatureReady(player2, new JackalPup());
         readyMain(4);
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(splicer), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(splicer), 0,
                 List.of(donor.getId(), recipient.getId()));
         harness.ensurePriority(player1);
-        harness.activateAbilityWithMultiTargets(player1, indexOf(respondingSplicer), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(respondingSplicer), 0,
                 List.of(donor.getId(), respondingRecipient.getId()));
         harness.passBothPriorities();
 
@@ -216,7 +216,7 @@ class PhyrexianSplicerTest extends BaseCardTest {
         Permanent recipient = addCreatureReady(player1, new WindDrake());
         readyMain(2);
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(splicer), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(splicer), 0,
                 List.of(donor.getId(), recipient.getId()));
         harness.passBothPriorities();
 
@@ -238,7 +238,7 @@ class PhyrexianSplicerTest extends BaseCardTest {
         Permanent recipient = addCreatureReady(player1, new JackalPup());
         readyMain(2);
 
-        harness.activateAbilityWithMultiTargets(player1, indexOf(splicer), 0,
+        harness.activateAbilityWithMultiTargets(player1, battlefieldIndex(splicer), 0,
                 List.of(donor.getId(), recipient.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(splicer);
         harness.passBothPriorities();
@@ -256,9 +256,5 @@ class PhyrexianSplicerTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
         harness.addMana(player1, ManaColor.WHITE, mana);
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

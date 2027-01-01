@@ -158,10 +158,4 @@ class CaptiveWeirdTest extends BaseCardTest {
         harness.setLibrary(player, List.of(card));
         return card;
     }
-
-    private void prepareMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
 }

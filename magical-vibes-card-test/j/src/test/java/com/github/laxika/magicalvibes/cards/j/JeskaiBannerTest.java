@@ -123,8 +123,6 @@ class JeskaiBannerTest extends BaseCardTest {
     }
 
     private Permanent addReadyBanner() {
-        Permanent banner = harness.addToBattlefieldAndReturn(player1, new JeskaiBanner());
-        banner.setSummoningSick(false);
-        return banner;
+        return addCreatureReady(player1, new JeskaiBanner());
     }
 }

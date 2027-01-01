@@ -179,8 +179,6 @@ class SkyserpentSeekerTest extends BaseCardTest {
     }
 
     private Permanent addSeeker() {
-        Permanent seeker = harness.addToBattlefieldAndReturn(player1, new SkyserpentSeeker());
-        seeker.setSummoningSick(false);
-        return seeker;
+        return addCreatureReady(player1, new SkyserpentSeeker());
     }
 }

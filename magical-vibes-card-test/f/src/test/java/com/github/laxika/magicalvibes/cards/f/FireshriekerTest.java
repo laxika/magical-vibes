@@ -282,8 +282,6 @@ class FireshriekerTest extends BaseCardTest {
     }
 
     private Permanent addFireshriekerReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new Fireshrieker());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new Fireshrieker());
     }
 }

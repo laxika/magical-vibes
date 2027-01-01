@@ -19,7 +19,7 @@ class RapidRescueTest extends BaseCardTest {
     @DisplayName("Mills two cards, may return a milled permanent, and gains 2 life")
     void millsReturnsPermanentAndGainsLife() {
         harness.setLife(player1, 20);
-        setTopCards(new Forest(), new RapidRescue());
+        harness.setLibrary(player1, new Forest(), new RapidRescue());
 
         castAndResolve();
 
@@ -36,7 +36,7 @@ class RapidRescueTest extends BaseCardTest {
     @DisplayName("Gains 2 life when the optional return is declined")
     void decliningReturnStillGainsLife() {
         harness.setLife(player1, 20);
-        setTopCards(new Forest(), new RapidRescue());
+        harness.setLibrary(player1, new Forest(), new RapidRescue());
 
         castAndResolve();
         chooseOfferedCards(player1);
@@ -49,7 +49,7 @@ class RapidRescueTest extends BaseCardTest {
     @DisplayName("Gains 2 life without offering a nonpermanent card")
     void noPermanentMilled() {
         harness.setLife(player1, 20);
-        setTopCards(new RapidRescue(), new RapidRescue());
+        harness.setLibrary(player1, new RapidRescue(), new RapidRescue());
 
         castAndResolve();
 
@@ -62,7 +62,7 @@ class RapidRescueTest extends BaseCardTest {
     void returnsOnlyOneOfTwoMilledPermanents() {
         Forest first = new Forest();
         Forest second = new Forest();
-        setTopCards(first, second);
+        harness.setLibrary(player1, first, second);
         harness.setLife(player1, 20);
 
         castAndResolve();
@@ -78,7 +78,7 @@ class RapidRescueTest extends BaseCardTest {
     void canDeclineFirstPermanentAndReturnSecond() {
         Forest first = new Forest();
         Forest second = new Forest();
-        setTopCards(first, second);
+        harness.setLibrary(player1, first, second);
         harness.setLife(player1, 20);
 
         castAndResolve();
@@ -94,7 +94,7 @@ class RapidRescueTest extends BaseCardTest {
     void cannotReturnPermanentAlreadyInGraveyard() {
         Forest oldCard = new Forest();
         harness.setGraveyard(player1, List.of(oldCard));
-        setTopCards(new RapidRescue(), new RapidRescue());
+        harness.setLibrary(player1, new RapidRescue(), new RapidRescue());
         harness.setLife(player1, 20);
 
         castAndResolve();
@@ -108,7 +108,7 @@ class RapidRescueTest extends BaseCardTest {
     @Test
     void millsAvailableCardWhenLibraryHasOnlyOneCard() {
         Forest onlyCard = new Forest();
-        setTopCards(onlyCard);
+        harness.setLibrary(player1, onlyCard);
         harness.setLife(player1, 20);
 
         castAndResolve();
@@ -121,7 +121,7 @@ class RapidRescueTest extends BaseCardTest {
 
     @Test
     void gainsLifeWithEmptyLibrary() {
-        setTopCards();
+        harness.setLibrary(player1, List.of());
         harness.setLife(player1, 20);
 
         castAndResolve();
@@ -136,9 +136,5 @@ class RapidRescueTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.castFromHand(player1, new RapidRescue(), "{G}");
         harness.passBothPriorities();
-    }
-
-    private void setTopCards(com.github.laxika.magicalvibes.model.Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

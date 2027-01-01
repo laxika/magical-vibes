@@ -176,8 +176,6 @@ class BolracClanCrusherTest extends BaseCardTest {
     }
 
     private Permanent addReadyCrusher() {
-        Permanent crusher = harness.addToBattlefieldAndReturn(player1, new BolracClanCrusher());
-        crusher.setSummoningSick(false);
-        return crusher;
+        return addCreatureReady(player1, new BolracClanCrusher());
     }
 }

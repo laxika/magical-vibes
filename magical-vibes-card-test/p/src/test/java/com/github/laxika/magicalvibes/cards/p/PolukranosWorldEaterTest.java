@@ -111,14 +111,10 @@ class PolukranosWorldEaterTest extends BaseCardTest {
     }
 
     private Permanent addReadyPolukranos(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new PolukranosWorldEater());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new PolukranosWorldEater());
     }
 
     private Permanent addReadyCreature(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new VoyagingSatyr());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new VoyagingSatyr());
     }
 }

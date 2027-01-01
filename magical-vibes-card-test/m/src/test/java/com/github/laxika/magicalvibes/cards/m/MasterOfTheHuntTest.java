@@ -126,7 +126,7 @@ class MasterOfTheHuntTest extends BaseCardTest {
         findWolves(player1).getFirst().setSummoningSick(false);
         addMasterReady(player1);
 
-        beginAttackDeclaration();
+        prepareDeclareAttackers();
         assertThatThrownBy(() -> harness.getGameService().declareAttackers(
                 gd,
                 player1,
@@ -212,15 +212,8 @@ class MasterOfTheHuntTest extends BaseCardTest {
                 .toList();
     }
 
-    private void beginAttackDeclaration() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-    }
-
     private void declareBand(List<Integer> attackerIndices) {
-        beginAttackDeclaration();
+        prepareDeclareAttackers();
         harness.inMutationScope(() -> harness.getCombatAttackService().declareAttackers(
                 gd,
                 player1,

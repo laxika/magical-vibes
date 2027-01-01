@@ -121,8 +121,6 @@ class CryptRipperTest extends BaseCardTest {
     }
 
     private Permanent addReadyCryptRipper(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new CryptRipper());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new CryptRipper());
     }
 }

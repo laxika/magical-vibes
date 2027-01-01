@@ -147,8 +147,7 @@ class PiercingLightTest extends BaseCardTest {
     }
 
     private Permanent addCombatCreature(Player owner, Card card, boolean attacking) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(owner, card);
-        permanent.setSummoningSick(false);
+        Permanent permanent = addCreatureReady(owner, card);
         if (attacking) {
             permanent.setAttacking(true);
             permanent.setAttackTarget(player1.getId());

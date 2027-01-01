@@ -205,9 +205,7 @@ class TeamPennantTest extends BaseCardTest {
     }
 
     private Permanent addPennantReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new TeamPennant());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new TeamPennant());
     }
 
     private Permanent addTokenCreature(Player player) {

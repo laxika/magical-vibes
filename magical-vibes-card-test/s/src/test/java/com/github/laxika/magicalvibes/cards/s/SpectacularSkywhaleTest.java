@@ -21,21 +21,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SpectacularSkywhaleTest extends BaseCardTest {
 
     private Permanent addSkywhale(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SpectacularSkywhale());
-        perm.setSummoningSick(false);
-        return perm;
-    }
-
-    private void setUpMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        return addCreatureReady(player, new SpectacularSkywhale());
     }
 
     @Test
     @DisplayName("Casting a cheap instant grants +3/+0 until end of turn and no counters")
     void cheapSpellBoostsWithoutCounters() {
         Permanent skywhale = addSkywhale(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
@@ -51,7 +44,7 @@ class SpectacularSkywhaleTest extends BaseCardTest {
     @DisplayName("Casting a four-mana spell grants +3/+0 and no counters (below threshold)")
     void fourManaSpellBoostsWithoutCounters() {
         Permanent skywhale = addSkywhale(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -66,7 +59,7 @@ class SpectacularSkywhaleTest extends BaseCardTest {
     @DisplayName("Casting a five-mana spell puts three +1/+1 counters instead of boosting")
     void fiveManaSpellAddsThreeCounters() {
         Permanent skywhale = addSkywhale(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -81,7 +74,7 @@ class SpectacularSkywhaleTest extends BaseCardTest {
     @DisplayName("Casting a creature spell does not trigger the ability")
     void creatureSpellDoesNotTrigger() {
         Permanent skywhale = addSkywhale(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.setHand(player1, List.of(new GrizzlyBears()));
@@ -96,7 +89,7 @@ class SpectacularSkywhaleTest extends BaseCardTest {
     @DisplayName("An opponent's instant does not trigger Opus")
     void opponentSpellDoesNotTrigger() {
         Permanent skywhale = addSkywhale(player1);
-        setUpMainPhase(player2);
+        prepareMainPhase(player2);
 
         harness.addMana(player2, ManaColor.RED, 1);
         harness.setHand(player2, List.of(new Shock()));
@@ -111,7 +104,7 @@ class SpectacularSkywhaleTest extends BaseCardTest {
     @DisplayName("Each instant cast gives its own boost, which expires after the turn")
     void repeatedCheapSpellsStackUntilEndOfTurn() {
         Permanent skywhale = addSkywhale(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.RED, 2);
         harness.setHand(player1, List.of(new Shock(), new Shock()));
@@ -135,7 +128,7 @@ class SpectacularSkywhaleTest extends BaseCardTest {
     @DisplayName("The counters resolve before the expensive spell and remain after the turn")
     void countersPersistAndProtectAgainstTriggeringHurricane() {
         Permanent skywhale = addSkywhale(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -158,7 +151,7 @@ class SpectacularSkywhaleTest extends BaseCardTest {
     @DisplayName("A pending trigger cannot boost a new Skywhale after its source leaves")
     void triggerDoesNotAffectReplacementPermanent() {
         Permanent original = addSkywhale(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
@@ -175,7 +168,7 @@ class SpectacularSkywhaleTest extends BaseCardTest {
     @DisplayName("More than five mana gives only three counters; a later cheap spell still boosts")
     void manaThresholdUsesEachSpellRatherThanTurnTotal() {
         Permanent skywhale = addSkywhale(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 6);
         harness.setHand(player1, List.of(new Hurricane(), new Shock()));

@@ -165,9 +165,7 @@ class CrowdedCryptTest extends BaseCardTest {
     }
 
     private Permanent addReadyCrypt() {
-        Permanent crypt = harness.addToBattlefieldAndReturn(player1, new CrowdedCrypt());
-        crypt.setSummoningSick(false);
-        return crypt;
+        return addCreatureReady(player1, new CrowdedCrypt());
     }
 
     private void destroyWithShock(UUID targetId) {

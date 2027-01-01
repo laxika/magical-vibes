@@ -73,9 +73,7 @@ class NirkanaRevenantTest extends BaseCardTest {
     }
 
     private Permanent addRevenantReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new NirkanaRevenant());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new NirkanaRevenant());
     }
 
     @Test

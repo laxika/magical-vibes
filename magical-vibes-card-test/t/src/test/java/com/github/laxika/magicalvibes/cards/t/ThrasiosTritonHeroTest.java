@@ -180,8 +180,7 @@ class ThrasiosTritonHeroTest extends BaseCardTest {
     }
 
     private Permanent addThrasios() {
-        Permanent thrasios = harness.addToBattlefieldAndReturn(player1, new ThrasiosTritonHero());
-        thrasios.setSummoningSick(false);
+        Permanent thrasios = addCreatureReady(player1, new ThrasiosTritonHero());
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return thrasios;

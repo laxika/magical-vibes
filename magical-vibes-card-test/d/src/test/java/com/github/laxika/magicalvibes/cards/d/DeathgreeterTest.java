@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Infest;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +26,7 @@ class DeathgreeterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.setLife(player1, 20);
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -47,7 +46,7 @@ class DeathgreeterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.setLife(player1, 20);
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -67,7 +66,7 @@ class DeathgreeterTest extends BaseCardTest {
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setLife(player1, 20);
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -86,7 +85,7 @@ class DeathgreeterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Deathgreeter());
         harness.setLife(player1, 20);
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -104,7 +103,7 @@ class DeathgreeterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Deathgreeter());
         harness.setLife(player1, 20);
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.castFromHand(player2, new Infest(), "{1}{B}{B}");
         harness.passBothPriorities();
 
@@ -129,7 +128,7 @@ class DeathgreeterTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.setLife(player1, 20);
 
-        setupPlayer2Active();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock(), new Shock()));
         harness.addMana(player2, ManaColor.RED, 2);
         harness.castAndResolveInstant(player2, 0, harness.getPermanentId(player1, "Grizzly Bears"));
@@ -146,11 +145,5 @@ class DeathgreeterTest extends BaseCardTest {
         harness.assertLife(player1, 21);
         harness.assertLife(player2, 20);
         assertThat(gd.stack).isEmpty();
-    }
-
-    private void setupPlayer2Active() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

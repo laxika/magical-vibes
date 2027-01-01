@@ -167,8 +167,6 @@ class EarthRumbleWrestlersTest extends BaseCardTest {
     }
 
     private Permanent addReadyVillage(Player player) {
-        Permanent village = harness.addToBattlefieldAndReturn(player, new TreetopVillage());
-        village.setSummoningSick(false);
-        return village;
+        return addCreatureReady(player, new TreetopVillage());
     }
 }

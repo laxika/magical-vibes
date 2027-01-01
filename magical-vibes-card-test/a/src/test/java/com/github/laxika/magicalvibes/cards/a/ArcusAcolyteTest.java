@@ -20,7 +20,7 @@ class ArcusAcolyteTest extends BaseCardTest {
     @DisplayName("Arcus Acolyte can outlast itself")
     void outlastsItself() {
         Permanent acolyte = addCreatureReady(player1, new ArcusAcolyte());
-        prepareForSorceryAction();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
@@ -44,7 +44,7 @@ class ArcusAcolyteTest extends BaseCardTest {
         assertThat(gs.getEffectiveActivatedAbilities(gd, creatureWithCounter)).isEmpty();
         assertThat(gs.getEffectiveActivatedAbilities(gd, opposingCreature)).isEmpty();
 
-        prepareForSorceryAction();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.activateAbility(player1, 1, 0, null, null);
         harness.passBothPriorities();
@@ -57,7 +57,7 @@ class ArcusAcolyteTest extends BaseCardTest {
     void ownOutlastRemainsAvailableWithCounters() {
         Permanent acolyte = addCreatureReady(player1, new ArcusAcolyte());
         acolyte.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
-        prepareForSorceryAction();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbility(player1, 0, 0, null, null);
@@ -72,7 +72,7 @@ class ArcusAcolyteTest extends BaseCardTest {
     void grantedOutlastResolvesAfterGrantingCreatureLeaves() {
         Permanent acolyte = addCreatureReady(player1, new ArcusAcolyte());
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
-        prepareForSorceryAction();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 1, 0, null, null);
@@ -90,7 +90,7 @@ class ArcusAcolyteTest extends BaseCardTest {
     void grantedOutlastIsLostWithCounterAndReturnsWithoutIt() {
         addCreatureReady(player1, new ArcusAcolyte());
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
-        prepareForSorceryAction();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.activateAbility(player1, 1, 0, null, null);
         harness.passBothPriorities();
@@ -101,7 +101,7 @@ class ArcusAcolyteTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         creature.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 0);
-        prepareForSorceryAction();
+        prepareMainPhase();
         harness.activateAbility(player1, 1, 0, null, null);
         harness.passBothPriorities();
 
@@ -112,7 +112,7 @@ class ArcusAcolyteTest extends BaseCardTest {
     @DisplayName("Outlast cannot be activated during your upkeep")
     void outlastCannotBeActivatedOutsideMainPhase() {
         Permanent acolyte = addCreatureReady(player1, new ArcusAcolyte());
-        prepareForSorceryAction();
+        prepareMainPhase();
         harness.forceStep(TurnStep.UPKEEP);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
@@ -126,7 +126,7 @@ class ArcusAcolyteTest extends BaseCardTest {
     @DisplayName("Outlast cannot be activated with priority during an opponent's main phase")
     void outlastCannotBeActivatedDuringOpponentsMainPhase() {
         Permanent acolyte = addCreatureReady(player1, new ArcusAcolyte());
-        prepareForSorceryAction();
+        prepareMainPhase();
         harness.forceActivePlayer(player2);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.passPriority(player2);
@@ -142,7 +142,7 @@ class ArcusAcolyteTest extends BaseCardTest {
     void grantedOutlastCannotBeActivatedWithNonemptyStack() {
         addCreatureReady(player1, new ArcusAcolyte());
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
-        prepareForSorceryAction();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.activateAbility(player1, 0, 0, null, null);
 
@@ -157,7 +157,7 @@ class ArcusAcolyteTest extends BaseCardTest {
     @DisplayName("Outlast cannot be paid with mana that is neither green nor white")
     void outlastRequiresGreenOrWhiteMana() {
         Permanent acolyte = addCreatureReady(player1, new ArcusAcolyte());
-        prepareForSorceryAction();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
@@ -172,7 +172,7 @@ class ArcusAcolyteTest extends BaseCardTest {
         addCreatureReady(player1, new ArcusAcolyte());
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         creature.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 1);
-        prepareForSorceryAction();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.activateAbility(player1, 1, 0, null, null);
@@ -190,7 +190,7 @@ class ArcusAcolyteTest extends BaseCardTest {
         Permanent second = addCreatureReady(player1, new ArcusAcolyte());
         assertThat(gs.getEffectiveActivatedAbilities(gd, first)).hasSize(2);
         assertThat(gs.getEffectiveActivatedAbilities(gd, second)).hasSize(2);
-        prepareForSorceryAction();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         harness.activateAbility(player1, 1, 1, null, null);
@@ -210,18 +210,12 @@ class ArcusAcolyteTest extends BaseCardTest {
         addCreatureReady(player1, new ArcusAcolyte());
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         creature.setSummoningSick(true);
-        prepareForSorceryAction();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.WHITE, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(creature.isTapped()).isFalse();
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-    }
-
-    private void prepareForSorceryAction() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

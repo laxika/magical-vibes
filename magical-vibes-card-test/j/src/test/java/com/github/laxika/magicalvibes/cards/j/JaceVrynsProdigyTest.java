@@ -29,7 +29,7 @@ class JaceVrynsProdigyTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.setGraveyard(player1, new ArrayList<>());
 
-        harness.activateAbility(player1, indexOf(player1, jace), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, jace), null, null);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
@@ -47,7 +47,7 @@ class JaceVrynsProdigyTest extends BaseCardTest {
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.setGraveyard(player1, filler(4));
 
-        harness.activateAbility(player1, indexOf(player1, jace), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, jace), null, null);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
@@ -67,7 +67,7 @@ class JaceVrynsProdigyTest extends BaseCardTest {
         harness.setGraveyard(player1, filler(3));
         harness.setGraveyard(player2, filler(5));
 
-        harness.activateAbility(player1, indexOf(player1, jace), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, jace), null, null);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
@@ -88,7 +88,7 @@ class JaceVrynsProdigyTest extends BaseCardTest {
         harness.setGraveyard(player1, filler(4));
         harness.setGraveyard(player2, List.of());
 
-        harness.activateAbility(player1, indexOf(player1, jace), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, jace), null, null);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
@@ -108,7 +108,7 @@ class JaceVrynsProdigyTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
-        harness.activateAbility(player1, indexOf(player1, jace), null, null);
+        harness.activateAbility(player1, battlefieldIndex(player1, jace), null, null);
         harness.castAndResolveInstant(player2, 0, jace.getId());
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
@@ -128,14 +128,9 @@ class JaceVrynsProdigyTest extends BaseCardTest {
     }
 
     private Permanent addJace(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new JaceVrynsProdigy());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new JaceVrynsProdigy());
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         return perm;
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 }

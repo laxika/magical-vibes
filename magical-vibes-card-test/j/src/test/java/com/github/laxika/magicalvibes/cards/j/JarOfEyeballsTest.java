@@ -316,8 +316,6 @@ class JarOfEyeballsTest extends BaseCardTest {
     }
 
     private Permanent addReadyJar(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new JarOfEyeballs());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new JarOfEyeballs());
     }
 }

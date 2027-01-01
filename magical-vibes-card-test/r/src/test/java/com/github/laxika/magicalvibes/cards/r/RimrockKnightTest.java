@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BoulderRush;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -58,11 +57,11 @@ class RimrockKnightTest extends BaseCardTest {
 
     @Test
     void rimrockKnightCannotBlock() {
-        Permanent blocker = addReadyCreature(player2, new RimrockKnight());
-        Permanent attacker = addReadyCreature(player1, new GrizzlyBears());
+        Permanent blocker = addCreatureReady(player2, new RimrockKnight());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
         attacker.setAttacking(true);
 
-        prepareBlockers();
+        prepareDeclareBlockers();
 
         assertThatThrownBy(() -> gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0))))
                 .isInstanceOf(IllegalStateException.class);
@@ -132,18 +131,5 @@ class RimrockKnightTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Rimrock Knight");
         assertThat(gd.findExiledCard(card.getId())).isNull();
         harness.assertNotInGraveyard(player1, "Rimrock Knight");
-    }
-
-    private Permanent addReadyCreature(com.github.laxika.magicalvibes.model.Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
-    private void prepareBlockers() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
-        harness.clearPriorityPassed();
-        harness.beginBlockerDeclarationInput();
     }
 }

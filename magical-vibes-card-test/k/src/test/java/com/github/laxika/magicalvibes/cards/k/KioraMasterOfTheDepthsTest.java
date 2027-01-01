@@ -203,8 +203,7 @@ class KioraMasterOfTheDepthsTest extends BaseCardTest {
     }
 
     private Permanent addReadyKiora(Player player, int loyalty) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new KioraMasterOfTheDepths());
-        perm.setSummoningSick(false);
+        Permanent perm = addCreatureReady(player, new KioraMasterOfTheDepths());
         perm.setCounterCount(CounterType.LOYALTY, loyalty);
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

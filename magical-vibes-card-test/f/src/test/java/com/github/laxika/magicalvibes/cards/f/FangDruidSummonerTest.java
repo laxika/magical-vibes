@@ -35,7 +35,7 @@ class FangDruidSummonerTest extends BaseCardTest {
         Card libraryCreature = new GrizzlyBears();
         Card creatureWithAbility = new LlanowarElves();
         harness.setGraveyard(player1, List.of(graveyardCreature));
-        setLibrary(libraryCreature, creatureWithAbility);
+        harness.setLibrary(player1, libraryCreature, creatureWithAbility);
         setupAndCast();
 
         resolveMay(true);
@@ -58,7 +58,7 @@ class FangDruidSummonerTest extends BaseCardTest {
     void searchesLibraryForVanillaCreatureOnly() {
         Card creatureWithAbility = new LlanowarElves();
         Card vanillaCreature = new GrizzlyBears();
-        setLibrary(creatureWithAbility, vanillaCreature);
+        harness.setLibrary(player1, creatureWithAbility, vanillaCreature);
         setupAndCast();
 
         resolveMay(true);
@@ -79,7 +79,7 @@ class FangDruidSummonerTest extends BaseCardTest {
     @DisplayName("Accepting the search does not find a creature with an ability")
     void doesNotFindCreatureWithAbility() {
         Card creatureWithAbility = new LlanowarElves();
-        setLibrary(creatureWithAbility);
+        harness.setLibrary(player1, creatureWithAbility);
         setupAndCast();
 
         resolveMay(true);
@@ -95,7 +95,7 @@ class FangDruidSummonerTest extends BaseCardTest {
     void decliningSearchLeavesBothZonesUntouched() {
         Card libraryCreature = new JibbirikOmnivore();
         Card graveyardCreature = new JibbirikOmnivore();
-        setLibrary(libraryCreature);
+        harness.setLibrary(player1, libraryCreature);
         harness.setGraveyard(player1, List.of(graveyardCreature));
         setupAndCast();
 
@@ -111,7 +111,7 @@ class FangDruidSummonerTest extends BaseCardTest {
     @DisplayName("A library search may fail to find even when a matching card is available")
     void mayFailToFindInLibrary() {
         Card libraryCreature = new JibbirikOmnivore();
-        setLibrary(libraryCreature);
+        harness.setLibrary(player1, libraryCreature);
         harness.setGraveyard(player1, List.of());
         setupAndCast();
 
@@ -130,7 +130,7 @@ class FangDruidSummonerTest extends BaseCardTest {
         Card ownCreature = new JibbirikOmnivore();
         Card abilityCreature = new FangDruidSummoner();
         Card opposingCreature = new JibbirikOmnivore();
-        setLibrary();
+        harness.setLibrary(player1, List.of());
         harness.setGraveyard(player1, List.of(abilityCreature, ownCreature));
         harness.setGraveyard(player2, List.of(opposingCreature));
         harness.setLibrary(player2, List.of(new JibbirikOmnivore()));
@@ -156,7 +156,7 @@ class FangDruidSummonerTest extends BaseCardTest {
         Card libraryLand = new Forest();
         Card graveyardLand = new Forest();
         Card creature = new JibbirikOmnivore();
-        setLibrary(libraryLand, creature);
+        harness.setLibrary(player1, libraryLand, creature);
         harness.setGraveyard(player1, List.of(graveyardLand));
         setupAndCast();
 
@@ -188,9 +188,5 @@ class FangDruidSummonerTest extends BaseCardTest {
     private void resolveMay(boolean choice) {
         resolveCreature();
         harness.handleMayAbilityChosen(player1, choice);
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

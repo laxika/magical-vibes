@@ -146,8 +146,6 @@ class VoidAttendantTest extends BaseCardTest {
     }
 
     private Permanent addReadyAttendant() {
-        Permanent attendant = harness.addToBattlefieldAndReturn(player1, new VoidAttendant());
-        attendant.setSummoningSick(false);
-        return attendant;
+        return addCreatureReady(player1, new VoidAttendant());
     }
 }

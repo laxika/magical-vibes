@@ -110,9 +110,7 @@ class LlanowarEnvoyTest extends BaseCardTest {
     }
 
     private Permanent addReadyEnvoy(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new LlanowarEnvoy());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new LlanowarEnvoy());
     }
 
     @Test

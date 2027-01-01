@@ -187,9 +187,7 @@ class HeavyMattockTest extends BaseCardTest {
     }
 
     private Permanent addMattockReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new HeavyMattock());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new HeavyMattock());
     }
 
     private Permanent addReadyHuman(Player player) {

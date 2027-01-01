@@ -133,8 +133,7 @@ class HeirloomAuntieTest extends BaseCardTest {
     }
 
     private Permanent addReadyAuntie(Player player) {
-        Permanent auntie = harness.addToBattlefieldAndReturn(player, new HeirloomAuntie());
-        auntie.setSummoningSick(false);
+        Permanent auntie = addCreatureReady(player, new HeirloomAuntie());
         auntie.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 2);
         return auntie;
     }

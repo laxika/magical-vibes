@@ -26,12 +26,6 @@ class FigureOfDestinyTest extends BaseCardTest {
         return harness.addToBattlefieldAndReturn(player1, new FigureOfDestiny());
     }
 
-    private void resetPriority() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("First ability sets base power and toughness to 2/2")
     void firstAbilityMakesTwoByTwo() {
@@ -56,13 +50,13 @@ class FigureOfDestinyTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, figure)).isEqualTo(2);
 
-        resetPriority();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.WHITE, 3);
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
         assertThat(gqs.getEffectivePower(gd, figure)).isEqualTo(4);
 
-        resetPriority();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, 6);
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
@@ -88,7 +82,7 @@ class FigureOfDestinyTest extends BaseCardTest {
     }
 
     private void resolveAbility(int abilityIndex, int redMana) {
-        resetPriority();
+        prepareMainPhase();
         harness.addMana(player1, ManaColor.RED, redMana);
         harness.activateAbility(player1, 0, abilityIndex, null, null);
         harness.passBothPriorities();

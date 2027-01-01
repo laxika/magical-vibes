@@ -276,9 +276,7 @@ class UltimeciaTimeSorceressTest extends BaseCardTest {
     }
 
     private Permanent addUltimecia(Player player) {
-        Permanent ultimecia = harness.addToBattlefieldAndReturn(player, new UltimeciaTimeSorceress());
-        ultimecia.setSummoningSick(false);
-        return ultimecia;
+        return addCreatureReady(player, new UltimeciaTimeSorceress());
     }
 
     private void addManaForUltimecia() {

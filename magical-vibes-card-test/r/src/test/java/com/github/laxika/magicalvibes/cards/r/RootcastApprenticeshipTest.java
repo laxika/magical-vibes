@@ -72,10 +72,7 @@ class RootcastApprenticeshipTest extends BaseCardTest {
         card.setPower(power);
         card.setToughness(toughness);
         card.setToken(true);
-        Permanent permanent = new Permanent(card);
-        permanent.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(permanent);
-        return permanent;
+        return addCreatureReady(player, card);
     }
 
     private Permanent addArtifactToken(Player player) {
@@ -83,9 +80,6 @@ class RootcastApprenticeshipTest extends BaseCardTest {
         card.setName("Artifact Token");
         card.setType(CardType.ARTIFACT);
         card.setToken(true);
-        Permanent permanent = new Permanent(card);
-        permanent.setSummoningSick(false);
-        gd.playerBattlefields.get(player.getId()).add(permanent);
-        return permanent;
+        return addCreatureReady(player, card);
     }
 }

@@ -250,9 +250,7 @@ class VekoDeathsDoorkeeperTest extends BaseCardTest {
     }
 
     private Permanent addReadyVeko() {
-        Permanent veko = harness.addToBattlefieldAndReturn(player1, new VekoDeathsDoorkeeper());
-        veko.setSummoningSick(false);
-        return veko;
+        return addCreatureReady(player1, new VekoDeathsDoorkeeper());
     }
 
     private void activate(Permanent veko, Card target) {

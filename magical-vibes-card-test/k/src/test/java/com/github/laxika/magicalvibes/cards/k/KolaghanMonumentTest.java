@@ -149,8 +149,6 @@ class KolaghanMonumentTest extends BaseCardTest {
     }
 
     private Permanent addReadyMonument() {
-        Permanent monument = harness.addToBattlefieldAndReturn(player1, new KolaghanMonument());
-        monument.setSummoningSick(false);
-        return monument;
+        return addCreatureReady(player1, new KolaghanMonument());
     }
 }

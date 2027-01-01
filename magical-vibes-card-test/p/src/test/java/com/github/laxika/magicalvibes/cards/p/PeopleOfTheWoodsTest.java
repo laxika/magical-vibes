@@ -21,7 +21,7 @@ class PeopleOfTheWoodsTest extends BaseCardTest {
     void hasOnePowerAndZeroToughnessWithNoForests() {
         Permanent people = addCreatureReady(player1, new PeopleOfTheWoods());
 
-        assertStats(people, 1, 0);
+        assertPowerToughness(people, 1, 0);
     }
 
     @Test
@@ -33,7 +33,7 @@ class PeopleOfTheWoodsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Plains());
         harness.addToBattlefield(player2, new Forest());
 
-        assertStats(people, 1, 2);
+        assertPowerToughness(people, 1, 2);
     }
 
     @Test
@@ -42,13 +42,13 @@ class PeopleOfTheWoodsTest extends BaseCardTest {
         Permanent people = addCreatureReady(player1, new PeopleOfTheWoods());
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
 
-        assertStats(people, 1, 1);
+        assertPowerToughness(people, 1, 1);
 
         harness.addToBattlefield(player1, new Forest());
-        assertStats(people, 1, 2);
+        assertPowerToughness(people, 1, 2);
 
         gd.playerBattlefields.get(player1.getId()).remove(forest);
-        assertStats(people, 1, 1);
+        assertPowerToughness(people, 1, 1);
     }
 
     @Test
@@ -59,7 +59,7 @@ class PeopleOfTheWoodsTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         harness.addToBattlefield(player1, new GloriousAnthem());
 
-        assertStats(people, 2, 3);
+        assertPowerToughness(people, 2, 3);
     }
 
     @Test
@@ -69,7 +69,7 @@ class PeopleOfTheWoodsTest extends BaseCardTest {
         Permanent people = addCreatureReady(player1, new PeopleOfTheWoods());
         harness.addToBattlefield(player1, new TempleGarden());
 
-        assertStats(people, 1, 1);
+        assertPowerToughness(people, 1, 1);
     }
 
     @Test
@@ -80,12 +80,12 @@ class PeopleOfTheWoodsTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Forest());
         harness.addToBattlefield(player2, new Forest());
 
-        assertStats(people, 1, 1);
+        assertPowerToughness(people, 1, 1);
 
         gd.playerBattlefields.get(player1.getId()).remove(people);
         gd.playerBattlefields.get(player2.getId()).add(people);
 
-        assertStats(people, 1, 2);
+        assertPowerToughness(people, 1, 2);
     }
 
     @Test
@@ -112,10 +112,5 @@ class PeopleOfTheWoodsTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "People of the Woods");
         harness.assertInGraveyard(player1, "People of the Woods");
-    }
-
-    private void assertStats(Permanent people, int power, int toughness) {
-        assertThat(gqs.getEffectivePower(gd, people)).isEqualTo(power);
-        assertThat(gqs.getEffectiveToughness(gd, people)).isEqualTo(toughness);
     }
 }

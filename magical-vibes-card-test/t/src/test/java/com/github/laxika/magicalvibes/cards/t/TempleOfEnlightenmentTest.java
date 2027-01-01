@@ -117,9 +117,7 @@ class TempleOfEnlightenmentTest extends BaseCardTest {
     }
 
     private Permanent addTempleReady(Player player) {
-        Permanent temple = harness.addToBattlefieldAndReturn(player, new TempleOfEnlightenment());
-        temple.setSummoningSick(false);
-        return temple;
+        return addCreatureReady(player, new TempleOfEnlightenment());
     }
 
     private Permanent findTemple(Player player) {

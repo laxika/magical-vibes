@@ -37,7 +37,7 @@ class NicoMinoruRunawayTest extends BaseCardTest {
     @Test
     @DisplayName("The activated ability discards, exiles until a nonland, and offers it for free")
     void activatedAbilityCastsExiledNonlandForFree() {
-        forceMainPhase();
+        prepareMainPhase();
         Permanent nico = harness.addToBattlefieldAndReturn(player1, new NicoMinoruRunaway());
         nico.setSummoningSick(false);
 
@@ -70,7 +70,7 @@ class NicoMinoruRunawayTest extends BaseCardTest {
     @Test
     @DisplayName("The activated ability cannot be paid without a discard")
     void activatedAbilityRequiresDiscard() {
-        forceMainPhase();
+        prepareMainPhase();
         Permanent nico = harness.addToBattlefieldAndReturn(player1, new NicoMinoruRunaway());
         nico.setSummoningSick(false);
         harness.setHand(player1, List.of());
@@ -84,7 +84,7 @@ class NicoMinoruRunawayTest extends BaseCardTest {
     @Test
     @DisplayName("Declining the free cast leaves every revealed card in exile")
     void decliningFreeCastLeavesCardsExiled() {
-        forceMainPhase();
+        prepareMainPhase();
         Permanent nico = harness.addToBattlefieldAndReturn(player1, new NicoMinoruRunaway());
         nico.setSummoningSick(false);
         Forest land = new Forest();
@@ -109,7 +109,7 @@ class NicoMinoruRunawayTest extends BaseCardTest {
     @Test
     @DisplayName("A library containing only lands is entirely exiled without a cast")
     void allLandLibraryIsExiled() {
-        forceMainPhase();
+        prepareMainPhase();
         Permanent nico = harness.addToBattlefieldAndReturn(player1, new NicoMinoruRunaway());
         nico.setSummoningSick(false);
         Forest first = new Forest();
@@ -131,7 +131,7 @@ class NicoMinoruRunawayTest extends BaseCardTest {
     @Test
     @DisplayName("An empty library still permits activation and payment of the costs")
     void emptyLibraryDoesNotPreventActivation() {
-        forceMainPhase();
+        prepareMainPhase();
         Permanent nico = harness.addToBattlefieldAndReturn(player1, new NicoMinoruRunaway());
         nico.setSummoningSick(false);
         harness.setHand(player1, List.of(new Shock()));
@@ -177,7 +177,7 @@ class NicoMinoruRunawayTest extends BaseCardTest {
     @Test
     @DisplayName("The free cast offers both the creature and Adventure spell")
     void freeCastOffersAdventureChoice() {
-        forceMainPhase();
+        prepareMainPhase();
         Permanent nico = harness.addToBattlefieldAndReturn(player1, new NicoMinoruRunaway());
         nico.setSummoningSick(false);
         harness.setHand(player1, List.of(new Forest()));
@@ -192,11 +192,5 @@ class NicoMinoruRunawayTest extends BaseCardTest {
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.options()).contains("Cast Bonecrusher Giant", "Cast Stomp");
-    }
-
-    private void forceMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 }

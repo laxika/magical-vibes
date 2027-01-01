@@ -32,7 +32,7 @@ class ThePhasingOfZhalfirTest extends BaseCardTest {
     @Test
     @DisplayName("Chapter I phases out another nonland permanent until the Saga leaves")
     void chapterIPhasesOutPermanentUntilSagaLeaves() {
-        Permanent target = addReady(player2, new MindStone());
+        Permanent target = addCreatureReady(player2, new MindStone());
         addSaga(player1, 0);
 
         triggerChapter();
@@ -63,7 +63,7 @@ class ThePhasingOfZhalfirTest extends BaseCardTest {
     void chaptersOnlyOfferLegalTargets() {
         Permanent land = new Permanent(new Island());
         gd.playerBattlefields.get(player2.getId()).add(land);
-        Permanent target = addReady(player2, new MindStone());
+        Permanent target = addCreatureReady(player2, new MindStone());
         Permanent saga = addSaga(player1, 0);
 
         triggerChapter();
@@ -81,9 +81,9 @@ class ThePhasingOfZhalfirTest extends BaseCardTest {
     @DisplayName("Chapter III destroys creatures and gives each controller one Phyrexian per creature")
     void chapterIIICreatesTokensForDestroyedCreatures() {
         addSaga(player1, 2);
-        addReady(player1, new GrizzlyBears());
-        addReady(player1, new GrizzlyBears());
-        addReady(player2, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
 
         triggerChapter();
         harness.passBothPriorities();
@@ -183,10 +183,6 @@ class ThePhasingOfZhalfirTest extends BaseCardTest {
         saga.setCounterCount(CounterType.LORE, loreCounters);
         gd.playerBattlefields.get(player.getId()).add(saga);
         return saga;
-    }
-
-    private Permanent addReady(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        return addCreatureReady(player, card);
     }
 
     private void triggerChapter() {

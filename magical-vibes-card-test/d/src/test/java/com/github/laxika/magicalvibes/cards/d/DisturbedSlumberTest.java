@@ -6,12 +6,10 @@ import com.github.laxika.magicalvibes.cards.a.ArmoredKincaller;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.WaterwindScout;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -49,7 +47,7 @@ class DisturbedSlumberTest extends BaseCardTest {
     void mustBeBlockedIfAble() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
         castDisturbedSlumber(land);
-        Permanent blocker = readyCreature(player2, new GrizzlyBears());
+        Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
 
         declareLandAsAttacker(land);
 
@@ -93,8 +91,8 @@ class DisturbedSlumberTest extends BaseCardTest {
     @DisplayName("Cannot evade the blocking requirement by blocking another attacker")
     void cannotAssignOnlyBlockerToAnotherAttacker() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
-        Permanent otherAttacker = readyCreature(player1, new ArmoredKincaller());
-        Permanent blocker = readyCreature(player2, new ArmoredKincaller());
+        Permanent otherAttacker = addCreatureReady(player1, new ArmoredKincaller());
+        Permanent blocker = addCreatureReady(player2, new ArmoredKincaller());
         castDisturbedSlumber(land);
 
         harness.forceActivePlayer(player1);
@@ -118,8 +116,8 @@ class DisturbedSlumberTest extends BaseCardTest {
     @DisplayName("Only one creature needs to block the animated land")
     void oneBlockerSatisfiesRequirementWithOtherBlockersAvailable() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
-        Permanent blocker = readyCreature(player2, new ArmoredKincaller());
-        readyCreature(player2, new ArmoredKincaller());
+        Permanent blocker = addCreatureReady(player2, new ArmoredKincaller());
+        addCreatureReady(player2, new ArmoredKincaller());
         castDisturbedSlumber(land);
         declareLandAsAttacker(land);
 
@@ -133,7 +131,7 @@ class DisturbedSlumberTest extends BaseCardTest {
     @DisplayName("A tapped creature does not force the land to be blocked")
     void noBlockRequiredWhenOnlyPotentialBlockerIsTapped() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
-        Permanent blocker = readyCreature(player2, new ArmoredKincaller());
+        Permanent blocker = addCreatureReady(player2, new ArmoredKincaller());
         blocker.tap();
         castDisturbedSlumber(land);
         declareLandAsAttacker(land);
@@ -146,7 +144,7 @@ class DisturbedSlumberTest extends BaseCardTest {
     @DisplayName("Reach allows the animated land to block a flying creature")
     void animatedLandCanBlockFlyingCreature() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Forest());
-        Permanent flyer = readyCreature(player2, new WaterwindScout());
+        Permanent flyer = addCreatureReady(player2, new WaterwindScout());
         castDisturbedSlumber(land);
 
         harness.forceActivePlayer(player2);
@@ -187,12 +185,6 @@ class DisturbedSlumberTest extends BaseCardTest {
         harness.setHand(player1, List.of(new DisturbedSlumber()));
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.castAndResolveInstant(player1, 0, land.getId());
-    }
-
-    private Permanent readyCreature(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 
     private void declareLandAsAttacker(Permanent land) {

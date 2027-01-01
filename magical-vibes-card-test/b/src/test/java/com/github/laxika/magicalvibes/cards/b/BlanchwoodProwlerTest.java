@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.a.ArgothianSprite;
 import com.github.laxika.magicalvibes.cards.e.EpicConfrontation;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -23,7 +22,7 @@ class BlanchwoodProwlerTest extends BaseCardTest {
     @DisplayName("ETB mills three cards and offers a milled land for the hand")
     void acceptsMilledLand() {
         Forest forest = new Forest();
-        setLibrary(forest, new EpicConfrontation(), new ArgothianSprite());
+        harness.setLibrary(player1, forest, new EpicConfrontation(), new ArgothianSprite());
 
         Permanent prowler = castAndResolveEtb();
 
@@ -39,7 +38,7 @@ class BlanchwoodProwlerTest extends BaseCardTest {
     @DisplayName("Declining the milled land puts a +1/+1 counter on Blanchwood Prowler")
     void declinesMilledLandAndGetsCounter() {
         Forest forest = new Forest();
-        setLibrary(forest, new EpicConfrontation(), new ArgothianSprite());
+        harness.setLibrary(player1, forest, new EpicConfrontation(), new ArgothianSprite());
 
         Permanent prowler = castAndResolveEtb();
         chooseOfferedCards(player1);
@@ -52,7 +51,7 @@ class BlanchwoodProwlerTest extends BaseCardTest {
     @Test
     @DisplayName("No milled land automatically puts a +1/+1 counter on Blanchwood Prowler")
     void noMilledLandGetsCounter() {
-        setLibrary(new EpicConfrontation(), new ArgothianSprite(), new EpicConfrontation());
+        harness.setLibrary(player1, new EpicConfrontation(), new ArgothianSprite(), new EpicConfrontation());
 
         Permanent prowler = castAndResolveEtb();
 
@@ -66,7 +65,7 @@ class BlanchwoodProwlerTest extends BaseCardTest {
         Forest first = new Forest();
         Forest second = new Forest();
         EpicConfrontation nonland = new EpicConfrontation();
-        setLibrary(first, nonland, second);
+        harness.setLibrary(player1, first, nonland, second);
 
         Permanent prowler = castAndResolveEtb();
         assertThat(prowler.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -83,7 +82,7 @@ class BlanchwoodProwlerTest extends BaseCardTest {
         Forest first = new Forest();
         Forest second = new Forest();
         Forest third = new Forest();
-        setLibrary(first, second, third);
+        harness.setLibrary(player1, first, second, third);
 
         Permanent prowler = castAndResolveEtb();
         chooseOfferedCards(player1, 0);
@@ -96,7 +95,7 @@ class BlanchwoodProwlerTest extends BaseCardTest {
 
     @Test
     void decliningAllLandsAddsOnlyOneCounter() {
-        setLibrary(new Forest(), new Forest(), new Forest());
+        harness.setLibrary(player1, new Forest(), new Forest(), new Forest());
 
         Permanent prowler = castAndResolveEtb();
         assertThat(prowler.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
@@ -111,7 +110,7 @@ class BlanchwoodProwlerTest extends BaseCardTest {
     @Test
     void shortLibraryStillAllowsReturningMilledLand() {
         Forest forest = new Forest();
-        setLibrary(forest);
+        harness.setLibrary(player1, forest);
 
         Permanent prowler = castAndResolveEtb();
         chooseOfferedCards(player1, 0);
@@ -124,7 +123,7 @@ class BlanchwoodProwlerTest extends BaseCardTest {
 
     @Test
     void emptyLibraryStillAddsCounter() {
-        setLibrary();
+        harness.setLibrary(player1, List.of());
 
         Permanent prowler = castAndResolveEtb();
 
@@ -138,7 +137,7 @@ class BlanchwoodProwlerTest extends BaseCardTest {
         Forest oldLand = new Forest();
         Forest unMilledLand = new Forest();
         harness.setGraveyard(player1, List.of(oldLand));
-        setLibrary(new ArgothianSprite(), new EpicConfrontation(), new ArgothianSprite(), unMilledLand);
+        harness.setLibrary(player1, new ArgothianSprite(), new EpicConfrontation(), new ArgothianSprite(), unMilledLand);
 
         Permanent prowler = castAndResolveEtb();
 
@@ -154,9 +153,5 @@ class BlanchwoodProwlerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         return findPermanent(player1, "Blanchwood Prowler");
-    }
-
-    private void setLibrary(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

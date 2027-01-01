@@ -28,12 +28,6 @@ class SanctumPrelateTest extends BaseCardTest {
         harness.handleListChoice(player1, Integer.toString(chosenNumber));
     }
 
-    private void prepareOpponentMainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("As Sanctum Prelate enters, choosing a number is required")
     void enteringRequiresNumberChoice() {
@@ -64,7 +58,7 @@ class SanctumPrelateTest extends BaseCardTest {
 
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
 
         assertThatThrownBy(() -> harness.castInstant(player2, 0, player1.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -84,7 +78,7 @@ class SanctumPrelateTest extends BaseCardTest {
     @DisplayName("Does not block creature spells")
     void allowsCreatureSpells() {
         castPrelate(2);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 2);
@@ -96,7 +90,7 @@ class SanctumPrelateTest extends BaseCardTest {
     @DisplayName("Does not block nonmatching noncreature spells")
     void allowsNonmatchingNoncreatureSpells() {
         castPrelate(2);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -108,7 +102,7 @@ class SanctumPrelateTest extends BaseCardTest {
     @DisplayName("Uses the chosen X value when checking a spell's mana value")
     void checksChosenXValue() {
         castPrelate(2);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
 
         harness.setHand(player2, List.of(new Fireball()));
         harness.addMana(player2, ManaColor.RED, 2);
@@ -133,7 +127,7 @@ class SanctumPrelateTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .contains("21");
         harness.handleListChoice(player1, "21");
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Fireball()));
         harness.addMana(player2, ManaColor.RED, 21);
 
@@ -146,7 +140,7 @@ class SanctumPrelateTest extends BaseCardTest {
     @DisplayName("Choosing zero permits a spell with a positive mana value")
     void choosingZeroAllowsShock() {
         castPrelate(0);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
 
@@ -159,7 +153,7 @@ class SanctumPrelateTest extends BaseCardTest {
     @DisplayName("Removing Sanctum Prelate ends its restriction")
     void restrictionEndsWhenPrelateLeaves() {
         castPrelate(2);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock(), new Fireball()));
         harness.addMana(player2, ManaColor.RED, 3);
 
@@ -174,7 +168,7 @@ class SanctumPrelateTest extends BaseCardTest {
     @DisplayName("Losing all abilities ends the casting restriction")
     void restrictionDoesNotApplyAfterLosingAbilities() {
         castPrelate(1);
-        prepareOpponentMainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new TurnToFrog(), new Shock()));
         harness.addMana(player2, ManaColor.BLUE, 2);
         harness.addMana(player2, ManaColor.RED, 1);

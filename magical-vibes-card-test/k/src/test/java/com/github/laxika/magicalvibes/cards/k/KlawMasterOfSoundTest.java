@@ -206,12 +206,6 @@ class KlawMasterOfSoundTest extends BaseCardTest {
         harness.assertLife(player2, 17);
     }
 
-    private void prepareMainPhase() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     private void resolveCombatAndTrigger() {
         resolveCombat();
         harness.passBothPriorities();

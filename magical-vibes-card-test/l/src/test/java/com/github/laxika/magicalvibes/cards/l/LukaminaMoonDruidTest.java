@@ -117,8 +117,7 @@ class LukaminaMoonDruidTest extends BaseCardTest {
         for (int i = 0; i < 6; i++) {
             harness.addToBattlefield(player1, new Forest());
         }
-        Permanent lukamina = harness.addToBattlefieldAndReturn(player1, new LukaminaMoonDruid());
-        lukamina.setSummoningSick(false);
+        Permanent lukamina = addCreatureReady(player1, new LukaminaMoonDruid());
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         int permanentIndex = gd.playerBattlefields.get(player1.getId()).indexOf(lukamina);

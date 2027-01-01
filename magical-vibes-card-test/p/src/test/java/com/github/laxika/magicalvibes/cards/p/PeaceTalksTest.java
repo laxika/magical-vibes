@@ -59,7 +59,7 @@ class PeaceTalksTest extends BaseCardTest {
         assertThat(gd.activePlayerId).isEqualTo(player1.getId());
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId()))
-                .contains(indexOf(player1, warthog));
+                .contains(battlefieldIndex(player1, warthog));
     }
 
     @Test
@@ -99,7 +99,7 @@ class PeaceTalksTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.addMana(player2, ManaColor.WHITE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
-        assertThatThrownBy(() -> harness.activateAbility(player2, indexOf(player2, crusader), null, victim.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player2, battlefieldIndex(player2, crusader), null, victim.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be the targets");
     }
@@ -113,7 +113,7 @@ class PeaceTalksTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.addMana(player2, ManaColor.WHITE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
-        assertThatThrownBy(() -> harness.activateAbility(player2, indexOf(player2, crusader), null, player1.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player2, battlefieldIndex(player2, crusader), null, player1.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be the targets");
     }
@@ -156,7 +156,7 @@ class PeaceTalksTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(
-                player1, indexOf(player1, soul), 0, List.of(player2.getId())))
+                player1, battlefieldIndex(player1, soul), 0, List.of(player2.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be the targets");
     }
@@ -212,17 +212,13 @@ class PeaceTalksTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new Warthog());
         assertThat(harness.getCombatAttackService()
                 .getAttackableCreatureIndices(gd, player1.getId()))
-                .contains(indexOf(player1, attacker));
+                .contains(battlefieldIndex(player1, attacker));
     }
 
     private void castPeaceTalks(Player caster) {
         harness.forceActivePlayer(caster);
         harness.castFromHand(caster, new PeaceTalks(), "{1}{W}");
         harness.passBothPriorities();
-    }
-
-    private int indexOf(Player player, Permanent perm) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(perm);
     }
 
     private void advanceTurn() {

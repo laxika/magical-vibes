@@ -99,8 +99,6 @@ class TrenoDarkCityTest extends BaseCardTest {
     }
 
     private Permanent addReadyTreno() {
-        Permanent treno = harness.addToBattlefieldAndReturn(player1, new TrenoDarkCity());
-        treno.setSummoningSick(false);
-        return treno;
+        return addCreatureReady(player1, new TrenoDarkCity());
     }
 }

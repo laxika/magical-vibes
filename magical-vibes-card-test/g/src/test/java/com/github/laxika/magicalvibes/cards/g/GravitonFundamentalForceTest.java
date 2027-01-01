@@ -30,8 +30,8 @@ class GravitonFundamentalForceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GravitonFundamentalForce());
         prepareLibrary();
 
-        drawCard();
-        drawCard();
+        drawCard(player1);
+        drawCard(player1);
         harness.passPriority(player1);
         harness.handleListChoice(player1, FLYING_MODE);
         harness.handlePermanentChosen(player1, target.getId());
@@ -55,8 +55,8 @@ class GravitonFundamentalForceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GravitonFundamentalForce());
         prepareLibrary();
 
-        drawCard();
-        drawCard();
+        drawCard(player1);
+        drawCard(player1);
         harness.passPriority(player1);
         harness.handleListChoice(player1, TAP_MODE);
         harness.handlePermanentChosen(player1, target.getId());
@@ -73,8 +73,8 @@ class GravitonFundamentalForceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GravitonFundamentalForce());
         prepareLibrary();
 
-        drawCard();
-        drawCard();
+        drawCard(player1);
+        drawCard(player1);
         harness.passPriority(player1);
         harness.handleListChoice(player1, TAP_MODE);
 
@@ -90,8 +90,8 @@ class GravitonFundamentalForceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GravitonFundamentalForce());
         prepareLibrary();
 
-        drawCard();
-        drawCard();
+        drawCard(player1);
+        drawCard(player1);
         harness.passPriority(player1);
         harness.handleListChoice(player1, TAP_MODE);
         harness.handlePermanentChosen(player1, target.getId());
@@ -111,8 +111,8 @@ class GravitonFundamentalForceTest extends BaseCardTest {
         Permanent graviton = harness.addToBattlefieldAndReturn(player1, new GravitonFundamentalForce());
         prepareLibrary();
 
-        drawCard();
-        drawCard();
+        drawCard(player1);
+        drawCard(player1);
         harness.passPriority(player1);
 
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
@@ -130,8 +130,8 @@ class GravitonFundamentalForceTest extends BaseCardTest {
         Permanent graviton = harness.addToBattlefieldAndReturn(player1, new GravitonFundamentalForce());
         prepareLibrary();
 
-        drawCard();
-        drawCard();
+        drawCard(player1);
+        drawCard(player1);
         gd.playerBattlefields.get(player1.getId()).remove(graviton);
         harness.passPriority(player1);
 
@@ -145,13 +145,13 @@ class GravitonFundamentalForceTest extends BaseCardTest {
         harness.addToBattlefield(player1, new GravitonFundamentalForce());
         prepareLibrary();
 
-        drawCard();
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
 
-        drawCard();
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
 
-        drawCard();
+        drawCard(player1);
         assertThat(gd.stack).hasSize(1);
     }
 
@@ -172,10 +172,10 @@ class GravitonFundamentalForceTest extends BaseCardTest {
     @DisplayName("Draws before Graviton enters count toward the second card each turn")
     void countsDrawBeforeEnteringBattlefield() {
         prepareLibrary();
-        drawCard();
+        drawCard(player1);
         harness.addToBattlefield(player1, new GravitonFundamentalForce());
 
-        drawCard();
+        drawCard(player1);
 
         assertThat(gd.stack).hasSize(1);
     }
@@ -188,9 +188,9 @@ class GravitonFundamentalForceTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
 
-        drawCard();
+        drawCard(player1);
         assertThat(gd.stack).isEmpty();
-        drawCard();
+        drawCard(player1);
 
         assertThat(gd.stack).hasSize(1);
     }
@@ -198,9 +198,5 @@ class GravitonFundamentalForceTest extends BaseCardTest {
     private void prepareLibrary() {
         harness.setLibrary(player1, List.of(
                 new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
-    }
-
-    private void drawCard() {
-        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
     }
 }

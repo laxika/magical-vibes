@@ -10,13 +10,11 @@ import com.github.laxika.magicalvibes.cards.k.KarnLivingLegacy;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.cards.s.SheoldredsRestoration;
 import com.github.laxika.magicalvibes.cards.s.Shock;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -57,7 +55,7 @@ class AnointedPeacekeeperTest extends BaseCardTest {
     @DisplayName("An opponent's spell with the chosen name costs {2} more")
     void taxesOpponentsCastingChosenName() {
         addReadyPeacekeeper(player1, "Grizzly Bears");
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 2);
 
@@ -81,7 +79,7 @@ class AnointedPeacekeeperTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
 
         harness.passBothPriorities();
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new Shock()));
         harness.addMana(player2, ManaColor.RED, 1);
         harness.castInstant(player2, 0, player1.getId());
@@ -92,7 +90,7 @@ class AnointedPeacekeeperTest extends BaseCardTest {
     @DisplayName("A nonmana ability of an opponent's permanent with the chosen name costs {2} more")
     void taxesNamedNonManaAbilities() {
         addReadyPeacekeeper(player1, "Prodigal Pyromancer");
-        addPermanent(player2, new ProdigalPyromancer());
+        addCreatureReady(player2, new ProdigalPyromancer());
         harness.addMana(player2, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player2, 0, null, player1.getId()))
@@ -107,7 +105,7 @@ class AnointedPeacekeeperTest extends BaseCardTest {
     @DisplayName("A mana ability of a permanent with the chosen name costs no more")
     void doesNotTaxNamedManaAbilities() {
         addReadyPeacekeeper(player1, "Birds of Paradise");
-        addPermanent(player2, new BirdsOfParadise());
+        addCreatureReady(player2, new BirdsOfParadise());
 
         harness.activateAbility(player2, 0, null, null);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
@@ -132,7 +130,7 @@ class AnointedPeacekeeperTest extends BaseCardTest {
     @DisplayName("Its controller also pays {2} more for abilities of their sources with the chosen name")
     void taxesControllersOwnNamedNonManaAbility() {
         addReadyPeacekeeper(player1, "Prodigal Pyromancer");
-        addPermanent(player1, new ProdigalPyromancer());
+        addCreatureReady(player1, new ProdigalPyromancer());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, null, player2.getId()))
@@ -149,7 +147,7 @@ class AnointedPeacekeeperTest extends BaseCardTest {
     void multiplePeacekeepersStackSpellTaxes() {
         addReadyPeacekeeper(player1, "Grizzly Bears");
         addReadyPeacekeeper(player1, "Grizzly Bears");
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 4);
@@ -173,7 +171,7 @@ class AnointedPeacekeeperTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, peacekeeper.getId());
         harness.assertInGraveyard(player1, "Anointed Peacekeeper");
 
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
         harness.setHand(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.GREEN, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
@@ -247,9 +245,9 @@ class AnointedPeacekeeperTest extends BaseCardTest {
     @DisplayName("A loyalty ability of a planeswalker with the chosen name costs {2}")
     void taxesNamedLoyaltyAbility() {
         addReadyPeacekeeper(player1, "Karn, Living Legacy");
-        Permanent karn = addPermanent(player2, new KarnLivingLegacy());
+        Permanent karn = addCreatureReady(player2, new KarnLivingLegacy());
         karn.setCounterCount(CounterType.LOYALTY, 4);
-        preparePlayer2MainPhase();
+        prepareMainPhase(player2);
 
         assertThatThrownBy(() -> harness.activateAbility(player2, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -277,7 +275,7 @@ class AnointedPeacekeeperTest extends BaseCardTest {
     @DisplayName("A Clone copying Peacekeeper taxes abilities of sources with the name chosen for the Clone")
     void cloneOfPeacekeeperTaxesAbilitiesOfItsOwnChosenName() {
         Permanent original = addReadyPeacekeeper(player1, "Shock");
-        addPermanent(player2, new ProdigalPyromancer());
+        addCreatureReady(player2, new ProdigalPyromancer());
         harness.castFromHand(player1, new Clone(), "{3}{U}");
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
@@ -300,21 +298,9 @@ class AnointedPeacekeeperTest extends BaseCardTest {
     }
 
     private Permanent addReadyPeacekeeper(Player player, String chosenName) {
-        Permanent permanent = addPermanent(player, new AnointedPeacekeeper());
+        Permanent permanent = addCreatureReady(player, new AnointedPeacekeeper());
         permanent.setChosenName(chosenName);
         return permanent;
-    }
-
-    private Permanent addPermanent(Player player, Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
-    private void preparePlayer2MainPhase() {
-        harness.forceActivePlayer(player2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
     }
 
 }

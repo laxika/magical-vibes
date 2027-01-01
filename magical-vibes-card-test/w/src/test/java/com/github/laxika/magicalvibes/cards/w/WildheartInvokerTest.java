@@ -134,14 +134,10 @@ class WildheartInvokerTest extends BaseCardTest {
     }
 
     private Permanent addInvoker(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new WildheartInvoker());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new WildheartInvoker());
     }
 
     private Permanent addCreature(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new RagingGoblin());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new RagingGoblin());
     }
 }

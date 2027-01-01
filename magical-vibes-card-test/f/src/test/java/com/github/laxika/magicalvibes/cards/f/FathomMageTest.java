@@ -23,9 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class FathomMageTest extends BaseCardTest {
 
     private Permanent addFathomMage(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new FathomMage());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new FathomMage());
     }
 
     private void setUpMainPhase(Player activePlayer) {

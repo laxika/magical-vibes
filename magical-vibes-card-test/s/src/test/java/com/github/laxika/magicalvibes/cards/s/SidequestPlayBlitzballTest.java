@@ -27,7 +27,7 @@ class SidequestPlayBlitzballTest extends BaseCardTest {
     @Test
     void beginningOfCombatBoostsTargetCreatureUntilEndOfTurn() {
         harness.addToBattlefield(player1, new SidequestPlayBlitzball());
-        Permanent target = addReadyCreature(player1, new GrizzlyBears());
+        Permanent target = addCreatureReady(player1, new GrizzlyBears());
 
         advanceToCombat(player1);
         harness.handlePermanentChosen(player1, target.getId());
@@ -46,8 +46,8 @@ class SidequestPlayBlitzballTest extends BaseCardTest {
 
     @Test
     void transformsAfterAPlayerIsDealtSixCombatDamageAndAttachesToYourCreature() {
-        Permanent source = addReadyPermanent(player1, new SidequestPlayBlitzball());
-        Permanent attacker = addReadyCreature(player1, new Vizzerdrix());
+        Permanent source = addCreatureReady(player1, new SidequestPlayBlitzball());
+        Permanent attacker = addCreatureReady(player1, new Vizzerdrix());
 
         attacker.setAttacking(true);
         resolveCombat(player1);
@@ -61,8 +61,8 @@ class SidequestPlayBlitzballTest extends BaseCardTest {
 
     @Test
     void doesNotTransformWhenCombatDamageIsBelowSix() {
-        Permanent source = addReadyPermanent(player1, new SidequestPlayBlitzball());
-        Permanent attacker = addReadyCreature(player1, new GrizzlyBears());
+        Permanent source = addCreatureReady(player1, new SidequestPlayBlitzball());
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
 
         advanceToCombat(player1);
         harness.handlePermanentChosen(player1, attacker.getId());
@@ -77,8 +77,8 @@ class SidequestPlayBlitzballTest extends BaseCardTest {
 
     @Test
     void doesNotTransformDuringAnOpponentsCombat() {
-        Permanent source = addReadyPermanent(player1, new SidequestPlayBlitzball());
-        Permanent attacker = addReadyCreature(player2, new Vizzerdrix());
+        Permanent source = addCreatureReady(player1, new SidequestPlayBlitzball());
+        Permanent attacker = addCreatureReady(player2, new Vizzerdrix());
         attacker.setAttacking(true);
 
         resolveCombat(player2);
@@ -90,7 +90,7 @@ class SidequestPlayBlitzballTest extends BaseCardTest {
     @Test
     void transformedFaceBoostsEquippedCreatureAndGrantsDoubleStrike() {
         Permanent weapon = addTransformedWeapon(player1);
-        Permanent creature = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         weapon.setAttachedTo(creature.getId());
 
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(4);
@@ -100,7 +100,7 @@ class SidequestPlayBlitzballTest extends BaseCardTest {
     @Test
     void equipThreeAttachesWeaponToCreatureYouControl() {
         Permanent weapon = addTransformedWeapon(player1);
-        Permanent creature = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.activateAbility(player1, 0, null, creature.getId());
@@ -112,7 +112,7 @@ class SidequestPlayBlitzballTest extends BaseCardTest {
     @Test
     void transformsEvenWhenNoCreatureRemainsToAttachTo() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new SidequestPlayBlitzball());
-        Permanent attacker = addReadyCreature(player1, new IronGiant());
+        Permanent attacker = addCreatureReady(player1, new IronGiant());
         attacker.setAttacking(true);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.COMBAT_DAMAGE);
@@ -133,10 +133,10 @@ class SidequestPlayBlitzballTest extends BaseCardTest {
 
     @Test
     void combinesCombatDamageFromMultipleCreaturesToOnePlayer() {
-        Permanent source = addReadyPermanent(player1, new SidequestPlayBlitzball());
-        Permanent first = addReadyCreature(player1, new GrizzlyBears());
-        Permanent second = addReadyCreature(player1, new GrizzlyBears());
-        Permanent third = addReadyCreature(player1, new GrizzlyBears());
+        Permanent source = addCreatureReady(player1, new SidequestPlayBlitzball());
+        Permanent first = addCreatureReady(player1, new GrizzlyBears());
+        Permanent second = addCreatureReady(player1, new GrizzlyBears());
+        Permanent third = addCreatureReady(player1, new GrizzlyBears());
         first.setAttacking(true);
         second.setAttacking(true);
         third.setAttacking(true);
@@ -154,7 +154,7 @@ class SidequestPlayBlitzballTest extends BaseCardTest {
     @Test
     void doesNotBoostCreaturesAtBeginningOfOpponentsCombat() {
         harness.addToBattlefield(player1, new SidequestPlayBlitzball());
-        Permanent creature = addReadyCreature(player1, new GrizzlyBears());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
 
         advanceToCombat(player2);
 
@@ -169,16 +169,6 @@ class SidequestPlayBlitzballTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private Permanent addReadyCreature(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        return addReadyPermanent(player, card);
-    }
-
-    private Permanent addReadyPermanent(Player player, com.github.laxika.magicalvibes.model.Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
-    }
-
     private Permanent addTransformedWeapon(Player player) {
         SidequestPlayBlitzball front = new SidequestPlayBlitzball();
         Permanent weapon = harness.addToBattlefieldAndReturn(player, front);
@@ -191,8 +181,8 @@ class SidequestPlayBlitzballTest extends BaseCardTest {
     @Test
     @DisplayName("An opponent's copy of the end of combat trigger still transforms this enchantment")
     void opponentsCopyTransformsIt() {
-        Permanent source = addReadyPermanent(player1, new SidequestPlayBlitzball());
-        Permanent attacker = addReadyCreature(player1, new Vizzerdrix());
+        Permanent source = addCreatureReady(player1, new SidequestPlayBlitzball());
+        Permanent attacker = addCreatureReady(player1, new Vizzerdrix());
         attacker.setAttacking(true);
         resolveCombat(player1);
         assertThat(gd.stack).hasSize(1);

@@ -28,9 +28,7 @@ class NettlevineBlightTest extends BaseCardTest {
     }
 
     private Permanent addCreature(Player owner) {
-        Permanent perm = harness.addToBattlefieldAndReturn(owner, new WoodlandChangeling());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(owner, new WoodlandChangeling());
     }
 
     private Permanent addLand(Player owner) {

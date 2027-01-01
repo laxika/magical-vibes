@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.FontOfFortunes;
 import com.github.laxika.magicalvibes.cards.p.PensiveMinotaur;
 import com.github.laxika.magicalvibes.cards.p.PinToTheEarth;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +22,7 @@ class GodhunterOctopusTest extends BaseCardTest {
     void cannotAttackWithoutEnchantmentOrEnchantedPermanent() {
         addGodhunterOctopus();
 
-        beginAttackersDeclaration();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -35,7 +34,7 @@ class GodhunterOctopusTest extends BaseCardTest {
         harness.addToBattlefield(player2, new FontOfFortunes());
         addGodhunterOctopus();
 
-        beginAttackersDeclaration();
+        prepareDeclareAttackers();
         gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(15);
@@ -53,7 +52,7 @@ class GodhunterOctopusTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new PinToTheEarth());
         aura.setAttachedTo(defenderCreature.getId());
 
-        beginAttackersDeclaration();
+        prepareDeclareAttackers();
         gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(15);
@@ -65,7 +64,7 @@ class GodhunterOctopusTest extends BaseCardTest {
         addGodhunterOctopus();
         harness.addToBattlefield(player1, new FontOfFortunes());
 
-        beginAttackersDeclaration();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -79,7 +78,7 @@ class GodhunterOctopusTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new PinToTheEarth());
         aura.setAttachedTo(creature.getId());
 
-        beginAttackersDeclaration();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -93,7 +92,7 @@ class GodhunterOctopusTest extends BaseCardTest {
         Permanent aura = harness.addToBattlefieldAndReturn(player2, new PinToTheEarth());
         aura.setAttachedTo(creature.getId());
 
-        beginAttackersDeclaration();
+        prepareDeclareAttackers();
         gs.declareAttackers(gd, player1, List.of(0), null, null);
 
         harness.assertLife(player2, 15);
@@ -106,21 +105,13 @@ class GodhunterOctopusTest extends BaseCardTest {
         Permanent enchantment = harness.addToBattlefieldAndReturn(player2, new FontOfFortunes());
         gd.playerBattlefields.get(player2.getId()).remove(enchantment);
 
-        beginAttackersDeclaration();
+        prepareDeclareAttackers();
 
         assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(0), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
     private void addGodhunterOctopus() {
-        Permanent octopus = harness.addToBattlefieldAndReturn(player1, new GodhunterOctopus());
-        octopus.setSummoningSick(false);
-    }
-
-    private void beginAttackersDeclaration() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
+        addCreatureReady(player1, new GodhunterOctopus());
     }
 }

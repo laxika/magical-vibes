@@ -6,8 +6,6 @@ import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -15,7 +13,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -69,7 +66,7 @@ class GhostlyPrisonTest extends BaseCardTest {
         planeswalker.setCounterCount(CounterType.LOYALTY, 3);
         addCreatureReady(player2, new HumbleBudoka());
 
-        declareAttackersAtTarget(player2, List.of(0), Map.of(0, planeswalker.getId()));
+        declareAttackers(player2, List.of(0), Map.of(0, planeswalker.getId()));
 
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
         assertThat(planeswalker.getCounterCount(CounterType.LOYALTY)).isEqualTo(1);
@@ -119,7 +116,7 @@ class GhostlyPrisonTest extends BaseCardTest {
         addCreatureReady(player2, new HumbleBudoka());
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
-        declareAttackersAtTarget(player2, List.of(0, 1),
+        declareAttackers(player2, List.of(0, 1),
                 Map.of(0, player1.getId(), 1, planeswalker.getId()));
 
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
@@ -139,15 +136,6 @@ class GhostlyPrisonTest extends BaseCardTest {
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
     }
 
-    private void declareAttackersAtTarget(Player player, List<Integer> attackerIndices,
-                                          Map<Integer, UUID> attackTargets) {
-        harness.forceActivePlayer(player);
-        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
-        harness.clearPriorityPassed();
-        harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player, attackerIndices, attackTargets);
-    }
-
     @Test
     @DisplayName("Attacking a battle protected by the controller does not require payment")
     void battleIsNotTaxed() {
@@ -157,7 +145,7 @@ class GhostlyPrisonTest extends BaseCardTest {
         battle.setCounterCount(CounterType.DEFENSE, 3);
         addCreatureReady(player2, new HumbleBudoka());
 
-        declareAttackersAtTarget(player2, List.of(1), Map.of(1, battle.getId()));
+        declareAttackers(player2, List.of(1), Map.of(1, battle.getId()));
 
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);

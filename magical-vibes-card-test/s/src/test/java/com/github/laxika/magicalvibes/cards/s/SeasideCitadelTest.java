@@ -114,8 +114,6 @@ class SeasideCitadelTest extends BaseCardTest {
     }
 
     private Permanent addCitadelReady(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new SeasideCitadel());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new SeasideCitadel());
     }
 }

@@ -169,9 +169,7 @@ class AresGodOfWarTest extends BaseCardTest {
     }
 
     private Permanent addReady(Card card, Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, card);
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, card);
     }
 
     @Test

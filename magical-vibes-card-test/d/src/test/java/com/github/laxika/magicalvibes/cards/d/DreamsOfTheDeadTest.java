@@ -45,10 +45,6 @@ class DreamsOfTheDeadTest extends BaseCardTest {
                 .findFirst().orElseThrow();
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     @Test
     @DisplayName("Returns target white creature from graveyard with CU {2} and exile-if-leaves")
     void returnsWhiteCreatureWithRiders() {

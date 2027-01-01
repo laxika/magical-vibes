@@ -167,8 +167,6 @@ class MetallicMasteryTest extends BaseCardTest {
     }
 
     private Permanent addArtifact(com.github.laxika.magicalvibes.model.Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new IchorWellspring());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new IchorWellspring());
     }
 }

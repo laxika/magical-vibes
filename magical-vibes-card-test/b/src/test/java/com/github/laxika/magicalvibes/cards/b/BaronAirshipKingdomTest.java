@@ -69,9 +69,7 @@ class BaronAirshipKingdomTest extends BaseCardTest {
     }
 
     private Permanent addBaronReady(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new BaronAirshipKingdom());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new BaronAirshipKingdom());
     }
 
     @Test

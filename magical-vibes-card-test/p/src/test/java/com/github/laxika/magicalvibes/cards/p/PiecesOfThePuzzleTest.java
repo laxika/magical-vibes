@@ -27,7 +27,7 @@ class PiecesOfThePuzzleTest extends BaseCardTest {
         Card fox = new DevilthornFox();
         Card instant2 = new JustTheWind();
         Card forest2 = new Forest();
-        setTopCards(instant, forest, fox, instant2, forest2);
+        harness.setLibrary(player1, instant, forest, fox, instant2, forest2);
 
         castPiecesOfThePuzzle();
 
@@ -47,7 +47,7 @@ class PiecesOfThePuzzleTest extends BaseCardTest {
         Card fox = new DevilthornFox();
         Card instant2 = new JustTheWind();
         Card forest2 = new Forest();
-        setTopCards(instant, forest, fox, instant2, forest2);
+        harness.setLibrary(player1, instant, forest, fox, instant2, forest2);
 
         castPiecesOfThePuzzle();
         harness.handleMultipleCardsChosen(player1, List.of(instant.getId(), instant2.getId()));
@@ -65,7 +65,7 @@ class PiecesOfThePuzzleTest extends BaseCardTest {
         Card fox = new DevilthornFox();
         Card forest2 = new Forest();
         Card fox2 = new DevilthornFox();
-        setTopCards(instant, forest, fox, forest2, fox2);
+        harness.setLibrary(player1, instant, forest, fox, forest2, fox2);
 
         castPiecesOfThePuzzle();
         harness.handleMultipleCardsChosen(player1, List.of(instant.getId()));
@@ -83,7 +83,7 @@ class PiecesOfThePuzzleTest extends BaseCardTest {
         Card forest2 = new Forest();
         Card fox2 = new DevilthornFox();
         Card forest3 = new Forest();
-        setTopCards(forest, fox, forest2, fox2, forest3);
+        harness.setLibrary(player1, forest, fox, forest2, fox2, forest3);
 
         castPiecesOfThePuzzle();
 
@@ -102,7 +102,7 @@ class PiecesOfThePuzzleTest extends BaseCardTest {
         Card forest = new Forest();
         Card fox = new DevilthornFox();
         Card sixth = new PiecesOfThePuzzle();
-        setTopCards(instant, sorcery, unchosenSpell, forest, fox, sixth);
+        harness.setLibrary(player1, instant, sorcery, unchosenSpell, forest, fox, sixth);
 
         castPiecesOfThePuzzle();
         harness.handleMultipleCardsChosen(player1, List.of(instant.getId(), sorcery.getId()));
@@ -119,7 +119,7 @@ class PiecesOfThePuzzleTest extends BaseCardTest {
         Card first = new PiecesOfThePuzzle();
         Card second = new PiecesOfThePuzzle();
         Card forest = new Forest();
-        setTopCards(first, second, forest);
+        harness.setLibrary(player1, first, second, forest);
 
         castPiecesOfThePuzzle();
         harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
@@ -135,7 +135,7 @@ class PiecesOfThePuzzleTest extends BaseCardTest {
     void choosesZeroEligibleCards() {
         Card instant = new JustTheWind();
         Card sorcery = new PiecesOfThePuzzle();
-        setTopCards(instant, sorcery);
+        harness.setLibrary(player1, instant, sorcery);
 
         castPiecesOfThePuzzle();
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -149,7 +149,7 @@ class PiecesOfThePuzzleTest extends BaseCardTest {
     @Test
     @DisplayName("Resolves without a choice when the library is empty")
     void emptyLibrary() {
-        setTopCards();
+        harness.setLibrary(player1, List.of());
 
         castPiecesOfThePuzzle();
 
@@ -165,9 +165,5 @@ class PiecesOfThePuzzleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.castAndResolveSorcery(player1, 0, 0);
-    }
-
-    private void setTopCards(Card... cards) {
-        harness.setLibrary(player1, List.of(cards));
     }
 }

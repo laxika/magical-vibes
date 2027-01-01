@@ -42,8 +42,8 @@ class UlderRavengardMarshalTest extends BaseCardTest {
 
     @Test
     void attackTriggerConjuresDuplicateOfAnotherNontokenAttackingCreature() {
-        addReadyCreature(new UlderRavengardMarshal());
-        Permanent bears = addReadyCreature(new GrizzlyBears());
+        addCreatureReady(player1, new UlderRavengardMarshal());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(List.of(0, 1));
 
@@ -81,12 +81,12 @@ class UlderRavengardMarshalTest extends BaseCardTest {
     @Test
     void attackTriggerExcludesTokensAndNonattackingCreatures() {
         harness.setHand(player1, List.of());
-        addReadyCreature(new UlderRavengardMarshal());
-        Permanent bears = addReadyCreature(new GrizzlyBears());
+        addCreatureReady(player1, new UlderRavengardMarshal());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         Card token = new GrizzlyBears();
         token.setToken(true);
-        addReadyCreature(token);
-        addReadyCreature(new GrizzlyBears());
+        addCreatureReady(player1, token);
+        addCreatureReady(player1, new GrizzlyBears());
 
         declareAttackers(List.of(0, 1, 2));
 
@@ -101,8 +101,8 @@ class UlderRavengardMarshalTest extends BaseCardTest {
     @Test
     void attackTriggerDoesNotConjureWhenTargetLeavesBattlefield() {
         harness.setHand(player1, List.of());
-        addReadyCreature(new UlderRavengardMarshal());
-        Permanent bears = addReadyCreature(new GrizzlyBears());
+        addCreatureReady(player1, new UlderRavengardMarshal());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         declareAttackers(List.of(0, 1));
         harness.handlePermanentChosen(player1, bears.getId());
 
@@ -116,7 +116,7 @@ class UlderRavengardMarshalTest extends BaseCardTest {
     @Test
     void grantedDoubleTeamConjuresWhenRecipientAttacksWithoutUlder() {
         harness.setHand(player1, List.of());
-        Permanent bears = addReadyCreature(new GrizzlyBears());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         harness.enterBattlefieldAndReturn(player1, new UlderRavengardMarshal());
         harness.handlePermanentChosen(player1, bears.getId());
         harness.passBothPriorities();
@@ -131,8 +131,8 @@ class UlderRavengardMarshalTest extends BaseCardTest {
 
     @Test
     void attackConjureTriggersThayanEvokers() {
-        addReadyCreature(new UlderRavengardMarshal());
-        Permanent bears = addReadyCreature(new GrizzlyBears());
+        addCreatureReady(player1, new UlderRavengardMarshal());
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         Permanent evokers = harness.addToBattlefieldAndReturn(player1, new ThayanEvokers());
         declareAttackers(List.of(0, 1));
         harness.handlePermanentChosen(player1, bears.getId());
@@ -140,11 +140,5 @@ class UlderRavengardMarshalTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(evokers.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-    }
-
-    private Permanent addReadyCreature(Card card) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player1, card);
-        permanent.setSummoningSick(false);
-        return permanent;
     }
 }

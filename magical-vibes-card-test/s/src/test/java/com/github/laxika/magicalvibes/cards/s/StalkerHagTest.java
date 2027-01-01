@@ -19,11 +19,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class StalkerHagTest extends BaseCardTest {
 
     private void attemptBlock() {
-        Permanent blockerPerm = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        blockerPerm.setSummoningSick(false);
+        Permanent blockerPerm = addCreatureReady(player2, new GrizzlyBears());
 
-        Permanent atkPerm = harness.addToBattlefieldAndReturn(player1, new StalkerHag());
-        atkPerm.setSummoningSick(false);
+        Permanent atkPerm = addCreatureReady(player1, new StalkerHag());
         atkPerm.setAttacking(true);
 
         harness.forceActivePlayer(player1);

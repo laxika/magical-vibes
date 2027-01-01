@@ -109,8 +109,6 @@ class HotfootGnomeTest extends BaseCardTest {
     }
 
     private Permanent addReadyGnome(Player player) {
-        Permanent gnome = harness.addToBattlefieldAndReturn(player, new HotfootGnome());
-        gnome.setSummoningSick(false);
-        return gnome;
+        return addCreatureReady(player, new HotfootGnome());
     }
 }

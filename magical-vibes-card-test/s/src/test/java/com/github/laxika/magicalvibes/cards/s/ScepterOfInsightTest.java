@@ -134,9 +134,7 @@ class ScepterOfInsightTest extends BaseCardTest {
     }
 
     private Permanent addReadyScepter(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ScepterOfInsight());
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, new ScepterOfInsight());
     }
 
     private void addAbilityMana(Player player) {

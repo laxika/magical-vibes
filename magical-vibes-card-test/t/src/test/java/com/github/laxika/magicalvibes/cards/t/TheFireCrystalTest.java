@@ -252,12 +252,6 @@ class TheFireCrystalTest extends BaseCardTest {
     }
 
     private Permanent addReadyCrystal(Player player) {
-        Permanent crystal = harness.addToBattlefieldAndReturn(player, new TheFireCrystal());
-        crystal.setSummoningSick(false);
-        return crystal;
-    }
-
-    private int battlefieldIndex(Player player, Permanent permanent) {
-        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
+        return addCreatureReady(player, new TheFireCrystal());
     }
 }

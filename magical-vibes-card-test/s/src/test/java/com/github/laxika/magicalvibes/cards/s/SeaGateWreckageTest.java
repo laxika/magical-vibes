@@ -157,8 +157,6 @@ class SeaGateWreckageTest extends BaseCardTest {
     }
 
     private Permanent addWreckage() {
-        Permanent wreckage = harness.addToBattlefieldAndReturn(player1, new SeaGateWreckage());
-        wreckage.setSummoningSick(false);
-        return wreckage;
+        return addCreatureReady(player1, new SeaGateWreckage());
     }
 }

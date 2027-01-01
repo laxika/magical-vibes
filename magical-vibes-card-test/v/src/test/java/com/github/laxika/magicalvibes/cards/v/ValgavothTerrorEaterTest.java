@@ -384,12 +384,6 @@ class ValgavothTerrorEaterTest extends BaseCardTest {
         assertThat(DepartureHistory.countCreatureDeathsUnder(gd.turnHistory(), player2.getId(), card -> true)).isEqualTo(1);
     }
 
-    private void prepareMainPhase(com.github.laxika.magicalvibes.model.Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.clearPriorityPassed();
-    }
-
     @Test
     @DisplayName("A dying opponent creature's controller may have Valgavoth exile it instead of Kalitas")
     void dyingOpponentCreatureOffersValgavothAlongsideKalitas() {

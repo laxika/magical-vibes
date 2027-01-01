@@ -360,9 +360,7 @@ class TransmutationFontTest extends BaseCardTest {
     }
 
     private Permanent addFont() {
-        Permanent font = harness.addToBattlefieldAndReturn(player1, new TransmutationFont());
-        font.setSummoningSick(false);
-        return font;
+        return addCreatureReady(player1, new TransmutationFont());
     }
 
     private void createToken(Permanent font, String choice) {
@@ -372,10 +370,6 @@ class TransmutationFontTest extends BaseCardTest {
         font.untap();
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     private Permanent addArtifactToken(String name) {
         Card tokenCard = new Card();
         tokenCard.setName(name);
@@ -383,8 +377,6 @@ class TransmutationFontTest extends BaseCardTest {
         tokenCard.setManaCost("");
         tokenCard.setToken(true);
         tokenCard.setColor(null);
-        Permanent token = harness.addToBattlefieldAndReturn(player1, tokenCard);
-        token.setSummoningSick(false);
-        return token;
+        return addCreatureReady(player1, tokenCard);
     }
 }

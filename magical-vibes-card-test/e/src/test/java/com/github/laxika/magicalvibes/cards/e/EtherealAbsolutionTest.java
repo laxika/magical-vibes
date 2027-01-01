@@ -160,10 +160,6 @@ class EtherealAbsolutionTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, absolution)).isEqualTo(7);
     }
 
-    private int battlefieldIndex(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
-    }
-
     private void addAbilityMana() {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.BLACK, 1);

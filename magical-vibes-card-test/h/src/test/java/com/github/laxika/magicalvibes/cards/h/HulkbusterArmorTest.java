@@ -80,9 +80,7 @@ class HulkbusterArmorTest extends BaseCardTest {
     }
 
     private Permanent addArmorReady(Player player) {
-        Permanent armor = harness.addToBattlefieldAndReturn(player, new HulkbusterArmor());
-        armor.setSummoningSick(false);
-        return armor;
+        return addCreatureReady(player, new HulkbusterArmor());
     }
 
     @Test

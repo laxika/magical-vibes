@@ -25,7 +25,7 @@ class ThundertrapTrainerTest extends BaseCardTest {
     void etbOffersOnlyNoncreatureNonlands() {
         Card firstDazzlingDenial = new DazzlingDenial();
         Card secondDazzlingDenial = new DazzlingDenial();
-        setupTopCards(List.of(firstDazzlingDenial, new BarkformHarvester(), new Plains(), secondDazzlingDenial));
+        harness.setLibrary(player1, List.of(firstDazzlingDenial, new BarkformHarvester(), new Plains(), secondDazzlingDenial));
         castAndResolveEtb();
 
         PendingInteraction.LibraryRevealChoice choice =
@@ -39,7 +39,7 @@ class ThundertrapTrainerTest extends BaseCardTest {
     @DisplayName("Revealing a card puts it into hand and bottoms the rest")
     void revealingPutsCardIntoHand() {
         Card denial = new DazzlingDenial();
-        setupTopCards(List.of(denial, new BarkformHarvester(), new Plains(), new BarkformHarvester()));
+        harness.setLibrary(player1, List.of(denial, new BarkformHarvester(), new Plains(), new BarkformHarvester()));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of(denial.getId()));
@@ -53,7 +53,7 @@ class ThundertrapTrainerTest extends BaseCardTest {
     @DisplayName("Declining puts all four cards on the bottom")
     void decliningBottomsEverything() {
         Card denial = new DazzlingDenial();
-        setupTopCards(List.of(denial, new BarkformHarvester(), new Plains(), new BarkformHarvester()));
+        harness.setLibrary(player1, List.of(denial, new BarkformHarvester(), new Plains(), new BarkformHarvester()));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of());
@@ -66,7 +66,7 @@ class ThundertrapTrainerTest extends BaseCardTest {
     @Test
     @DisplayName("With no eligible card among the top four no choice is needed")
     void noEligibleCardNeedsNoChoice() {
-        setupTopCards(List.of(new BarkformHarvester(), new Plains(), new BarkformHarvester(), new Plains()));
+        harness.setLibrary(player1, List.of(new BarkformHarvester(), new Plains(), new BarkformHarvester(), new Plains()));
         castAndResolveEtb();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -96,7 +96,7 @@ class ThundertrapTrainerTest extends BaseCardTest {
     @Test
     void shortLibraryStillAllowsChoosingAnEligibleCard() {
         Card denial = new DazzlingDenial();
-        setupTopCards(List.of(new Plains(), denial));
+        harness.setLibrary(player1, List.of(new Plains(), denial));
         castAndResolveEtb();
 
         harness.handleMultipleCardsChosen(player1, List.of(denial.getId()));
@@ -182,10 +182,6 @@ class ThundertrapTrainerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.stack).hasSize(2);
-    }
-
-    private void setupTopCards(List<Card> cards) {
-        harness.setLibrary(player1, cards);
     }
 
     private void castAndResolveEtb() {

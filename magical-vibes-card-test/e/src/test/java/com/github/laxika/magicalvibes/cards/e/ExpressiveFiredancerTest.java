@@ -22,14 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ExpressiveFiredancerTest extends BaseCardTest {
 
     private Permanent addFiredancer(Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, new ExpressiveFiredancer());
-        perm.setSummoningSick(false);
-        return perm;
-    }
-
-    private void setUpMainPhase(Player activePlayer) {
-        harness.forceActivePlayer(activePlayer);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        return addCreatureReady(player, new ExpressiveFiredancer());
     }
 
     
@@ -38,7 +31,7 @@ class ExpressiveFiredancerTest extends BaseCardTest {
     @DisplayName("Casting a one-mana instant gives +1/+1 and no double strike")
     void cheapSpellBoostsWithoutDoubleStrike() {
         Permanent firedancer = addFiredancer(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.setHand(player1, List.of(new Shock()));
@@ -53,7 +46,7 @@ class ExpressiveFiredancerTest extends BaseCardTest {
     @DisplayName("Casting a four-mana spell gives +1/+1 but no double strike")
     void fourManaSpellBoostsWithoutDoubleStrike() {
         Permanent firedancer = addFiredancer(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -67,7 +60,7 @@ class ExpressiveFiredancerTest extends BaseCardTest {
     @DisplayName("Casting a five-mana spell gives +1/+1 and double strike")
     void fiveManaSpellGrantsDoubleStrike() {
         Permanent firedancer = addFiredancer(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));
@@ -82,7 +75,7 @@ class ExpressiveFiredancerTest extends BaseCardTest {
     @DisplayName("Casting a creature spell does not trigger the ability")
     void creatureSpellDoesNotTrigger() {
         Permanent firedancer = addFiredancer(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 2);
         harness.setHand(player1, List.of(new GrizzlyBears()));
@@ -97,7 +90,7 @@ class ExpressiveFiredancerTest extends BaseCardTest {
     @DisplayName("An opponent's instant does not trigger Opus")
     void opponentSpellDoesNotTrigger() {
         Permanent firedancer = addFiredancer(player1);
-        setUpMainPhase(player2);
+        prepareMainPhase(player2);
 
         harness.addMana(player2, ManaColor.RED, 1);
         harness.setHand(player2, List.of(new Shock()));
@@ -113,7 +106,7 @@ class ExpressiveFiredancerTest extends BaseCardTest {
     void multipleSpellsAccumulateBoosts() {
         Permanent firedancer = addFiredancer(player1);
         Permanent opposingFiredancer = addFiredancer(player2);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.RED, 2);
         harness.setHand(player1, List.of(new Shock(), new Shock()));
@@ -131,7 +124,7 @@ class ExpressiveFiredancerTest extends BaseCardTest {
     @DisplayName("The boost and double strike expire at end of turn")
     void bonusesExpireAtEndOfTurn() {
         Permanent firedancer = addFiredancer(player1);
-        setUpMainPhase(player1);
+        prepareMainPhase(player1);
 
         harness.addMana(player1, ManaColor.GREEN, 5);
         harness.setHand(player1, List.of(new Hurricane()));

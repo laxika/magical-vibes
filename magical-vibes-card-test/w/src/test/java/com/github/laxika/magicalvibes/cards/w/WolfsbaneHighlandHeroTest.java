@@ -113,9 +113,7 @@ class WolfsbaneHighlandHeroTest extends BaseCardTest {
     }
 
     private Permanent addReadyWolfsbane(Player player) {
-        Permanent permanent = harness.addToBattlefieldAndReturn(player, new WolfsbaneHighlandHero());
-        permanent.setSummoningSick(false);
-        return permanent;
+        return addCreatureReady(player, new WolfsbaneHighlandHero());
     }
 
     private void addManaForAbility(Player player) {

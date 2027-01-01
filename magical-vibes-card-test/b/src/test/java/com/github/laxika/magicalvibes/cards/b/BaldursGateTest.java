@@ -23,7 +23,7 @@ class BaldursGateTest extends BaseCardTest {
     void firstAbilityAddsColorlessMana() {
         Permanent gate = harness.addToBattlefieldAndReturn(player1, new BaldursGate());
 
-        harness.activateAbility(player1, indexOf(gate), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(gate), 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
     }
@@ -36,7 +36,7 @@ class BaldursGateTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SimicGuildgate());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(gate), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(gate), 1, null, null);
         harness.handleListChoice(player1, ManaColor.RED.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(2);
@@ -51,7 +51,7 @@ class BaldursGateTest extends BaseCardTest {
         harness.addToBattlefield(player2, new SimicGuildgate());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(gate), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(gate), 1, null, null);
         harness.handleListChoice(player1, ManaColor.BLUE.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
@@ -63,7 +63,7 @@ class BaldursGateTest extends BaseCardTest {
         Permanent gate = harness.addToBattlefieldAndReturn(player1, new BaldursGate());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(gate), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(gate), 1, null, null);
 
         assertThat(gate.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
@@ -80,7 +80,7 @@ class BaldursGateTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SimicGuildgate());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(gate), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(gate), 1, null, null);
         harness.handleListChoice(player1, color.name());
 
         assertThat(gate.isTapped()).isTrue();
@@ -98,7 +98,7 @@ class BaldursGateTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SimicGuildgate());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(gate), 1, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(gate), 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gate.isTapped()).isFalse();
@@ -111,11 +111,11 @@ class BaldursGateTest extends BaseCardTest {
     void firstAbilityTapsTheGateAndResolvesWithoutTheStack() {
         Permanent gate = harness.addToBattlefieldAndReturn(player1, new BaldursGate());
 
-        harness.activateAbility(player1, indexOf(gate), 0, null, null);
+        harness.activateAbility(player1, battlefieldIndex(gate), 0, null, null);
 
         assertThat(gate.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
-        assertThatThrownBy(() -> harness.activateAbility(player1, indexOf(gate), 0, null, null))
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(gate), 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
     }
@@ -128,7 +128,7 @@ class BaldursGateTest extends BaseCardTest {
         harness.addToBattlefieldAndReturn(player1, new SimicGuildgate()).tap();
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(gate), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(gate), 1, null, null);
         harness.handleListChoice(player1, ManaColor.GREEN.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
@@ -144,7 +144,7 @@ class BaldursGateTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(gate), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(gate), 1, null, null);
         harness.handleListChoice(player1, ManaColor.RED.name());
         resolveAllTriggers();
 
@@ -159,14 +159,10 @@ class BaldursGateTest extends BaseCardTest {
         harness.setLife(player1, 20);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.activateAbility(player1, indexOf(gate), 1, null, null);
+        harness.activateAbility(player1, battlefieldIndex(gate), 1, null, null);
         resolveAllTriggers();
 
         assertThat(gate.isTapped()).isTrue();
         harness.assertLife(player1, 20);
-    }
-
-    private int indexOf(Permanent permanent) {
-        return gd.playerBattlefields.get(player1.getId()).indexOf(permanent);
     }
 }

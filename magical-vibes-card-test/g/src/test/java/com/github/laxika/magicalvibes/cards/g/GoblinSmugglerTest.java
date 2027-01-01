@@ -132,8 +132,6 @@ class GoblinSmugglerTest extends BaseCardTest {
     }
 
     private Permanent addReady(Card card, Player player) {
-        Permanent perm = harness.addToBattlefieldAndReturn(player, card);
-        perm.setSummoningSick(false);
-        return perm;
+        return addCreatureReady(player, card);
     }
 }

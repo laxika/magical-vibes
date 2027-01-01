@@ -116,8 +116,6 @@ class ConduitPylonsTest extends BaseCardTest {
     }
 
     private Permanent addReadyPylons() {
-        Permanent pylons = harness.addToBattlefieldAndReturn(player1, new ConduitPylons());
-        pylons.setSummoningSick(false);
-        return pylons;
+        return addCreatureReady(player1, new ConduitPylons());
     }
 }
