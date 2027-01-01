@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import java.util.ArrayList;
@@ -16,14 +15,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Resolves creature-or-player damage chosen as the effect resolves: asks for the recipient, then deals the damage
- * through the shared any-target damage pipeline.
+ * Resolves creature-or-player damage chosen as the effect resolves: asks for the recipient; the answer makes the damage
+ * to it the next step.
  */
 @Component
 @RequiredArgsConstructor
 public class DealDamageToTargetCreatureOrPlayerEffectHandler implements NormalEffectHandlerBean {
 
-    private final DealDamageEffectHandler delegate;
     private final GameQueryService gameQueryService;
     private final PlayerInputService playerInputService;
 
@@ -35,29 +33,18 @@ public class DealDamageToTargetCreatureOrPlayerEffectHandler implements NormalEf
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var damageEffect = (DealDamageToTargetCreatureOrPlayerEffect) effect;
-        if (entry.getChosenPermanentId() == null) {
-            List<UUID> creatures = new ArrayList<>();
-            for (UUID playerId : gameData.orderedPlayerIds) {
-                for (Permanent permanent : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
-                    if (gameQueryService.isCreature(gameData, permanent)
-                            && !gameQueryService.cantBeChosen(gameData, permanent)) {
-                        creatures.add(permanent.getId());
-                    }
+        List<UUID> creatures = new ArrayList<>();
+        for (UUID playerId : gameData.orderedPlayerIds) {
+            for (Permanent permanent : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
+                if (gameQueryService.isCreature(gameData, permanent)
+                        && !gameQueryService.cantBeChosen(gameData, permanent)) {
+                    creatures.add(permanent.getId());
                 }
             }
-            gameData.rerunCurrentEffectAfterInteraction = true;
-            playerInputService.beginAnyTargetChoice(gameData, entry.getControllerId(), creatures,
-                    gameData.orderedPlayerIds,
-                    new PermanentChoiceContext.ChosenPermanentReference(),
-                    "Choose a creature or player to receive damage.");
-            return;
         }
-        UUID previousTargetId = entry.getTargetId();
-        entry.setTargetId(entry.getChosenPermanentId());
-        try {
-            delegate.resolve(gameData, entry, DealDamageEffect.toAnyTarget(damageEffect.damage()));
-        } finally {
-            entry.setTargetId(previousTargetId);
-        }
+        playerInputService.beginAnyTargetChoice(gameData, entry.getControllerId(), creatures,
+                gameData.orderedPlayerIds,
+                new PermanentChoiceContext.CreatureOrPlayerToDamage(damageEffect.damage()),
+                "Choose a creature or player to receive damage.");
     }
 }

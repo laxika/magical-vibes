@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.cards.c.ChitteringHost;
 import com.github.laxika.magicalvibes.cards.g.GrafRats;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -58,7 +59,7 @@ class TolarianContemptTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of(markedCreature.getId()));
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
+                .isInstanceOf(ChoiceContext.ObjectLibraryEndChoice.class);
 
         harness.handleListChoice(player2, "Bottom");
 
@@ -101,7 +102,7 @@ class TolarianContemptTest extends BaseCardTest {
             harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
             harness.passBothPriorities();
             assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                    .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
+                    .isInstanceOf(ChoiceContext.ObjectLibraryEndChoice.class);
             harness.handleListChoice(player2, "Top");
         });
 
@@ -169,7 +170,7 @@ class TolarianContemptTest extends BaseCardTest {
 
     @Test
     @CardUsed({GrafRats.class, MidnightScavengers.class, ChitteringHost.class})
-    @DisplayName("The owner of a melded creature can choose to put both components on the bottom")
+    @DisplayName("The owner of a melded creature can choose to put both components on the bottom and arranges them there (CR 401.4)")
     void meldedCreatureOwnerCanChooseBottom() {
         Card rats = new GrafRats();
         Card scavengers = new MidnightScavengers();
@@ -187,14 +188,19 @@ class TolarianContemptTest extends BaseCardTest {
             harness.handleMultiplePermanentsChosen(player1, List.of(host.getId()));
             harness.passBothPriorities();
             assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                    .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
+                    .isInstanceOf(ChoiceContext.ObjectLibraryEndChoice.class);
             harness.handleListChoice(player2, "Bottom");
+            PendingInteraction.LibraryReorder order =
+                    gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class);
+            assertThat(order.playerId()).isEqualTo(player2.getId());
+            gs.handleInteractionAnswer(gd, player2, new InteractionAnswer.CardOrder(
+                    List.of(order.cards().indexOf(scavengers), order.cards().indexOf(rats))));
         });
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(host);
         assertThat(gd.playerDecks.get(player2.getId()).getFirst()).isSameAs(previousTop);
         assertThat(gd.playerDecks.get(player2.getId()).subList(1, 3))
-                .containsExactlyInAnyOrder(rats, scavengers);
+                .containsExactly(scavengers, rats);
     }
 
     private void castTolarianContempt() {

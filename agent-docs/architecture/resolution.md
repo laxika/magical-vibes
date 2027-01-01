@@ -82,7 +82,7 @@ Owner: `ChoosePermanentsEffectHandler`. These records still act on their answer,
 - `ZndrsplatsJudgmentCreatureChoice`: friends and foes choose for different acts.
 - `ExileForEachLifeLost` (Lich's Mastery): one choice over the battlefield, a hand and a graveyard.
 - `WinnowingChoice`: what is spared shares no creature type with the one chosen for its controller.
-- `Teach`, `CopyPermanentTargetedBySpell`, `RedHerringExchange`: an act only that card has.
+- `Teach`, `RedHerringExchange`: an act only that card has.
 - `CreateTokenCopyOfOneOfTriggeringPermanents` (Twilight Diviner): a creature that has left can still be copied as it last existed (CR 608.2h), and `ChoosePermanentsEffect` offers only what is on the battlefield.
 Why: a copy of a verb behind a prompt drifts from it in its replacements, its triggers and how it goes on.
 
@@ -155,6 +155,7 @@ Why: a step that didn't happen must not count, and an older step of the same kin
 ### A chosen value is the answer of a step of its own, kept on the entry (CR 608.2d)
 "Choose a color / number / card type / creature type / odd or even" is a step (`Choose…AtResolutionEffect`) that only asks; `ChosenSpellValueContinuation` writes the answer on the parked entry (`StackEntry.chosenColors` and `chosenSubtypes` by chooser, `chosenParity`, `chosenCardType`, X) and the next step reads it. Several choosers get a step each, in turn order (CR 101.4). Whatever outlasts the resolution (a floating effect, delayed ability, emblem) gets the value written in when it is created (`SubjectResolutionService.bindChosenValues`, `FloatedRuleFixingService`).
 A handler that picks one of several effects puts it next in the entry (`spliceSequenceSteps`) and never calls its handler: a question in the first of its steps must be answered before the second.
+A handler that asks does so as its last action; the answer either does all that is left (`CappedCounterAmountContinuation`) or makes it the next step (`ResolvingEntryChoiceContinuation`, `ObjectLibraryEndContinuation`), and nothing moves before the last of several owners has answered (CR 101.4).
 Owner: the `Choose…AtResolutionEffectHandler`s, `ChosenSpellValueContinuation`, `StackEntry`.
 Why: an answer on `GameData` was read by whichever resolution looked first, and an effect that asked had to run again from its start.
 

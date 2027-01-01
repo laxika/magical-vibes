@@ -1,40 +1,35 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
-import com.github.laxika.magicalvibes.model.Destination;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.PutOnLibraryEndsEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTargetSpellOrCreatureOnTopOrBottomOfLibraryEffect;
-import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.NormalEffectHandlerBean;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.service.state.StateTriggerService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
-
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 /**
- * Puts a target spell or creature on top of its owner's library and pauses for that owner to pick
- * whether it stays on top or moves to the bottom.
+ * Asks the owner of each target, in turn order (CR 101.4), for the end of their library it goes to. Nothing moves
+ * before the last answer, which makes the move of them all the next step ({@link PutOnLibraryEndsEffect}). What no card
+ * of would reach a library (a token, a copy of a spell, a spell its cast sends elsewhere) moves with the rest unasked.
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
-public class PutTargetSpellOrCreatureOnTopOrBottomOfLibraryEffectHandler
-        implements NormalEffectHandlerBean {
+public class PutTargetSpellOrCreatureOnTopOrBottomOfLibraryEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final GameLogService gameLogService;
-    private final PermanentRemovalService permanentRemovalService;
-    private final StateTriggerService stateTriggerService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
 
     @Override
@@ -48,87 +43,66 @@ public class PutTargetSpellOrCreatureOnTopOrBottomOfLibraryEffectHandler
         if (targetIds.isEmpty() && entry.getTargetId() != null) {
             targetIds = List.of(entry.getTargetId());
         }
-        if (targetIds.isEmpty()) {
-            gameData.rerunCurrentEffectAfterInteraction = false;
+        List<UUID> asked = new ArrayList<>();
+        List<UUID> unasked = new ArrayList<>();
+        for (UUID targetId : new LinkedHashSet<>(targetIds)) {
+            Permanent permanent = gameQueryService.findPermanentById(gameData, targetId);
+            StackEntry spell = permanent == null ? spell(gameData, targetId) : null;
+            if (permanent == null && spell == null) {
+                continue;
+            }
+            boolean reachesLibrary = permanent != null
+                    ? !permanent.getCard().isToken() : SpellDeparture.reachesLibrary(spell);
+            (reachesLibrary ? asked : unasked).add(targetId);
+        }
+        List<UUID> turnOrder = SubjectResolutionService.apnapOrder(gameData);
+        asked.sort(Comparator.comparingInt(objectId -> turnOrder.indexOf(ownerId(gameData, objectId))));
+        if (asked.isEmpty()) {
+            if (!unasked.isEmpty()) {
+                entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1,
+                        List.of(new PutOnLibraryEndsEffect(unasked, List.of())));
+            }
             return;
         }
-
-        for (UUID targetId : targetIds) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, targetId);
-            if (permanent != null) {
-                if (movePermanentToTopAndBeginChoice(gameData, permanent)) {
-                    gameData.rerunCurrentEffectAfterInteraction = targetIds.size() > 1;
-                    return;
-                }
-                continue;
-            }
-
-            StackEntry spell = gameQueryService.findStackEntryByCardId(gameData, targetId);
-            if (spell == null || isAbility(spell)) {
-                continue;
-            }
-
-            gameData.stack.remove(spell);
-            stateTriggerService.cleanupResolvedStateTrigger(gameData, spell);
-
-            if (spell.isCopy() || !SpellDeparture.intoLibrary(gameData, gameLogService, spell, 0)) {
-                continue;
-            }
-            if (beginChoice(gameData, spell.getOwnerId(), spell.getPhysicalCard())) {
-                gameData.rerunCurrentEffectAfterInteraction = targetIds.size() > 1;
-                return;
-            }
-        }
-        gameData.rerunCurrentEffectAfterInteraction = false;
+        ask(gameData, asked, unasked, List.of());
     }
 
-    private boolean movePermanentToTopAndBeginChoice(GameData gameData, Permanent permanent) {
-        // A melded or merged permanent puts every component card into the library together, so
-        // the owner's single top-or-bottom choice moves all of them.
-        List<Card> leavingCards = List.copyOf(permanent.cardsLeavingBattlefield());
-        if (!permanentRemovalService.removePermanentTo(gameData, permanent, Destination.libraryTop())) {
-            return false;
+    /**
+     * Records {@code toBottom} for the object {@code choice} asked about, then asks about the next one, or makes the
+     * move of them all the step the parked resolution goes on with. Returns whether it asked.
+     */
+    public boolean answer(GameData gameData, ChoiceContext.ObjectLibraryEndChoice choice, boolean toBottom) {
+        List<UUID> topIds = new ArrayList<>(choice.topIds());
+        List<UUID> bottomIds = new ArrayList<>(choice.bottomIds());
+        (toBottom ? bottomIds : topIds).add(choice.objectIds().getFirst());
+        List<UUID> remaining = choice.objectIds().subList(1, choice.objectIds().size());
+        if (!remaining.isEmpty()) {
+            ask(gameData, remaining, topIds, bottomIds);
+            return true;
         }
-        permanentRemovalService.removeOrphanedAuras(gameData);
-        List<Card> inLibrary = leavingCards.stream()
-                .filter(card -> findLibraryOwner(gameData, card) != null)
-                .toList();
-        if (inLibrary.isEmpty()) {
-            return false;
-        }
-        Card first = inLibrary.getFirst();
-        UUID ownerId = findLibraryOwner(gameData, first);
-        interactionHandlerRegistry.begin(gameData, new ChoiceContext.LibraryEndChoice(
-                ownerId, inLibrary.stream().map(Card::getId).toList(), permanent.getCard().getName(),
-                ChoiceContext.LibraryEndChoice.TOP).askedOf(ownerId));
-        log.info("Game {} - awaiting {} to choose the library destination for {}", gameData.id,
-                gameData.playerIdToName.get(ownerId), permanent.getCard().getName());
-        return true;
+        gameData.pendingEffectResolutionEntry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex,
+                List.of(new PutOnLibraryEndsEffect(topIds, bottomIds)));
+        return false;
     }
 
-    private UUID findLibraryOwner(GameData gameData, Card card) {
-        return gameData.playerDecks.entrySet().stream()
-                .filter(e -> e.getValue().stream().anyMatch(c -> c.getId().equals(card.getId())))
-                .map(java.util.Map.Entry::getKey)
-                .findFirst()
-                .orElse(null);
+    private void ask(GameData gameData, List<UUID> objectIds, List<UUID> topIds, List<UUID> bottomIds) {
+        UUID objectId = objectIds.getFirst();
+        Permanent permanent = gameQueryService.findPermanentById(gameData, objectId);
+        interactionHandlerRegistry.begin(gameData,
+                new ChoiceContext.ObjectLibraryEndChoice(objectIds, topIds, bottomIds).askedOf(
+                        ownerId(gameData, objectId), permanent != null
+                                ? FaceDownVisibility.ref(gameData, permanent)
+                                : FaceDownVisibility.ref(gameData, spell(gameData, objectId))));
     }
 
-    private boolean beginChoice(GameData gameData, UUID ownerId, Card card) {
-        List<Card> library = gameData.playerDecks.get(ownerId);
-        if (library == null || library.stream().noneMatch(c -> c.getId().equals(card.getId()))) {
-            return false;
-        }
-        interactionHandlerRegistry.begin(gameData, new ChoiceContext.LibraryEndChoice(
-                ownerId, List.of(card.getId()), card.getName(), ChoiceContext.LibraryEndChoice.TOP)
-                .askedOf(ownerId));
-        log.info("Game {} - awaiting {} to choose the library destination for {}", gameData.id,
-                gameData.playerIdToName.get(ownerId), card.getName());
-        return true;
+    private UUID ownerId(GameData gameData, UUID objectId) {
+        Permanent permanent = gameQueryService.findPermanentById(gameData, objectId);
+        return permanent != null ? SubjectResolutionService.ownerOfLive(gameData, permanent)
+                : spell(gameData, objectId).getOwnerId();
     }
 
-    private static boolean isAbility(StackEntry entry) {
-        return entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
-                || entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY;
+    private StackEntry spell(GameData gameData, UUID objectId) {
+        StackEntry spell = gameQueryService.findStackEntryByCardId(gameData, objectId);
+        return spell == null || spell.getEntryType().isAbility() ? null : spell;
     }
 }

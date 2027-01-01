@@ -147,6 +147,7 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
             case PermanentSubject.Attached ignored -> damageAuraHost(gameData, entry, e);
             case PermanentSubject.AttachedAtTrigger ignored -> damageAuraHost(gameData, entry, e);
             case PermanentSubject.ThisWay ignored -> damageNamedThisWay(gameData, entry, e);
+            case PermanentSubject.Named ignored -> damageNamedThisWay(gameData, entry, e);
             case PermanentSubject.AttachedTo ignored -> damageNamedThisWay(gameData, entry, e);
             default -> damageTargets(gameData, entry, e);
         }

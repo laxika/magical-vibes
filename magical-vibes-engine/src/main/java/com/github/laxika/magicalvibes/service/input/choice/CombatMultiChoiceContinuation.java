@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -19,8 +18,8 @@ import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalServic
 import com.github.laxika.magicalvibes.service.combat.CombatResult;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.combat.block.CombatBlockService;
-import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutAttackingCreaturesOnTopOrBottomOfLibraryEffectHandler;
+import com.github.laxika.magicalvibes.service.library.LibraryArrivalOrderService;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import lombok.RequiredArgsConstructor;
@@ -62,6 +61,7 @@ public class CombatMultiChoiceContinuation implements MultiPermanentChoiceContin
     private final CombatBlockService combatBlockService;
     private final CombatAttackService combatAttackService;
     private final PutAttackingCreaturesOnTopOrBottomOfLibraryEffectHandler putAttackingCreaturesOnLibraryHandler;
+    private final LibraryArrivalOrderService libraryArrivalOrderService;
 
     @Override
     public Set<Class<? extends MultiPermanentChoiceContext>> contextTypes() {
@@ -177,28 +177,9 @@ public class CombatMultiChoiceContinuation implements MultiPermanentChoiceContin
                                         : " is put on the bottom of its owner's library."));
                     }
                 }));
-        queueBottomOrders(gameData, bottomCards);
+        libraryArrivalOrderService.arrange(gameData, bottomCards, true);
         permanentRemovalService.removeOrphanedAuras(gameData);
         return Epilogue.FINISH;
-    }
-
-    /**
-     * Has each owner of two or more of {@code cards} that reached the bottom of their library arrange them there
-     * (CR 401.4), in APNAP order. One that went elsewhere (a token, a card exiled instead) isn't among them. The cards
-     * stay in the library meanwhile, and the epilogue asks before the resolution goes on, whatever is on the stack.
-     */
-    private void queueBottomOrders(GameData gameData, List<Card> cards) {
-        for (UUID ownerId : SubjectResolutionService.apnapOrder(gameData)) {
-            List<Card> library = gameData.playerDecks.getOrDefault(ownerId, List.of());
-            List<Card> arrived = cards.stream()
-                    .filter(card -> library.stream().anyMatch(inLibrary -> inLibrary.getId().equals(card.getId())))
-                    .toList();
-            if (arrived.size() > 1) {
-                gameData.pendingInteractions.addLast(new PendingInteraction.LibraryReorder(ownerId, arrived, true,
-                        ownerId, "Put these cards on the bottom of your library in any order (first chosen will be "
-                        + "closest to the top).", 0, null, false, false, Zone.LIBRARY));
-            }
-        }
     }
 
     private void restrictAttackersNextTurn(GameData gameData, List<UUID> permanentIds,

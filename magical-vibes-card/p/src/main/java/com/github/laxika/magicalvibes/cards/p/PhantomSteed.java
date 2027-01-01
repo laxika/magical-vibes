@@ -1,10 +1,13 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfExiledCreatureWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreatedPermanentsAtEndOfCombatEffect;
@@ -45,7 +48,9 @@ public class PhantomSteed extends Card {
                 List.of(),
                 List.of(), false, false, new Fixed(1), false, Set.of(), false);
         addTrigger(Triggers.attacks(),
-                new CreateTokenCopyOfExiledCreatureWithSourceEffect(tokenCopy, false, true),
+                ChooseCardEffect.oneOf(Subjects.exiledWithSource(),
+                        "a card exiled with Phantom Steed to copy"),
+                CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.CHOOSE), tokenCopy),
                 new SacrificeCreatedPermanentsAtEndOfCombatEffect());
     }
 }

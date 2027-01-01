@@ -3795,7 +3795,7 @@ public class SubjectResolutionService {
     }
 
     /** The owner of a permanent on the battlefield: its card's owner, else the player it entered under. */
-    private static UUID ownerOfLive(GameData gameData, Permanent permanent) {
+    public static UUID ownerOfLive(GameData gameData, Permanent permanent) {
         Card card = permanent.getOriginalCard() != null ? permanent.getOriginalCard() : permanent.getCard();
         UUID owner = gameData.ownerOf(card);
         return owner != null ? owner : gameData.defaultControllerOf(permanent.getId());

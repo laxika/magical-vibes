@@ -65,6 +65,11 @@ public final class SpellDeparture {
         return true;
     }
 
+    /** Whether {@link #intoLibrary} puts a card into its owner's library: no copy, and not sent elsewhere by its cast. */
+    static boolean reachesLibrary(StackEntry spell) {
+        return !spell.isCopy() && !spell.isCastWithFlashback() && !spell.isCastWithFlashforward();
+    }
+
     /**
      * Puts the spell's whole card {@code position} cards from the top of its owner's library, or on the
      * {@link #BOTTOM}, unless its cast sends it elsewhere.

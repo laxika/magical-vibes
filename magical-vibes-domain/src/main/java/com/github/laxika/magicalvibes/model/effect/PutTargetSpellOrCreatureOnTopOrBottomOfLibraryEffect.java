@@ -1,8 +1,9 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 /**
- * Puts a target spell or creature on top of its owner's library, then lets that owner choose
- * whether it stays there or moves to the bottom instead.
+ * "The owner of target spell or creature puts it on their choice of the top or bottom of their library": the owners of
+ * the targets choose in turn order while everything is still where it was (CR 101.4, 608.2d), and the step after the
+ * last answer moves them all ({@link PutOnLibraryEndsEffect}).
  */
 public record PutTargetSpellOrCreatureOnTopOrBottomOfLibraryEffect() implements CardEffect {
 

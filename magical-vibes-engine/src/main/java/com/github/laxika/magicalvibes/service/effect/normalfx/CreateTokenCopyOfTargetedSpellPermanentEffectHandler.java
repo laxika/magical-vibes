@@ -1,15 +1,14 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetedSpellPermanentEffect;
-import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -17,13 +16,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Finds which of the triggering spell's targets can be copied. The copy is the next step, after the choice of one of
+ * them when there are several.
+ */
 @Component
 @RequiredArgsConstructor
 public class CreateTokenCopyOfTargetedSpellPermanentEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final PlayerInputService playerInputService;
-    private final CreateTokenCopyOfTargetPermanentEffectHandler tokenCopyHandler;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -42,27 +43,15 @@ public class CreateTokenCopyOfTargetedSpellPermanentEffectHandler implements Nor
         List<UUID> validTargetIds = validTargetIds(gameData, entry, spell, copyEffect.requiresTargetStillControlled());
         if (validTargetIds.isEmpty()) return;
 
-        UUID chosenId = entry.getTargetId();
-        if (chosenId == null || !validTargetIds.contains(chosenId)) {
-            if (validTargetIds.size() > 1) {
-                gameData.rerunCurrentEffectAfterInteraction = true;
-                playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), validTargetIds,
-                        new PermanentChoiceContext.CopyPermanentTargetedBySpell(),
-                        GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
-                                .text(" — choose a permanent to copy.").build());
-                return;
-            }
-            chosenId = validTargetIds.getFirst();
+        int next = entry.getResolvingEffectIndex() + 1;
+        if (validTargetIds.size() == 1) {
+            entry.insertEffectsToResolve(next, List.of(
+                    copyEffect.copyEffect().withSubject(Subjects.named(validTargetIds.getFirst()))));
+            return;
         }
-
-        gameData.rerunCurrentEffectAfterInteraction = false;
-        StackEntry copyEntry = new StackEntry(entry.getCard(), entry.getControllerId());
-        copyEntry.setTargetId(chosenId);
-        Permanent lastKnown = departedPermanent(gameData, chosenId);
-        if (lastKnown != null && gameQueryService.findPermanentById(gameData, chosenId) == null) {
-            copyEntry.rememberLastKnownPermanentCard(chosenId, lastKnown.getCard());
-        }
-        tokenCopyHandler.resolve(gameData, copyEntry, copyEffect.copyEffect());
+        entry.insertEffectsToResolve(next, List.of(
+                ChoosePermanentsEffect.exactly(1, Subjects.anyOf(validTargetIds), "a permanent to copy"),
+                copyEffect.copyEffect().withSubject(Subjects.thisWay(StepKind.CHOOSE))));
     }
 
     /**

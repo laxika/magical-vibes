@@ -224,17 +224,5 @@ class TriggerTargetChoiceContinuationsTest {
             assertThat(ending).isEqualTo(Epilogue.FINISH);
             assertThat(entry.getTargetId()).isEqualTo(bob.getId());
         }
-
-        @Test
-        @DisplayName("A copied permanent's choice stops the effect from being run again")
-        void copyChoiceClearsRerun() {
-            gameData.pendingEffectResolutionEntry = new StackEntry(new Card(), alice.getId());
-            gameData.rerunCurrentEffectAfterInteraction = true;
-
-            continuation.apply(gameData, alice, new PermanentChoiceContext.CopyPermanentTargetedBySpell(),
-                    UUID.randomUUID());
-
-            assertThat(gameData.rerunCurrentEffectAfterInteraction).isFalse();
-        }
     }
 }

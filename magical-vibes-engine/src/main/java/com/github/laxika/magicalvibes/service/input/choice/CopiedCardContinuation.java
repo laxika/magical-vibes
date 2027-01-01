@@ -28,7 +28,7 @@ public class CopiedCardContinuation implements CardChoiceContinuation<CardChoice
 
     @Override
     public Set<Class<? extends CardChoiceContext>> contextTypes() {
-        return Set.of(CardChoiceContext.CopyExiledCard.class, CardChoiceContext.EnterAsCopy.class,
+        return Set.of(CardChoiceContext.EnterAsCopy.class,
                 CardChoiceContext.RememberExiledCard.class, CardChoiceContext.BecomeCopyWithCounters.class);
     }
 
@@ -37,8 +37,6 @@ public class CopiedCardContinuation implements CardChoiceContinuation<CardChoice
         UUID cardId = chosen.getFirst().getId();
         // Rechecks the answer; the offered cards were read under the copy effect of the ability that asked.
         boolean available = switch (context) {
-            case CardChoiceContext.CopyExiledCard copy -> isExiledFaceUpWith(gameData, cardId, copy.sourcePermanentId())
-                    && gameData.pendingEffectResolutionEntry != null;
             case CardChoiceContext.EnterAsCopy ignored -> mayCopyHandlerService.isOpenCardCopyCandidate(gameData, cardId);
             case CardChoiceContext.RememberExiledCard remember ->
                     isExiledFaceUpWith(gameData, cardId, remember.sourcePermanentId())
@@ -59,10 +57,6 @@ public class CopiedCardContinuation implements CardChoiceContinuation<CardChoice
     public Epilogue apply(GameData gameData, Player player, CardChoiceContext context, List<Card> cards) {
         Card chosen = cards.getFirst();
         switch (context) {
-            case CardChoiceContext.CopyExiledCard ignored -> {
-                gameData.pendingEffectResolutionEntry.setTargetId(chosen.getId());
-                gameData.rerunCurrentEffectAfterInteraction = false;
-            }
             case CardChoiceContext.EnterAsCopy ignored -> {
                 mayCopyHandlerService.finishCloneEntryFromCard(gameData, chosen);
                 return Epilogue.NONE;

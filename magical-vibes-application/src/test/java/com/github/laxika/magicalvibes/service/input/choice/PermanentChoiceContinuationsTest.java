@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -363,22 +367,39 @@ class PermanentChoiceContinuationsTest {
         @DisplayName("Is refused when no resolution is parked for it")
         void refusedWithoutResolution() {
             assertThatThrownBy(() -> continuation.validate(gameData, alice,
-                    new PermanentChoiceContext.ChosenPermanentReference(), UUID.randomUUID()))
+                    new PermanentChoiceContext.CreatureOrPlayerToDamage(new Fixed(2)), UUID.randomUUID()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("No effect is waiting for this choice");
         }
 
         @Test
-        @DisplayName("Records the chosen permanent on the parked entry, which then resumes")
-        void recordsChosenPermanent() {
+        @DisplayName("The chosen creature is dealt the damage by the step the resolution goes on with")
+        void damagesChosenCreatureNext() {
             parkResolution();
             UUID chosenId = UUID.randomUUID();
 
-            Epilogue ending = continuation.apply(gameData, alice,
-                    new PermanentChoiceContext.ChosenPermanentReference(), chosenId);
+            assertThat(continuation.apply(gameData, alice,
+                    new PermanentChoiceContext.CreatureOrPlayerToDamage(new Fixed(2)), chosenId))
+                    .isEqualTo(Epilogue.FINISH);
 
-            assertThat(gameData.pendingEffectResolutionEntry.getChosenPermanentId()).isEqualTo(chosenId);
-            assertThat(ending).isEqualTo(Epilogue.FINISH);
+            assertThat(nextStep()).isEqualTo(DealDamageEffect.to(Subjects.named(chosenId), new Fixed(2)));
+        }
+
+        @Test
+        @DisplayName("The chosen player is dealt the damage by the step the resolution goes on with")
+        void damagesChosenPlayerNext() {
+            parkResolution();
+            gameData.playerIds.add(bob.getId());
+
+            continuation.apply(gameData, alice,
+                    new PermanentChoiceContext.CreatureOrPlayerToDamage(new Fixed(2)), bob.getId());
+
+            assertThat(nextStep()).isEqualTo(DealDamageEffect.to(Subjects.player(bob.getId()), new Fixed(2)));
+        }
+
+        private CardEffect nextStep() {
+            return gameData.pendingEffectResolutionEntry.getEffectsToResolve()
+                    .get(gameData.pendingEffectResolutionIndex);
         }
     }
 

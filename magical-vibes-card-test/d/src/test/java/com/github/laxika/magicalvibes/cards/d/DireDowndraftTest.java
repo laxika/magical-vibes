@@ -70,7 +70,7 @@ class DireDowndraftTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, target.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
+                .isInstanceOf(ChoiceContext.ObjectLibraryEndChoice.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)
                 .playerId()).isEqualTo(player2.getId());
 

@@ -58,8 +58,8 @@ public class ExileEachTargetPermanentThenRevealUntilSharedCardTypeEffectHandler
         List<Replacement> options = remaining.stream()
                 .filter(item -> item.controllerId().equals(controllerId)).toList();
         if (typed.selectedPermanentId() == null && options.size() > 1) {
-            entry.replaceEffectToResolve(index,
-                    new ExileEachTargetPermanentThenRevealUntilSharedCardTypeEffect(remaining, null));
+            entry.insertEffectsToResolve(index + 1, List.of(
+                    new ExileEachTargetPermanentThenRevealUntilSharedCardTypeEffect(remaining, null)));
             List<String> labels = IntStream.range(0, options.size())
                     .mapToObj(i -> (i + 1) + ": " + options.get(i).name()).toList();
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
@@ -67,7 +67,6 @@ public class ExileEachTargetPermanentThenRevealUntilSharedCardTypeEffectHandler
                     new ChoiceContext.PermanentReplacementOrder(
                             options.stream().map(Replacement::permanentId).toList()),
                     labels, "Choose the next permanent to replace."));
-            gameData.rerunCurrentEffectAfterInteraction = true;
             return;
         }
 

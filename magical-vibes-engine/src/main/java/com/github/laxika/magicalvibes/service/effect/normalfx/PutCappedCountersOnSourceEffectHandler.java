@@ -1,9 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import java.util.Map;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -12,32 +10,27 @@ import com.github.laxika.magicalvibes.model.effect.PutCappedCountersOnSourceEffe
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
-import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.stream.IntStream;
 
 /**
- * Resolves {@link PutCappedCountersOnSourceEffect}: put up to the evaluated amount of counters on
- * the source permanent, clamped so the total of that counter type never exceeds the cap. E.g.
- * Clockwork Beast's "{X}, {T}: Put up to X +1/+0 counters on this creature. This ability can't cause
- * the total number of +1/+0 counters on this creature to be greater than seven."
+ * Resolves {@link PutCappedCountersOnSourceEffect}: asks how many counters to put on the source permanent, at most the
+ * evaluated amount and never so many that the total of that counter type would exceed the cap; the answer puts them.
+ * E.g. Clockwork Beast's "{X}, {T}: Put up to X +1/+0 counters on this creature. This ability can't cause the total
+ * number of +1/+0 counters on this creature to be greater than seven."
  */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class PutCappedCountersOnSourceEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final GameLogService gameLogService;
     private final AmountEvaluationService amountEvaluationService;
-    private final PermanentCounterSupport permanentCounterSupport;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
 
     @Override
@@ -64,30 +57,11 @@ public class PutCappedCountersOnSourceEffectHandler implements NormalEffectHandl
             return;
         }
 
-        if (gameData.chosenXValue == null) {
-            gameData.rerunCurrentEffectAfterInteraction = true;
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                    entry.getControllerId(), null, null,
-                    new ChoiceContext.CappedCounterAmountChoice(),
-                    ChoiceOption.plain(IntStream.rangeClosed(0, maximum).mapToObj(Integer::toString).toList()),
-                    GameText.builder().text("Choose how many counters to put on ")
-                            .ref(FaceDownVisibility.ref(gameData, source)).text(".").build()));
-            return;
-        }
-
-        int toAdd = Math.min(gameData.chosenXValue, maximum);
-        gameData.chosenXValue = null;
-        gameData.rerunCurrentEffectAfterInteraction = false;
-        if (toAdd <= 0) {
-            return;
-        }
-
-        source.setCounterCount(e.counterType(), current + toAdd);
-        permanentCounterSupport.announceCountersPut(gameData, source, Map.of(e.counterType(), toAdd),
-                entry.getControllerId());
-
-        gameLogService.append(gameData, GameLog.builder().card(source.getCard()).text(" gets " + toAdd + " counter(s).").build());
-        log.info("Game {} - {} gets {} {} counter(s)", gameData.id,
-                source.getCard().getName(), toAdd, e.counterType());
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
+                entry.getControllerId(), null, null,
+                new ChoiceContext.CappedCounterAmountChoice(source.getId(), e.counterType()),
+                ChoiceOption.plain(IntStream.rangeClosed(0, maximum).mapToObj(Integer::toString).toList()),
+                GameText.builder().text("Choose how many counters to put on ")
+                        .ref(FaceDownVisibility.ref(gameData, source)).text(".").build()));
     }
 }

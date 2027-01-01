@@ -34,11 +34,6 @@ public class BuddyListGrowOrWriteEffectHandler implements NormalEffectHandlerBea
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        if (entry.getEventValue() == 1) {
-            gameData.rerunCurrentEffectAfterInteraction = false;
-            return;
-        }
-
         Set<CardSubtype> buddies = gameData.getBuddyList(entry.getControllerId());
         List<CardSubtype> enteringTypes = triggeringCreatureTypes(gameData, entry);
         boolean matchingType = enteringTypes.stream().anyMatch(buddies::contains);
@@ -59,13 +54,11 @@ public class BuddyListGrowOrWriteEffectHandler implements NormalEffectHandlerBea
             return;
         }
 
-        entry.setEventValue(1);
         if (choices.size() == 1) {
             gameData.addBuddy(entry.getControllerId(), choices.getFirst());
             return;
         }
 
-        gameData.rerunCurrentEffectAfterInteraction = true;
         playerInputService.beginBuddyListChoice(gameData, entry.getControllerId(), choices);
     }
 

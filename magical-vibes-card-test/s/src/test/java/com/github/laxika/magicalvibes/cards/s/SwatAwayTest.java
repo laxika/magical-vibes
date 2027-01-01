@@ -63,7 +63,7 @@ class SwatAwayTest extends BaseCardTest {
         castSwatAway(target.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
+                .isInstanceOf(ChoiceContext.ObjectLibraryEndChoice.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)
                 .playerId()).isEqualTo(player2.getId());
 
@@ -94,7 +94,7 @@ class SwatAwayTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
+                .isInstanceOf(ChoiceContext.ObjectLibraryEndChoice.class);
         harness.handleListChoice(player2, "Top");
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(shock, topCard);

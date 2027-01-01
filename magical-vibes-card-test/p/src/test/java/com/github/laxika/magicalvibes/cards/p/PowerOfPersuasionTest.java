@@ -46,7 +46,7 @@ class PowerOfPersuasionTest extends BaseCardTest {
         castPowerOfPersuasion(target);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
+                .isInstanceOf(ChoiceContext.ObjectLibraryEndChoice.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)
                 .playerId()).isEqualTo(player2.getId());
 

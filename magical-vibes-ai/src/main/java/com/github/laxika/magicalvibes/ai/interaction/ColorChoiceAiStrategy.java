@@ -77,6 +77,13 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             return;
         }
 
+        if (context instanceof ChoiceContext.ObjectLibraryEndChoice) {
+            // Only the owner is asked, who would rather draw the card again than lose it.
+            log.info("AI: Putting its own card on top of its library in game {}", gameId);
+            answerWith(ctx, interaction, ChoiceContext.LibraryEndChoice.TOP);
+            return;
+        }
+
         if (context instanceof ChoiceContext.HandCardsLibraryEndChoice) {
             // Cards the AI gives up from its hand are the ones it wants least.
             log.info("AI: Putting the chosen cards on the bottom of the library in game {}", gameId);

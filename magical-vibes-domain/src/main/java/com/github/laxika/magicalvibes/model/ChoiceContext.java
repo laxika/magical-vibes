@@ -540,7 +540,8 @@ public sealed interface ChoiceContext {
         }
     }
 
-    record CappedCounterAmountChoice() implements ChoiceContext {}
+    /** How many {@code counterType} counters "put up to N counters on this creature" puts on {@code permanentId}. */
+    record CappedCounterAmountChoice(UUID permanentId, CounterType counterType) implements ChoiceContext {}
 
     /**
      * What {@code divided} divides among {@code targetIds}, one target asked at a time (CR 601.2d): counters of
@@ -1848,6 +1849,32 @@ public sealed interface ChoiceContext {
             return new PendingInteraction.ColorChoice(playerId, null, null, this, List.of(firstOption, BOTTOM),
                     "Put " + cardName + " on the " + firstOption.toLowerCase()
                             + " or bottom of its owner's library?");
+        }
+    }
+
+    /**
+     * Whether the first of {@code objectIds}, a spell or permanent an effect is about to put into its owner's library,
+     * goes to the top or the bottom ("its owner puts it on their choice of the top or bottom of their library"). The
+     * others are asked about after it; nothing has moved yet.
+     *
+     * @param topIds    what goes to the top by the earlier answers
+     * @param bottomIds what goes to the bottom by the earlier answers
+     */
+    record ObjectLibraryEndChoice(List<UUID> objectIds, List<UUID> topIds, List<UUID> bottomIds)
+            implements ChoiceContext {
+
+        public ObjectLibraryEndChoice {
+            objectIds = List.copyOf(objectIds);
+            topIds = List.copyOf(topIds);
+            bottomIds = List.copyOf(bottomIds);
+        }
+
+        /** This choice as a prompt for the owner {@code playerId}, which names the object by {@code object}. */
+        public PendingInteraction.ColorChoice askedOf(UUID playerId, GameText.ObjectRef object) {
+            return new PendingInteraction.ColorChoice(playerId, null, null, this,
+                    ChoiceOption.plain(List.of(LibraryEndChoice.TOP, LibraryEndChoice.BOTTOM)),
+                    GameText.builder().text("Put ").ref(object)
+                            .text(" on the top or bottom of its owner's library?").build());
         }
     }
 

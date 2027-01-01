@@ -77,8 +77,8 @@ class TheCloningOfShredderTest extends BaseCardTest {
         advanceToNextChapter();
         harness.passBothPriorities();
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactly(first.getId(), second.getId());
         harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
 
@@ -97,8 +97,8 @@ class TheCloningOfShredderTest extends BaseCardTest {
         advanceToNextChapter();
         harness.passBothPriorities();
 
-        PendingInteraction.CardPick choice =
-                gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         UUID decisionId = gd.interaction.activeDecisionId();
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of(second.getId())))
                 .isInstanceOf(IllegalStateException.class)

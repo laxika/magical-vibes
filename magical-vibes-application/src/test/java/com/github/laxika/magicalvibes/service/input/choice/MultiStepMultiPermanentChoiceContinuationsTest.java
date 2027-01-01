@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
+import com.github.laxika.magicalvibes.service.library.LibraryArrivalOrderService;
 import static org.mockito.ArgumentMatchers.argThat;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
@@ -152,7 +154,8 @@ class MultiStepMultiPermanentChoiceContinuationsTest {
             aetherspoutsHandler = mock(PutAttackingCreaturesOnTopOrBottomOfLibraryEffectHandler.class);
             continuation = new CombatMultiChoiceContinuation(gameQueryService, gameLogService,
                     permanentRemovalService, departureService, stateBasedActionService, turnProgressionService, combatBlockService,
-                    combatAttackService, aetherspoutsHandler);
+                    combatAttackService, aetherspoutsHandler,
+                    new LibraryArrivalOrderService(mock(InteractionHandlerRegistry.class)));
         }
 
         @Test

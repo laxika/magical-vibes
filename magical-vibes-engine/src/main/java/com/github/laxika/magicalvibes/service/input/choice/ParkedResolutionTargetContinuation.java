@@ -15,8 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The permanent or player the resolving stack entry acts on, chosen as it resolves: the permanent a spell targeted
- * that a token copies, a resolving modal's target, or the randomly selected opponent or one of their planeswalkers.
+ * The permanent or player the resolving stack entry acts on, chosen as it resolves: a resolving modal's target, or the randomly selected opponent or one of their planeswalkers.
  * The choice becomes the parked entry's target and the answer ends with {@link Epilogue#FINISH}, which resumes
  * it. A resolution must still be parked for it, else the answer
  * is refused and the prompt stays.
@@ -31,8 +30,7 @@ public class ParkedResolutionTargetContinuation implements PermanentChoiceContin
 
     @Override
     public Set<Class<? extends PermanentChoiceContext>> contextTypes() {
-        return Set.of(PermanentChoiceContext.CopyPermanentTargetedBySpell.class,
-                PermanentChoiceContext.ResolvingModalTarget.class,
+        return Set.of(PermanentChoiceContext.ResolvingModalTarget.class,
                 PermanentChoiceContext.RandomOpponentDamageChoice.class);
     }
 
@@ -48,8 +46,6 @@ public class ParkedResolutionTargetContinuation implements PermanentChoiceContin
         StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
         pendingEntry.setTargetId(chosenId);
         switch (context) {
-            case PermanentChoiceContext.CopyPermanentTargetedBySpell copy ->
-                    gameData.rerunCurrentEffectAfterInteraction = false;
             case PermanentChoiceContext.RandomOpponentDamageChoice choice ->
                     gameLogService.append(gameData, GameLog.builder().text(choice.sourceCard().getName()
                             + " chooses ").text(chosenTargetNames.of(gameData, chosenId)).text(".").build());

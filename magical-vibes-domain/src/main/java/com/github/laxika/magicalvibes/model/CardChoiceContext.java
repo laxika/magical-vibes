@@ -75,12 +75,6 @@ public sealed interface CardChoiceContext {
     record MakeTokenOfOutsideGameToy() implements CardChoiceContext {
     }
 
-    /**
-     * The step that asked goes on with the chosen card, one exiled with {@code sourcePermanentId}, as the one it copies.
-     */
-    record CopyExiledCard(UUID sourcePermanentId) implements CardChoiceContext {
-    }
-
     /** The permanent entering now enters as a copy of the chosen card. */
     record EnterAsCopy() implements CardChoiceContext {
     }

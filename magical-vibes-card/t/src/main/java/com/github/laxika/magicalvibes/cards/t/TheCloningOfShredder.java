@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -7,7 +10,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfCardEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfExiledCreatureWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -30,9 +32,11 @@ public class TheCloningOfShredder extends Card {
                 ExileCardsEffect.cardsWithSource(Subjects.targetCard(new CardTypePredicate(CardType.CREATURE),
                         GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                 CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE), tokenCopyEffect)));
-        addTrigger(Triggers.chapter(2),
-                new CreateTokenCopyOfExiledCreatureWithSourceEffect(tokenCopyEffect));
-        addTrigger(Triggers.chapter(3),
-                new CreateTokenCopyOfExiledCreatureWithSourceEffect(tokenCopyEffect));
+        CardEffect copyExiledCard = SequenceEffect.of(
+                ChooseCardEffect.oneOf(Subjects.exiledWithSourceMatching(new CardTypePredicate(CardType.CREATURE)),
+                        "a creature card exiled with The Cloning of Shredder to copy"),
+                CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.CHOOSE), tokenCopyEffect));
+        addTrigger(Triggers.chapter(2), copyExiledCard);
+        addTrigger(Triggers.chapter(3), copyExiledCard);
     }
 }

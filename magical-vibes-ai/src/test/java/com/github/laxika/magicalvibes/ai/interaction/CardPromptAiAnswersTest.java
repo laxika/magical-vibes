@@ -75,7 +75,6 @@ class CardPromptAiAnswersTest {
     static Stream<Arguments> prompts() {
         return Stream.of(
                 prompt("a toy outside the game", new CardChoiceContext.MakeTokenOfOutsideGameToy()),
-                prompt("an exiled creature card to copy", new CardChoiceContext.CopyExiledCard(SOURCE)),
                 prompt("an exiled creature card to enter as a copy of", new CardChoiceContext.EnterAsCopy()),
                 prompt("a card of the opponent's library to heist", new CardChoiceContext.Heist(OPPONENT)),
                 prompt("an exiled creature card whose abilities are copied",

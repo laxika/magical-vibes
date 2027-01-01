@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
+import java.util.Set;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -40,6 +42,9 @@ class ListPromptAiAnswersTest {
                 prompt("its own card stays at the offered position", "Second from the top",
                         new ChoiceContext.LibraryEndChoice(AI, List.of(UUID.randomUUID()), "Target",
                                 "Second from the top").askedOf(AI)),
+                prompt("its own card about to leave goes on top", "Top",
+                        new ChoiceContext.ObjectLibraryEndChoice(List.of(UUID.randomUUID()), List.of(), List.of())
+                                .askedOf(AI, new GameText.ObjectRef(null, "Target", "Target", Set.of()))),
                 prompt("cards from its hand go on the bottom", "Bottom",
                         new ChoiceContext.HandCardsLibraryEndChoice(List.of(UUID.randomUUID())).askedOf(AI)),
                 prompt("the first planar die roll is ignored", "1: BLANK",

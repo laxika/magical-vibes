@@ -165,15 +165,14 @@ class OrderPickCoinAndCounterContinuationsTest {
     class SequentialPicks {
 
         @Test
-        @DisplayName("A permanent replacement pick is written into the paused effect, which resolves again")
-        void permanentReplacementOrderRewritesThePausedEffect() {
+        @DisplayName("A permanent replacement pick is written into the next step")
+        void permanentReplacementOrderRewritesTheNextStep() {
             UUID chosen = UUID.randomUUID();
             StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(), alice.getId(), "spell",
                     new ArrayList<>(List.of(new ExileEachTargetPermanentThenRevealUntilSharedCardTypeEffect(
                             List.of(), null))));
             gameData.pendingEffectResolutionEntry = entry;
             gameData.pendingEffectResolutionIndex = 0;
-            gameData.rerunCurrentEffectAfterInteraction = true;
             var order = new ChoiceContext.PermanentReplacementOrder(List.of(UUID.randomUUID(), chosen));
 
             Epilogue ending = new PermanentReplacementOrderContinuation().apply(gameData, alice, order,
@@ -182,7 +181,6 @@ class OrderPickCoinAndCounterContinuationsTest {
             assertThat(ending).isEqualTo(Epilogue.FINISH);
             assertThat(((ExileEachTargetPermanentThenRevealUntilSharedCardTypeEffect)
                     entry.getEffectsToResolve().getFirst()).selectedPermanentId()).isEqualTo(chosen);
-            assertThat(gameData.rerunCurrentEffectAfterInteraction).isFalse();
         }
 
         @Test

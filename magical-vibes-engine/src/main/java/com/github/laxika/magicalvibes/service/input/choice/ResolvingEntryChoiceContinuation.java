@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -17,11 +19,10 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * A permanent or player chosen for the resolving stack entry to use as it goes on, without targeting it: the chosen
- * permanent a later effect of the entry refers to, or Backdraft's player and the sorcery of theirs whose damage it
- * uses (asked only when they cast more than one this turn). The choice is recorded on the parked entry, which then
- * resumes ({@link Epilogue#FINISH}). A resolution must still be parked for it, else the answer is refused
- * and the prompt stays.
+ * A permanent or player chosen for the resolving stack entry to use as it goes on, without targeting it: the creature
+ * or player its next step deals damage to, or Backdraft's player and the sorcery of theirs whose damage it uses (asked
+ * only when they cast more than one this turn). The choice is recorded on the parked entry, which then resumes
+ * ({@link Epilogue#FINISH}). A resolution must still be parked for it, else the answer is refused and the prompt stays.
  */
 @Component
 @RequiredArgsConstructor
@@ -31,7 +32,7 @@ public class ResolvingEntryChoiceContinuation implements PermanentChoiceContinua
 
     @Override
     public Set<Class<? extends PermanentChoiceContext>> contextTypes() {
-        return Set.of(PermanentChoiceContext.ChosenPermanentReference.class,
+        return Set.of(PermanentChoiceContext.CreatureOrPlayerToDamage.class,
                 PermanentChoiceContext.BackdraftPlayerChoice.class,
                 PermanentChoiceContext.BackdraftSorceryChoice.class);
     }
@@ -63,6 +64,13 @@ public class ResolvingEntryChoiceContinuation implements PermanentChoiceContinua
                 return Epilogue.NONE;
             }
             entry.setChosenPermanentId(sorceries.getFirst());
+            return Epilogue.FINISH;
+        }
+        if (context instanceof PermanentChoiceContext.CreatureOrPlayerToDamage chosen) {
+            entry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, List.of(
+                    gameData.playerIds.contains(chosenId)
+                            ? DealDamageEffect.to(Subjects.player(chosenId), chosen.damage())
+                            : DealDamageEffect.to(Subjects.named(chosenId), chosen.damage())));
             return Epilogue.FINISH;
         }
         entry.setChosenPermanentId(chosenId);

@@ -11,8 +11,8 @@ import java.util.Set;
 
 /**
  * A player whose several permanents an "exile each target permanent, then its controller reveals until a card that
- * shares a card type" effect exiled picks whose replacement is revealed next. The pick is written into the paused
- * effect, which resolves again with it.
+ * shares a card type" effect exiled picks whose replacement is revealed next. The pick is written into the next
+ * step, which makes that replacement.
  */
 @Component
 public class PermanentReplacementOrderContinuation
@@ -32,7 +32,6 @@ public class PermanentReplacementOrderContinuation
                 entry.getEffectsToResolve().get(index);
         entry.replaceEffectToResolve(index, new ExileEachTargetPermanentThenRevealUntilSharedCardTypeEffect(
                 effect.remaining(), order.permanentIds().get(answer.index())));
-        gameData.rerunCurrentEffectAfterInteraction = false;
         return Epilogue.FINISH;
     }
 }

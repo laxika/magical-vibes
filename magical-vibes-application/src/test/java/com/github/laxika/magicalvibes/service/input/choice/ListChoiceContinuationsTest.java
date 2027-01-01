@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.input.choice;
 
+import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.TurnFaceUpRequest;
 import com.github.laxika.magicalvibes.service.input.MayAbilityHandlerService;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
@@ -386,14 +388,21 @@ class ListChoiceContinuationsTest {
     }
 
     @Test
-    @DisplayName("A capped counter amount is handed to the parked resolution as its chosen X")
+    @DisplayName("The chosen number of counters is put on the permanent of a capped counter choice")
     void cappedCounterAmount() {
-        var continuation = new CappedCounterAmountContinuation();
-        var choice = new ChoiceContext.CappedCounterAmountChoice();
+        Permanent beast = new Permanent(new Card());
+        beast.setCounterCount(CounterType.PLUS_ONE_PLUS_ZERO, 3);
+        GameQueryService queries = mock(GameQueryService.class);
+        when(queries.findPermanentById(gameData, beast.getId())).thenReturn(beast);
+        PermanentCounterSupport counters = mock(PermanentCounterSupport.class);
+        var continuation = new CappedCounterAmountContinuation(queries, counters, mock(GameLogService.class));
+        var choice = new ChoiceContext.CappedCounterAmountChoice(beast.getId(), CounterType.PLUS_ONE_PLUS_ZERO);
 
         Epilogue ending = continuation.apply(gameData, alice, choice, answer(choice, List.of("0", "1", "2"), "2"));
 
-        assertThat(gameData.chosenXValue).isEqualTo(2);
+        assertThat(beast.getCounterCount(CounterType.PLUS_ONE_PLUS_ZERO)).isEqualTo(5);
+        verify(counters).announceCountersPut(gameData, beast, Map.of(CounterType.PLUS_ONE_PLUS_ZERO, 2),
+                alice.getId());
         assertThat(ending).isEqualTo(Epilogue.FINISH);
     }
 }

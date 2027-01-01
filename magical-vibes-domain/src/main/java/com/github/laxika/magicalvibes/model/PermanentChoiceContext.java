@@ -134,8 +134,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
     record CloneCopy() implements PermanentChoiceContext {}
 
-    record CopyPermanentTargetedBySpell() implements PermanentChoiceContext {}
-
     /**
      * The choice of what a permanent being turned face up copies or enchants as it is turned face up.
      *
@@ -639,7 +637,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record ConniveOrderChoice(StackEntry resolvingEntry, List<UUID> conniverIds, DynamicAmount amount)
             implements PermanentChoiceContext {}
 
-    /** Records a non-targeting permanent choice on the resolving stack entry. */
-    record ChosenPermanentReference() implements PermanentChoiceContext {}
+    /** The creature or player, not a target, that the resolving ability next deals {@code damage} to. */
+    record CreatureOrPlayerToDamage(DynamicAmount damage) implements PermanentChoiceContext {}
 
 }

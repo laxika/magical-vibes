@@ -53,7 +53,6 @@ public class SubtypeChoiceContinuation implements ListChoiceContinuation<ChoiceC
             case ChoiceContext.SourceSubtypeChoice choice -> sourceSubtype(gameData, player, subtype, choice);
             case ChoiceContext.BuddyListChoice choice -> {
                 gameData.addBuddy(choice.playerId(), subtype);
-                gameData.rerunCurrentEffectAfterInteraction = false;
                 gameLogService.append(gameData, GameLog.text(
                         player.getUsername() + " writes " + subtype.getDisplayName() + " on their buddy list."));
                 yield Epilogue.FINISH;
@@ -85,7 +84,6 @@ public class SubtypeChoiceContinuation implements ListChoiceContinuation<ChoiceC
             if (ctx.buddyListChoice()) {
                 gameData.addBuddy(controllerId, subtype);
                 perm.setBuddyListChoiceMade(true);
-                gameData.rerunCurrentEffectAfterInteraction = false;
             } else {
                 perm.updateChoices(ChoiceHandlerService.resolvingGainLink(gameData, perm),
                         choices -> choices.withSubtype(subtype));

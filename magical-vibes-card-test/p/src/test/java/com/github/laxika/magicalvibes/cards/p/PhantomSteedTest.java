@@ -89,8 +89,8 @@ class PhantomSteedTest extends BaseCardTest {
             declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(steed)));
             resolveAllTriggers();
 
-            PendingInteraction.CardPick choice =
-                    gd.interaction.activeInteraction(PendingInteraction.CardPick.class);
+            PendingInteraction.MultiGraveyardChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
             assertThat(choice.cards()).containsExactly(bears, factory);
             harness.handleMultipleCardsChosen(player1, List.of(factory.getId()));
 

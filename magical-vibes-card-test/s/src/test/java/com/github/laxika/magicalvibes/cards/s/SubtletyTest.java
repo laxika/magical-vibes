@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.MerfolkTrickster;
+import com.github.laxika.magicalvibes.cards.v.VexingShusher;
 import com.github.laxika.magicalvibes.cards.v.VraskaRelicSeeker;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -51,7 +52,7 @@ class SubtletyTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
+                .isInstanceOf(ChoiceContext.ObjectLibraryEndChoice.class);
         harness.handleListChoice(player2, "Bottom");
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(topCard, creatureSpell);
@@ -76,11 +77,59 @@ class SubtletyTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
+                .isInstanceOf(ChoiceContext.ObjectLibraryEndChoice.class);
         harness.handleListChoice(player2, "Top");
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(planeswalkerSpell, topCard);
         harness.assertOnBattlefield(player1, "Subtlety");
+    }
+
+    @Test
+    @CardUsed(VexingShusher.class)
+    @DisplayName("A spell that can't be countered is put into its owner's library too")
+    void movesSpellThatCannotBeCountered() {
+        harness.setAutoOrderTriggers(player1, false);
+        VexingShusher spell = new VexingShusher();
+        Card topCard = new Island();
+        harness.setLibrary(player2, List.of(topCard));
+        harness.forceActivePlayer(player2);
+        harness.castFromHand(player2, spell, "{G}{G}");
+        harness.forceActivePlayer(player1);
+
+        harness.setHand(player1, List.of(new Subtlety()));
+        addHardcastMana(player1);
+        harness.castCreature(player1, 0, spell.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleListChoice(player2, "Bottom");
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(topCard, spell);
+        harness.assertNotOnBattlefield(player2, "Vexing Shusher");
+    }
+
+    @Test
+    @DisplayName("A copy of a creature spell leaves the stack and ceases to exist, with no library end to choose (CR 704.5e)")
+    void copyOfSpellCeasesToExist() {
+        harness.setAutoOrderTriggers(player1, false);
+        GrizzlyBears copiedSpell = new GrizzlyBears();
+        Card topCard = new Island();
+        harness.setLibrary(player2, List.of(topCard));
+        harness.forceActivePlayer(player2);
+        harness.castFromHand(player2, copiedSpell, "{1}{G}");
+        gd.stack.getLast().setCopy(true);
+        harness.forceActivePlayer(player1);
+
+        harness.setHand(player1, List.of(new Subtlety()));
+        addHardcastMana(player1);
+        harness.castCreature(player1, 0, copiedSpell.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(topCard);
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
     }
 
     @Test
@@ -101,7 +150,7 @@ class SubtletyTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
+                .isInstanceOf(ChoiceContext.ObjectLibraryEndChoice.class);
         harness.handleListChoice(player2, "Top");
         harness.passBothPriorities();
 
@@ -227,7 +276,7 @@ class SubtletyTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Subtlety");
         harness.assertNotOnBattlefield(player1, "Subtlety");
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                .isInstanceOf(ChoiceContext.LibraryEndChoice.class);
+                .isInstanceOf(ChoiceContext.ObjectLibraryEndChoice.class);
         harness.handleListChoice(player2, "Bottom");
 
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(topCard, creatureSpell);
