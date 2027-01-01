@@ -3,11 +3,9 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
@@ -19,10 +17,8 @@ public class GlisteningDawn extends Card {
 
     public GlisteningDawn() {
         PermanentCount landsYouControl = new PermanentCount(new PermanentIsLandPredicate(), CountScope.CONTROLLER);
-        addSpellEffect(new CreateXTokenWithXCountersEffect(
-                incubatorToken(), landsYouControl, CounterType.PLUS_ONE_PLUS_ONE));
-        addSpellEffect(new CreateXTokenWithXCountersEffect(
-                incubatorToken(), landsYouControl, CounterType.PLUS_ONE_PLUS_ONE));
+        addSpellEffect(incubatorToken().withPlusOnePlusOneCounters(landsYouControl));
+        addSpellEffect(incubatorToken().withPlusOnePlusOneCounters(landsYouControl));
     }
 
     private static CreateTokenEffect incubatorToken() {

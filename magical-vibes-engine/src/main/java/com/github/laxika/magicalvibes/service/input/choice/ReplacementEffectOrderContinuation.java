@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.DrawEvent;
 import com.github.laxika.magicalvibes.model.replacement.DrawInstructionEvent;
@@ -25,9 +24,7 @@ import com.github.laxika.magicalvibes.service.replacement.ReplacementOrderServic
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 
 /**
  * The affected player or controller picks which of several replacement and prevention effects applies next to an
@@ -96,18 +93,10 @@ public class ReplacementEffectOrderContinuation
                 yield Epilogue.FINISH;
             }
             case TokenCreationEvent tokens -> {
-                StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
                 if (tokens.copyBatch() != null) {
                     tokenCopySupport.createCopiesAfterReplacementOrder(gameData, tokens);
-                } else if (pendingEntry != null && gameData.rerunCurrentEffectAfterInteraction) {
-                    // The creating effect waits to be resolved again: it creates the ordered tokens itself and goes on
-                    // with what it does with them, as it would have had the creation not waited (CR 608.2c).
-                    gameData.orderedTokenCreation = tokens;
                 } else {
-                    List<UUID> createdIds = permanentControlSupport.applyCreateTokenAfterReplacementOrder(gameData, tokens);
-                    if (pendingEntry != null) {
-                        pendingEntry.getCreatedPermanentIds().addAll(createdIds);
-                    }
+                    permanentControlSupport.finishCreation(gameData, tokens, null);
                 }
                 yield Epilogue.FINISH;
             }

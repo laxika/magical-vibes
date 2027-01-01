@@ -23,7 +23,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CreateTokenThenMayExileCardsAndRepeatEffectHandler implements NormalEffectHandlerBean {
 
-    private final PermanentControlSupport permanentControlSupport;
     private final PredicateEvaluationService predicateEvaluationService;
 
     @Override
@@ -36,9 +35,6 @@ public class CreateTokenThenMayExileCardsAndRepeatEffectHandler implements Norma
         var repeat = (CreateTokenThenMayExileCardsAndRepeatEffect) effect;
         UUID controllerId = entry.getControllerId();
 
-        entry.getCreatedPermanentIds().addAll(permanentControlSupport.applyCreateToken(
-                gameData, controllerId, repeat.tokenEffect(), entry.getCard().getSetCode()));
-
         List<Card> graveyard = gameData.playerGraveyards.get(controllerId);
         UUID sourceCardId = entry.getCard() == null ? null : entry.getCard().getId();
         long matchingCards = graveyard == null ? 0 : graveyard.stream()
@@ -46,6 +42,7 @@ public class CreateTokenThenMayExileCardsAndRepeatEffectHandler implements Norma
                         card, repeat.exileFilter(), sourceCardId, gameData))
                 .count();
         if (matchingCards < repeat.exileCount()) {
+            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(repeat.tokenEffect()));
             return;
         }
 
@@ -53,7 +50,7 @@ public class CreateTokenThenMayExileCardsAndRepeatEffectHandler implements Norma
                 repeat.tokenEffect(), repeat.exileCount(), repeat.exileFilter());
         // "Then you may exile N cards from your graveyard. If you do, repeat this process": the repeat is a later step
         // of the same resolution, gated on the exile step having exiled all N.
-        entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(new MayEffect(
+        entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(repeat.tokenEffect(), new MayEffect(
                 SequenceEffect.of(
                         ExileCardsEffect.fromOwnGraveyard(repeat.exileCount(), repeat.exileFilter()),
                         new ConditionalEffect(HappenedThisWay.atLeast(StepKind.EXILE, repeat.exileCount()),

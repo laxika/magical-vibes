@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
@@ -13,7 +15,6 @@ import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.SpellsCastThisTurn;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenThenPutCountersEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -29,8 +30,8 @@ public class OutlawStitcher extends Card {
         var zombieRogue =
                 CreateTokenEffect.creature("Zombie Rogue", 2, 2, List.of(CardColor.BLUE, CardColor.BLACK),
                         CardSubtype.ZOMBIE, CardSubtype.ROGUE);
-        addTrigger(Triggers.enters(ObjectRelation.THIS), new CreateTokenThenPutCountersEffect(
-                zombieRogue, CounterType.PLUS_ONE_PLUS_ONE, countersForSpellsAfterFirst));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), zombieRogue,
+                new PutCountersEffect(Subjects.createdThisResolution(), CounterType.PLUS_ONE_PLUS_ONE, countersForSpellsAfterFirst));
 
         // Plot {4}{U}
         addCastingOption(new AlternateHandCast("{4}{U}"));

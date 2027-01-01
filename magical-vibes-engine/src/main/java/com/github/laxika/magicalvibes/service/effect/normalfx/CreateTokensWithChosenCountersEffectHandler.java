@@ -14,9 +14,8 @@ import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
-public class CreateTokensWithChosenCountersEffectHandler implements NormalEffectHandlerBean {
+public class CreateTokensWithChosenCountersEffectHandler implements NormalEffectHandlerBean, GoesOnAfterCreation {
 
-    private final CreateTokenEffectHandler createTokenEffectHandler;
     private final GameQueryService gameQueryService;
     private final PlayerInputService playerInputService;
 
@@ -27,23 +26,19 @@ public class CreateTokensWithChosenCountersEffectHandler implements NormalEffect
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        CreateTokensWithChosenCountersEffect createAndChoose =
-                (CreateTokensWithChosenCountersEffect) effect;
-        int createdBefore = entry.getCreatedPermanentIds().size();
+        CreateTokenEffectHandler.createThenGoOn(entry,
+                ((CreateTokensWithChosenCountersEffect) effect).tokenTemplate(), effect);
+    }
 
-        createTokenEffectHandler.resolve(gameData, entry, createAndChoose.tokenTemplate());
-        if (gameData.resolvingMayEffectFromStack || !gameData.pendingMayAbilities.isEmpty()) {
-            return;
-        }
-
-        List<UUID> createdTokenIds = entry.getCreatedPermanentIds().subList(
-                createdBefore, entry.getCreatedPermanentIds().size()).stream()
+    @Override
+    public void goOnAfterCreation(GameData gameData, StackEntry entry, CardEffect effect, List<UUID> createdIds) {
+        List<UUID> createdTokenIds = createdIds.stream()
                 .filter(tokenId -> gameQueryService.findPermanentById(gameData, tokenId) != null)
                 .toList();
         if (!createdTokenIds.isEmpty()) {
             playerInputService.beginCreateTokenCounterChoice(
                     gameData, entry.getControllerId(), entry.getCard(), createdTokenIds,
-                    createAndChoose.counterTypes());
+                    ((CreateTokensWithChosenCountersEffect) effect).counterTypes());
         }
     }
 }

@@ -245,6 +245,32 @@ class AinokStrikeLeaderTest extends BaseCardTest {
                 });
     }
 
+    @Test
+    @CardUsed({AinokStrikeLeader.class, QueenAllenalOfRuadach.class, ParallelLives.class})
+    @DisplayName("With two opponents and an order to choose, each opponent is attacked by the tokens of one creation")
+    void eachOpponentsGoblinsAreCreatedOnce() {
+        Player player3 = harness.addOpponent("Charlie");
+        addCreatureReady(player1, new AinokStrikeLeader());
+        harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
+        harness.addToBattlefield(player1, new ParallelLives());
+
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+            harness.clearPriorityPassed();
+            harness.beginAttackerDeclarationInput();
+            gs.declareAttackers(gd, player1, List.of(0), Map.of(0, player2.getId()));
+            resolveAllTriggers();
+            chooseReplacement(player1, "Parallel Lives");
+            assertThat(findPermanents(player1, "Goblin")).isEmpty();
+            chooseReplacement(player1, "Parallel Lives");
+            resolveAllTriggers();
+        });
+
+        assertThat(findPermanents(player1, "Goblin")).extracting(Permanent::getAttackTarget)
+                .containsExactlyInAnyOrder(player2.getId(), player2.getId(), player3.getId(), player3.getId());
+    }
+
     private void chooseReplacement(Player player, String optionPrefix) {
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice.playerId()).isEqualTo(player.getId());

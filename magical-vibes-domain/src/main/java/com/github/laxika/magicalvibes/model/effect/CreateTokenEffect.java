@@ -226,7 +226,15 @@ public record CreateTokenEffect(
 
     /** This effect, each token entering with {@code count} +1/+1 counters. */
     public CreateTokenEffect withPlusOnePlusOneCounters(int count) {
-        return withInstructions(instructions.withCounters(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(count)));
+        return withPlusOnePlusOneCounters(new Fixed(count));
+    }
+
+    /**
+     * This effect, each token entering with {@code count} +1/+1 counters, counted before the token is created ("enters
+     * with X +1/+1 counters on it", "incubate X", CR 701.53a).
+     */
+    public CreateTokenEffect withPlusOnePlusOneCounters(DynamicAmount count) {
+        return withInstructions(instructions.withCounters(CounterType.PLUS_ONE_PLUS_ONE, count));
     }
 
     /** This effect, its tokens gaining {@code keywords} until end of turn ("they gain haste until end of turn"). */

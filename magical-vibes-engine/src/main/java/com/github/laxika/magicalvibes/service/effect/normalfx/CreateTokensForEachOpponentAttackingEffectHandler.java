@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.effect.Duration;
+import java.util.ArrayList;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ApplyRuleToPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -22,7 +25,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CreateTokensForEachOpponentAttackingEffectHandler implements NormalEffectHandlerBean {
 
-    private final PermanentControlSupport permanentControlSupport;
     private final GameQueryService gameQueryService;
     private final AmountEvaluationService amountEvaluationService;
 
@@ -34,8 +36,6 @@ public class CreateTokensForEachOpponentAttackingEffectHandler implements Normal
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (CreateTokensForEachOpponentAttackingEffect) effect;
-        // Resolved again once its controller has ordered their replacements: this run creates the ordered tokens.
-        PermanentControlSupport.resumedTokenCreator(gameData);
         CreateTokenEffect token = e.token();
 
         Permanent source = entry.getSourcePermanentId() != null
@@ -52,24 +52,15 @@ public class CreateTokensForEachOpponentAttackingEffectHandler implements Normal
         int power = amountEvaluationService.evaluate(gameData, token.profile().power(), context);
         int toughness = amountEvaluationService.evaluate(gameData, token.profile().toughness(), context);
 
+        CreateTokenEffect measured = token.withAmount(amount).withPowerToughness(power, toughness);
+        List<CardEffect> steps = new ArrayList<>();
         for (UUID opponentId : gameData.orderedPlayerIds) {
-            if (!gameData.playerIds.contains(opponentId) || opponentId.equals(entry.getControllerId())) {
-                continue;
-            }
-
-            List<UUID> createdIds = permanentControlSupport.applyCreateToken(
-                    gameData, entry.getControllerId(), token, amount, entry.getCard().getSetCode(), power, toughness);
-            if (PermanentControlSupport.waitForTokenCreationOrder(gameData, entry)) {
-                return;
-            }
-            entry.getCreatedPermanentIds().addAll(createdIds);
-
-            for (UUID createdId : createdIds) {
-                Permanent created = gameQueryService.findPermanentById(gameData, createdId);
-                if (created != null && gameQueryService.isCreature(gameData, created)) {
-                    gameData.addEffectOnPermanent(entry, MustAttackEffect.target(opponentId), created.getId(), Duration.UNTIL_END_OF_TURN);
-                }
+            if (gameData.playerIds.contains(opponentId) && !opponentId.equals(entry.getControllerId())) {
+                steps.add(measured);
+                steps.add(ApplyRuleToPermanentEffect.untilEndOfTurn(MustAttackEffect.target(opponentId),
+                        Subjects.thisWay(StepKind.CREATE_TOKEN)));
             }
         }
+        entry.spliceSequenceSteps(entry.getResolvingEffectIndex(), steps, false);
     }
 }

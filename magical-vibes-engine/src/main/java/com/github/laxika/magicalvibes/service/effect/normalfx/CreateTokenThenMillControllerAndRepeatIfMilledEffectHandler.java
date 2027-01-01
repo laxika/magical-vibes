@@ -22,9 +22,9 @@ import java.util.UUID;
 /** Resolves Grist's token-and-mill loop. */
 @Component
 @RequiredArgsConstructor
-public class CreateTokenThenMillControllerAndRepeatIfMilledEffectHandler implements NormalEffectHandlerBean, GoesOnAfterCounters {
+public class CreateTokenThenMillControllerAndRepeatIfMilledEffectHandler implements NormalEffectHandlerBean,
+        GoesOnAfterCreation, GoesOnAfterCounters {
 
-    private final PermanentControlSupport permanentControlSupport;
     private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final GraveyardService graveyardService;
     private final GameOutcomeService gameOutcomeService;
@@ -38,18 +38,15 @@ public class CreateTokenThenMillControllerAndRepeatIfMilledEffectHandler impleme
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
+        CreateTokenEffectHandler.createThenGoOn(entry,
+                ((CreateTokenThenMillControllerAndRepeatIfMilledEffect) effect).tokenEffect(), effect);
+    }
+
+    /** The mill comes after the tokens (CR 608.2c). */
+    @Override
+    public void goOnAfterCreation(GameData gameData, StackEntry entry, CardEffect effect, List<UUID> createdIds) {
         var e = (CreateTokenThenMillControllerAndRepeatIfMilledEffect) effect;
         UUID controllerId = entry.getControllerId();
-
-        // Resolved again once its controller has ordered the replacements: the tokens they ordered are created now.
-        PermanentControlSupport.resumedTokenCreator(gameData);
-        List<UUID> createdIds = permanentControlSupport.applyCreateToken(
-                gameData, controllerId, e.tokenEffect(), entry.getCard().getSetCode());
-        // The mill comes after the tokens (CR 608.2c).
-        if (PermanentControlSupport.waitForTokenCreationOrder(gameData, entry)) {
-            return;
-        }
-        entry.getCreatedPermanentIds().addAll(createdIds);
         List<Card> milled = graveyardService.resolveMillPlayerAndReturnAllMilledCards(gameData, controllerId, 1);
         boolean repeat = milled.stream().anyMatch(card -> predicateEvaluationService.matchesCardPredicate(
                 card, e.repeatPredicate(), entry.getCard().getId(), gameData, controllerId));

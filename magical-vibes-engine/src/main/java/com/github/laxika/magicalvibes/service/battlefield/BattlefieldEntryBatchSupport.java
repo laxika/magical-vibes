@@ -405,9 +405,7 @@ public class BattlefieldEntryBatchSupport {
     }
 
     /**
-     * Goes on with a token creation whose tokens' as-enters choices are all made. A creating effect that waits to be
-     * resolved again ({@code PermanentControlSupport.waitForTokenCreationOrder}) creates them itself; otherwise they
-     * are created now.
+     * Goes on with a token creation whose tokens' as-enters choices are all made: they are created now.
      */
     private void finishTokenEntry(GameData gameData, PendingTokenEntry tokenEntry, List<BattlefieldEntryCard> ready) {
         PendingTokenEntry answered = takeEntries(gameData, tokenEntry, ready);
@@ -415,17 +413,7 @@ public class BattlefieldEntryBatchSupport {
             tokenCopySupport.completeTokenEntryChoices(gameData, answered);
             return;
         }
-        StackEntry waiting = gameData.pendingEffectResolutionEntry;
-        gameData.answeredTokenEntry = answered;
-        if (waiting != null && gameData.rerunCurrentEffectAfterInteraction) {
-            gameData.orderedTokenCreation = answered.event();
-            return;
-        }
-        List<UUID> createdIds = permanentControlSupport.applyCreateTokenAfterReplacementOrder(gameData, answered.event());
-        StackEntry creating = waiting != null ? waiting : gameData.resolvingEntry;
-        if (creating != null) {
-            creating.getCreatedPermanentIds().addAll(createdIds);
-        }
+        permanentControlSupport.finishCreation(gameData, answered.event(), answered);
     }
 
     private void prepareNativeChoices(GameData gameData, List<BattlefieldEntryCard> remaining,

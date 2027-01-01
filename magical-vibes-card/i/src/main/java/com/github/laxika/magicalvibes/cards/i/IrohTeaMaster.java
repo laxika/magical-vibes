@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -12,7 +14,6 @@ import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -64,11 +65,10 @@ public class IrohTeaMaster extends Card {
         ));
     }
 
-    private static CreateXTokenWithXCountersEffect allyToken() {
-        return new CreateXTokenWithXCountersEffect(
+    private static SequenceEffect allyToken() {
+        return SequenceEffect.of(
                 CreateTokenEffect.creature("Ally", 1, 1, CardColor.WHITE, CardSubtype.ALLY),
-                new PermanentCount(new PermanentOwnedBySourceControllerPredicate(), CountScope.OPPONENTS),
-                CounterType.PLUS_ONE_PLUS_ONE
-        );
+                new PutCountersEffect(Subjects.createdThisResolution(), CounterType.PLUS_ONE_PLUS_ONE,
+                        new PermanentCount(new PermanentOwnedBySourceControllerPredicate(), CountScope.OPPONENTS)));
     }
 }

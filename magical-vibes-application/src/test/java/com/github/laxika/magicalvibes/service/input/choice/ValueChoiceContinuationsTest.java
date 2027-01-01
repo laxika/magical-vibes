@@ -107,17 +107,15 @@ class ValueChoiceContinuationsTest {
     class CardName {
 
         private LibraryRevealSupport libraryRevealSupport;
-        private PermanentControlSupport permanentControlSupport;
         private PreEntryChoiceSupport preEntryChoiceSupport;
         private CardNameContinuation continuation;
 
         @BeforeEach
         void setUp() {
             libraryRevealSupport = mock(LibraryRevealSupport.class);
-            permanentControlSupport = mock(PermanentControlSupport.class);
             preEntryChoiceSupport = mock(PreEntryChoiceSupport.class);
             continuation = new CardNameContinuation(gameQueryService, playerInputService, libraryRevealSupport,
-                    preEntryChoiceSupport, gameLogService, permanentControlSupport,
+                    preEntryChoiceSupport, gameLogService,
                     mock(GraveyardService.class), mock(DamageSupport.class));
         }
 
@@ -217,21 +215,21 @@ class ValueChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("A token named by its controller is created with that name")
+        @DisplayName("A token named by its controller is created with that name as the next step")
         void createsNamedToken() {
-            CreateTokenEffect template = mock(CreateTokenEffect.class);
-            CreateTokenEffect named = mock(CreateTokenEffect.class);
-            when(template.withTokenName("Grumpy")).thenReturn(named);
-            when(permanentControlSupport.applyCreateToken(eq(gameData), eq(alice.getId()), eq(named), anyInt(),
-                    any(), anyInt(), anyInt())).thenReturn(List.of());
+            CreateTokenEffect template = CreateTokenEffect.creature("Thrull", 0, 1, CardColor.BLACK,
+                    CardSubtype.THRULL);
+            StackEntry resolving = new StackEntry(StackEntryType.SORCERY_SPELL, card("Maker"), alice.getId(), "Maker",
+                    List.of());
+            gameData.pendingEffectResolutionEntry = resolving;
             var context = new ChoiceContext.CreateTokenWithChosenNameChoice(card("Maker"), alice.getId(), template,
-                    1, 1, 1);
+                    2, 3, 3);
 
             Epilogue ending = continuation.apply(gameData, alice, context, answer(context, "Grumpy"));
 
             assertThat(ending).isEqualTo(Epilogue.FINISH);
-            verify(permanentControlSupport).applyCreateToken(eq(gameData), eq(alice.getId()), eq(named), eq(1),
-                    any(), eq(1), eq(1));
+            assertThat(resolving.getEffectsToResolve()).containsExactly(
+                    template.withTokenName("Grumpy").withAmount(2).withPowerToughness(3, 3));
         }
     }
 

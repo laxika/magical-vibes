@@ -144,7 +144,8 @@ public class RegisterDelayedEventTriggerEffectHandler implements NormalEffectHan
      * has an egg counter on it, draw a card": one about each permanent the subject names now ("when that token leaves
      * the battlefield" of every token a doubled creation made), its source the ability's (CR 603.7e). None is made when
      * the subject names nothing, nor for an ability with no source permanent; one whose source has already left is
-     * still made (Xira's ruling), and its "this" then affects nothing (CR 400.7).
+     * still made (Xira's ruling), and its "this" then affects nothing (CR 400.7). Its effects read what this
+     * resolution exiled, or the ability's own card where its cost exiled it, each in that stay (CR 603.7c).
      */
     private void registerOnPermanentEvent(GameData gameData, StackEntry entry,
                                           RegisterDelayedEventTriggerEffect register) {
@@ -153,6 +154,12 @@ public class RegisterDelayedEventTriggerEffectHandler implements NormalEffectHan
         if (sourceId == null || about.isEmpty()) {
             return;
         }
+        StepOutcome exiled = RegisterDelayedStepTriggerEffectHandler.exiled(gameData,
+                entry.getResolutionResults().outcome(StepKind.EXILE));
+        ResolutionResults results = exiled.objectIds().isEmpty()
+                ? RegisterDelayedStepTriggerEffectHandler.withSourceInItsExile(gameData, entry, register,
+                        ResolutionResults.EMPTY, subjectResolutionService)
+                : ResolutionResults.EMPTY.withOutcome(StepKind.EXILE, exiled);
         var trigger = register.event() == RegisterDelayedEventTriggerEffect.Event.PERMANENT_DIES
                 ? Triggers.dies(ObjectRelation.THIS) : Triggers.leavesBattlefield(ObjectRelation.THIS);
         for (UUID permanentId : about) {
@@ -160,7 +167,8 @@ public class RegisterDelayedEventTriggerEffectHandler implements NormalEffectHan
                     entry.getControllerId(), entry.getCard(),
                     new TriggeredAbility(trigger, options(register), register.effects().toArray(CardEffect[]::new)),
                     permanentId, sourceId, register.thisTurn())
-                    .withReferents(DelayedReferents.permanents(List.of(permanentId)).withTriggeringPermanent(permanentId)));
+                    .withReferents(DelayedReferents.permanents(List.of(permanentId)).withTriggeringPermanent(permanentId)
+                            .withStepResults(results)));
         }
     }
 

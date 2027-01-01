@@ -114,7 +114,7 @@ class ResolutionProgressArchTest {
             entry("an event stopped by a replacement's question", List.of(
                     "pendingReplacementEvents",
                     "pendingDeathReplacementChoiceReplay", "pendingLossReplacement",
-                    "pendingTokenCreationReplacement", "pendingTokenCounters", "pendingCardDraws",
+                    "pendingTokenCreationReplacement", "pendingCardDraws",
                     "pendingDiscards", "pendingDiscardToLibraryChoice")),
             entry("before or between games", List.of(
                     "pendingAncestorTransfers", "pendingGemstoneCavernsChoice")));

@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokensAttackingEffect;
 
 
 @CardRegistration(set = "TMT", collectorNumber = "12")
@@ -30,6 +29,6 @@ public class TheLastRoninsTechnique extends Card {
         addSpellEffect(new ConditionalEffect(
                 new NotCondition(new CastForAlternateCost()), regularTokens));
         addSpellEffect(new ConditionalEffect(
-                new CastForAlternateCost(), new CreateTokensAttackingEffect(3, attackingTokens)));
+                new CastForAlternateCost(), attackingTokens.withAmount(3)));
     }
 }

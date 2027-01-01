@@ -920,6 +920,16 @@ public class StackEntry {
     }
 
     /**
+     * Adds a token to what the creating step being resolved made ({@link StepKind#CREATE_TOKEN}), under
+     * {@code controllerId}'s control when it is on the battlefield, and to the tokens of the whole resolution.
+     */
+    public void addCreatedToken(UUID tokenId, UUID controllerId) {
+        createdPermanentIds.add(tokenId);
+        addToStep(StepKind.CREATE_TOKEN, StepOutcome.ofObjects(List.of(tokenId),
+                controllerId == null ? List.of() : List.of(controllerId)));
+    }
+
+    /**
      * Records the departures of the destroy step being resolved, replacing those of earlier steps: what it destroyed is
      * its {@link StepKind#DESTROY} outcome, and a later step reads each one's last-known controller and whether it died
      * from the departures. Recorded even when nothing was destroyed (an empty list).

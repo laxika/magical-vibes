@@ -113,7 +113,7 @@ public class RegisterDelayedStepTriggerEffectHandler implements NormalEffectHand
         TriggeredAbility ability = delayedAbility(register, stillThere);
         ResolutionResults results = ResolutionResults.EMPTY.withOutcome(register.about(), bound);
         if (register.about() == StepKind.RETURN) {
-            results = withSourceInItsExile(gameData, entry, register, results);
+            results = withSourceInItsExile(gameData, entry, register, results, subjectResolutionService);
         }
         boolean cards = register.about() == StepKind.EXILE || register.about() == StepKind.SEEK
                 || register.about() == StepKind.CONJURE || intoHand;
@@ -174,9 +174,9 @@ public class RegisterDelayedStepTriggerEffectHandler implements NormalEffectHand
      * {@code results} with the ability's own card as its exile step, where its cost exiled it: "return this card to the
      * battlefield" doesn't return it once it has left that exile (CR 603.7c, 400.7).
      */
-    private ResolutionResults withSourceInItsExile(GameData gameData, StackEntry entry,
-                                                   RegisterDelayedStepTriggerEffect register,
-                                                   ResolutionResults results) {
+    static ResolutionResults withSourceInItsExile(GameData gameData, StackEntry entry, CardEffect register,
+                                                  ResolutionResults results,
+                                                  SubjectResolutionService subjectResolutionService) {
         List<MovedCard> exiled = subjectResolutionService
                 .locatedCards(gameData, entry, register, Subjects.sourceCard()).stream()
                 .filter(located -> located.zone() == Zone.EXILE)

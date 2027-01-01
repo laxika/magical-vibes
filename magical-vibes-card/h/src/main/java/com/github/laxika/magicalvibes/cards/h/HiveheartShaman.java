@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
@@ -10,7 +12,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.amount.BasicLandTypesAmongControlledLands;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -35,10 +36,10 @@ public class HiveheartShaman extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{5}{G}",
-                List.of(new CreateXTokenWithXCountersEffect(
+                List.of(
                         CreateTokenEffect.creature("Insect", 1, 1, CardColor.GREEN, CardSubtype.INSECT),
-                        new BasicLandTypesAmongControlledLands(),
-                        CounterType.PLUS_ONE_PLUS_ONE)),
+                        new PutCountersEffect(Subjects.createdThisResolution(), CounterType.PLUS_ONE_PLUS_ONE,
+                                new BasicLandTypesAmongControlledLands())),
                 "{5}{G}: Create a 1/1 green Insect creature token. Put X +1/+1 counters on it, where X is the number of basic land types among lands you control. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED
         ));

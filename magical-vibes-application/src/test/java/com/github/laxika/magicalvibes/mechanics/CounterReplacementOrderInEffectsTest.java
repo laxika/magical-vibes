@@ -52,7 +52,6 @@ import com.github.laxika.magicalvibes.model.effect.BlightEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.CumulativeUpkeepEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawDiscardAndConniveEffect;
@@ -312,9 +311,9 @@ class CounterReplacementOrderInEffectsTest extends BaseCardTest {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         addReplacements(player1);
 
-        push(bears, new CreateXTokenWithXCountersEffect(
-                CreateTokenEffect.creature("Fractal", 0, 0, CardColor.GREEN, CardSubtype.FRACTAL), new Fixed(3),
-                CounterType.PLUS_ONE_PLUS_ONE));
+        push(bears, SequenceEffect.of(
+                CreateTokenEffect.creature("Fractal", 0, 0, CardColor.GREEN, CardSubtype.FRACTAL),
+                new PutCountersEffect(Subjects.createdThisResolution(), CounterType.PLUS_ONE_PLUS_ONE, 3)));
         harness.passBothPriorities();
         // Doubling Season also doubles the token.
         choose(player1, order);

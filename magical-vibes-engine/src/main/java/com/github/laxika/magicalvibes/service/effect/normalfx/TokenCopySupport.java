@@ -672,7 +672,8 @@ public class TokenCopySupport {
             Permanent tokenPermanent = request.permanent();
             battlefieldEntryService.resumeEntry(gameData,
                     request.withBatchState(tokenPermanent, enterTappedTypes, simultaneouslyEntered));
-            entry.getCreatedPermanentIds().add(tokenPermanent.getId());
+            entry.addCreatedToken(tokenPermanent.getId(),
+                    gameQueryService.findPermanentController(gameData, tokenPermanent.getId()));
             createdIds.add(tokenPermanent.getId());
             if (effect.linkedToSource() && entry.getSourcePermanentId() != null) {
                 gameData.sourceCreatedTokens

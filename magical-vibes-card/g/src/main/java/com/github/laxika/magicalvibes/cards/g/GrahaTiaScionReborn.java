@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
@@ -8,7 +11,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
@@ -30,10 +32,10 @@ public class GrahaTiaScionReborn extends Card {
                         .withPrompt("Pay life equal to that spell's mana value to create a Hero token?"));
     }
 
-    private static CreateXTokenWithXCountersEffect heroToken() {
-        return new CreateXTokenWithXCountersEffect(
+    private static SequenceEffect heroToken() {
+        return SequenceEffect.of(
                 CreateTokenEffect.colorlessCreature("Hero", 1, 1, CardSubtype.HERO),
-                new TargetSpellManaValue(),
-                CounterType.PLUS_ONE_PLUS_ONE);
+                new PutCountersEffect(Subjects.createdThisResolution(), CounterType.PLUS_ONE_PLUS_ONE,
+                        new TargetSpellManaValue()));
     }
 }

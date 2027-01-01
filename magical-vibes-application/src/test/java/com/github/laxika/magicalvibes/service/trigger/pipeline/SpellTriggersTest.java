@@ -63,7 +63,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.GivePoisonCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentManaValueEqualsXPredicate;
@@ -916,8 +915,7 @@ class SpellTriggersTest {
         @DisplayName("snapshots triggering spell mana value for EventValue counter amounts")
         void snapshotsTriggeringSpellManaValueForEventValueCounterAmounts() {
             Permanent perm = createPermanent("Chrome Host Seedshark");
-            var innerEffect = new CreateXTokenWithXCountersEffect(
-                    CreateTokenEffect.whiteSpirit(1), new EventValue(), CounterType.PLUS_ONE_PLUS_ONE);
+            var innerEffect = CreateTokenEffect.whiteSpirit(1).withPlusOnePlusOneCounters(new EventValue());
             var effect = authored(SpellFilter.ANY, List.of(innerEffect));
             Card spellCard = createInstant("Divination");
             spellCard.setManaCost("{2}{U}");

@@ -3,11 +3,9 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -20,8 +18,7 @@ public class Sunfall extends Card {
 
     public Sunfall() {
         addSpellEffect(ExileTargetPermanentEffect.all(new PermanentIsCreaturePredicate()));
-        addSpellEffect(new CreateXTokenWithXCountersEffect(
-                incubatorToken(), new AmountThisWay(StepKind.EXILE), CounterType.PLUS_ONE_PLUS_ONE));
+        addSpellEffect(incubatorToken().withPlusOnePlusOneCounters(new AmountThisWay(StepKind.EXILE)));
     }
 
     private static CreateTokenEffect incubatorToken() {

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,8 +20,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CreateTokenWithAttachedCountCountersEffectHandler implements NormalEffectHandlerBean {
 
-    private final PermanentControlSupport permanentControlSupport;
-    private final SimultaneousCounterSupport simultaneousCounterSupport;
     private final GameQueryService gameQueryService;
 
     @Override
@@ -31,8 +30,6 @@ public class CreateTokenWithAttachedCountCountersEffectHandler implements Normal
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (CreateTokenWithAttachedCountCountersEffect) effect;
-        // Resolved again once its controller has ordered their replacements: this run creates the ordered tokens.
-        PermanentControlSupport.resumedTokenCreator(gameData);
         Permanent source = entry.getSourcePermanentId() == null
                 ? entry.getSourcePermanentSnapshot()
                 : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
@@ -49,20 +46,8 @@ public class CreateTokenWithAttachedCountCountersEffectHandler implements Normal
                 ? (int) entry.getSourceAttachmentIds().stream()
                         .filter(id -> !id.equals(entry.getGrantingPermanentId())).count()
                 : countAttachedAurasAndEquipment(gameData, source.getId(), entry.requireGrantingPermanentId());
-        List<UUID> createdIds = permanentControlSupport.applyCreateToken(
-                gameData, entry.getControllerId(), e.tokenTemplate(), entry.getCard().getSetCode());
-        if (PermanentControlSupport.waitForTokenCreationOrder(gameData, entry)) {
-            return;
-        }
-        entry.getCreatedPermanentIds().addAll(createdIds);
-        if (counterAmount <= 0 || createdIds.isEmpty()) {
-            return;
-        }
-
-        simultaneousCounterSupport.put(gameData, entry, createdIds.stream()
-                .map(createdId -> new ChoiceContext.PlannedCounters(createdId, e.counterType(), counterAmount,
-                        entry.getControllerId()))
-                .toList());
+        entry.spliceSequenceSteps(entry.getResolvingEffectIndex(), List.of(e.tokenTemplate(),
+                new PutCountersEffect(Subjects.createdThisResolution(), e.counterType(), counterAmount)), false);
     }
 
     private int countAttachedAurasAndEquipment(GameData gameData, UUID sourceId, UUID excludedId) {

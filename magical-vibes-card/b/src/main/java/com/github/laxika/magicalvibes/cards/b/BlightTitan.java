@@ -4,11 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -26,10 +24,7 @@ public class BlightTitan extends Card {
     public BlightTitan() {
         SequenceEffect millAndIncubate = SequenceEffect.of(
                 new MillEffect(2, Subjects.you()),
-                new CreateXTokenWithXCountersEffect(
-                        incubatorToken(),
-                        new CardsInGraveyard(new CardTypePredicate(CardType.CREATURE), CountScope.CONTROLLER),
-                        CounterType.PLUS_ONE_PLUS_ONE));
+                incubatorToken().withPlusOnePlusOneCounters(new CardsInGraveyard(new CardTypePredicate(CardType.CREATURE), CountScope.CONTROLLER)));
         addTrigger(Triggers.enters(ObjectRelation.THIS), millAndIncubate);
         addTrigger(Triggers.attacks(), millAndIncubate);
     }

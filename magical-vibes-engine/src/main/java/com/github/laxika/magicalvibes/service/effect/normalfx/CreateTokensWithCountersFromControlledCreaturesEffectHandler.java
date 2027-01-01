@@ -21,9 +21,8 @@ import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
-public class CreateTokensWithCountersFromControlledCreaturesEffectHandler implements NormalEffectHandlerBean {
+public class CreateTokensWithCountersFromControlledCreaturesEffectHandler implements NormalEffectHandlerBean, GoesOnAfterCreation {
 
-    private final CreateTokenEffectHandler createTokenEffectHandler;
     private final GameQueryService gameQueryService;
     private final PermanentCounterSupport permanentCounterSupport;
 
@@ -34,22 +33,18 @@ public class CreateTokensWithCountersFromControlledCreaturesEffectHandler implem
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        CreateTokensWithCountersFromControlledCreaturesEffect createAndCounter =
-                (CreateTokensWithCountersFromControlledCreaturesEffect) effect;
-        int createdBefore = entry.getCreatedPermanentIds().size();
+        CreateTokenEffectHandler.createThenGoOn(entry,
+                ((CreateTokensWithCountersFromControlledCreaturesEffect) effect).tokenTemplate(), effect);
+    }
 
-        createTokenEffectHandler.resolve(gameData, entry, createAndCounter.tokenTemplate());
-        if (gameData.resolvingMayEffectFromStack || !gameData.pendingMayAbilities.isEmpty()) {
-            return;
-        }
-        if (entry.getCreatedPermanentIds().size() == createdBefore) {
+    @Override
+    public void goOnAfterCreation(GameData gameData, StackEntry entry, CardEffect effect, List<UUID> createdTokenIds) {
+        if (createdTokenIds.isEmpty()) {
             return;
         }
 
         List<CounterType> counterTypes = counterTypesAmongControlledCreatures(gameData, entry);
         if (!counterTypes.isEmpty()) {
-            List<UUID> createdTokenIds = entry.getCreatedPermanentIds()
-                    .subList(createdBefore, entry.getCreatedPermanentIds().size());
             // One instruction for each kind: its counter goes on the token chosen for it.
             List<CardEffect> steps = new ArrayList<>();
             for (CounterType type : counterTypes) {

@@ -21,10 +21,8 @@ import java.util.UUID;
  */
 @Component
 @RequiredArgsConstructor
-public class CreateTokenThenEffectHandler implements NormalEffectHandlerBean {
+public class CreateTokenThenEffectHandler implements NormalEffectHandlerBean, GoesOnAfterCreation {
 
-    private final CreateTokenEffectHandler createTokenEffectHandler;
-    private final QueueReflexiveAbilityEffectHandler queueReflexiveAbilityEffectHandler;
     private final GameQueryService gameQueryService;
 
     @Override
@@ -34,17 +32,19 @@ public class CreateTokenThenEffectHandler implements NormalEffectHandlerBean {
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
+        CreateTokenEffectHandler.createThenGoOn(entry, ((CreateTokenThenEffect) effect).tokenEffect(), effect);
+    }
+
+    /**
+     * Puts each reflexive ability on the stack as a step of this resolution, so one's target is chosen before the next
+     * one's is asked.
+     */
+    @Override
+    public void goOnAfterCreation(GameData gameData, StackEntry entry, CardEffect effect, List<UUID> createdIds) {
         CreateTokenThenEffect createThen = (CreateTokenThenEffect) effect;
-        int createdBefore = entry.getCreatedPermanentIds().size();
-
-        createTokenEffectHandler.resolve(gameData, entry, createThen.tokenEffect());
-        if (gameData.resolvingMayEffectFromStack || !gameData.pendingMayAbilities.isEmpty()) {
+        if (createdIds.isEmpty()) {
             return;
         }
-        if (entry.getCreatedPermanentIds().size() == createdBefore) {
-            return;
-        }
-
         if (!createThen.aboutThatToken()) {
             // The ability triggers once for each time the written action occurred (CR 603.12a). Each written quantity
             // of the written tokens a replacement effect makes counts as the action done once more (Ajani, Nacatl
@@ -53,8 +53,7 @@ public class CreateTokenThenEffectHandler implements NormalEffectHandlerBean {
             // Visitation's Angels) or adds of another kind (Chatterfang's Squirrels) aren't the written tokens. No
             // ruling covers a quantity above one, and a count that isn't a multiple of it rounds down. A quantity
             // that isn't fixed triggers it once.
-            long writtenTokens = entry.getCreatedPermanentIds().subList(createdBefore,
-                    entry.getCreatedPermanentIds().size()).stream()
+            long writtenTokens = createdIds.stream()
                     .map(id -> gameQueryService.findPermanentById(gameData, id))
                     .filter(token -> token != null && createThen.tokenEffect().profile().name() != null
                             && createThen.tokenEffect().profile().name().equals(token.getCard().getName()))
@@ -65,33 +64,17 @@ public class CreateTokenThenEffectHandler implements NormalEffectHandlerBean {
             for (long i = 0; i < count; i++) {
                 reflexive.add(new QueueReflexiveAbilityEffect(createThen.thenEffect()));
             }
-            queueEachAsAStep(gameData, entry, reflexive);
+            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, reflexive);
             return;
         }
         // A replacement effect that makes more tokens makes "that token" each created token in turn. The tokens are
         // the entry's picks, and each ability is put on the stack as a step of this resolution that takes the next
         // one, so one's target is chosen before the next one's is asked.
-        List<UUID> createdIds = List.copyOf(entry.getCreatedPermanentIds()
-                .subList(createdBefore, entry.getCreatedPermanentIds().size()));
         entry.recordPicks(createdIds);
         List<CardEffect> abilities = new ArrayList<>();
         for (int i = 0; i < createdIds.size(); i++) {
             abilities.add(QueueReflexiveAbilityEffect.aboutPickedPermanent(createThen.thenEffect()));
         }
-        queueEachAsAStep(gameData, entry, abilities);
-    }
-
-    /**
-     * Puts each of {@code abilities} on the stack as a step of this resolution, so one's target is chosen before the
-     * next one's is asked.
-     */
-    private void queueEachAsAStep(GameData gameData, StackEntry entry, List<CardEffect> abilities) {
-        if (entry.getResolvingEffectIndex() >= 0) {
-            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, abilities);
-            return;
-        }
-        for (CardEffect ability : abilities) {
-            queueReflexiveAbilityEffectHandler.resolve(gameData, entry, ability);
-        }
+        entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, abilities);
     }
 }

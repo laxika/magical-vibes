@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibraryRevealSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentControlSupport;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.ChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -60,7 +59,6 @@ public class CardNameContinuation implements ListChoiceContinuation<ChoiceContex
     private final LibraryRevealSupport libraryRevealSupport;
     private final PreEntryChoiceSupport preEntryChoiceSupport;
     private final GameLogService gameLogService;
-    private final PermanentControlSupport permanentControlSupport;
     private final GraveyardService graveyardService;
     private final DamageSupport damageSupport;
 
@@ -187,14 +185,8 @@ public class CardNameContinuation implements ListChoiceContinuation<ChoiceContex
 
     private Epilogue createNamedToken(GameData gameData, Player player, String tokenName,
                                       ChoiceContext.CreateTokenWithChosenNameChoice ctx) {
-        List<UUID> createdIds = permanentControlSupport.applyCreateToken(
-                gameData, ctx.controllerId(), ctx.tokenTemplate().withTokenName(tokenName),
-                ctx.amount(), ctx.sourceCard().getSetCode(), ctx.power(), ctx.toughness());
-        StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-        if (pendingEntry != null) {
-            pendingEntry.getCreatedPermanentIds().addAll(createdIds);
-        }
-
+        gameData.insertNextSteps(gameData.pendingEffectResolutionEntry, List.of(ctx.tokenTemplate()
+                .withTokenName(tokenName).withAmount(ctx.amount()).withPowerToughness(ctx.power(), ctx.toughness())));
         gameLogService.append(gameData,
                 GameLog.playerChoosesForCard(player.getUsername(), tokenName, ctx.sourceCard()));
         return Epilogue.FINISH;

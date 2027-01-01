@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.rules.AttachmentEvent;
@@ -49,11 +50,10 @@ public class CreateTokenAttachedToTargetEffectHandler implements NormalEffectHan
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (CreateTokenAttachedToTargetEffect) effect;
         int createdBefore = entry.getCreatedPermanentIds().size();
+        entry.recordStep(StepKind.CREATE_TOKEN, StepOutcome.NONE);
         if (e.playerHost() != null) {
-            if (resolve(gameData, entry, e, subjectResolutionService.players(gameData, entry, e, e.playerHost()),
-                    createdBefore)) {
-                recordCreated(gameData, entry, createdBefore);
-            }
+            resolve(gameData, entry, e, subjectResolutionService.players(gameData, entry, e, e.playerHost()),
+                    createdBefore);
             return;
         }
         if (e.subject() instanceof PermanentSubject.Triggering) {
@@ -61,16 +61,14 @@ public class CreateTokenAttachedToTargetEffectHandler implements NormalEffectHan
             if (candidates.size() > 1) {
                 // "One of them": chosen as the ability resolves, not a target.
                 entry.spliceSequenceSteps(entry.getResolvingEffectIndex(), e.attachedToOneOf(candidates), false);
-            } else if (resolve(gameData, entry, e, candidates, createdBefore)) {
-                recordCreated(gameData, entry, createdBefore);
+            } else {
+                resolve(gameData, entry, e, candidates, createdBefore);
             }
             return;
         }
         if (!(e.subject() instanceof PermanentSubject.Target)) {
-            if (resolve(gameData, entry, e, subjectResolutionService.permanents(gameData, entry, e, e.subject())
-                    .stream().map(Permanent::getId).toList(), createdBefore)) {
-                recordCreated(gameData, entry, createdBefore);
-            }
+            resolve(gameData, entry, e, subjectResolutionService.permanents(gameData, entry, e, e.subject())
+                    .stream().map(Permanent::getId).toList(), createdBefore);
             return;
         }
         List<UUID> targetIds = entry.targetsForEffect(e);
@@ -79,23 +77,7 @@ public class CreateTokenAttachedToTargetEffectHandler implements NormalEffectHan
         if (targetIds.isEmpty() && entry.targetsForBoundEffectGroup(e) == null && entry.getTargetId() != null) {
             targetIds = List.of(entry.getTargetId());
         }
-        if (resolve(gameData, entry, e, targetIds, createdBefore)) {
-            recordCreated(gameData, entry, createdBefore);
-        }
-    }
-
-    /** The step's result: the tokens it created and their controllers ("when you do", Curse of the Werefox). */
-    private void recordCreated(GameData gameData, StackEntry entry, int createdBefore) {
-        List<UUID> created = List.copyOf(entry.getCreatedPermanentIds()
-                .subList(createdBefore, entry.getCreatedPermanentIds().size()));
-        List<UUID> controllers = new ArrayList<>();
-        for (UUID tokenId : created) {
-            UUID controllerId = gameQueryService.findPermanentController(gameData, tokenId);
-            if (controllerId != null) {
-                controllers.add(controllerId);
-            }
-        }
-        entry.recordStep(StepKind.CREATE_TOKEN, StepOutcome.ofObjects(created, controllers));
+        resolve(gameData, entry, e, targetIds, createdBefore);
     }
 
     private List<UUID> triggeringCandidates(GameData gameData, StackEntry entry,
@@ -115,13 +97,10 @@ public class CreateTokenAttachedToTargetEffectHandler implements NormalEffectHan
      * Creates the token attached to each host in turn, each host's creation its own event. One its creating player stops
      * to order its replacements (CR 616.1) finishes after the answer, so its tokens are attached by an inserted
      * {@link AttachCreatedTokensToHostsEffect} step once every token it made is known, and the hosts after it get their
-     * tokens in steps of their own after that one. That attach step records this step's CREATE_TOKEN result, every token
-     * made from {@code stepCreatedFrom} on, once they are all known ("when you do", Curse of the Werefox), so this step
-     * records none as it stops.
-     *
-     * @return whether every creation finished without stopping
+     * tokens in steps of their own after that one, which add to what this step created ("when you do", Curse of the
+     * Werefox).
      */
-    boolean resolve(GameData gameData, StackEntry entry, CreateTokenAttachedToTargetEffect e,
+    void resolve(GameData gameData, StackEntry entry, CreateTokenAttachedToTargetEffect e,
                     List<UUID> targetIds, int stepCreatedFrom) {
         for (int i = 0; i < targetIds.size(); i++) {
             if (!createAttachedToken(gameData, entry, e, targetIds.get(i))) {
@@ -132,11 +111,16 @@ public class CreateTokenAttachedToTargetEffectHandler implements NormalEffectHan
                         ? CreateTokenAttachedToTargetEffect.attachedToPlayer(e.token(), Subjects.player(hostId))
                         : new CreateTokenAttachedToTargetEffect(e.token(), e.targetControllerRelation(),
                                 e.targetFilter(), Subjects.named(hostId))));
+                if (rest.size() > 1) {
+                    StepOutcome created = entry.getResolutionResults().outcome(StepKind.CREATE_TOKEN);
+                    entry.beginAddingUp(StepKind.CREATE_TOKEN);
+                    entry.addToStep(StepKind.CREATE_TOKEN, created);
+                    rest.add(new RepeatEffect(new RepeatEffect.AddingUpEnds(StepKind.CREATE_TOKEN), null));
+                }
                 entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, rest);
-                return false;
+                return;
             }
         }
-        return true;
     }
 
     /** @return false when the creation stopped for its replacements' order, so nothing was attached yet */
@@ -177,10 +161,8 @@ public class CreateTokenAttachedToTargetEffectHandler implements NormalEffectHan
             return true;
         }
 
-        List<UUID> createdIds = permanentControlSupport.applyCreateToken(
-                gameData, entry.getControllerId(), e.token(), amount,
-                entry.getCard().getSetCode(), power, toughness);
-        entry.getCreatedPermanentIds().addAll(createdIds);
+        List<UUID> createdIds = permanentControlSupport.createByStep(
+                gameData, entry, entry.getControllerId(), e.token(), amount, power, toughness);
         if (createdIds.isEmpty() && gameData.interaction.isAwaitingInput()
                 && gameData.pendingTokenCreationReplacement == null && entry.getResolvingEffectIndex() >= 0) {
             return false;
@@ -229,10 +211,8 @@ public class CreateTokenAttachedToTargetEffectHandler implements NormalEffectHan
             return true;
         }
 
-        List<UUID> createdIds = permanentControlSupport.applyCreateToken(
-                gameData, entry.getControllerId(), e.token(), amount,
-                entry.getCard().getSetCode(), power, toughness);
-        entry.getCreatedPermanentIds().addAll(createdIds);
+        List<UUID> createdIds = permanentControlSupport.createByStep(
+                gameData, entry, entry.getControllerId(), e.token(), amount, power, toughness);
         if (createdIds.isEmpty() && gameData.interaction.isAwaitingInput()
                 && gameData.pendingTokenCreationReplacement == null && entry.getResolvingEffectIndex() >= 0) {
             return false;

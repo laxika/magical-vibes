@@ -27,7 +27,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.model.amount.TargetManaValue;
-import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.cards.r.RealityIsMineToControl;
 import com.github.laxika.magicalvibes.model.Card;
@@ -1577,8 +1576,8 @@ class StepResultsTest extends BaseCardTest {
                     .withTypes(CardType.ARTIFACT);
 
             resolve(player1, giant.getId(), null, new ExileTargetPermanentEffect(),
-                    new CreateXTokenWithXCountersEffect(incubator.forController(Subjects.controllerOf(Subjects.target())),
-                            new TargetManaValue(), CounterType.PLUS_ONE_PLUS_ONE, true));
+                    incubator.forController(Subjects.controllerOf(Subjects.target()))
+                            .withPlusOnePlusOneCounters(new TargetManaValue()));
 
             assertThat(findPermanents(player1, "Incubator")).isEmpty();
             assertThat(findPermanent(player2, "Incubator").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
@@ -1593,8 +1592,8 @@ class StepResultsTest extends BaseCardTest {
                     .withTypes(CardType.ARTIFACT);
 
             resolve(player1, bears.getId(), null,
-                    new CreateXTokenWithXCountersEffect(construct.forController(Subjects.controllerOf(Subjects.target())),
-                            new Fixed(3), CounterType.PLUS_ONE_PLUS_ONE));
+                    construct.forController(Subjects.controllerOf(Subjects.target())),
+                    new PutCountersEffect(Subjects.createdThisResolution(), CounterType.PLUS_ONE_PLUS_ONE, 3));
 
             assertThat(findPermanents(player1, "Construct")).isEmpty();
             assertThat(findPermanent(player2, "Construct").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
@@ -2160,9 +2159,9 @@ class StepResultsTest extends BaseCardTest {
         @Test
         @DisplayName("A subject that duplicates an existing step-result subject is refused")
         void duplicateSubjectsAreRefused() {
-            assertThatThrownBy(() -> Subjects.thisWay(StepKind.CREATE_TOKEN))
+            assertThatThrownBy(() -> Subjects.thisWay(StepKind.RETURN))
                     .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("createdThisResolution");
+                    .hasMessageContaining("returnedThisResolution");
             assertThatThrownBy(() -> Subjects.thisWay(StepKind.DESTROY))
                     .isInstanceOf(IllegalArgumentException.class);
             assertThatThrownBy(() -> Subjects.playersThisWay(StepKind.DEAL_DAMAGE))

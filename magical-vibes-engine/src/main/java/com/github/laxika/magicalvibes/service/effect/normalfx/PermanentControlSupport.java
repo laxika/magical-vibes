@@ -2,25 +2,18 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.TokenInstructions;
 import com.github.laxika.magicalvibes.model.TokenProfile;
-import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ChoiceContext;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingTokenEntry;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.SimultaneousTokenEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
-import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
@@ -98,118 +91,76 @@ public class PermanentControlSupport {
      */
     public List<UUID> applyCreateToken(GameData gameData, UUID controllerId, CreateTokenEffect token, int amount,
                                        String sourceSetCode, int power, int toughness) {
-        return applyCreateToken(gameData, controllerId, token, amount, sourceSetCode, power, toughness, List.of());
-    }
-
-    /** As above, with {@code additionalAbilities} on each token as well. */
-    public List<UUID> applyCreateToken(GameData gameData, UUID controllerId, CreateTokenEffect token, int amount,
-                                       String sourceSetCode, int power, int toughness,
-                                       List<Ability> additionalAbilities) {
-        return createOrdered(gameData, controllerId, token, amount, sourceSetCode, power, toughness,
-                additionalAbilities, null);
+        return createOrdered(gameData, creation(controllerId, token, amount, sourceSetCode, power, toughness));
     }
 
     /**
-     * As {@link #applyCreateToken(GameData, UUID, CreateTokenEffect, int, String, int, int)}, each token that enters
-     * attacking attacking only what {@code side} leaves ("a tapped token that's attacking that player").
+     * Creates tokens as {@code entry}'s resolving step: they are what the step created ({@link StepKind#CREATE_TOKEN}),
+     * which the next step reads, whether they enter now or once a player has ordered the creation's replacements or made
+     * a choice for it. What an effect does with its tokens therefore belongs in the step after this one; only a caller
+     * that can't be asked anything may use the returned ids.
+     *
+     * @param side                what the tokens that enter attacking may attack ("that's attacking that player"), or
+     *                            {@code null} for their controller's choice
      */
-    public List<UUID> applyCreateTokenAttacking(GameData gameData, UUID controllerId, CreateTokenEffect token,
-                                                int amount, String sourceSetCode, int power, int toughness,
-                                                AttackTargetRestriction.Side side) {
-        return createOrdered(gameData, controllerId, token, amount, sourceSetCode, power, toughness, List.of(), side);
+    public List<UUID> createByStep(GameData gameData, StackEntry entry, UUID controllerId, CreateTokenEffect token,
+                                   int amount, int power, int toughness, AttackTargetRestriction.Side side) {
+        List<UUID> createdIds = createOrdered(gameData, creation(controllerId, token, amount,
+                entry.getCard() == null ? null : entry.getCard().getSetCode(), power, toughness)
+                .withAttackSide(side).asResultOfStep());
+        recordCreated(gameData, entry, createdIds);
+        return createdIds;
+    }
+
+    /** As above, attacking tokens attacking what their controller chooses. */
+    public List<UUID> createByStep(GameData gameData, StackEntry entry, UUID controllerId, CreateTokenEffect token,
+                                   int amount, int power, int toughness) {
+        return createByStep(gameData, entry, controllerId, token, amount, power, toughness, null);
     }
 
     /**
-     * Creates the tokens after the player creating them has ordered the count replacements, additions and Jinnie
-     * Fay's replacement (CR 616.1), so the creation may pause for the order prompt or Jinnie Fay's choice and then
-     * continue through {@link #applyCreateTokenAfterReplacementOrder}. An event creating no token is no event: nothing
-     * replaces it. The creating effect resolved again once {@code controllerId} has answered creates the event they
-     * ordered ({@link GameData#orderedTokenCreation}).
+     * Records {@code createdIds} as tokens {@code entry}'s creating step made, with their controllers. They add to what
+     * the step made before: it waits for an answer between the creations of several players, or within one.
      */
-    private List<UUID> createOrdered(GameData gameData, UUID controllerId, CreateTokenEffect token, int amount,
-                                     String sourceSetCode, int power, int toughness,
-                                     List<Ability> additionalAbilities, AttackTargetRestriction.Side side) {
-        TokenCreationEvent ordered = gameData.orderedTokenCreation;
-        if (ordered != null && ordered.controllerId().equals(controllerId)) {
-            gameData.orderedTokenCreation = null;
-            return applyCreateTokenAfterReplacementOrder(gameData, ordered);
-        }
-        TokenCreationEvent event = new TokenCreationEvent(
+    private void recordCreated(GameData gameData, StackEntry entry, List<UUID> createdIds) {
+        createdIds.forEach(tokenId ->
+                entry.addCreatedToken(tokenId, gameQueryService.findPermanentController(gameData, tokenId)));
+    }
+
+    private static TokenCreationEvent creation(UUID controllerId, CreateTokenEffect token, int amount,
+                                               String sourceSetCode, int power, int toughness) {
+        return new TokenCreationEvent(
                 controllerId, Math.max(amount, 0), Set.of(), token, power, toughness, sourceSetCode,
-                additionalAbilities, token.profile().type() == CardType.CREATURE, simultaneousTokenGroups(token))
-                .withAttackSide(side);
-        if (event.amount() <= 0) {
-            return List.of();
-        }
-        var outcome = replacementOrderService.run(gameData, event);
-        if (outcome instanceof ReplacementOrderService.Outcome.Completed<TokenCreationEvent> completed) {
-            return applyCreateTokenAfterReplacementOrder(gameData, completed.event());
+                token.profile().type() == CardType.CREATURE, simultaneousTokenGroups(token));
+    }
+
+    /**
+     * Creates the event's tokens after the player creating them has ordered the count replacements, additions and
+     * Jinnie Fay's replacement (CR 616.1). The creation may stop for the order prompt, Jinnie Fay's choice or a token's
+     * as-enters choice; the answer then creates the tokens ({@link #finishCreation}) and this returns none. An event
+     * creating no token is no event: nothing replaces it.
+     */
+    private List<UUID> createOrdered(GameData gameData, TokenCreationEvent event) {
+        if (event.amount() > 0 && replacementOrderService.run(gameData, event)
+                instanceof ReplacementOrderService.Outcome.Completed<TokenCreationEvent> completed) {
+            return createInOneEvent(gameData, completed.event(), null);
         }
         return List.of();
     }
 
     /**
-     * Begins a run of a creating effect: when it is resolved again because a creator has ordered their replacements
-     * ({@link #waitForTokenCreationOrder}), the creator it goes on with, whose next creation creates the tokens they
-     * ordered; otherwise {@code null}.
+     * Creates the tokens of an event that waited for an answer: its count replacements and additions have all been
+     * applied in the order the creating player chose, so none of them applies again. {@code answered} is its tokens with
+     * the as-enters choices made for them, or {@code null} when those are still to be asked. The tokens of a
+     * resolution's step are what that step created, for the step the resolution goes on with.
      */
-    public static UUID resumedTokenCreator(GameData gameData) {
-        TokenCreationEvent ordered = gameData.orderedTokenCreation;
-        if (ordered == null) {
-            return null;
+    public void finishCreation(GameData gameData, TokenCreationEvent event, PendingTokenEntry answered) {
+        List<UUID> createdIds = createInOneEvent(gameData, event, answered);
+        StackEntry creating = gameData.pendingEffectResolutionEntry != null
+                ? gameData.pendingEffectResolutionEntry : gameData.resolvingEntry;
+        if (event.resultOfStep() && creating != null) {
+            recordCreated(gameData, creating, createdIds);
         }
-        gameData.rerunCurrentEffectAfterInteraction = false;
-        return ordered.controllerId();
-    }
-
-    /**
-     * Whether the creation {@code entry}'s resolving effect just attempted stopped for its creator to order the
-     * replacements ({@link #awaitsTokenCreationOrder}). The effect then stops too, and is resolved again once the
-     * creator answers, creating the ordered tokens and going on with what it does with them (CR 608.2c), and with the
-     * next creator, so players order one at a time, in APNAP order (CR 616.1, 101.4).
-     */
-    public static boolean waitForTokenCreationOrder(GameData gameData, StackEntry entry) {
-        if (gameData.effectResolutionDepth > 0 && gameData.resolvingEntry == entry && awaitsTokenCreationOrder(gameData)) {
-            gameData.rerunCurrentEffectAfterInteraction = true;
-            return true;
-        }
-        return false;
-    }
-
-    /**
-     * Whether the token creation just attempted stopped for its creator to order its replacements or make Jinnie Fay's
-     * choice, or for the tokens' controller to make an as-enters choice of theirs. A creating effect that sees this waits ({@link GameData#rerunCurrentEffectAfterInteraction}): it is
-     * resolved again once the answer is given, then creates the ordered tokens and goes on with them.
-     */
-    public static boolean awaitsTokenCreationOrder(GameData gameData) {
-        PendingInteraction.ColorChoice choice =
-                gameData.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-        TokenCreationEvent event = null;
-        if (choice != null && choice.context() instanceof ChoiceContext.JinnieFayTokenChoice jinnieFay) {
-            event = jinnieFay.event();
-        } else if (choice != null && choice.context() instanceof ChoiceContext.ReplacementEffectOrder order
-                && order.event() instanceof TokenCreationEvent tokens) {
-            event = tokens;
-        }
-        // A token-copy creation is finished by the answer itself (TokenCopySupport).
-        return event != null && event.copyBatch() == null || awaitsTokenEntryChoice(gameData);
-    }
-
-    /** Whether a blueprint's tokens wait for one of their as-enters choices before they enter. */
-    private static boolean awaitsTokenEntryChoice(GameData gameData) {
-        PermanentChoiceContext.AuraEntryBatchChoice batch = gameData.pendingBattlefieldEntryBatch;
-        return gameData.interaction.isAwaitingInput() && batch != null && batch.tokenEntry() != null
-                && batch.tokenEntry().event() != null;
-    }
-
-    /**
-     * Creates the tokens of an event whose count replacements and additions have all been applied, in
-     * the order the creating player chose. The event's counts are final, so those replacements are not
-     * applied again; the event's added tokens (simultaneous tokens and every addition's tokens) are
-     * created with the blueprint's tokens.
-     */
-    public List<UUID> applyCreateTokenAfterReplacementOrder(GameData gameData, TokenCreationEvent event) {
-        return createInOneEvent(gameData, event);
     }
 
     private static List<TokenCreationEvent.TokenGroup> simultaneousTokenGroups(CreateTokenEffect token) {
@@ -227,7 +178,7 @@ public class PermanentControlSupport {
      * Creates {@code event}'s tokens and every token added to it: the event's final tokens, after its replacements
      * were ordered and applied, so none of them applies again.
      */
-    private List<UUID> createInOneEvent(GameData gameData, TokenCreationEvent event) {
+    private List<UUID> createInOneEvent(GameData gameData, TokenCreationEvent event, PendingTokenEntry answered) {
         // The tokens one creation puts onto the battlefield enter in one event (CR 603.2c): a "one or more" ability
         // that sees them triggers once.
         boolean alreadyCollectingEntries = gameData.collectingSimultaneousCreatureEntryTriggers;
@@ -237,7 +188,7 @@ public class PermanentControlSupport {
         }
         gameData.rulesEvents.beginBatch();
         try {
-            return createTokens(gameData, event);
+            return createTokens(gameData, event, answered);
         } finally {
             gameData.rulesEvents.endBatch();
             gameData.collectingSimultaneousCreatureEntryTriggers = alreadyCollectingEntries;
@@ -247,7 +198,7 @@ public class PermanentControlSupport {
         }
     }
 
-    private List<UUID> createTokens(GameData gameData, TokenCreationEvent event) {
+    private List<UUID> createTokens(GameData gameData, TokenCreationEvent event, PendingTokenEntry answered) {
         UUID controllerId = event.controllerId();
         CreateTokenEffect evaluatedToken = event.token().withPowerToughness(event.power(), event.toughness());
         List<CreateTokenEffect> tokenBlueprints = new ArrayList<>();
@@ -262,13 +213,12 @@ public class PermanentControlSupport {
                 addedByReplacement.add(group.added());
             }
         }
-        PendingTokenEntry tokenEntry = gameData.answeredTokenEntry;
-        gameData.answeredTokenEntry = null;
+        PendingTokenEntry tokenEntry = answered;
         if (tokenEntry == null) {
             Set<CardType> enterTappedTypes = enterTappedTypes(gameData);
             tokenEntry = battlefieldEntryBatchSupport.settleTokenEntry(gameData, PendingTokenEntry.of(event, tokenBlueprints.stream()
                     .map(blueprint -> new BattlefieldEntryRequest(controllerId,
-                            prepareToken(event, blueprint, blueprint == evaluatedToken), enterTappedTypes, List.of(), 0,
+                            prepareToken(event, blueprint), enterTappedTypes, List.of(), 0,
                             false, List.of()))
                     .toList()));
             if (tokenEntry == null) {
@@ -358,12 +308,9 @@ public class PermanentControlSupport {
      * created tapped, tapped: an instruction, over which an "enters untapped" replacement applies (CR 614.1d). What one
      * created attacking attacks is settled with its other as-enters choices ({@code PreEntryChoiceSupport}, CR 508.4).
      */
-    private Permanent prepareToken(TokenCreationEvent event, CreateTokenEffect blueprint, boolean originalBlueprint) {
+    private Permanent prepareToken(TokenCreationEvent event, CreateTokenEffect blueprint) {
         Card tokenCard = TokenCardFactory.create(blueprint.profile(), fixedStat(blueprint.profile().power(), blueprint),
                 fixedStat(blueprint.profile().toughness(), blueprint), event.sourceSetCode());
-        if (originalBlueprint) {
-            event.additionalAbilities().forEach(tokenCard::addAbility);
-        }
         Permanent token = new Permanent(tokenCard);
         token.setTokenKindReplacementsApplied(true);
         blueprint.instructions().measuredCounters().forEach(token::enterWithCounters);

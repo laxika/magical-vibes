@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.AlternativeCostKind;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
@@ -9,7 +10,6 @@ import com.github.laxika.magicalvibes.model.TriggerChoices;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
-import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.service.battlefield.TriggerCounts;
 import com.github.laxika.magicalvibes.service.trigger.TriggerChoiceKind;
@@ -235,8 +235,7 @@ class TriggeredAbilityStackServiceTest {
     void usesDyingPowerSnapshotForIncubate() {
         Card card = createCreature("Furnace Gremlin", 1, 2);
         Permanent perm = new Permanent(card);
-        var effect = new CreateXTokenWithXCountersEffect(
-                null, new EventValue(), CounterType.PLUS_ONE_PLUS_ONE, true);
+        var effect = CreateTokenEffect.investigate(1).withPlusOnePlusOneCounters(new EventValue());
         var ctx = dies(card, PLAYER1_ID, perm, 2);
 
         trigger(ctx, effect);

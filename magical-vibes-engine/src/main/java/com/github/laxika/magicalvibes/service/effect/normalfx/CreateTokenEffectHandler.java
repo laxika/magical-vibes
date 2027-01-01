@@ -1,10 +1,13 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import java.util.function.ToIntFunction;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
+import com.github.laxika.magicalvibes.model.effect.AfterTokensCreatedEffect;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.TokenInstructions;
-import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
-import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.AbilityEffects;
 import com.github.laxika.magicalvibes.model.PendingTokenCreationReplacement;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -12,19 +15,13 @@ import com.github.laxika.magicalvibes.model.SubstituteTokenInstructions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
-import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfChosenCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
-import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
-import com.github.laxika.magicalvibes.service.effect.DelayedExiledCardReturns;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import java.util.ArrayList;
@@ -64,110 +61,106 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
         return CreateTokenEffect.class;
     }
 
+    /**
+     * Creates the tokens of the player the effect names. Several ("each player creates") each create theirs in a step
+     * of their own of one simultaneous event, every number read before the first token is made (CR 608.2h), so each
+     * can order their own replacements in turn order (CR 616.1, 101.4) while nobody's tokens are on the battlefield
+     * before everybody's are.
+     */
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (CreateTokenEffect) effect;
-        int createdBefore = entry.getCreatedPermanentIds().size();
-        // "Its controller creates": the player the blueprint's token controller names, read again when a token-creation
-        // replacement's answer resolves this effect once more.
         List<UUID> creators = subjectResolutionService.players(gameData, entry, e, e.controller());
-        // Resolved again once a creator has ordered their replacements: the creation goes on with that creator, whose
-        // ordered tokens are created now.
-        UUID orderingCreator = PermanentControlSupport.resumedTokenCreator(gameData);
-        // Resolved again once a replacement offer or order is answered: the step already recorded what it created
-        // before (the earlier players' tokens), so this run adds to it.
-        boolean resumed = gameData.pendingTokenCreationReplacement != null || orderingCreator != null;
-        int first = 0;
-        // With several creators ("each player who controls the most creatures investigates") the answer resumes at the
-        // player it was asked of, so those before don't create again.
-        if (creators.size() > 1 && orderingCreator != null) {
-            first = Math.max(0, creators.indexOf(orderingCreator));
-        } else if (creators.size() > 1 && gameData.pendingTokenCreationReplacement != null) {
-            first = Math.max(0, creators.indexOf(gameQueryService.findPermanentController(
-                    gameData, gameData.pendingTokenCreationReplacement.replacementPermanentId())));
-        }
-        // Every creator's tokens enter at the same time ("each player creates …", The Pit's ruling): one event, the
-        // tokens of each creation hidden from the others' placement and their enters abilities checked once all are on
-        // the battlefield (CR 614.12, 603.6a). Each creation starts with the event's earlier tokens kept off the
-        // battlefield until the event ends. A creation that stops for a replacement choice keeps the event open, and the
-        // creations after the answer join it.
-        boolean together = creators.size() > 1;
-        if (together) {
-            gameData.beginSimultaneousTokenEntry();
-        }
-        try {
-            for (int index = first; index < creators.size(); index++) {
-                gameData.hideSimultaneousTokenEntryTokens();
-                resolveForController(gameData, entry, e, creators.get(index));
-                if (gameData.pendingTokenCreationReplacement != null) {
-                    break;
+        if (creators.size() > 1) {
+            List<CardEffect> creations = new ArrayList<>();
+            List<CardEffect> furtherInvestigations = new ArrayList<>();
+            for (UUID creatorId : creators) {
+                CreateTokenEffect creation = measured(gameData, entry, e, creatorId);
+                int amount = ((Fixed) creation.amount()).value();
+                if (e.investigate() && amount > 1) {
+                    furtherInvestigations.add(creation.withAmount(amount - 1));
+                    creation = creation.withAmount(1);
                 }
-                if (PermanentControlSupport.waitForTokenCreationOrder(gameData, entry)) {
-                    break;
-                }
+                creations.add(creation);
             }
-        } finally {
-            if (together) {
-                gameData.endSimultaneousTokenEntry();
-            }
+            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, furtherInvestigations);
+            spliceTogether(entry, creations);
+            return;
         }
-        recordCreated(gameData, entry, createdBefore, resumed);
+        entry.recordStep(StepKind.CREATE_TOKEN, StepOutcome.NONE);
+        if (!creators.isEmpty()) {
+            resolveForController(gameData, entry, e, creators.getFirst());
+        }
     }
 
     /**
-     * The step's result: the tokens it created (those {@code entry} recorded after the first {@code createdBefore}),
-     * whoever made them, and their controllers. A creation that waits for a replacement offer or order records those
-     * created before it and is resolved again once it is answered, that run adding the rest ({@code resumed}).
+     * Puts {@code creations} next in {@code entry}'s resolution as one event, whose tokens enter together and are what
+     * one creation step made.
      */
-    private void recordCreated(GameData gameData, StackEntry entry, int createdBefore, boolean resumed) {
-        List<UUID> created = List.copyOf(entry.getCreatedPermanentIds()
-                .subList(Math.min(createdBefore, entry.getCreatedPermanentIds().size()),
-                        entry.getCreatedPermanentIds().size()));
-        List<UUID> controllers = new ArrayList<>();
-        for (UUID tokenId : created) {
-            UUID controllerId = gameQueryService.findPermanentController(gameData, tokenId);
-            if (controllerId != null) {
-                controllers.add(controllerId);
-            }
+    static void spliceTogether(StackEntry entry, List<CardEffect> creations) {
+        if (creations.size() > 1) {
+            entry.beginAddingUp(StepKind.CREATE_TOKEN);
+            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1,
+                    List.of(new RepeatEffect(new RepeatEffect.AddingUpEnds(StepKind.CREATE_TOKEN), null)));
         }
-        StepOutcome outcome = StepOutcome.ofObjects(created, controllers);
-        if (resumed) {
-            entry.addToStep(StepKind.CREATE_TOKEN, outcome);
-        } else {
-            entry.recordStep(StepKind.CREATE_TOKEN, outcome);
-        }
+        entry.spliceSequenceSteps(entry.getResolvingEffectIndex(), creations, creations.size() > 1);
+    }
+
+    /**
+     * Creates {@code token}'s tokens as the next step of {@code entry}'s resolution, and does the rest of {@code effect}
+     * in the step after it ({@link GoesOnAfterCreation}).
+     */
+    static void createThenGoOn(StackEntry entry, CreateTokenEffect token, CardEffect effect) {
+        entry.spliceSequenceSteps(entry.getResolvingEffectIndex(),
+                List.of(token, new AfterTokensCreatedEffect(effect)), false);
+    }
+
+    /** {@code effect} for {@code creatorId} alone, everything it counts read now from that player's point of view. */
+    private CreateTokenEffect measured(GameData gameData, StackEntry entry, CreateTokenEffect effect,
+                                       UUID creatorId) {
+        AmountContext context = AmountContext.forStackEntry(entry, source(gameData, entry)).withControllerId(creatorId);
+        ToIntFunction<DynamicAmount> evaluation = count -> amountEvaluationService.evaluate(gameData, count, context);
+        return measured(effect, evaluation).forController(Subjects.player(creatorId))
+                .withSimultaneousTokens(effect.simultaneousTokens().stream()
+                        .map(other -> measured(other, evaluation)).toList());
+    }
+
+    private static CreateTokenEffect measured(CreateTokenEffect effect, ToIntFunction<DynamicAmount> evaluation) {
+        return effect.withAmount(evaluation.applyAsInt(effect.amount()))
+                .withPowerToughness(evaluation.applyAsInt(effect.profile().power()),
+                        evaluation.applyAsInt(effect.profile().toughness()))
+                .withInstructions(effect.instructions().measured(evaluation));
+    }
+
+    /**
+     * The live source permanent when it is still on the battlefield, else its last-known snapshot (e.g. sacrificed as
+     * an activation cost).
+     */
+    private Permanent source(GameData gameData, StackEntry entry) {
+        Permanent source = entry.getSourcePermanentId() != null
+                ? gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId())
+                : null;
+        return source != null ? source : entry.getSourcePermanentSnapshot();
     }
 
     public void resolveForController(GameData gameData, StackEntry entry, CreateTokenEffect effect,
                                      UUID controllerId) {
-        // Source-relative amounts use the live source permanent when it is still on the
-        // battlefield, else the last-known snapshot (e.g. sacrificed as an activation cost).
-        Permanent source = entry.getSourcePermanentId() != null
-                ? gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId())
-                : null;
-        if (source == null) {
-            source = entry.getSourcePermanentSnapshot();
-        }
-        AmountContext context = AmountContext.forStackEntry(entry, source).withControllerId(controllerId);
+        AmountContext context = AmountContext.forStackEntry(entry, source(gameData, entry)).withControllerId(controllerId);
         CreateTokenEffect e = effect.withInstructions(effect.instructions().measured(
                 count -> amountEvaluationService.evaluate(gameData, count, context)));
-        // The creation this player ordered the replacements of as it waited: its count, investigations and first-token
-        // offers are done, and only its tokens are left to create.
-        boolean ordered = gameData.orderedTokenCreation != null
-                && gameData.orderedTokenCreation.controllerId().equals(controllerId);
         int amount = amountEvaluationService.evaluate(gameData, e.amount(), context);
         int primaryAmount = amount;
         for (CreateTokenEffect simultaneousToken : e.simultaneousTokens()) {
             amount += amountEvaluationService.evaluate(gameData, simultaneousToken.amount(), context);
         }
-        if (amount <= 0 && !ordered) {
+        if (amount <= 0) {
             return;
         }
         // "Investigate N times" is N separate creation events (CR 701.16a: each investigation creates a Clue), so a
         // "first time you would create tokens" replacement (Esix, Mirrormind Crown, Moonlit Meditation) applies to the
         // first investigation only and a token-addition replacement (Case of the Pilfered Proof) to each one; the
         // rest resolve as their own effect afterwards.
-        if (e.investigate() && amount > 1 && e.simultaneousTokens().isEmpty() && !ordered
+        if (e.investigate() && amount > 1 && e.simultaneousTokens().isEmpty()
                 && gameData.pendingTokenCreationReplacement == null
                 && entry.getResolvingEffectIndex() >= 0) {
             entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1,
@@ -175,7 +168,7 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
             amount = 1;
             primaryAmount = 1;
         }
-        if (e.investigate() && !ordered && gameData.pendingTokenCreationReplacement == null) {
+        if (e.investigate() && gameData.pendingTokenCreationReplacement == null) {
             for (int action = 0; action < amount; action++) {
                 ActionEvents.investigated(gameData, controllerId);
             }
@@ -208,7 +201,7 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
                 power = pending.power();
                 toughness = pending.toughness();
             }
-        } else if (!ordered) {
+        } else {
             if (esixTokenReplacementSupport.offerAttachedCopy(gameData, controllerId, amount, power, toughness)) {
                 return;
             }
@@ -219,31 +212,8 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
 
         if (!e.simultaneousTokens().isEmpty()) amount = primaryAmount;
 
-        CardEffect deathReturn = deathReturn(e, entry);
-        // That card as it is exiled now, with the ability that exiled it as a cost resolving (CR 400.7j, 603.7c).
-        var deathReturnReferents = deathReturn == null ? null
-                : DelayedExiledCardReturns.exiled(gameData, List.of(entry.getCard().getId()));
-        CreateTokenEffect created = deathReturn == null ? e : withoutDeathReturn(e);
-        AttackTargetRestriction.Side side = attackSide(gameData, entry, e);
-        List<UUID> createdIds = side == null
-                ? permanentControlSupport.applyCreateToken(gameData, controllerId, created, amount,
-                entry.getCard().getSetCode(), power, toughness)
-                : permanentControlSupport.applyCreateTokenAttacking(gameData, controllerId, created, amount,
-                entry.getCard().getSetCode(), power, toughness, side);
-        if (deathReturn != null) {
-            // "Return [this] to the battlefield when that token dies" (Tatsumasa, the Dragon's Fang): a delayed triggered
-            // ability about the token, with no stated duration, controlled by the resolving ability's controller
-            // (CR 603.7a, 603.7b, 603.7e).
-            for (UUID createdId : createdIds) {
-                if (gameQueryService.findPermanentById(gameData, createdId) != null) {
-                    gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.about(
-                            entry.getControllerId(), entry.getCard(),
-                            new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), deathReturn), createdId,
-                            entry.getSourcePermanentId(), false).withReferents(deathReturnReferents));
-                }
-            }
-        }
-        entry.getCreatedPermanentIds().addAll(createdIds);
+        permanentControlSupport.createByStep(gameData, entry, controllerId, e, amount, power, toughness,
+                attackSide(gameData, entry, e));
     }
 
     /**
@@ -274,36 +244,5 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
         return new SubstituteTokenInstructions(
                 CreateTokenCopyOfTargetPermanentEffect.ofTarget().withInstructions(instructions),
                 side == null ? null : side.playerId(), null);
-    }
-
-    /**
-     * The delayed "return this card from exile when that token dies" trigger a blueprint authors as a death
-     * ability over {@code cardsThisWay(EXILE)} (Tatsumasa, the Dragon's Fang, exiled to pay its own activation
-     * cost), bound to the card that created the token, or {@code null} when it has none. It is a delayed trigger
-     * (CR 603.7), not an ability of the token, so it still triggers while the token has lost its abilities.
-     */
-    private static CardEffect deathReturn(CreateTokenEffect token, StackEntry entry) {
-        if (entry.getCard() == null) {
-            return null;
-        }
-        return token.profile().abilities().stream()
-                .filter(CreateTokenEffectHandler::isDeathReturnPlaceholder)
-                .findFirst()
-                .map(ability -> AbilityEffects.effectsOf(ability).getFirst())
-                .orElse(null);
-    }
-
-    private static CreateTokenEffect withoutDeathReturn(CreateTokenEffect token) {
-        return token.withAbilities(token.profile().abilities().stream()
-                .filter(ability -> !isDeathReturnPlaceholder(ability))
-                .toList());
-    }
-
-    private static boolean isDeathReturnPlaceholder(Ability ability) {
-        return ability instanceof TriggeredAbility triggered && triggered.hasTrigger(Triggers.dies(ObjectRelation.THIS))
-                && AbilityEffects.effectsOf(ability).getFirst()
-                instanceof PutCardsOntoBattlefieldEffect put
-                // A token's own dies ability has no earlier step to read: this names what the maker exiled.
-                && put.cards() instanceof CardSubject.CardsThisWay thisWay && thisWay.kind() == StepKind.EXILE;
     }
 }

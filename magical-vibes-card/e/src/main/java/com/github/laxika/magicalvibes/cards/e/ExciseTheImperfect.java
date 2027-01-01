@@ -4,10 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.TargetManaValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
@@ -24,9 +22,8 @@ public class ExciseTheImperfect extends Card {
         // battlefield: the Incubator token enters with X +1/+1 counters.
         target(TargetFilters.nonlandPermanent())
                 .addSpellEffect(new ExileTargetPermanentEffect())
-                .addSpellEffect(new CreateXTokenWithXCountersEffect(
-                        incubatorToken().forController(Subjects.controllerOf(Subjects.target())),
-                        new TargetManaValue(), CounterType.PLUS_ONE_PLUS_ONE, true));
+                .addSpellEffect(incubatorToken().forController(Subjects.controllerOf(Subjects.target()))
+                        .withPlusOnePlusOneCounters(new TargetManaValue()));
     }
 
     private static CreateTokenEffect incubatorToken() {

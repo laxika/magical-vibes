@@ -29,7 +29,6 @@ public class RevealUpToFiveNonlandCardsFromHandThenCreateTreasureTokensEffectHan
 
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final CardRevealService cardRevealService;
-    private final PermanentControlSupport permanentControlSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -66,8 +65,7 @@ public class RevealUpToFiveNonlandCardsFromHandThenCreateTreasureTokensEffectHan
                 .mapToInt(Long::intValue)
                 .sum();
         if (treasures > 0) {
-            entry.getCreatedPermanentIds().addAll(permanentControlSupport.applyCreateToken(gameData, player.getId(),
-                    CreateTokenEffect.ofTreasureToken(treasures), entry.getCard().getSetCode()));
+            gameData.insertNextSteps(entry, List.of(CreateTokenEffect.ofTreasureToken(treasures)));
         }
         return Epilogue.FINISH;
     }

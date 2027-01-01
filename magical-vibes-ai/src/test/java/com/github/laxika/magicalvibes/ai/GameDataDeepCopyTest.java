@@ -2123,21 +2123,18 @@ class GameDataDeepCopyTest {
         Permanent token = new Permanent(new GrizzlyBears());
         CreateTokenEffect blueprint = CreateTokenEffect.creature("Bear", 2, 2, CardColor.GREEN, CardSubtype.BEAR);
         PendingTokenEntry waiting = PendingTokenEntry.of(new TokenCreationEvent(playerId, 1, Set.of(), blueprint, 2, 2,
-                "LEA", List.of(), true), List.of(new BattlefieldEntryRequest(playerId, token, Set.of(), List.of(), 0,
+                "LEA", true), List.of(new BattlefieldEntryRequest(playerId, token, Set.of(), List.of(), 0,
                 false, List.of())));
         gd.pendingBattlefieldEntryBatch = new PermanentChoiceContext.AuraEntryBatchChoice(List.of(), List.of(), false,
                 List.of(), waiting);
-        gd.answeredTokenEntry = waiting;
 
         GameData copy = gd.simulationCopy();
 
-        for (PendingTokenEntry copied : List.of(copy.pendingBattlefieldEntryBatch.tokenEntry(),
-                copy.answeredTokenEntry)) {
-            assertThat(copied.event()).isEqualTo(waiting.event());
-            assertThat(copied.tokenIds()).containsExactly(token.getId());
-            assertThat(copied.entriesInOrder().getFirst().permanent()).isNotSameAs(token);
-            assertThat(copied.entriesInOrder().getFirst().permanent().getId()).isEqualTo(token.getId());
-        }
+        PendingTokenEntry copied = copy.pendingBattlefieldEntryBatch.tokenEntry();
+        assertThat(copied.event()).isEqualTo(waiting.event());
+        assertThat(copied.tokenIds()).containsExactly(token.getId());
+        assertThat(copied.entriesInOrder().getFirst().permanent()).isNotSameAs(token);
+        assertThat(copied.entriesInOrder().getFirst().permanent().getId()).isEqualTo(token.getId());
     }
 
     @Test

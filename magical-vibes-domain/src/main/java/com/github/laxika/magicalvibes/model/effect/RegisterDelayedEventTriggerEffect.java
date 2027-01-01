@@ -22,7 +22,10 @@ import java.util.Objects;
  *       creature leaves the battlefield this turn, sacrifice this creature", "when that creature dies, draw a card".
  *       One is made about each permanent it names ("when that token leaves the battlefield" after a creation a
  *       doubler made two of), and its effects' "this" is the ability's source (CR 603.7e); none is made when
- *       {@code permanent} names none.</li>
+ *       {@code permanent} names none. Its effects also name what the resolution exiled, each card only in that stay
+ *       ({@code Subjects.cardsThisWay(EXILE)}): the cards of its exile step ("when that token leaves the battlefield,
+ *       put the exiled card into your hand"), or with none the ability's own card its cost exiled ("return this card
+ *       to the battlefield when that token dies").</li>
  * </ul>
  * None is made when its event can no longer happen: the source left the battlefield before this resolved (CR 603.7a).
  * One whose event already happened before this resolved ("becomes untapped") waits for the next time (CR 603.7a).

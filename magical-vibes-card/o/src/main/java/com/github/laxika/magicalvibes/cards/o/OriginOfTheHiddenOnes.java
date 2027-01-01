@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokensAttackingEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -24,8 +23,7 @@ public class OriginOfTheHiddenOnes extends Card {
                         .withKeywords(Keyword.MENACE));
         addTrigger(Triggers.chapter(3), new RegisterGlobalTriggeredAbilityEffect(new TriggeredAbility(
                 Triggers.creatureYouControlAttacks().withFilter(new PermanentHasSubtypePredicate(CardSubtype.ASSASSIN)),
-                new CreateTokensAttackingEffect(1,
-                        CreateTokenEffect.creature("Assassin", 1, 1, CardColor.BLACK, CardSubtype.ASSASSIN)
-                                .withKeywords(Keyword.MENACE).tappedAndAttacking()))));
+                CreateTokenEffect.creature("Assassin", 1, 1, CardColor.BLACK, CardSubtype.ASSASSIN)
+                                .withKeywords(Keyword.MENACE).tappedAndAttacking())));
     }
 }

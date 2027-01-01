@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -75,8 +76,6 @@ public class GraveyardReturnSupport {
     private final ExileService exileService;
     private final GraveyardService graveyardService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
-    private final SimultaneousCounterSupport simultaneousCounterSupport;
-    private final CreateTokenEffectHandler createTokenEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.AmountEvaluationService amountEvaluationService;
     private final AuraAttachmentService auraAttachmentService;
     @org.springframework.beans.factory.annotation.Autowired
@@ -693,23 +692,10 @@ public class GraveyardReturnSupport {
      * the graveyard. The counters arrive after the token has entered, so enter triggers see it as a 0/0.
      */
     public void createIntrudeThopter(GameData gameData, StackEntry entry, int counters) {
-        List<UUID> before = new ArrayList<>(entry.getCreatedPermanentIds());
-        createTokenEffectHandler.resolve(gameData, entry,
+        gameData.insertNextSteps(entry, List.of(
                 CreateTokenEffect.colorlessCreature("Thopter", 0, 0, CardSubtype.THOPTER).withTypes(CardType.ARTIFACT)
-                        .withKeywords(Keyword.FLYING));
-        if (counters <= 0) {
-            return;
-        }
-        for (UUID createdId : entry.getCreatedPermanentIds()) {
-            if (before.contains(createdId)) {
-                continue;
-            }
-            Permanent thopter = gameQueryService.findPermanentById(gameData, createdId);
-            if (thopter != null) {
-                simultaneousCounterSupport.putOn(
-                        gameData, entry, thopter, CounterType.PLUS_ONE_PLUS_ONE, counters);
-            }
-        }
+                        .withKeywords(Keyword.FLYING),
+                new PutCountersEffect(Subjects.createdThisResolution(), CounterType.PLUS_ONE_PLUS_ONE, counters)));
     }
 
     private void completeAbstractPerformancePileChoice(GameData gameData, PendingPileSeparation state,

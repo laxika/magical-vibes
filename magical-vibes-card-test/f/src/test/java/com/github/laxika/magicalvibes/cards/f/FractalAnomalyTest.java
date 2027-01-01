@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.cards.m.MoonlitMeditation;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.d.DivineVisitation;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.d.DoublingSeason;
@@ -14,7 +16,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({FractalAnomaly.class, DoublingSeason.class, DivineVisitation.class})
+@CardUsed({FractalAnomaly.class, DoublingSeason.class, DivineVisitation.class, GrizzlyBears.class,
+        MoonlitMeditation.class})
 class FractalAnomalyTest extends BaseCardTest {
 
     @Test
@@ -117,5 +120,24 @@ class FractalAnomalyTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Angel").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Creating the Fractal as the first tokens of the turn is offered to be replaced, and the copy gets the counters")
+    void firstTokenReplacementIsOffered() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent meditation = harness.addToBattlefieldAndReturn(player1, new MoonlitMeditation());
+        meditation.setAttachedTo(bears.getId());
+        harness.setLibrary(player1, List.of(new FractalAnomaly()));
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+
+        harness.castFromHand(player1, new FractalAnomaly(), "{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertNotOnBattlefield(player1, "Fractal");
+        assertThat(findPermanents(player1, "Grizzly Bears")).filteredOn(token -> token.getCard().isToken())
+                .singleElement().satisfies(token ->
+                        assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1));
     }
 }

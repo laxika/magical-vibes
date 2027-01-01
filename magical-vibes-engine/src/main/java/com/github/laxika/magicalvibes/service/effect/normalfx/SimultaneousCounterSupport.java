@@ -167,20 +167,7 @@ public class SimultaneousCounterSupport {
             }
         });
         if (then.rest() != null) {
-            insertNext(gameData, entry, List.of(new AfterCountersPutEffect(then.rest(), putOn)));
-        }
-    }
-
-    /**
-     * Makes {@code steps} the next instructions of {@code entry}: after the one it is resolving, or, while it waits for
-     * the answer being given now, where it resumes.
-     */
-    private static void insertNext(GameData gameData, StackEntry entry, List<CardEffect> steps) {
-        StackEntry parked = gameData.pendingEffectResolutionEntry;
-        if (gameData.resolvingEntry != entry && parked != null) {
-            parked.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, steps);
-        } else {
-            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, steps);
+            gameData.insertNextSteps(entry, List.of(new AfterCountersPutEffect(then.rest(), putOn)));
         }
     }
 }

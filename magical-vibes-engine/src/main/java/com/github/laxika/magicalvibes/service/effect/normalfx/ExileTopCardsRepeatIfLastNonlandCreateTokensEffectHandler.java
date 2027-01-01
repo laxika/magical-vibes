@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import java.util.List;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOnBottomOfLibraryInsteadOfGraveyardOrExileEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -20,7 +21,6 @@ import org.springframework.stereotype.Component;
 public class ExileTopCardsRepeatIfLastNonlandCreateTokensEffectHandler implements NormalEffectHandlerBean {
 
     private final ExileService exileService;
-    private final PermanentControlSupport permanentControlSupport;
     private final GameLogService gameLogService;
 
     @Override
@@ -66,12 +66,8 @@ public class ExileTopCardsRepeatIfLastNonlandCreateTokensEffectHandler implement
         }
 
         if (nonlandCards > 0) {
-            entry.getCreatedPermanentIds().addAll(permanentControlSupport.applyCreateToken(
-                    gameData,
-                    entry.getControllerId(),
-                    e.tokenTemplate(),
-                    nonlandCards,
-                    entry.getCard().getSetCode()));
+            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1,
+                    List.of(e.tokenTemplate().withAmount(nonlandCards)));
         }
 
         log.info("Game {} - {} exiled {} nonland cards with {}",

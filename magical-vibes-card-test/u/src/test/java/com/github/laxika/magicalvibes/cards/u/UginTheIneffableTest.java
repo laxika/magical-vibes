@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.u;
 
+import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
+import com.github.laxika.magicalvibes.cards.p.ParallelLives;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KasminasTransmutation;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
@@ -23,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({UginTheIneffable.class, GrizzlyBears.class, MindStone.class, SparkDouble.class,
-        KasminasTransmutation.class})
+        KasminasTransmutation.class, ParallelLives.class, QueenAllenalOfRuadach.class})
 class UginTheIneffableTest extends BaseCardTest {
 
     @Test
@@ -264,6 +266,31 @@ class UginTheIneffableTest extends BaseCardTest {
 
         harness.assertInHand(player1, "Grizzly Bears");
         assertThat(gameLogContains("Grizzly Bears")).isFalse();
+    }
+
+    @Test
+    @DisplayName("Ordering the token replacements exiles only one card, returned the first time either Spirit leaves")
+    void orderedReplacementsExileOneCardReturnedByEitherSpirit() {
+        addReadyUgin();
+        harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
+        harness.addToBattlefield(player1, new ParallelLives());
+        Card exiledCard = new GrizzlyBears();
+        Card second = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(exiledCard, second));
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleListChoiceContaining(player1, "Parallel Lives");
+
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(second);
+        List<Permanent> spirits = findPermanents(player1, "Spirit");
+        assertThat(spirits).hasSize(2);
+
+        harness.inMutationScope(() -> harness.departures().toGraveyard(gd, spirits.getFirst()));
+        harness.passBothPriorities();
+
+        harness.assertInHand(player1, "Grizzly Bears");
+        assertThat(gd.findExiledCard(exiledCard.getId())).isNull();
     }
 
     private Permanent addReadyUgin() {

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -31,7 +33,6 @@ import java.util.UUID;
 public class CreateTokensAttachedToControlledCreaturesEffectHandler implements NormalEffectHandlerBean {
 
     private final PermanentControlSupport permanentControlSupport;
-    private final AttachCreatedTokensToHostsEffectHandler attachCreatedTokensToHostsEffectHandler;
     private final GameQueryService gameQueryService;
     private final SubjectResolutionService subjectResolutionService;
     private final AmountEvaluationService amountEvaluationService;
@@ -87,16 +88,11 @@ public class CreateTokensAttachedToControlledCreaturesEffectHandler implements N
         // The Roles are one creation event whose replacements the creating player orders (CR 616.1), so it may stop
         // for that choice; they are attached by the next step, once the event has made them.
         int createdFrom = entry.getCreatedPermanentIds().size();
-        List<UUID> createdIds = permanentControlSupport.applyCreateToken(
-                gameData, entry.getControllerId(), e.token(), eligibleCreatures.size(),
-                entry.getCard().getSetCode(), power, toughness);
-        entry.getCreatedPermanentIds().addAll(createdIds);
+        entry.recordStep(StepKind.CREATE_TOKEN, StepOutcome.NONE);
+        permanentControlSupport.createByStep(gameData, entry, entry.getControllerId(), e.token(),
+                eligibleCreatures.size(), power, toughness);
         AttachCreatedTokensToHostsEffect attach = new AttachCreatedTokensToHostsEffect(createdFrom,
                 eligibleCreatures.stream().map(Permanent::getId).toList());
-        if (entry.getResolvingEffectIndex() >= 0) {
-            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(attach));
-        } else {
-            attachCreatedTokensToHostsEffectHandler.resolve(gameData, entry, attach);
-        }
+        entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(attach));
     }
 }

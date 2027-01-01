@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardChoiceContext;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -53,6 +56,7 @@ public class AttachAurasToSourceEffectHandler implements ChosenCardsEffectHandle
     private final CreatureControlService creatureControlService;
     private final GraveyardService graveyardService;
     private final EquipSupport equipSupport;
+    private final SubjectResolutionService subjectResolutionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -62,8 +66,21 @@ public class AttachAurasToSourceEffectHandler implements ChosenCardsEffectHandle
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         AttachAurasToSourceEffect auraEffect = (AttachAurasToSourceEffect) effect;
-        UUID hostId = auraEffect.hostPermanentId() == null
-                ? entry.getSourcePermanentId() : auraEffect.hostPermanentId();
+        UUID hostId;
+        if (auraEffect.host() instanceof PermanentSubject.Source) {
+            hostId = entry.getSourcePermanentId();
+        } else {
+            List<UUID> hostIds = subjectResolutionService.permanentIds(gameData, entry, effect, auraEffect.host());
+            if (hostIds.size() > 1) {
+                entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, hostIds.stream()
+                        .<CardEffect>map(id -> attachingTo(auraEffect, id)).toList());
+                return;
+            }
+            if (hostIds.isEmpty()) {
+                return;
+            }
+            hostId = hostIds.getFirst();
+        }
         Permanent host = gameQueryService.findPermanentById(gameData, hostId);
         if (host == null && !auraEffect.includeEquipment()) {
             return;
@@ -82,8 +99,13 @@ public class AttachAurasToSourceEffectHandler implements ChosenCardsEffectHandle
 
         interactionHandlerRegistry.begin(gameData, PendingInteraction.CardPick.upTo(auraEffect.maxCount(), controllerId,
                 choosable, prompt(gameData, entry, auraEffect, choosable.size()),
-                new CardChoiceContext.ForEffect(new AttachAurasToSourceEffect(auraEffect.includeBattlefield(),
-                        auraEffect.maxCount(), auraEffect.includeEquipment(), hostId))));
+                new CardChoiceContext.ForEffect(attachingTo(auraEffect, hostId))));
+    }
+
+    /** {@code effect} for the one host {@code hostId}; {@code null} for a source permanent the entry doesn't have. */
+    private static AttachAurasToSourceEffect attachingTo(AttachAurasToSourceEffect effect, UUID hostId) {
+        return new AttachAurasToSourceEffect(effect.includeBattlefield(), effect.maxCount(), effect.includeEquipment(),
+                hostId == null ? effect.host() : Subjects.named(hostId));
     }
 
     private static GameText prompt(GameData gameData, StackEntry entry, AttachAurasToSourceEffect effect, int offered) {
@@ -104,7 +126,8 @@ public class AttachAurasToSourceEffectHandler implements ChosenCardsEffectHandle
     public Epilogue completeCards(GameData gameData, StackEntry entry, Player player, CardEffect effect,
                                   List<Card> cards) {
         AttachAurasToSourceEffect auraEffect = (AttachAurasToSourceEffect) effect;
-        Permanent host = gameQueryService.findPermanentById(gameData, auraEffect.hostPermanentId());
+        Permanent host = gameQueryService.findPermanentById(gameData,
+                auraEffect.host() instanceof PermanentSubject.Named named ? named.permanentId() : null);
         if (host == null && !auraEffect.includeEquipment()) {
             return Epilogue.FINISH;
         }

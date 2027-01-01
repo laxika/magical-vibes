@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenWithSourceCounterPTEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -18,10 +17,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
-@RequiredArgsConstructor
-public class CreateTokenWithSourceCounterPTEffectHandler implements NormalEffectHandlerBean {
-
-    private final PermanentControlSupport permanentControlSupport;
+public class CreateTokenWithSourceCounterPTEffectHandler implements NormalEffectHandlerBean, GoesOnAfterCreation {
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -31,8 +27,6 @@ public class CreateTokenWithSourceCounterPTEffectHandler implements NormalEffect
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var create = (CreateTokenWithSourceCounterPTEffect) effect;
-        // Resolved again once its controller has ordered their replacements: this run creates the ordered tokens.
-        PermanentControlSupport.resumedTokenCreator(gameData);
         UUID sourceId = entry.getSourcePermanentId();
         if (sourceId == null) {
             return;
@@ -44,15 +38,14 @@ public class CreateTokenWithSourceCounterPTEffectHandler implements NormalEffect
         List<Ability> abilities = new ArrayList<>(template.profile().abilities());
         abilities.add(StaticAbility.of(new SetPowerToughnessToAmountEffect(linkedCounters, linkedCounters)));
 
-        var linkedTemplate = template.withAbilities(abilities);
-        var createdIds = permanentControlSupport.applyCreateToken(
-                gameData, entry.getControllerId(), linkedTemplate, entry.getCard().getSetCode());
-        if (PermanentControlSupport.waitForTokenCreationOrder(gameData, entry)) {
-            return;
-        }
-        entry.getCreatedPermanentIds().addAll(createdIds);
+        CreateTokenEffectHandler.createThenGoOn(entry, template.withAbilities(abilities), effect);
+    }
+
+    /** Remembers the tokens as created with the source ("tokens created with this enchantment"). */
+    @Override
+    public void goOnAfterCreation(GameData gameData, StackEntry entry, CardEffect effect, List<UUID> createdIds) {
         gameData.sourceCreatedTokens
-                .computeIfAbsent(sourceId, ignored -> ConcurrentHashMap.newKeySet())
+                .computeIfAbsent(entry.getSourcePermanentId(), ignored -> ConcurrentHashMap.newKeySet())
                 .addAll(createdIds);
     }
 }

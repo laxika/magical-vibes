@@ -199,6 +199,7 @@ class CounterpointTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A target that can't be countered resolves, and the card is still offered and cast")
     void stillCastsPlaneswalkerWhenTargetCannotBeCountered() {
         harness.setGraveyard(player1, List.of(new GarrukWildspeaker()));
         harness.forceActivePlayer(player2);
@@ -219,6 +220,7 @@ class CounterpointTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The target's chosen X counts for its mana value, once for each {X}")
     void countsEveryXSymbolInTargetSpellManaValue() {
         harness.setGraveyard(player1, List.of(new CounselOfTheSoratami()));
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
@@ -234,6 +236,22 @@ class CounterpointTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         harness.assertInGraveyard(player2, "Hangarback Walker");
+    }
+
+    @Test
+    @DisplayName("A card above the mana value the target has with its chosen X isn't offered")
+    void chosenXLimitsTheOfferedCards() {
+        harness.setGraveyard(player1, List.of(new CounselOfTheSoratami()));
+        harness.forceActivePlayer(player2);
+        harness.setHand(player2, List.of(new HangarbackWalker()));
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+        gs.playCard(gd, player2, CastRequest.forCard(0).xValue(1).build());
+
+        counterSpell(gd.stack.getFirst().getCard().getId());
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertInGraveyard(player2, "Hangarback Walker");
+        harness.assertInGraveyard(player1, "Counsel of the Soratami");
     }
 
     @Test

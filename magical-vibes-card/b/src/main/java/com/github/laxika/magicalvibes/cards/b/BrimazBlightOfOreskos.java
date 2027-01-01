@@ -5,11 +5,9 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
 import com.github.laxika.magicalvibes.model.condition.Conditions;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ProliferateEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -39,7 +37,7 @@ public class BrimazBlightOfOreskos extends Card {
                                         new CardTypePredicate(CardType.ARTIFACT),
                                         new CardTypePredicate(CardType.CREATURE)))
                         ))),
-                new CreateXTokenWithXCountersEffect(incubatorToken(), new TargetSpellManaValue(), CounterType.PLUS_ONE_PLUS_ONE));
+                incubatorToken().withPlusOnePlusOneCounters(new TargetSpellManaValue()));
 
         // At the beginning of each end step, if a Phyrexian died under your control this turn,
         // proliferate.

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.z;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -9,7 +11,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.CardHasXInManaCostPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -29,8 +30,8 @@ public class ZaxaraTheExemplary extends Card {
         ));
 
         addTrigger(Triggers.youCastSpell().withFilter(new CardHasXInManaCostPredicate()),
-                new CreateXTokenWithXCountersEffect(
-                        CreateTokenEffect.creature("Hydra", 0, 0, CardColor.GREEN, CardSubtype.HYDRA)
-                        , new XValue(), CounterType.PLUS_ONE_PLUS_ONE));
+                CreateTokenEffect.creature("Hydra", 0, 0, CardColor.GREEN, CardSubtype.HYDRA),
+                new PutCountersEffect(Subjects.createdThisResolution(), CounterType.PLUS_ONE_PLUS_ONE,
+                        new XValue()));
     }
 }

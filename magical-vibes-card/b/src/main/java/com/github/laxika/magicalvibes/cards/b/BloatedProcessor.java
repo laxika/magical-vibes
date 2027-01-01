@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
@@ -34,8 +33,7 @@ public class BloatedProcessor extends Card {
                 "Sacrifice another Phyrexian: Put a +1/+1 counter on this creature."
         ));
 
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new CreateXTokenWithXCountersEffect(
-                incubatorToken(), new EventValue(), CounterType.PLUS_ONE_PLUS_ONE, true));
+        addTrigger(Triggers.dies(ObjectRelation.THIS), incubatorToken().withPlusOnePlusOneCounters(new EventValue()));
     }
 
     private static CreateTokenEffect incubatorToken() {

@@ -2052,23 +2052,6 @@ public class GameData {
     /** Token creation event paused for a once-per-turn replacement choice. */
     public PendingTokenCreationReplacement pendingTokenCreationReplacement;
     /**
-     * A token creation its creator has ordered the replacements of (CR 616.1), or made Jinnie Fay's choice for, while the
-     * creating effect waited, or {@code null}. The creating effect is resolved again and creates these tokens itself,
-     * going on with what it does with them, as it would have had the creation not waited
-     * ({@code PermanentControlSupport.applyCreateToken}).
-     */
-    public com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent orderedTokenCreation;
-    /**
-     * The tokens of {@link #orderedTokenCreation} with the as-enters choices their controller made while the creating
-     * effect waited, or {@code null} when it waited for the replacements only.
-     */
-    public PendingTokenEntry answeredTokenEntry;
-    /**
-     * The counter amounts and tokens of a "create a token, then put counters on it" step waiting for a player's
-     * replacement order ({@link #orderedTokenCreation}), or {@code null}: resolved again, it goes on from them.
-     */
-    public PendingTokenCounters pendingTokenCounters;
-    /**
      * The token-copy creation waiting for the answer to a first-token-creation replacement offered as it was about to
      * happen, or {@code null}. Unlike {@link #pendingTokenCreationReplacement}, the creating effect is not resolved
      * again: the answer finishes the creation.
@@ -8677,5 +8660,18 @@ public class GameData {
             }
         }
         return null;
+    }
+
+    /**
+     * Makes {@code steps} the next instructions of {@code entry}: after the one it is resolving, or, while it waits for
+     * the answer being given now, where it resumes.
+     */
+    public void insertNextSteps(StackEntry entry, List<CardEffect> steps) {
+        StackEntry parked = pendingEffectResolutionEntry;
+        if (resolvingEntry != entry && parked != null) {
+            parked.insertEffectsToResolve(pendingEffectResolutionIndex, steps);
+        } else {
+            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, steps);
+        }
     }
 }

@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
-import com.github.laxika.magicalvibes.model.Ability;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedEventTriggerEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -13,10 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
-import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
-import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
 
@@ -31,18 +28,14 @@ public class TatsumasaTheDragonsFang extends Card {
         addStaticEffect(new StaticBoostEffect(5, 5, Subjects.attachedCreature()));
         addActivatedAbility(new ActivatedAbility(
                 false, "{6}",
-                List.of(new ExileSelfCost(), dragonSpiritToken()),
+                List.of(new ExileSelfCost(),
+                        CreateTokenEffect.creature("Dragon Spirit", 5, 5, CardColor.BLUE, CardSubtype.DRAGON,
+                                CardSubtype.SPIRIT).withKeywords(Keyword.FLYING),
+                        RegisterDelayedEventTriggerEffect.whenDies(Subjects.createdThisResolution(), null,
+                                new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.EXILE)))),
                 "{6}, Exile Tatsumasa, the Dragon's Fang: Create a 5/5 blue Dragon Spirit creature "
                         + "token with flying. Return Tatsumasa to the battlefield under its owner's "
                         + "control when that token dies."));
         addActivatedAbility(new EquipActivatedAbility("{3}"));
-    }
-
-    private static CreateTokenEffect dragonSpiritToken() {
-        List<Ability> tokenEffects =
-                List.of(new TriggeredAbility(Triggers.dies(ObjectRelation.THIS),
-                        new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.EXILE))));
-        return CreateTokenEffect.creature("Dragon Spirit", 5, 5, CardColor.BLUE, CardSubtype.DRAGON, CardSubtype.SPIRIT)
-                .withKeywords(Keyword.FLYING).withAbilities(tokenEffects);
     }
 }

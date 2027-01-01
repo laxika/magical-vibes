@@ -50,8 +50,8 @@ public record TokenInstructions(
         counters = Map.copyOf(counters);
         gains = Set.copyOf(gains);
         gainedAbilities = List.copyOf(gainedAbilities);
-        if (attackTarget != null && (!attacking || attackTarget.planeswalkersTheyControl())) {
-            throw new IllegalArgumentException("Only a token created attacking has a stated attack target, a player");
+        if (attackTarget != null && !attacking) {
+            throw new IllegalArgumentException("Only a token created attacking has a stated attack target");
         }
     }
 
@@ -66,8 +66,12 @@ public record TokenInstructions(
 
     /** The tokens enter attacking {@code player} ("that's attacking that player", CR 508.4). */
     public TokenInstructions attacking(PlayerSubject player) {
-        return new TokenInstructions(tapped, true, AttackTargetRestriction.player(player), counters, gains, gainsFor,
-                gainedAbilities, later);
+        return attacking(AttackTargetRestriction.player(player));
+    }
+
+    /** The tokens enter attacking what {@code target} names ("that player or a planeswalker they control"). */
+    public TokenInstructions attacking(AttackTargetRestriction target) {
+        return new TokenInstructions(tapped, true, target, counters, gains, gainsFor, gainedAbilities, later);
     }
 
     /** The tokens enter with {@code count} {@code type} counters and no other counters. */

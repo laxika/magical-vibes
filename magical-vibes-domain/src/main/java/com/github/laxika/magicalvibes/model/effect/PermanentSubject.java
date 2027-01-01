@@ -715,10 +715,10 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
      * {@link StepKind#ATTACH}: "unattach it" after "attach an Equipment you control to that creature";
      * {@link StepKind#UNATTACH}: "tap that creature" after an Equipment was unattached from it;
      * {@link StepKind#GAIN_CONTROL}: "those permanents" after an exchange of control;
-     * {@link StepKind#CONJURE}: "an Equipment enters this way" after a card was drafted onto the battlefield);
-     * tokens created
-     * this way are {@link CreatedThisResolution} and permanents returned this way {@link ReturnedThisResolution}. A step
-     * result.
+     * {@link StepKind#CONJURE}: "an Equipment enters this way" after a card was drafted onto the battlefield;
+     * {@link StepKind#CREATE_TOKEN}: the tokens of the creation just before alone, where "for each opponent, create a
+     * token" goes on with each opponent's, {@link CreatedThisResolution} being all of the resolution's);
+     * permanents returned this way are {@link ReturnedThisResolution}. A step result.
      *
      * <p>{@code filter} narrows them to those matching it as the reading effect is applied ("if a Dragon is dealt damage
      * this way, destroy it", "a creature dealt damage this way can't block"); {@code null} names every one.
@@ -733,10 +733,8 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
             Objects.requireNonNull(kind, "kind");
             switch (kind) {
                 case PUT_COUNTERS, REMOVE_COUNTERS, DEAL_DAMAGE, MANIFEST, CHOOSE, CHOOSE_APART, TAP, GOAD, ATTACH,
-                     UNATTACH, GAIN_CONTROL, TURN_FACE_UP, CONJURE -> {
+                     UNATTACH, GAIN_CONTROL, TURN_FACE_UP, CONJURE, CREATE_TOKEN -> {
                 }
-                case CREATE_TOKEN -> throw new IllegalArgumentException(
-                        "Tokens created this way are Subjects.createdThisResolution()");
                 case RETURN -> throw new IllegalArgumentException(
                         "Permanents returned this way are Subjects.returnedThisResolution()");
                 default -> throw new IllegalArgumentException("A " + kind + " step leaves no permanent to name; its "
