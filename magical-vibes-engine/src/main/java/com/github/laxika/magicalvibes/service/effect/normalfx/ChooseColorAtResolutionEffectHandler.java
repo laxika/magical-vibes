@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorAtResolutionEffect;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -12,8 +14,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Resolves a color choice that belongs to the current spell or ability resolution. With several choosers it asks each
- * in APNAP order (CR 101.4), one answer at a time, and keeps each answer on the entry by its chooser.
+ * Asks for a color, which the answer keeps on the entry by its chooser for the steps after it. Of several choosers each
+ * is asked by a step of their own, in APNAP order (CR 101.4).
  */
 @Component
 @RequiredArgsConstructor
@@ -29,33 +31,18 @@ public class ChooseColorAtResolutionEffectHandler implements NormalEffectHandler
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        var choose = (ChooseColorAtResolutionEffect) effect;
-        if (choose.choosers() != null) {
-            resolveEach(gameData, entry, effect, choose);
-            return;
-        }
-        if (gameData.chosenSpellColor != null) {
-            gameData.rerunCurrentEffectAfterInteraction = false;
-            return;
-        }
-
-        gameData.rerunCurrentEffectAfterInteraction = true;
-        playerInputService.beginSpellColorChoice(gameData, entry.getControllerId());
-    }
-
-    private void resolveEach(GameData gameData, StackEntry entry, CardEffect effect,
-                             ChooseColorAtResolutionEffect choose) {
-        List<UUID> choosers = subjectResolutionService.players(gameData, entry, effect, choose.choosers());
-        if (!gameData.rerunCurrentEffectAfterInteraction) {
+        PlayerSubject choosers = ((ChooseColorAtResolutionEffect) effect).choosers();
+        List<UUID> asked = choosers == null ? List.of(entry.getControllerId())
+                : subjectResolutionService.players(gameData, entry, effect, choosers);
+        if (asked.size() != 1 || !Subjects.player(asked.getFirst()).equals(choosers)) {
+            // A choice of its own, not the next of several players': what an earlier one chose is no longer "that color".
             entry.getChosenColors().clear();
-        } else if (gameData.chosenSpellColor != null) {
-            ChooseSubtypeAtResolutionEffectHandler.nextChooser(choosers, entry.getChosenColors())
-                    .ifPresent(chooser -> entry.getChosenColors().put(chooser, gameData.chosenSpellColor));
         }
-        // Each answer is its chooser's, not the resolution's one color.
-        gameData.chosenSpellColor = null;
-        var next = ChooseSubtypeAtResolutionEffectHandler.nextChooser(choosers, entry.getChosenColors());
-        gameData.rerunCurrentEffectAfterInteraction = next.isPresent();
-        next.ifPresent(chooser -> playerInputService.beginSpellColorChoice(gameData, chooser));
+        if (asked.size() == 1) {
+            playerInputService.beginSpellColorChoice(gameData, asked.getFirst());
+            return;
+        }
+        entry.spliceSequenceSteps(entry.getResolvingEffectIndex(), asked.stream()
+                .<CardEffect>map(chooser -> ChooseColorAtResolutionEffect.each(Subjects.player(chooser))).toList(), false);
     }
 }

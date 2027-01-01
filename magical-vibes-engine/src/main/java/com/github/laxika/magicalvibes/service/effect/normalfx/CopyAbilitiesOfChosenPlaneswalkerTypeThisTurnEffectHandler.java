@@ -8,22 +8,19 @@ import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyAbilitiesOfChosenPlaneswalkerTypeThisTurnEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
- * Asks the controller for a planeswalker type, then creates the delayed "until end of turn, whenever you activate an
- * ability of a planeswalker of that type, copy that ability" ability with that type (CR 603.7a), whose source is the
- * resolving object's (CR 603.7e).
+ * Creates the delayed "until end of turn, whenever you activate an ability of a planeswalker of that type, copy that
+ * ability" ability with the type the resolution chose (CR 603.7a), whose source is the resolving object's (CR 603.7e).
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class CopyAbilitiesOfChosenPlaneswalkerTypeThisTurnEffectHandler implements NormalEffectHandlerBean {
 
-    private final PlayerInputService playerInputService;
     private final GameLogService gameLogService;
 
     @Override
@@ -33,15 +30,10 @@ public class CopyAbilitiesOfChosenPlaneswalkerTypeThisTurnEffectHandler implemen
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        if (gameData.chosenSpellSubtype == null) {
-            gameData.rerunCurrentEffectAfterInteraction = true;
-            playerInputService.beginSpellPlaneswalkerTypeChoice(gameData, entry.getControllerId());
+        CardSubtype type = entry.getChosenSubtypes().get(entry.getControllerId());
+        if (type == null) {
             return;
         }
-        gameData.rerunCurrentEffectAfterInteraction = false;
-        CardSubtype type = gameData.chosenSpellSubtype;
-        gameData.chosenSpellSubtype = null;
-
         var copies = (CopyAbilitiesOfChosenPlaneswalkerTypeThisTurnEffect) effect;
         gameData.addDelayedAbility(TemporaryGlobalTriggeredAbility.thisTurn(
                 entry.getControllerId(), entry.getCard(), copies.delayedAbility(type), entry.getSourcePermanentId()));

@@ -92,8 +92,7 @@ class ResolutionProgressArchTest {
      * The answers on their way to the effect that asked: one player's one answer, read and cleared as the effect
      * resolves again. What several players answer is kept by the entry.
      */
-    private static final List<String> ONE_ANSWER = List.of("chosenXValue", "chosenSpellSubtype", "chosenSpellColor",
-            "chosenSpellNumber", "chosenSpellManaValueParity", "chosenSpellCardType", "chosenDeathReplacementsForRerun");
+    private static final List<String> ONE_ANSWER = List.of("chosenXValue", "chosenDeathReplacementsForRerun");
 
     /** The {@code pending...} fields, by what they wait for. */
     private static final Map<String, List<String>> PENDING = Map.ofEntries(

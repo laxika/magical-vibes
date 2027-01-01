@@ -26,7 +26,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -44,7 +43,6 @@ public class PreventDamageEffectHandler implements NormalEffectHandlerBean {
     private final GameLogService gameLogService;
     private final GameQueryService gameQueryService;
     private final AmountEvaluationService amountEvaluationService;
-    private final PlayerInputService playerInputService;
     private final SubjectResolutionService subjectResolutionService;
     private final DamageMatchNaming damageMatchNaming;
 
@@ -58,14 +56,10 @@ public class PreventDamageEffectHandler implements NormalEffectHandlerBean {
         var prevention = (PreventDamageEffect) effect;
         DamageMatch damage = prevention.damage();
         if (damage.sourceOfChosenColor()) {
-            if (gameData.chosenSpellColor == null) {
-                gameData.rerunCurrentEffectAfterInteraction = true;
-                playerInputService.beginSpellColorChoice(gameData, entry.getControllerId());
+            if (entry.chosenColor() == null) {
                 return;
             }
-            damage = damage.withChosenColor(gameData.chosenSpellColor);
-            gameData.chosenSpellColor = null;
-            gameData.rerunCurrentEffectAfterInteraction = false;
+            damage = damage.withChosenColor(entry.chosenColor());
         }
         if (prevention.amount() instanceof PreventedAmount.Next next) {
             Permanent source = entry.getSourcePermanentId() == null ? entry.getSourcePermanentSnapshot()

@@ -270,6 +270,5 @@ class SkrelvDefectorMiteTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLACK");
 
         assertThat(harness.opponentsInstantCanTarget(target, CardColor.BLACK)).isFalse();
-        assertThat(gd.chosenSpellColor).isNull();
     }
 }

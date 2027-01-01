@@ -3,9 +3,8 @@ package com.github.laxika.magicalvibes.model.effect;
 import java.util.Objects;
 
 /**
- * The controller chooses a color during resolution and stores it in the current game resolution
- * context. This is for effects whose source permanent is not the right place to store a
- * resolution-time choice.
+ * "Choose a color" as a step: the controller chooses as the effect resolves (CR 608.2d) and the resolution keeps the
+ * color ({@code StackEntry.chosenColor()}) for the steps after it.
  *
  * <p>"Each player chooses a color" is {@link #each}: each player {@code choosers} names chooses one, in APNAP order
  * (CR 101.4), and the resolution keeps every answer by its chooser, read by

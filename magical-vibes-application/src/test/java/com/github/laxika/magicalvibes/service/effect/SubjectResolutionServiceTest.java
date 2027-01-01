@@ -4065,15 +4065,16 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("Writes the color chosen earlier in the resolution into a permanent filter, which keeps it once cleared")
+        @DisplayName("Writes the color chosen earlier in the resolution into a permanent filter, which keeps it once the entry is gone")
         void bindsTheColorChosenThisResolution() {
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
             Permanent giant = addCreatureReady(player2, new HillGiant());
-            gd.chosenSpellColor = CardColor.RED;
+            StackEntry entry = entry(player1, null, null);
+            entry.getChosenColors().put(player1.getId(), CardColor.RED);
 
-            PermanentPredicate bound = subjects.bindChosenValues(gd, entry(player1, null, null), EFFECT,
+            PermanentPredicate bound = subjects.bindChosenValues(gd, entry, EFFECT,
                     new PermanentHasChosenSpellColorPredicate());
-            gd.chosenSpellColor = null;
+            gd.stack.remove(entry);
 
             assertThat(predicates().matchesPermanentPredicate(gd, giant, bound)).isTrue();
             assertThat(predicates().matchesPermanentPredicate(gd, bears, bound)).isFalse();

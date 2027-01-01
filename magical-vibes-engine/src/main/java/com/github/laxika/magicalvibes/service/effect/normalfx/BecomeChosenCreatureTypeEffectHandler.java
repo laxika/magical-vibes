@@ -9,44 +9,36 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetCreatureBecomesChosenSubtypeUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeChosenCreatureTypeEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 
+/** The permanents its subject names become the creature type the resolution chose. */
 @Component
 @RequiredArgsConstructor
-public class TargetCreatureBecomesChosenSubtypeUntilEndOfTurnEffectHandler implements NormalEffectHandlerBean {
+public class BecomeChosenCreatureTypeEffectHandler implements NormalEffectHandlerBean {
 
-    private final PlayerInputService playerInputService;
     private final SubjectResolutionService subjectResolutionService;
     private final GameLogService gameLogService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
-        return TargetCreatureBecomesChosenSubtypeUntilEndOfTurnEffect.class;
+        return BecomeChosenCreatureTypeEffect.class;
     }
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        var chosenEffect = (TargetCreatureBecomesChosenSubtypeUntilEndOfTurnEffect) effect;
-        if (gameData.chosenSpellSubtype == null) {
-            gameData.rerunCurrentEffectAfterInteraction = true;
-            playerInputService.beginSpellCreatureTypeChoice(
-                    gameData, entry.getControllerId(), chosenEffect.excludedSubtypes());
+        var chosenEffect = (BecomeChosenCreatureTypeEffect) effect;
+        CardSubtype chosenSubtype = entry.getChosenSubtypes().get(entry.getControllerId());
+        if (chosenSubtype == null) {
             return;
         }
-
-        gameData.rerunCurrentEffectAfterInteraction = false;
-        CardSubtype chosenSubtype = gameData.chosenSpellSubtype;
-        gameData.chosenSpellSubtype = null;
-
         if (chosenEffect.subject().isSet()) {
             int affectedCount = 0;
             for (Permanent permanent : subjectResolutionService.permanents(gameData, entry, effect,
@@ -75,7 +67,7 @@ public class TargetCreatureBecomesChosenSubtypeUntilEndOfTurnEffectHandler imple
     }
 
     private void addCreatureType(GameData gameData, StackEntry entry,
-                                 TargetCreatureBecomesChosenSubtypeUntilEndOfTurnEffect effect, Permanent permanent,
+                                 BecomeChosenCreatureTypeEffect effect, Permanent permanent,
                                  CardSubtype chosenSubtype) {
         gameData.addFloatingEffect(new FloatingContinuousEffect(
                 UUID.randomUUID(), FaceDownVisibility.ref(gameData, entry).renderPublic(), entry.getSourcePermanentId(),
@@ -83,7 +75,7 @@ public class TargetCreatureBecomesChosenSubtypeUntilEndOfTurnEffectHandler imple
                 permanent.getId(), null, null, effect.duration(), 0));
     }
 
-    private static String durationLabel(TargetCreatureBecomesChosenSubtypeUntilEndOfTurnEffect effect) {
+    private static String durationLabel(BecomeChosenCreatureTypeEffect effect) {
         return Duration.UNTIL_END_OF_TURN.equals(effect.duration()) ? " until end of turn" : "";
     }
 }

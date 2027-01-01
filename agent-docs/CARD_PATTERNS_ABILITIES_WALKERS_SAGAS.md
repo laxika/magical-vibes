@@ -59,7 +59,7 @@ All paths relative to `cards/`.
 | Sacrifice self + multi-target creature damage | `f/FireShrineKeeper.java` | tap+mana+SacrificeSelfCost+DealDamageEffect.toTargetCreature(3) with multi-target ability constructor (0-2 creature targets) — "up to two target creatures" pattern |
 | Sacrifice self + damage player/pw | `v/VulshokReplica.java` | SacrificeSelfCost + DealDamageEffect + PermanentIsPlaneswalkerPredicate filter (restricts to players + planeswalkers) |
 | Sacrifice self + choose source prevention | `a/AuriokReplica.java` | SacrificeSelfCost + `ChooseDamageSourceEffect.any().andPrevent(PreventDamageEffect.toYou())`; `b/BurrentonForgeTender.java`: a red source, `toEveryone()` |
-| Target-specific chosen-color prevention | `a/AvacynGuardianAngel.java` | `PreventDamageEffect` on the targets with `fromSourcesOfChosenColor()`; the color is asked on resolution |
+| Target-specific chosen-color prevention | `a/AvacynGuardianAngel.java` | `ChooseColorAtResolutionEffect` + `PreventDamageEffect` on the targets with `fromSourcesOfChosenColor()` |
 | Sacrifice self + prevent target's combat damage | `r/ResistanceFighter.java` | SacrificeSelfCost + PreventDamageEffect.allCombatByTargetCreatures() — no-mana ability, single creature target; `combatOnly=true` prevents only combat damage |
 | Target prevention from chosen source + life gain | `h/HealingGrace.java` | `ChooseDamageSourceEffect.any().andPrevent(PreventDamageEffect.to(target(), targetPlayer()).preventingNext(3))` + `GainLifeEffect(3)` — target chosen on cast, source chosen on resolution |
 | Sacrifice subtype for effect | `s/SiegeGangCommander.java` | SacrificePermanentCost(PermanentAllOfPredicate(creature + PermanentHasSubtypePredicate(GOBLIN)), description, false) + DealDamageEffect |

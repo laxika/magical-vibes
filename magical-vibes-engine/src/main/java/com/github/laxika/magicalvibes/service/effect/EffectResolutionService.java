@@ -658,11 +658,12 @@ public class EffectResolutionService {
                     ? entry.getMayAbilitiesWaitingBefore() : 0)) {
                 // Store state for resumption after async input completes.
                 // X_VALUE_CHOICE and resolution-time MayEffect re-run the same effect on re-entry. A number asked by a
-                // step of a cast the effect began is that cast's own (CR 601.2b, 608.2g): the effect is done with it.
+                // step of a cast the effect began is that cast's own (CR 601.2b, 608.2g), and one that becomes X is the
+                // next steps': the effect is done with it.
                 PendingInteraction.XValueChoice number =
                         gameData.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
                 boolean rerunCurrentEffect = !awaitsStepDeparture
-                        && (number != null && number.castStep() == null
+                        && (number != null && number.castStep() == null && !number.becomesX()
                         || gameData.resolvingMayEffectFromStack
                         || gameData.rerunCurrentEffectAfterInteraction
                         || waitsForPayment

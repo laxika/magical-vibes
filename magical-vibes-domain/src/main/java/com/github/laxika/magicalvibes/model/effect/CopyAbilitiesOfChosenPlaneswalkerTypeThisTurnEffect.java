@@ -10,10 +10,9 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredic
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 /**
- * "Choose a planeswalker type. Until end of turn, whenever you activate an ability of a planeswalker of that type, copy
- * that ability. You may choose new targets for the copies." (Leori, Sparktouched Hunter): the controller chooses the
- * type as this resolves, and the resolution creates a delayed triggered ability (CR 603.7a) with that type bound into
- * its trigger, which lasts until end of turn whether or not the source is still on the battlefield.
+ * "Until end of turn, whenever you activate an ability of a planeswalker of that type, copy that ability. You may choose
+ * new targets for the copies." (Leori, Sparktouched Hunter), after {@link ChooseSubtypeAtResolutionEffect#planeswalkerType()}:
+ * the resolution creates a delayed triggered ability (CR 603.7a) with the chosen type bound into its trigger, which lasts until end of turn whether or not the source is still on the battlefield.
  */
 public record CopyAbilitiesOfChosenPlaneswalkerTypeThisTurnEffect() implements CardEffect {
 

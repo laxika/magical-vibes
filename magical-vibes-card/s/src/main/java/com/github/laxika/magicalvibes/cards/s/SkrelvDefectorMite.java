@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorAtResolutionEffect;
-import com.github.laxika.magicalvibes.model.effect.ClearChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerAndPermanentsHexproofFromColorsEffect;
@@ -39,8 +38,7 @@ public class SkrelvDefectorMite extends Card {
                 GrantControllerAndPermanentsHexproofFromColorsEffect.chosenColor(Subjects.target()),
                 ApplyRuleToPermanentEffect.untilEndOfTurn(new CanBeBlockedOnlyByFilterEffect(
                         new PermanentNotPredicate(new PermanentHasChosenSpellColorPredicate()),
-                        "creatures that aren't the chosen color"), Subjects.target()),
-                new ClearChosenColorEffect()
+                        "creatures that aren't the chosen color"), Subjects.target())
         ), "{W/P}, {T}: Choose a color. Another target creature you control gains toxic 1 and "
                 + "hexproof from that color until end of turn. It can't be blocked by creatures of "
                 + "that color this turn.", new ControlledPermanentPredicateTargetFilter(

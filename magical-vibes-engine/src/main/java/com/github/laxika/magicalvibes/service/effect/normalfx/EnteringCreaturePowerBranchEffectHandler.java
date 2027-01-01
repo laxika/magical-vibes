@@ -6,21 +6,17 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.EnteringCreaturePowerBranchEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.EffectHandler;
-import com.github.laxika.magicalvibes.service.effect.EffectHandlerRegistry;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.UUID;
 
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class EnteringCreaturePowerBranchEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final EffectHandlerRegistry effectHandlerRegistry;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -44,13 +40,7 @@ public class EnteringCreaturePowerBranchEffectHandler implements NormalEffectHan
             return;
         }
 
-        EffectHandler handler = effectHandlerRegistry.getHandler(branch);
-        if (handler != null) {
-            handler.resolve(gameData, entry, branch);
-        } else {
-            log.warn("No handler for entering-creature power branch effect: {}",
-                    branch.getClass().getSimpleName());
-        }
+        entry.spliceSequenceSteps(entry.getResolvingEffectIndex(), List.of(branch), false);
     }
 
     private static int lastKnownPower(GameData gameData, StackEntry entry, UUID enteringId) {

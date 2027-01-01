@@ -398,18 +398,15 @@ final class PermanentCharacteristicPredicateEvaluator {
                     case POWER -> gameQueryService.getEffectivePower(gameData, permanent);
                 });
             }
-            case PermanentHasChosenSpellColorPredicate chosen when chosen.byItsController() -> {
+            case PermanentHasChosenSpellColorPredicate chosen -> {
                 StackEntry resolving = PredicateEvaluationService.resolving(gameData);
-                CardColor color = resolving == null ? null : resolving.getChosenColors()
-                        .get(gameQueryService.findPermanentController(gameData, permanent.getId()));
+                CardColor color = resolving == null ? null
+                        : chosen.byItsController() ? resolving.getChosenColors()
+                                .get(gameQueryService.findPermanentController(gameData, permanent.getId()))
+                        : resolving.chosenColor();
                 yield color != null && predicates.matchesPermanentPredicate(permanent,
                         new PermanentColorInPredicate(Set.of(color)), filterContext);
             }
-            case PermanentHasChosenSpellColorPredicate ignored ->
-                    gameData != null
-                            && gameData.chosenSpellColor != null
-                            && predicates.matchesPermanentPredicate(permanent,
-                                    new PermanentColorInPredicate(Set.of(gameData.chosenSpellColor)), filterContext);
             case PermanentNamedPredicate namedPredicate ->
                     CardNames.share(predicates.names(permanent, filterContext), List.of(namedPredicate.cardName()));
             case PermanentHasNoNamePredicate ignored -> {

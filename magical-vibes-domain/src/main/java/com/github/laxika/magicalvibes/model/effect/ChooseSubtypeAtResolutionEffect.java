@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * "Choose a creature type", "choose a land type" as a step: the controller chooses as the effect resolves (CR 608.2d)
@@ -15,10 +17,15 @@ import java.util.Objects;
  * the chosen type" is a set narrowed by the same predicate (Vision Charm). "Choose a nonbasic land type" is
  * {@link #nonbasicLandType()} (March from Velis Vel).
  *
+ * <p>"Choose a planeswalker type" is {@link #planeswalkerType()} (Leori, Sparktouched Hunter), and "choose a creature
+ * type other than Wall" {@link #creatureTypeOtherThan}.
+ *
  * @param choosers who chooses one each; {@code null} for the controller alone
  * @param offered  the kind of subtype offered
+ * @param excluded the subtypes of that kind that can't be chosen
  */
-public record ChooseSubtypeAtResolutionEffect(PlayerSubject choosers, Offered offered) implements CardEffect {
+public record ChooseSubtypeAtResolutionEffect(PlayerSubject choosers, Offered offered, Set<CardSubtype> excluded)
+        implements CardEffect {
 
     /** The kind of subtype the step offers. */
     public enum Offered {
@@ -27,7 +34,9 @@ public record ChooseSubtypeAtResolutionEffect(PlayerSubject choosers, Offered of
         /** "Choose a land type": every land type, basic or not (CR 205.3i). */
         LAND_TYPES,
         /** "Choose a nonbasic land type": every land type but the basic ones (CR 205.3i). */
-        NONBASIC_LAND_TYPES
+        NONBASIC_LAND_TYPES,
+        /** "Choose a planeswalker type". */
+        PLANESWALKER_TYPES
     }
 
     public ChooseSubtypeAtResolutionEffect {
@@ -35,6 +44,29 @@ public record ChooseSubtypeAtResolutionEffect(PlayerSubject choosers, Offered of
             throw new IllegalArgumentException("Who chooses is no target of this step: " + choosers);
         }
         Objects.requireNonNull(offered, "offered");
+        excluded = Set.copyOf(excluded);
+        if (!excluded.isEmpty() && offered != Offered.CREATURE_TYPES) {
+            throw new IllegalArgumentException("Only a creature type is chosen other than some: " + offered);
+        }
+    }
+
+    private ChooseSubtypeAtResolutionEffect(PlayerSubject choosers, Offered offered) {
+        this(choosers, offered, Set.of());
+    }
+
+    /** This step for {@code chooser} alone. */
+    public ChooseSubtypeAtResolutionEffect chosenBy(PlayerSubject chooser) {
+        return new ChooseSubtypeAtResolutionEffect(chooser, offered, excluded);
+    }
+
+    /** "Choose a creature type other than Wall": the controller chooses one that isn't {@code excluded}. */
+    public static ChooseSubtypeAtResolutionEffect creatureTypeOtherThan(CardSubtype... excluded) {
+        return new ChooseSubtypeAtResolutionEffect(null, Offered.CREATURE_TYPES, Set.of(excluded));
+    }
+
+    /** "Choose a planeswalker type": the controller chooses one. */
+    public static ChooseSubtypeAtResolutionEffect planeswalkerType() {
+        return new ChooseSubtypeAtResolutionEffect(null, Offered.PLANESWALKER_TYPES);
     }
 
     /** "Choose a creature type": the controller chooses one. */

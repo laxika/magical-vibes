@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorAtResolutionEffect;
-import com.github.laxika.magicalvibes.model.effect.ClearChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenSpellColorPredicate;
 
@@ -15,6 +14,5 @@ public class SuddenDemise extends Card {
     public SuddenDemise() {
         addSpellEffect(new ChooseColorAtResolutionEffect());
         addSpellEffect(DealDamageEffect.toEachCreature(new XValue(), new PermanentHasChosenSpellColorPredicate()));
-        addSpellEffect(new ClearChosenColorEffect());
     }
 }

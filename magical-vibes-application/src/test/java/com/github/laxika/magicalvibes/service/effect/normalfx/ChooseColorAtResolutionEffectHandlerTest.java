@@ -5,23 +5,25 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -42,77 +44,54 @@ class ChooseColorAtResolutionEffectHandlerTest {
         activeId = UUID.randomUUID();
         otherId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", activeId, "Player1");
-        entry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(), otherId, "Source", List.of());
     }
 
-    @Nested
-    @DisplayName("The controller's choice")
-    class ControllersChoice {
-
-        private final ChooseColorAtResolutionEffect choose = new ChooseColorAtResolutionEffect();
-
-        @Test
-        @DisplayName("Asks the controller, then keeps the answer for the resolution")
-        void asksTheControllerThenKeepsTheAnswer() {
-            handler.resolve(gd, entry, choose);
-
-            verify(playerInputService).beginSpellColorChoice(gd, otherId);
-            assertThat(gd.rerunCurrentEffectAfterInteraction).isTrue();
-
-            gd.chosenSpellColor = CardColor.GREEN;
-            handler.resolve(gd, entry, choose);
-
-            assertThat(gd.chosenSpellColor).isEqualTo(CardColor.GREEN);
-            assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
-        }
+    private StackEntry entry(CardEffect choose) {
+        entry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(), otherId, "Source", List.of(choose));
+        entry.setResolvingEffectIndex(0);
+        return entry;
     }
 
-    @Nested
-    @DisplayName("Each player's choice")
-    class EachChooses {
+    @Test
+    @DisplayName("Asks the controller for a color and is done")
+    void asksTheController() {
+        var choose = new ChooseColorAtResolutionEffect();
 
-        private final ChooseColorAtResolutionEffect choose =
-                ChooseColorAtResolutionEffect.each(Subjects.eachPlayer());
+        handler.resolve(gd, entry(choose), choose);
 
-        @BeforeEach
-        void players() {
-            when(subjectResolutionService.players(gd, entry, choose, Subjects.eachPlayer()))
-                    .thenReturn(List.of(activeId, otherId));
-        }
+        verify(playerInputService).beginSpellColorChoice(gd, otherId);
+        assertThat(entry.getEffectsToResolve()).containsExactly(choose);
+        assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
+    }
 
-        @Test
-        @DisplayName("Asks each player in APNAP order and keeps every answer by its chooser (CR 101.4)")
-        void asksEachInTurnAndKeepsEveryAnswer() {
-            handler.resolve(gd, entry, choose);
-            verify(playerInputService).beginSpellColorChoice(gd, activeId);
+    @Test
+    @DisplayName("Of each player, each gets a step of their own in APNAP order (CR 101.4), and earlier answers are forgotten")
+    void eachPlayerGetsAStep() {
+        var choose = ChooseColorAtResolutionEffect.each(Subjects.eachPlayer());
+        when(subjectResolutionService.players(gd, entry(choose), choose, Subjects.eachPlayer()))
+                .thenReturn(List.of(activeId, otherId));
+        entry.getChosenColors().put(activeId, CardColor.BLUE);
 
-            gd.chosenSpellColor = CardColor.GREEN;
-            handler.resolve(gd, entry, choose);
-            verify(playerInputService).beginSpellColorChoice(gd, otherId);
-            assertThat(gd.rerunCurrentEffectAfterInteraction).isTrue();
+        handler.resolve(gd, entry, choose);
 
-            gd.chosenSpellColor = CardColor.RED;
-            handler.resolve(gd, entry, choose);
+        verifyNoInteractions(playerInputService);
+        assertThat(entry.getChosenColors()).isEmpty();
+        assertThat(entry.getEffectsToResolve()).containsExactly(choose,
+                ChooseColorAtResolutionEffect.each(Subjects.player(activeId)),
+                ChooseColorAtResolutionEffect.each(Subjects.player(otherId)));
+    }
 
-            assertThat(entry.getChosenColors())
-                    .containsEntry(activeId, CardColor.GREEN)
-                    .containsEntry(otherId, CardColor.RED);
-            assertThat(gd.chosenSpellColor).isNull();
-            assertThat(gd.chosenSpellColor).isNull();
-            assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
-        }
+    @Test
+    @DisplayName("One player's step asks them and keeps what the others answered")
+    void oneOfSeveralIsAsked() {
+        var choose = ChooseColorAtResolutionEffect.each(Subjects.player(otherId));
+        when(subjectResolutionService.players(gd, entry(choose), choose, Subjects.player(otherId)))
+                .thenReturn(List.of(otherId));
+        entry.getChosenColors().put(activeId, CardColor.BLUE);
 
-        @Test
-        @DisplayName("A fresh step forgets earlier answers and a leftover color instead of taking them as the first answer")
-        void freshStepStartsOver() {
-            entry.getChosenColors().put(activeId, CardColor.BLUE);
-            gd.chosenSpellColor = CardColor.BLUE;
+        handler.resolve(gd, entry, choose);
 
-            handler.resolve(gd, entry, choose);
-
-            assertThat(entry.getChosenColors()).isEmpty();
-            assertThat(gd.chosenSpellColor).isNull();
-            verify(playerInputService).beginSpellColorChoice(gd, activeId);
-        }
+        verify(playerInputService).beginSpellColorChoice(gd, otherId);
+        assertThat(entry.getChosenColors()).containsOnly(Map.entry(activeId, CardColor.BLUE));
     }
 }

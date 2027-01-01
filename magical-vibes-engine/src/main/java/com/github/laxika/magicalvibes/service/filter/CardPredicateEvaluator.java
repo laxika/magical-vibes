@@ -197,9 +197,11 @@ final class CardPredicateEvaluator {
             case CardHasCounterInExilePredicate p ->
                     gameData != null && gameData.exiledCardHasCounter(card.getId(), p.kind());
             case CardIsSuspendedPredicate ignored -> gameData != null && gameData.isSuspended(card.getId());
-            case CardHasChosenSpellColorPredicate ignored ->
-                    gameData != null && gameData.chosenSpellColor != null
-                            && gameQueryService.getEffectiveCardColors(gameData, card).contains(gameData.chosenSpellColor);
+            case CardHasChosenSpellColorPredicate ignored -> {
+                StackEntry resolving = PredicateEvaluationService.resolving(gameData);
+                CardColor chosen = resolving == null ? null : resolving.chosenColor();
+                yield chosen != null && gameQueryService.getEffectiveCardColors(gameData, card).contains(chosen);
+            }
             case CardHasCardTypeChosenThisResolutionPredicate ignored -> {
                 StackEntry resolving = PredicateEvaluationService.resolving(gameData);
                 CardType chosen = resolving == null ? null : resolving.getChosenCardType();

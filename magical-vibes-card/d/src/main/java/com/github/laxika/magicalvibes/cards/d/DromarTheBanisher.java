@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenSpellColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import java.util.List;
-import com.github.laxika.magicalvibes.model.effect.ClearChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorAtResolutionEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
@@ -21,7 +20,6 @@ public class DromarTheBanisher extends Card {
                 UnlessPaysEffect.youMayPay("{2}{U}", SequenceEffect.of(
                                 new ChooseColorAtResolutionEffect(),
                                 ReturnToHandEffect.allPermanentsMatching(new PermanentAllOfPredicate(List.of(
-                                        new PermanentIsCreaturePredicate(), new PermanentHasChosenSpellColorPredicate()))),
-                                new ClearChosenColorEffect())));
+                                        new PermanentIsCreaturePredicate(), new PermanentHasChosenSpellColorPredicate()))))));
     }
 }

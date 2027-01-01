@@ -840,20 +840,6 @@ public class GameData {
         return castInProgress == null ? Set.of() : castInProgress.sacrificedPermanentIds;
     }
     /**
-     * Resolution-time "choose a creature type" answer for a spell/ability that has no permanent
-     * to hang the choice on (e.g. Coordinated Barrage). Set by the choice handler, read and
-     * cleared by the effect handler that re-runs after the choice completes.
-     */
-    public CardSubtype chosenSpellSubtype;
-    /** Resolution-time "choose a color" answer for a spell with no permanent to store it on. */
-    public CardColor chosenSpellColor;
-    /** Resolution-time "choose a number" answer for a spell with no permanent to store it on. */
-    public Integer chosenSpellNumber;
-    /** Resolution-time odd/even mana value quality choice for a spell with no permanent to store it on. */
-    public ManaValueParity chosenSpellManaValueParity;
-    /** Resolution-time card type choice for a spell with no permanent to store it on. */
-    public CardType chosenSpellCardType;
-    /**
      * Generic re-entry signal: when set, {@code EffectResolutionService} re-runs the current
      * effect (rather than advancing to the next) after the pending interaction completes.
      * Set by handlers that drive a multi-step, self-continuing flow through an interaction whose

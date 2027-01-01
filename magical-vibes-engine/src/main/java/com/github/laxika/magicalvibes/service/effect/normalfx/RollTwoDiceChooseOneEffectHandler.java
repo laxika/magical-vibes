@@ -14,9 +14,8 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Rolls two dice once and asks the controller which result to use. The dice are rolled before the choice and kept on
- * the entry (first as X, second as the event value) while the prompt is open, so resolving again after the answer
- * never rolls twice; the answer then writes the chosen result as X and the other as the event value.
+ * Rolls two dice once and asks the controller which result to use: the chosen result becomes the entry's X and the other
+ * its event value, for the steps after it. Two equal results leave nothing to choose.
  */
 @Component
 @RequiredArgsConstructor
@@ -34,42 +33,21 @@ public class RollTwoDiceChooseOneEffectHandler implements NormalEffectHandlerBea
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         int sides = ((RollTwoDiceChooseOneEffect) effect).sides();
-        int firstRoll = entry.getXValue();
-        int secondRoll = entry.getEventValue();
-        if (firstRoll == 0 || secondRoll == 0) {
-            List<Integer> rolls = diceRollService.rollDice(gameData, entry.getControllerId(), sides, 2);
-            firstRoll = rolls.get(0);
-            secondRoll = rolls.get(1);
-            entry.setXValue(firstRoll);
-            entry.setEventValue(secondRoll);
+        List<Integer> rolls = diceRollService.rollDice(gameData, entry.getControllerId(), sides, 2);
+        int firstRoll = rolls.get(0);
+        int secondRoll = rolls.get(1);
+        entry.setXValue(firstRoll);
+        entry.setEventValue(secondRoll);
 
-            gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(entry.getControllerId())
-                    + " rolls two d" + sides + " for " + entry.getCard().getName() + ": "
-                    + firstRoll + " and " + secondRoll + "."));
-            ActionEvents.diceRolled(
-                    gameData, entry.getControllerId(), 2, Math.max(firstRoll, secondRoll));
-            ActionEvents.dieResults(
-                    gameData, entry.getControllerId(), sides, firstRoll, secondRoll);
+        gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(entry.getControllerId())
+                + " rolls two d" + sides + " for " + entry.getCard().getName() + ": "
+                + firstRoll + " and " + secondRoll + "."));
+        ActionEvents.diceRolled(
+                gameData, entry.getControllerId(), 2, Math.max(firstRoll, secondRoll));
+        ActionEvents.dieResults(
+                gameData, entry.getControllerId(), sides, firstRoll, secondRoll);
+        if (firstRoll != secondRoll) {
+            playerInputService.beginDieResultChoice(gameData, entry.getControllerId(), firstRoll, secondRoll);
         }
-
-        int chosenRoll;
-        if (firstRoll == secondRoll) {
-            chosenRoll = firstRoll;
-        } else if (gameData.chosenSpellNumber == null) {
-            gameData.rerunCurrentEffectAfterInteraction = true;
-            playerInputService.beginSpellNumberChoice(
-                    gameData, entry.getControllerId(), List.of(firstRoll, secondRoll));
-            return;
-        } else {
-            chosenRoll = gameData.chosenSpellNumber;
-            gameData.chosenSpellNumber = null;
-            if (chosenRoll != firstRoll && chosenRoll != secondRoll) {
-                throw new IllegalStateException("The chosen result was not rolled");
-            }
-        }
-
-        gameData.rerunCurrentEffectAfterInteraction = false;
-        entry.setXValue(chosenRoll);
-        entry.setEventValue(chosenRoll == firstRoll ? secondRoll : firstRoll);
     }
 }

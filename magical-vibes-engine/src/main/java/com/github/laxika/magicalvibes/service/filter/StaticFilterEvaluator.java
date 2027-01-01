@@ -378,14 +378,8 @@ final class StaticFilterEvaluator {
             case PermanentSharesColorWithProducedManaPredicate ignored -> false;
             case PermanentHasSourceChosenParityPredicate parity ->
                     characteristics.hasSourceChosenParity(permanent, parity, context);
-            // What each controller chose is a resolving effect's, never a static ability's.
-            case PermanentHasChosenSpellColorPredicate chosen when chosen.byItsController() -> false;
-            case PermanentHasChosenSpellColorPredicate ignored -> {
-                GameData gameData = context == null ? null : context.gameData();
-                yield gameData != null && gameData.chosenSpellColor != null
-                        && matchesStaticLeaf(permanent,
-                                new PermanentColorInPredicate(Set.of(gameData.chosenSpellColor)));
-            }
+            // The color is a resolving effect's, which writes it into a rule it floats.
+            case PermanentHasChosenSpellColorPredicate ignored -> false;
             case PermanentColorInPredicate ignored -> matchesStaticLeaf(permanent, predicate);
             case PermanentHasAnySubtypePredicate ignored -> matchesStaticLeaf(permanent, predicate);
             case PermanentHasCountersPredicate ignored -> matchesStaticLeaf(permanent, predicate);

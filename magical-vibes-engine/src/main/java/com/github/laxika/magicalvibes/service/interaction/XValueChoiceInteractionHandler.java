@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
  * value, keeps it for the effect that asked, and resumes effect resolution. The actual game logic (what
  * to do with the chosen X) lives in the effect handler that initiated the interaction, which re-runs: one that asks
  * several players reads its {@link PlayersAsked}, any other (UnlessPaysEffectHandler for an X chosen while paying)
- * {@code chosenXValue}. An
+ * {@code chosenXValue}. "Choose a number" as a step is done once asked: the number becomes the resolution's X. An
  * activated ability's variable source-counter cost instead resumes through
  * {@link AbilityActivationService}.
  */
@@ -72,6 +72,12 @@ public class XValueChoiceInteractionHandler implements InteractionHandler<Pendin
 
         if (interaction.castStep() != null) {
             castSessionService.getObject().answerX(gameData, player, chosenValue, interaction.castStep());
+            return;
+        }
+        if (interaction.becomesX()) {
+            gameData.pendingEffectResolutionEntry.setXValue(chosenValue);
+            gameData.interaction.clearAwaitingInput();
+            inputCompletionService.finish(gameData);
             return;
         }
         if (interaction.distribution() != null) {

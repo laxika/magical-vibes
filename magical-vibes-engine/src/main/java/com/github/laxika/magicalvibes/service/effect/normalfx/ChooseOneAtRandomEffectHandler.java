@@ -4,18 +4,12 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtRandomEffect;
-import com.github.laxika.magicalvibes.service.effect.EffectHandler;
-import com.github.laxika.magicalvibes.service.effect.EffectHandlerRegistry;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 
-/** Resolves a random modal when it is used as an ordinary stack effect. */
+/** Resolves a random modal when it is used as an ordinary stack effect: what the mode says are the next steps. */
 @Component
-@RequiredArgsConstructor
 public class ChooseOneAtRandomEffectHandler implements NormalEffectHandlerBean {
-
-    private final EffectHandlerRegistry effectHandlerRegistry;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -26,13 +20,6 @@ public class ChooseOneAtRandomEffectHandler implements NormalEffectHandlerBean {
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         ChooseOneAtRandomEffect randomEffect = (ChooseOneAtRandomEffect) effect;
         var option = gameData.random.pick(randomEffect.options());
-        for (CardEffect optionEffect : option.effectsForSelection()) {
-            EffectHandler handler = effectHandlerRegistry.getHandler(optionEffect);
-            if (handler == null) {
-                throw new IllegalStateException("No effect handler registered for "
-                        + optionEffect.getClass().getSimpleName());
-            }
-            handler.resolve(gameData, entry, optionEffect);
-        }
+        entry.spliceSequenceSteps(entry.getResolvingEffectIndex(), option.effectsForSelection(), false);
     }
 }

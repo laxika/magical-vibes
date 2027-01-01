@@ -4,11 +4,12 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.effect.BecomeChosenCreatureTypeEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeAtResolutionEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetCreatureBecomesChosenSubtypeUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import java.util.Set;
 
 import java.util.List;
 
@@ -19,7 +20,8 @@ public class MistformSliver extends Card {
         ActivatedAbility becomeCreatureType = new ActivatedAbility(
                 false,
                 "{1}",
-                List.of(new TargetCreatureBecomesChosenSubtypeUntilEndOfTurnEffect(Subjects.source(), Set.of(), true)),
+                List.of(ChooseSubtypeAtResolutionEffect.creatureType(),
+                        new BecomeChosenCreatureTypeEffect(Subjects.source(), true, Duration.UNTIL_END_OF_TURN)),
                 "{1}: This permanent becomes the creature type of your choice in addition to its other types until end of turn."
         );
         addStaticEffect(new GrantActivatedAbilityEffect(

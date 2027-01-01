@@ -1,8 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 /**
- * Adds one mana of the color stored by {@link ChooseColorAtResolutionEffect} and clears that
- * resolution-time choice.
+ * Adds one mana of the color an earlier {@link ChooseColorAtResolutionEffect} step of the resolution chose.
  */
 public record AwardManaOfChosenColorEffect() implements ManaProducingEffect {
 }

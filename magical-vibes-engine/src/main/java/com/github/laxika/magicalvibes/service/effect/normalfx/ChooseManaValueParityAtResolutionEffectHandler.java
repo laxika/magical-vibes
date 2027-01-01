@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Resolves an odd/even choice that belongs to the current spell or ability resolution. */
+/** Asks for odd or even, which the answer keeps on the entry for the steps after it. */
 @Component
 @RequiredArgsConstructor
 public class ChooseManaValueParityAtResolutionEffectHandler implements NormalEffectHandlerBean {
@@ -22,14 +22,6 @@ public class ChooseManaValueParityAtResolutionEffectHandler implements NormalEff
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        if (gameData.chosenSpellManaValueParity != null) {
-            gameData.rerunCurrentEffectAfterInteraction = false;
-            entry.setChosenParity(gameData.chosenSpellManaValueParity);
-            gameData.chosenSpellManaValueParity = null;
-            return;
-        }
-
-        gameData.rerunCurrentEffectAfterInteraction = true;
         playerInputService.beginSpellManaValueParityChoice(gameData, entry.getControllerId());
     }
 }

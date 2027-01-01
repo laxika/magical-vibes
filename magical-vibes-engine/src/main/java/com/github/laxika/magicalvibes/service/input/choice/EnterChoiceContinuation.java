@@ -207,7 +207,6 @@ public class EnterChoiceContinuation implements ListChoiceContinuation<ChoiceCon
             log.info("Game {} - {} chooses {} for {}", gameData.id, player.getUsername(), parityName.toLowerCase(),
                     perm.getCard().getName());
         } else {
-            gameData.chosenSpellManaValueParity = parity;
             gameLogService.append(gameData,
                     GameLog.text(player.getUsername() + " chooses " + parityName.toLowerCase() + "."));
             log.info("Game {} - {} chooses {} for a spell or ability", gameData.id, player.getUsername(),

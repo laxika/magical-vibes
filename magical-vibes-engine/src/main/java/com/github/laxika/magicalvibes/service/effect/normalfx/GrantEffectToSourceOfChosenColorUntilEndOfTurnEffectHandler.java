@@ -33,8 +33,7 @@ public class GrantEffectToSourceOfChosenColorUntilEndOfTurnEffectHandler impleme
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var grant = (GrantEffectToSourceOfChosenColorUntilEndOfTurnEffect) effect;
-        CardColor chosenColor = gameData.chosenSpellColor;
-        gameData.chosenSpellColor = null;
+        CardColor chosenColor = entry.chosenColor();
         if (chosenColor == null || entry.getSourcePermanentId() == null) {
             return;
         }

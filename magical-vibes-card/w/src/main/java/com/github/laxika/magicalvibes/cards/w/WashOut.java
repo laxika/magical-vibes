@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenSpellColorPredicate;
-import com.github.laxika.magicalvibes.model.effect.ClearChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorAtResolutionEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
@@ -16,6 +15,5 @@ public class WashOut extends Card {
     public WashOut() {
         addSpellEffect(new ChooseColorAtResolutionEffect());
         addSpellEffect(ReturnToHandEffect.allPermanentsMatching(new PermanentHasChosenSpellColorPredicate()));
-        addSpellEffect(new ClearChosenColorEffect());
     }
 }

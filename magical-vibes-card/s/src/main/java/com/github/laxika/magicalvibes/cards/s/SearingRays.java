@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ClearChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorAtResolutionEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
@@ -23,6 +22,5 @@ public class SearingRays extends Card {
                 new PermanentCount(new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(), new PermanentHasChosenSpellColorPredicate())),
                 CountScope.CONTROLLER)));
-        addSpellEffect(new ClearChosenColorEffect());
     }
 }

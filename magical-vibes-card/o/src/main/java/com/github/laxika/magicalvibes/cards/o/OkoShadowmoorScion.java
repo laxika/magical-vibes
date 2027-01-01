@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -46,7 +47,8 @@ public class OkoShadowmoorScion extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -6,
-                List.of(new CreateEmblemWithChosenSubtypeEffect(
+                List.of(ChooseSubtypeAtResolutionEffect.creatureType(),
+                        new CreateEmblemWithChosenSubtypeEffect(
                         3,
                         3,
                         Set.of(Keyword.VIGILANCE, Keyword.HEXPROOF),

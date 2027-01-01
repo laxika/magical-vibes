@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorAtResolutionEffect;
-import com.github.laxika.magicalvibes.model.effect.ClearChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -23,7 +22,6 @@ public class DarigaazTheIgniter extends Card {
                                 new ChooseColorAtResolutionEffect(),
                                 RevealCardsFromHandEffect.hand(Subjects.triggeringPlayer()),
                                 DealDamageEffect.to(Subjects.triggeringPlayer(),
-                                        AmountThisWay.revealedCards(new CardHasChosenSpellColorPredicate())),
-                                new ClearChosenColorEffect())));
+                                        AmountThisWay.revealedCards(new CardHasChosenSpellColorPredicate())))));
     }
 }

@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.DevotionToChosenColor;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorAtResolutionEffect;
-import com.github.laxika.magicalvibes.model.effect.ClearChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -51,7 +50,6 @@ public class HotelOfFears extends Card {
                 SequenceEffect.of(
                         new ChooseColorAtResolutionEffect(),
                         counterEffect,
-                        new SacrificePermanentsEffect(1, ANOTHER_CREATURE, Subjects.you()),
-                        new ClearChosenColorEffect()));
+                        new SacrificePermanentsEffect(1, ANOTHER_CREATURE, Subjects.you())));
     }
 }

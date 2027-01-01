@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorAtResolutionEffect;
-import com.github.laxika.magicalvibes.model.effect.ClearChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -45,8 +44,7 @@ public class OonaQueenOfTheFae extends Card {
                 "{X}{U/B}",
                 List.of(new ChooseColorAtResolutionEffect(),
                         ExileTopCardOfOwnLibraryEffect.of(Subjects.targetPlayer(), new XValue()),
-                        faerieRogues,
-                        new ClearChosenColorEffect()),
+                        faerieRogues),
                 "{X}{U/B}: Choose a color. Target opponent exiles the top X cards of their library. "
                         + "For each card of the chosen color exiled this way, create a 1/1 blue and black "
                         + "Faerie Rogue creature token with flying.",

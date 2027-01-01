@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.effect.ChooseColorAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
@@ -18,6 +19,7 @@ import java.util.Set;
 public class PrismaticStrands extends Card {
 
     public PrismaticStrands() {
+        addSpellEffect(new ChooseColorAtResolutionEffect());
         addSpellEffect(PreventDamageEffect.toEveryone().fromSourcesOfChosenColor());
         addCastingOption(new FlashbackCast(List.of(
                 new TapMultiplePermanentsCost(1, new PermanentAllOfPredicate(List.of(

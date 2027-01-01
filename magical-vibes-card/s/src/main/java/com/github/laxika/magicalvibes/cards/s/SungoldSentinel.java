@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorAtResolutionEffect;
-import com.github.laxika.magicalvibes.model.effect.ClearChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantControllerAndPermanentsHexproofFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -37,8 +36,7 @@ public class SungoldSentinel extends Card {
                         GrantControllerAndPermanentsHexproofFromColorsEffect.chosenColor(Subjects.source()),
                         ApplyRuleToPermanentEffect.untilEndOfTurn(new CanBeBlockedOnlyByFilterEffect(
                                 new PermanentNotPredicate(new PermanentHasChosenSpellColorPredicate()),
-                                "creatures that aren't the chosen color"), Subjects.source()),
-                        new ClearChosenColorEffect()),
+                                "creatures that aren't the chosen color"), Subjects.source())),
                 "Coven — {1}{W}: Choose a color. This creature gains hexproof from that color until end of turn "
                         + "and can't be blocked by creatures of that color this turn. Activate only if you control "
                         + "three or more creatures with different powers.",

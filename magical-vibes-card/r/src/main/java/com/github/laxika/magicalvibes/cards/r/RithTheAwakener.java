@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorAtResolutionEffect;
-import com.github.laxika.magicalvibes.model.effect.ClearChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenSpellColorPredicate;
@@ -33,7 +32,6 @@ public class RithTheAwakener extends Card {
                                 new CreateTokenEffect("Saproling", 1, 1, CardColor.GREEN,
                                         List.of(CardSubtype.SAPROLING), Set.of(), Set.of())
                                         .withAmount(new PermanentCount(new PermanentHasChosenSpellColorPredicate(),
-                                                CountScope.ANY_PLAYER)),
-                                new ClearChosenColorEffect())));
+                                                CountScope.ANY_PLAYER)))));
     }
 }

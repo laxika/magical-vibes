@@ -13,6 +13,8 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaValueParity;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.PowerToughnessForm;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -244,13 +246,16 @@ class ValueChoiceContinuationsTest {
             continuation = new ChosenSpellValueContinuation(gameLogService);
         }
 
-        private void assertRecorded(ChoiceContext context, String key, Function<GameData, Object> recorded,
+        private void assertRecorded(ChoiceContext context, String key, Function<StackEntry, Object> recorded,
                                     Object expected, String logged) {
+            StackEntry resolving = new StackEntry(StackEntryType.SORCERY_SPELL, card("Asker"), alice.getId(), "Asker",
+                    List.of());
+            gameData.pendingEffectResolutionEntry = resolving;
             continuation.validate(gameData, alice, context, answer(context, key));
             Epilogue ending = continuation.apply(gameData, alice, context, answer(context, key));
 
             assertThat(ending).isEqualTo(Epilogue.FINISH);
-            assertThat(recorded.apply(gameData)).isEqualTo(expected);
+            assertThat(recorded.apply(resolving)).isEqualTo(expected);
             assertThat(loggedLine()).isEqualTo("Alice chooses " + logged + ".");
         }
 
@@ -258,42 +263,49 @@ class ValueChoiceContinuationsTest {
         @DisplayName("Records a creature type for the resolving spell")
         void creatureType() {
             assertRecorded(new ChoiceContext.SpellCreatureTypeChoice(), "ELF",
-                    gd -> gd.chosenSpellSubtype, CardSubtype.ELF, "Elf");
+                    entry -> entry.getChosenSubtypes().get(alice.getId()), CardSubtype.ELF, "Elf");
         }
 
         @Test
         @DisplayName("Records a basic land type for the resolving spell")
         void landType() {
             assertRecorded(new ChoiceContext.SpellLandTypeChoice(), "FOREST",
-                    gd -> gd.chosenSpellSubtype, CardSubtype.FOREST, "Forest");
+                    entry -> entry.getChosenSubtypes().get(alice.getId()), CardSubtype.FOREST, "Forest");
         }
 
         @Test
         @DisplayName("Records a card type for the resolving spell")
         void cardType() {
             assertRecorded(new ChoiceContext.SpellCardTypeChoice(), "ARTIFACT",
-                    gd -> gd.chosenSpellCardType, CardType.ARTIFACT, "artifact");
+                    StackEntry::getChosenCardType, CardType.ARTIFACT, "artifact");
         }
 
         @Test
         @DisplayName("Records a color for the resolving spell")
         void color() {
             assertRecorded(new ChoiceContext.SpellColorChoice(), "RED",
-                    gd -> gd.chosenSpellColor, CardColor.RED, "red");
+                    StackEntry::chosenColor, CardColor.RED, "red");
         }
 
         @Test
         @DisplayName("Records a number for the resolving spell")
         void number() {
             assertRecorded(new ChoiceContext.SpellNumberChoice(), "3",
-                    gd -> gd.chosenSpellNumber, 3, "3");
+                    StackEntry::getXValue, 3, "3");
+        }
+
+        @Test
+        @DisplayName("Records the chosen die result as X and the other as the event value")
+        void dieResult() {
+            assertRecorded(new ChoiceContext.DieResultChoice(2, 5), "5",
+                    entry -> List.of(entry.getXValue(), entry.getEventValue()), List.of(5, 2), "5");
         }
 
         @Test
         @DisplayName("Records odd or even for the resolving spell")
         void parity() {
             assertRecorded(new ChoiceContext.SpellManaValueParityChoice(), "ODD",
-                    gd -> gd.chosenSpellManaValueParity, ManaValueParity.ODD, "odd");
+                    StackEntry::getChosenParity, ManaValueParity.ODD, "odd");
         }
     }
 
@@ -566,15 +578,14 @@ class ValueChoiceContinuationsTest {
         }
 
         @Test
-        @DisplayName("Odd or even for a spell with no permanent is recorded on the game")
-        void parityForSpell() {
+        @DisplayName("Odd or even for a permanent that isn't there only finishes the choice")
+        void parityForNoPermanent() {
             var context = new ChoiceContext.ManaValueParityChoice(null, null, null, false, 0, 0, false,
                     List.of(), List.of(), List.of());
 
             Epilogue ending = continuation.apply(gameData, alice, context, answer(context, "EVEN"));
 
             assertThat(ending).isEqualTo(Epilogue.FINISH);
-            assertThat(gameData.chosenSpellManaValueParity).isEqualTo(ManaValueParity.EVEN);
         }
     }
 

@@ -908,28 +908,28 @@ public sealed interface ChoiceContext {
 
     /**
      * The controller chooses a creature type at resolution for a spell/ability that has no
-     * permanent to store it on (e.g. Coordinated Barrage). The answer is stored on
-     * {@code GameData.chosenSpellSubtype} and effect resolution resumes.
+     * permanent to store it on (e.g. Coordinated Barrage). The answer is kept on
+     * the resolving {@code StackEntry} and its next step goes on.
      */
     record SpellCreatureTypeChoice() implements ChoiceContext {}
 
     /**
      * Choosing a nonbasic land type as a spell or ability resolves
-     * ({@code ChooseSubtypeAtResolutionEffect.nonbasicLandType()}). The answer is stored on
-     * {@code GameData.chosenSpellSubtype} and effect resolution resumes.
+     * ({@code ChooseSubtypeAtResolutionEffect.nonbasicLandType()}). The answer is kept on
+     * the resolving {@code StackEntry} and its next step goes on.
      */
     record SpellNonbasicLandTypeChoice() implements ChoiceContext {}
 
     /**
      * Choosing any land type, basic or nonbasic, as a spell or ability resolves
-     * ({@code ChooseSubtypeAtResolutionEffect.landType()}). The answer is stored on
-     * {@code GameData.chosenSpellSubtype} and effect resolution resumes.
+     * ({@code ChooseSubtypeAtResolutionEffect.landType()}). The answer is kept on
+     * the resolving {@code StackEntry} and its next step goes on.
      */
     record SpellLandTypeChoice() implements ChoiceContext {}
 
     /**
      * The controller chooses a planeswalker type as a spell or ability resolves (Leori, Sparktouched Hunter). The
-     * answer is stored on {@code GameData.chosenSpellSubtype} and effect resolution resumes.
+     * answer is kept on the resolving {@code StackEntry} and its next step goes on.
      */
     record SpellPlaneswalkerTypeChoice() implements ChoiceContext {}
 
@@ -941,6 +941,12 @@ public sealed interface ChoiceContext {
 
     /** Choosing a number at resolution for a spell with no permanent to store it on, among the offered numbers. */
     record SpellNumberChoice() implements ChoiceContext {}
+
+    /**
+     * "Roll two d6 and choose one result": which of the two results is the chosen one. It becomes the resolving spell's
+     * X and the other result its event value.
+     */
+    record DieResultChoice(int firstResult, int secondResult) implements ChoiceContext {}
 
     /** Choosing odd or even at resolution for a spell with no permanent to store it on. */
     record SpellManaValueParityChoice() implements ChoiceContext {}

@@ -152,6 +152,12 @@ Every step of a `StepKind` records its `StepOutcome` (`StackEntry.recordStep`; a
 Owner: `ResolutionResults`, `StepKind`, `StackEntry`.
 Why: a step that didn't happen must not count, and an older step of the same kind must not be read.
 
+### A chosen value is the answer of a step of its own, kept on the entry (CR 608.2d)
+"Choose a color / number / card type / creature type / odd or even" is a step (`Choose…AtResolutionEffect`) that only asks; `ChosenSpellValueContinuation` writes the answer on the parked entry (`StackEntry.chosenColors` and `chosenSubtypes` by chooser, `chosenParity`, `chosenCardType`, X) and the next step reads it. Several choosers get a step each, in turn order (CR 101.4). Whatever outlasts the resolution (a floating effect, delayed ability, emblem) gets the value written in when it is created (`SubjectResolutionService.bindChosenValues`, `FloatedRuleFixingService`).
+A handler that picks one of several effects puts it next in the entry (`spliceSequenceSteps`) and never calls its handler: a question in the first of its steps must be answered before the second.
+Owner: the `Choose…AtResolutionEffectHandler`s, `ChosenSpellValueContinuation`, `StackEntry`.
+Why: an answer on `GameData` was read by whichever resolution looked first, and an effect that asked had to run again from its start.
+
 ### A run for each player reads only its own steps (CR 101.4)
 `RepeatEffect.forEachPlayer` runs its steps once per player, that player bound as "that player"; each run begins from the scratchpad the steps before the loop left, and after the last run each step kind the runs recorded is their outcomes added up.
 Owner: `StackEntry.beginPlayerRuns` / `beginPlayerRun` / `endPlayerRuns`, `ResolutionResults.afterRuns`, `RepeatEffectHandler`.

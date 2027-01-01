@@ -676,9 +676,9 @@ public class AmountEvaluationService {
             case Devotion c ->
                     gameQueryService.getDevotion(gameData, ctx.controllerId(), c.colors());
             case DevotionToChosenColor ignored ->
-                    gameData.chosenSpellColor == null ? 0 : gameQueryService.getDevotion(
+                    ctx.stackEntry() == null || ctx.stackEntry().chosenColor() == null ? 0 : gameQueryService.getDevotion(
                             gameData, ctx.controllerId(),
-                            Set.of(ManaColor.valueOf(gameData.chosenSpellColor.name())));
+                            Set.of(ManaColor.valueOf(ctx.stackEntry().chosenColor().name())));
             case ManaOfColorSpentToCast c ->
                     manaSpentOnCast(gameData, ctx).ofColor(c.color());
             // A cast trigger's "for each color of mana spent to cast that spell" (Magmablood Archaic) reads the colors

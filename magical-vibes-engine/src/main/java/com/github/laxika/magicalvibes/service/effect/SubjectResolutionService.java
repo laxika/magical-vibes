@@ -650,9 +650,9 @@ public class SubjectResolutionService {
                                             new PermanentControlledByPlayerPredicate(choice.getKey()),
                                             new PermanentColorInPredicate(Set.of(choice.getValue())))))
                                     .toList());
-            case PermanentHasChosenSpellColorPredicate ignored -> gameData.chosenSpellColor == null
+            case PermanentHasChosenSpellColorPredicate ignored -> entry.chosenColor() == null
                     ? new PermanentNotPredicate(new PermanentTruePredicate())
-                    : new PermanentColorInPredicate(Set.of(gameData.chosenSpellColor));
+                    : new PermanentColorInPredicate(Set.of(entry.chosenColor()));
             case PermanentControlledByPlayersPredicate controlled -> {
                 List<UUID> players = players(gameData, entry, effect, controlled.players());
                 yield players.isEmpty() ? new PermanentNotPredicate(new PermanentTruePredicate())

@@ -67,7 +67,7 @@ class TriggerRecordHolderTest extends BaseCardTest {
                     "prompt", "disabledOptions")),
             Map.entry(PendingInteraction.XValueChoice.class, Set.of("playerId", "minValue", "maxValue", "prompt",
                     "cardName", "manaPayment", "manaCost", "xColor", "graveyardCastAbility", "lifePayment",
-                    "divisionRecipientId", "castStep")));
+                    "divisionRecipientId", "castStep", "becomesX")));
 
     /** The components a parked ability is reached through. */
     private static final Set<String> HOLDS_THE_RECORD =

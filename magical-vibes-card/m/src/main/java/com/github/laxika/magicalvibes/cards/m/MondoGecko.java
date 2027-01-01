@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.ColorsAmongControlledPermanents;
 import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorAtResolutionEffect;
-import com.github.laxika.magicalvibes.model.effect.ClearChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -28,8 +27,7 @@ public class MondoGecko extends Card {
                         new DiscardCardTypeCost(null, null),
                         new ChooseColorAtResolutionEffect(),
                         BecomeColorsEffect.chosenColor(Subjects.source(), Duration.UNTIL_END_OF_TURN),
-                        GrantControllerAndPermanentsHexproofFromColorsEffect.chosenColor(Subjects.source()),
-                        new ClearChosenColorEffect()
+                        GrantControllerAndPermanentsHexproofFromColorsEffect.chosenColor(Subjects.source())
                 ),
                 "{1}, Discard a card: Until end of turn, Mondo Gecko becomes the color of your choice "
                         + "and gains hexproof from that color."

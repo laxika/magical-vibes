@@ -556,8 +556,8 @@ public class StackEntry {
     @Setter private long beheldCardExileEntryVersion;
     @Setter private CardSubtype beholdChosenSubtype;
     /**
-     * The subtype chosen for this object: a creature type chosen as it was cast, or the subtype a
-     * {@code ChooseSubtypeAtResolutionEffect} chose while it resolved, for the steps after the choice.
+     * The creature type chosen for this object as it was cast. One chosen while it resolves is in
+     * {@link #chosenSubtypes}.
      */
     @Setter private CardSubtype chosenSubtype;
     /** The card name chosen while this resolved, for the steps after the choice. */
@@ -567,11 +567,14 @@ public class StackEntry {
     /** The card type chosen while this resolved ("choose a card type"), for the steps after the choice. */
     @Setter private CardType chosenCardType;
     /**
-     * The subtype each player chose while this resolved ("each player chooses a creature type"), by chooser, for the
-     * steps after the choice.
+     * The subtype chosen while this resolved ("choose a creature type", "each player chooses a creature type"), by
+     * chooser, for the steps after the choice.
      */
     private final Map<UUID, CardSubtype> chosenSubtypes = new HashMap<>();
-    /** The color each player chose while this resolved ("each player chooses a color"), by chooser. */
+    /**
+     * The color chosen while this resolved ("choose a color", "each player chooses a color"), by chooser, for the steps
+     * after the choice.
+     */
     private final Map<UUID, CardColor> chosenColors = new HashMap<>();
     @Setter private Card damageSourceCard;
     /** Controller of a distinct damage source when it differs from the ability's controller. */
@@ -1967,6 +1970,11 @@ public class StackEntry {
                       List<CardEffect> effectsToResolve, int xValue, List<UUID> targetIds) {
         this(new Builder(requireNotTriggered(entryType), card, controllerId, description, effectsToResolve)
                 .xValue(xValue).targetIds(targetIds));
+    }
+
+    /** "That color", "the chosen color": the color this object's controller chose while it resolved, or {@code null}. */
+    public CardColor chosenColor() {
+        return chosenColors.get(controllerId);
     }
 
     /** Splices a SequenceEffect's steps into the effect list after the given position (resolution-time expansion). */

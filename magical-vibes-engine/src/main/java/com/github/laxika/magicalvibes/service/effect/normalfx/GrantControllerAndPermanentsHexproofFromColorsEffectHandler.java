@@ -45,7 +45,7 @@ public class GrantControllerAndPermanentsHexproofFromColorsEffectHandler impleme
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (GrantControllerAndPermanentsHexproofFromColorsEffect) effect;
         Set<CardColor> colors = e.ofChosenColor()
-                ? (gameData.chosenSpellColor == null ? Set.of() : Set.of(gameData.chosenSpellColor))
+                ? (entry.chosenColor() == null ? Set.of() : Set.of(entry.chosenColor()))
                 : e.colors();
         if (colors.isEmpty()) {
             return;

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorAtResolutionEffect;
-import com.github.laxika.magicalvibes.model.effect.ClearChosenColorEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -27,7 +26,6 @@ public class Addle extends Card {
                 .addSpellEffect(ChooseCardEffect.announced(
                         Subjects.revealedThisWay(new CardHasChosenSpellColorPredicate()),
                         "a card of that color to discard"))
-                .addSpellEffect(new ClearChosenColorEffect())
                 .addSpellEffect(new DiscardCardsEffect(Subjects.cardsThisWay(StepKind.CHOOSE)));
     }
 }

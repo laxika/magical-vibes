@@ -31,8 +31,8 @@ import java.util.UUID;
  * Resolves {@link BecomeColorsEffect}: finds what its subject names once (CR 611.2c) — the permanents, or the target
  * spell of a spell form — then floats the fixed colors on each, or asks the controller for the colors first (the
  * choice handler then calls {@link #apply}). Nothing is asked when the subject names nothing. A one-color choice an
- * earlier step of the same resolution already made ({@code gameData.chosenSpellColor}, Mondo Gecko) is used instead
- * of asking; the later step that clears it is the card's.
+ * earlier step of the same resolution already made ({@code StackEntry.chosenColor()}, Mondo Gecko) is used instead
+ * of asking.
  */
 @Component
 @RequiredArgsConstructor
@@ -61,8 +61,8 @@ public class BecomeColorsEffectHandler implements NormalEffectHandlerBean {
                     becomes.additive());
             return;
         }
-        if (becomes.choice() == ColorChoice.ONE && gameData.chosenSpellColor != null) {
-            apply(gameData, affected, sourceName, entry.getControllerId(), Set.of(gameData.chosenSpellColor),
+        if (becomes.choice() == ColorChoice.ONE && entry.chosenColor() != null) {
+            apply(gameData, affected, sourceName, entry.getControllerId(), Set.of(entry.chosenColor()),
                     becomes.duration(), false);
             return;
         }

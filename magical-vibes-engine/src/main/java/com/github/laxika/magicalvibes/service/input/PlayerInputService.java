@@ -1267,12 +1267,12 @@ public class PlayerInputService {
         log.info("Game {} - Awaiting {} to choose a color for a spell", gameData.id, playerName);
     }
 
-    public void beginSpellNumberChoice(GameData gameData, UUID playerId, List<Integer> choices) {
-        ChoiceContext.SpellNumberChoice choiceContext = new ChoiceContext.SpellNumberChoice();
-        List<String> numbers = choices.stream().distinct().map(String::valueOf).toList();
+    /** Asks {@code playerId} which of two different die results the resolving spell uses. */
+    public void beginDieResultChoice(GameData gameData, UUID playerId, int firstResult, int secondResult) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                playerId, null, null, choiceContext, numbers, "Choose a number."));
-        log.info("Game {} - Awaiting {} to choose a number for a spell", gameData.id,
+                playerId, null, null, new ChoiceContext.DieResultChoice(firstResult, secondResult),
+                List.of(String.valueOf(firstResult), String.valueOf(secondResult)), "Choose a number."));
+        log.info("Game {} - Awaiting {} to choose a die result for a spell", gameData.id,
                 gameData.playerIdToName.get(playerId));
     }
 
@@ -1627,7 +1627,7 @@ public class PlayerInputService {
      */
     /**
      * Asks {@code playerId} to choose a land type, basic or nonbasic (CR 205.3i), for the resolving spell or ability;
-     * the answer is kept on {@code GameData.chosenSpellSubtype} and the resolution resumes.
+     * the answer is kept on its {@code StackEntry}.
      */
     public void beginSpellLandTypeChoice(GameData gameData, UUID playerId) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(

@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Asks for a card type and resolves again with the answer, which it keeps on the entry. */
+/** Asks for a card type, which the answer keeps on the entry for the steps after it. */
 @Component
 @RequiredArgsConstructor
 public class ChooseCardTypeAtResolutionEffectHandler implements NormalEffectHandlerBean {
@@ -22,14 +22,7 @@ public class ChooseCardTypeAtResolutionEffectHandler implements NormalEffectHand
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        if (gameData.chosenSpellCardType == null) {
-            gameData.rerunCurrentEffectAfterInteraction = true;
-            playerInputService.beginSpellCardTypeChoice(gameData, entry.getControllerId(),
-                    ((ChooseCardTypeAtResolutionEffect) effect).allowedTypes());
-            return;
-        }
-        gameData.rerunCurrentEffectAfterInteraction = false;
-        entry.setChosenCardType(gameData.chosenSpellCardType);
-        gameData.chosenSpellCardType = null;
+        playerInputService.beginSpellCardTypeChoice(gameData, entry.getControllerId(),
+                ((ChooseCardTypeAtResolutionEffect) effect).allowedTypes());
     }
 }

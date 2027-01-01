@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import java.util.Set;
 
 /**
- * Prompts the controller for a creature type and creates an emblem whose static effect applies to
- * creatures of that type.
+ * Creates an emblem whose static effect applies to creatures of the type an earlier
+ * {@link ChooseSubtypeAtResolutionEffect} step of the resolution chose.
  */
 public record CreateEmblemWithChosenSubtypeEffect(
         int powerBoost,

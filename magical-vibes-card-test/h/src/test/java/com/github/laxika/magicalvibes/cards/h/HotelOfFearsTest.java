@@ -79,7 +79,6 @@ class HotelOfFearsTest extends BaseCardTest {
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         harness.assertOnBattlefield(player1, "Air Elemental");
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(spared).doesNotContain(fodder);
-        assertThat(gd.chosenSpellColor).isNull();
     }
 
     @Test
