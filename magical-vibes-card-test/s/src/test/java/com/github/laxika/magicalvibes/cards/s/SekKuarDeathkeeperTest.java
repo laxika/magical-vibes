@@ -100,8 +100,8 @@ class SekKuarDeathkeeperTest extends BaseCardTest {
         harness.setHand(player2, List.of(first, second, third));
         harness.addMana(player2, ManaColor.COLORLESS, 2);
 
+        // All three red cards have to be revealed, so nobody is asked which.
         harness.activateAbility(player2, 0, 3, null);
-        harness.handleMultipleCardsChosen(player2, List.of(first.getId(), second.getId(), third.getId()));
         resolveAllTriggers();
 
         harness.assertInGraveyard(player1, "Sek'Kuar, Deathkeeper");
